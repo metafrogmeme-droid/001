@@ -18,6 +18,7 @@ const optionalAuth = (req, res, next) => require('../auth').optionalAuth(req, re
 const { scrub, DOLLAR_KEY } = require('../lib/flight');
 const { publicFeedEvent } = require('../lib/public_feed');
 const { signedIn, scanCallsFor, feedEventFor, viewerCacheControl } = require('../lib/signal_access');
+const V21 = require('../lib/v21_signals');
 const { isOperator } = require('../lib/operator_view');
 const { readLiveMode, modeWord } = require('../lib/live_mode');
 const { winStats, realizedTotal, aggregateStats } = require('../public/js/trade-stats');
@@ -216,8 +217,13 @@ router.get('/scan', optionalAuth, async (req, res) => {
     // (`scanFor`), and the engine's calls, which are any member's
     // (`scanCallsFor`). The answer depends on the viewer, so no shared cache
     // may keep it.
+    //
+    // And a third, first: the v2.1 block is never echoed as it was pushed.
+    // `scanWithBoard` replaces it with the board lib/v21_signals.js makes
+    // from it (or leaves it out) and says which of its four states it is in.
     viewerCacheControl(res, 0);
-    return res.json({ scan: scanCallsFor(signedIn(req), scanFor(operator, latestScan)) });
+    const held = V21.scanWithBoard(latestScan, savedScanRead, Date.now());
+    return res.json({ scan: scanCallsFor(signedIn(req), scanFor(operator, held)) });
   }
   // A saved scan this process could not read is not "no scan yet".
   if (!savedScanRead) {
@@ -1115,6 +1121,41 @@ router.post('/scan', async (req, res) => {
       res.json({ ok: true, heartbeat: true });
       return;
     }
+    // The v2.1 signal reading, posted on its own after every 15m close
+    // (bot/utils/website_sync.py, `sync_v21`). Like the heartbeat it is laid
+    // beside the stored scan and replaces none of it: not the cards, not the
+    // balances, and not the clocks the status line reads for the engine's
+    // scan (`received_at`, `scan_at`, `heartbeat_at`). A scan from this
+    // morning must not look fresh because a signal reading arrived.
+    if (incoming.v21_only === true) {
+      const block = incoming.v21;
+      if (block === null || typeof block !== 'object' || Array.isArray(block)) {
+        return res.status(400).json({ error: 'v21_block_required' });
+      }
+      // The newest reading is kept. This push is retried for tens of seconds,
+      // and a retry that lands after the next reading is answered ok (the
+      // bot must not send it again) and changes nothing.
+      if (V21.newestBlock(block, latestScan && latestScan.v21, Date.now()) === block) {
+        latestScan = { ...(latestScan || {}), v21: block };
+        // Written once the saved row has been read, whether it held a scan
+        // or not. With the row unread the reading stays in memory, for the
+        // reason the heartbeat's does: a REPLACE here would turn saved cards
+        // this process never saw into a row holding one block.
+        if (savedScanRead) {
+          try {
+            await pool.execute(
+              'REPLACE INTO scan_cache (id, scan_json) VALUES (1, ?)',
+              [JSON.stringify(latestScan)]
+            );
+          } catch (dbErr) {
+            console.error('v2.1 reading write error:', dbErr && dbErr.name ? dbErr.name : 'Error');
+          }
+        }
+        nudge('scan');
+      }
+      res.json({ ok: true, v21: true });
+      return;
+    }
     // Preserve the deep-scan pattern block across scans that don't carry one.
     // A fresh block (from /deepscan) is stamped with its web arrival time; a
     // carried-forward block is dropped once older than the TTL.
@@ -1151,6 +1192,14 @@ router.post('/scan', async (req, res) => {
     const scanAt = Object.prototype.hasOwnProperty.call(incoming, 'entry_cards')
       ? new Date().toISOString()
       : (latestScan && latestScan.scan_at) || null;
+    // AND TO THE v2.1 READING. A scan carries the reading the feed held when
+    // the scan was built, a cycle summary may carry none, and either can land
+    // after a newer reading was posted on its own. The newest one is kept
+    // (`newestBlock`), and a push with no block keeps the one that is held.
+    // Which of two readings is newer is all that is decided here. Whether a
+    // reading is still current is its own deadline's to say, and the reader
+    // asks it (lib/v21_signals.js).
+    const v21 = V21.newestBlock(incoming.v21, latestScan && latestScan.v21, Date.now());
     latestScan = {
       ...incoming,
       ...scanBlocks,
@@ -1158,6 +1207,8 @@ router.post('/scan', async (req, res) => {
       ...(scanAt ? { scan_at: scanAt } : {}),
       received_at: new Date().toISOString(),
     };
+    if (v21) latestScan.v21 = v21;
+    else delete latestScan.v21;
     // Persist to DB so it survives cold starts -- unless the saved row could
     // not be read and this push does not carry a scan of its own. A cycle
     // summary carries the cards forward from the saved row, and with that row
@@ -2299,7 +2350,12 @@ async function getLatestScan() {
     const saved = (rows.length > 0 && rows[0].scan_json) ? JSON.parse(rows[0].scan_json) : null;
     savedScanRead = true;
     if (saved && typeof saved === 'object') {
+      // The one block that is not "memory is newer": a v2.1 reading says
+      // when it was made, and a late retry of an older one can be what
+      // arrived while the row was unread.
+      const v21 = V21.newestBlock(latestScan && latestScan.v21, saved.v21, Date.now());
       latestScan = latestScan ? { ...saved, ...latestScan } : saved;
+      if (v21) latestScan = { ...latestScan, v21 };
     }
   } catch (err) {
     console.error('Scan cache load error:', err && err.name ? err.name : 'Error');
@@ -2307,6 +2363,13 @@ async function getLatestScan() {
   return latestScan;
 }
 module.exports.getLatestScan = getLatestScan;
+// The held scan AND whether the saved row was read, for a reader that must
+// tell "no v2.1 reading" from "could not look" (lib/v21_signals.js).
+async function scanReading() {
+  await getLatestScan();
+  return { scan: latestScan, saved_read: savedScanRead };
+}
+module.exports.scanReading = scanReading;
 // Named accessor for routes/guardian.js — the Flight Recorder ledger mirror.
 module.exports.getLatestFlight = getLatestFlight;
 // Exported so the redaction can be TESTED, not just read. The first version of

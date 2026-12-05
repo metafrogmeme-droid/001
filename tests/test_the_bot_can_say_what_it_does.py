@@ -823,7 +823,10 @@ def test_the_telegram_card_would_be_a_mostly_false_answer_here():
     # And again for /upgrade: a bare "upgrade" reaches no rule, so it lands on
     # the model; it is a Telegram door (Stars invoices are a Telegram thing),
     # and the web's door to the same answer is the plan card.
-    assert (named, nothing, len(hits)) == (115, 106, 9), (named, nothing, hits)
+    # And again for /v21: a bare "v21" reaches no rule, so the live v2.1 board
+    # is a command a caller types, and on the web the dashboard's own v2.1
+    # panel is where the same reading is shown.
+    assert (named, nothing, len(hits)) == (116, 107, 9), (named, nothing, hits)
     # The sharpest one: the universe sweep answered by a single-asset read.
     assert hits.get("scan") == "analyze_asset", hits
 

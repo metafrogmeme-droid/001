@@ -134,6 +134,16 @@ module.exports = [
       sol: { hist: null, metrics: null },
     }, Date.parse('2026-09-29T00:00:00Z'));
   })()],
+  // The v2.1 board door's answer to a member: made BY the website's reader
+  // (`readBoard`) from the reading the bot's contract fixture holds, at that
+  // reading's own time, so this is the door's shape and cannot drift from
+  // it. Rows read, one not read and one lagging, so the Signals view draws
+  // the board's populated branches and not its "no reading yet" sentence.
+  ['/api/signals/v21', (() => {
+    const snapshot = require('./v21_snapshot.json').snapshot;
+    const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
+    return { state: reading.state, v21: reading.board };
+  })()],
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },

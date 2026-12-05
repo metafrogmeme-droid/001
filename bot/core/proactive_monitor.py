@@ -53,6 +53,7 @@ from bot.core.sltp_reason import venue_reason
 from bot.core.signal_confidence import displayed_confidence
 from bot.core.position_telemetry import format_rr
 from bot.core.signal_levels import printed_rr
+from bot.core.signal_sources import CONFLUENCE_LABEL
 from bot.llm import failure_cause as _fc
 from bot.formatters import breaker_card
 from bot.formatters.rich_cards import (
@@ -994,6 +995,7 @@ class ProactiveMonitor:
             ("black_swan", self._check_black_swan),
             ("state_changes", self._check_state_changes),
             ("trade_signals", self._check_trade_signals),
+            ("v21_flips", self._check_v21_flips),
             ("sl_tp_proximity", self._check_sl_tp_proximity),
             ("time_stops", self._check_time_stops),
             ("signal_strangle", self._check_signal_strangle),
@@ -3974,6 +3976,11 @@ class ProactiveMonitor:
                             + "────────────────\n"
                             + reoffer_line
                             +
+                            # WHICH STRATEGY SAID SO. This card is the
+                            # confluence scan's; the v2.1 flips beside it on
+                            # this channel are another strategy's, and a
+                            # reader must be able to tell the two apart.
+                            f"- Source: {CONFLUENCE_LABEL}\n"
                             f"- Direction: {d}\n"
                             f"- Confidence: <code>{_conf_read.text()}</code>\n"
                             # The repo's adaptive formatter: `:,.2f` printed a
@@ -4002,6 +4009,51 @@ class ProactiveMonitor:
         except Exception as exc:
             logger.debug("_check_trade_signals error: %s", exc)
         return alerts
+
+    def announces_v21_flips(self) -> bool:
+        """Whether a v2.1 feed was started on this monitor's engine.
+
+        ``/watch on`` promises the flip alerts only when this is true: the
+        check below has nothing to announce on an engine nothing reads for.
+        """
+        from bot.core.v21 import feed as v21_feed
+
+        return v21_feed.feed_started(getattr(self, "engine", None))
+
+    def _check_v21_flips(self) -> list[Alert]:
+        """v2.1 flips: one message per closed 15m candle, information only.
+
+        The feed (``bot/core/v21/feed.py``) puts a flip on its record before
+        it holds it for this check, so a flip is announced once. The alert
+        carries no idea and no button: nothing can be taken from it, the
+        forward hook in ``alerts_monitor`` leaves it alone, and it is not
+        written to the signals ledger. Its title reaches the public feed, so
+        it names markets and never a side.
+
+        THIS CHECK RAISES ON PURPOSE when the feed cannot vouch for "no
+        flip": the flip record could not be used, or no market was read for a
+        whole 15m close. ``_run_check`` counts that, and after
+        CHECK_DOWN_ALERT_AFTER ticks the admin is told this check is down,
+        and later that it is back. Returning [] there would be a quiet
+        channel read as a quiet market.
+
+        An engine no feed was started on has nothing to say and no fault.
+        """
+        from bot.core.v21 import cards as v21_cards
+        from bot.core.v21 import feed as v21_feed
+
+        state = v21_feed.held_feed(getattr(self, "engine", None))
+        if state is None:
+            return []
+        now_ms = v21_feed.wall_clock_ms()
+        fault = v21_feed.feed_fault(state, now_ms)
+        if fault is not None:
+            raise RuntimeError(fault)
+        card = v21_cards.flip_alert(v21_feed.take_flips(state), now_ms)
+        if card is None:
+            return []
+        return [Alert(alert_type="V21_FLIP", severity="INFO", title=card["title"],
+                      body=card["body"], dedup_key=card["key"])]
 
     def _check_sl_tp_proximity(self) -> list[Alert]:
         """Alert when open positions approach their SL or TP levels.

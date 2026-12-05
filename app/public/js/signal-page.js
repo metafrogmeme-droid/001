@@ -5,6 +5,10 @@
  * what that reading was. A missing field is not a thesis, an empty string
  * is not a thesis, and a record that did not arrive is not "no thesis".
  *
+ * The same page opens one market of the v2.1 board (`/signal?v21=BTC`). That
+ * card is drawn by v21-board-model.js; this file only reads the address and
+ * asks the door.
+ *
  * Dual export: browser (window.SignalPage) + Node (require).
  */
 (function (root, factory) {
@@ -157,8 +161,52 @@
         '', NO_COUNTER);
   }
 
+  /** The v2.1 page model: the loaded script in a browser, the file under Node. */
+  function v21Model() {
+    if (typeof self !== 'undefined' && self.V21BoardModel) return self.V21BoardModel;
+    if (typeof require === 'function') {
+      try { return require('./v21-board-model.js'); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  /** Whether the address asks for a v2.1 market (`?v21=`), named or not. */
+  function asksV21(search) {
+    try {
+      return new URLSearchParams(search == null ? '' : String(search)).has('v21');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * One market of the v2.1 board. The symbol goes to the door as a query
+   * value. Every failure is drawn as what it is: a market the board does not
+   * read, a link that names none, or a reading that could not be read.
+   */
+  function bootV21(el, search) {
+    const V21 = v21Model();
+    // A missing model is a script that did not load, not a market with no row.
+    if (!V21) { el.innerHTML = fault('unavailable'); return; }
+    const asked = V21.askedFrom(search);
+    if (asked.unreadable) { el.innerHTML = V21.cardFault('unavailable'); return; }
+    if (!asked.symbol) { el.innerHTML = V21.cardFault('no_symbol'); return; }
+    fetch(V21.apiHref(asked.symbol),
+      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) })
+      .then(function (r) {
+        return r.json().then(function (body) {
+          return { status: r.status, body: body };
+        }, function () {
+          return { status: r.status, body: null };
+        });
+      })
+      .then(function (res) { el.innerHTML = V21.cardPage(res.status, res.body); })
+      .catch(function () { el.innerHTML = V21.cardFault('unavailable'); });
+  }
+
   function boot(el) {
     const loc = (typeof location !== 'undefined') ? location : { search: '', pathname: '' };
+    if (asksV21(loc.search)) { bootV21(el, loc.search); return; }
     const found = keyFrom(loc.search, loc.pathname);
     if (found.unreadable) { el.innerHTML = fault('unavailable'); return; }
     if (!found.key) { el.innerHTML = fault('no_key'); return; }
@@ -185,7 +233,7 @@
   }
 
   return {
-    href, apiHref, streamLink, keyFrom, fieldState, render, fault, boot,
+    href, apiHref, streamLink, keyFrom, fieldState, render, fault, boot, asksV21,
     NO_THESIS, NO_COUNTER, UNAVAILABLE, NOT_FOUND, NO_KEY,
   };
 }));

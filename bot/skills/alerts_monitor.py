@@ -5,7 +5,10 @@ sender (with the signal-card sender it installs on the host as
 `_signal_card_fn`), the hooks that forward new signals and closes to the
 marketing channels, the adoption and close cards, and the watchdog that
 restarts the loop if it dies. `stop_monitor` cancels it; `_notify_admins`
-is the operator broadcast every alert path ends in. Their behaviour is
+is the operator broadcast every alert path ends in. `start_monitor` also
+starts the v2.1 signal feed (`bot/core/v21/feed.py`), which reads public
+candles and places nothing, and `stop_monitor` stops it
+(`tests/test_v21_alerts.py`). Their behaviour is
 covered where it always was (`test_proactive_alert_staleness`,
 `test_monitor_one_broken_check_does_not_silence_the_rest`,
 `test_graceful_stop_is_armed`, `test_health_reports_monitor_checks_down`,
@@ -120,6 +123,9 @@ class AlertsMonitor:
     #: `stop_monitor` — the mixin's own state, declared so the type checker
     #: knows it exists.
     _monitor_task: Optional[asyncio.Task]
+    #: The v2.1 signal feed's task, started beside the monitor and cancelled
+    #: with it. None when the feed could not be started.
+    _v21_feed_task: Optional[asyncio.Task]
     #: The signal-card sender `start_monitor` installs on the instance; the
     #: handler defaults it to None as a class attribute, and the trading
     #: group's contract names it under the same type.
@@ -772,6 +778,31 @@ class AlertsMonitor:
             self._claw_watch_task = start_poll(bot)
         except Exception as exc:
             system_log.warning("claw watch poll did not start: %s", type(exc).__name__)
+        # The v2.1 signal feed: public candles in, one snapshot per closed 15m
+        # candle out. Signals only, it asks the keyless market-data client for
+        # candles and nothing else.
+        #
+        # ITS OWN TASK, not a stage of the monitor loop: the first reading is
+        # some two hundred candle requests, and the circuit-breaker and
+        # stop-proximity checks must not wait behind it. The monitor's
+        # `_check_v21_flips` announces what the feed finds, and says so when
+        # the feed has stopped reading.
+        self._v21_feed_task = None
+        try:
+            from bot.core.v21.feed import feed_state, run_feed
+            from bot.utils.website_sync import sync_v21_in_background
+            get_exchange = self.engine.get_futures_exchange
+
+            async def _reading_to_website(snapshot: dict) -> None:
+                # Each new reading goes to the website on its own thread. The
+                # cycle's scan push carries it too, and that one waits for a
+                # cycle; the board should not.
+                sync_v21_in_background(snapshot)
+
+            self._v21_feed_task = asyncio.create_task(run_feed(
+                feed_state(self.engine), get_exchange, on_reading=_reading_to_website))
+        except Exception as exc:
+            system_log.warning("v2.1 signal feed did not start: %s", type(exc).__name__)
 
     async def stop_monitor(self) -> None:
         """Stop the proactive monitor."""
@@ -782,6 +813,15 @@ class AlertsMonitor:
             task.cancel()
             try:
                 await task
+            except asyncio.CancelledError:
+                pass
+        # The v2.1 feed, started beside the monitor. It ends on cancellation
+        # and on nothing else.
+        feed_task = getattr(self, "_v21_feed_task", None)
+        if feed_task is not None:
+            feed_task.cancel()
+            try:
+                await feed_task
             except asyncio.CancelledError:
                 pass
         extra = getattr(self, "_claw_watch_task", None)

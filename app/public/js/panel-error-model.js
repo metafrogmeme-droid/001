@@ -69,6 +69,15 @@
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'The signal stream could not be read — try again in a moment.',
     },
+    // The v2.1 board's door (routes/signals.js, GET /v21) answers 503 with
+    // this code when the website could not read its saved scan, or holds a
+    // reading this build cannot read. As with the row above, it is this
+    // website's own read that failed and not a missing link to the bot, so it
+    // must not fall to the 503 row below: the reader can try again.
+    v21_unavailable: {
+      key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
+      fallback: 'The v2.1 reading could not be read — try again in a moment.',
+    },
     admin_only: {
       key: 'dd.err_operator_only', action: 'none', icon: 'icon-lock',
       fallback: 'This panel is for the operator account only.',

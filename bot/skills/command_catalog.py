@@ -77,6 +77,8 @@ GROUPS: List[Group] = [
     ("🔎 Scan & analyse", "user", [
         ("scan", "scan the market for setups — /scan hyperliquid reads one venue's own list"),
         ("fullscan", "full scan of the whole universe"),
+        ("v21", "live v2.1 signals now — the board, /v21 BTC one market, /v21 recipe the rules; "
+                "places nothing"),
         ("deepscan", "deep scan with chart + candle patterns"),
         ("analyze", "deep-dive one coin — /analyze SOL"),
         ("quant", "statistical read — regime, volatility, Hurst, edge gate — /quant SOL 4h"),
@@ -449,6 +451,7 @@ DESC_ZH: Dict[str, str] = {
     "reset": "重設熔斷器", "buy": "舊指令 — 請用 /trade buy", "sell": "舊指令 — 請用 /trade sell",
     "scan": "掃描市場尋找機會 — /scan hyperliquid 讀取單一交易所自己的清單",
     "fullscan": "完整掃描整個交易宇宙", "deepscan": "含形態的深度掃描",
+    "v21": "實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單）",
     "quant": "統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h",
     "forcescan": "立即掃描，略過冷卻", "analyze": "深入分析單一幣種 — /analyze SOL",
     "alpha": "每日 alpha 洞察卡", "research": "附出處的研究報告", "whynot": "為何某筆交易被拒",

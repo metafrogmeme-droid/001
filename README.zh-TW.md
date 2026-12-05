@@ -519,6 +519,7 @@ python -m bot.main --mode scan
 |---|---|
 | `/scan` | 掃描市場尋找機會 — /scan hyperliquid 讀取單一交易所自己的清單 |
 | `/fullscan` | 完整掃描整個交易宇宙 |
+| `/v21` | 實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單） |
 | `/deepscan` | 含形態的深度掃描 |
 | `/analyze` | 深入分析單一幣種 — /analyze SOL |
 | `/quant` | 統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h |

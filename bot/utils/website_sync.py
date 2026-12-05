@@ -499,6 +499,34 @@ def sync_scan_heartbeat() -> None:
     threading.Thread(target=_go, name="scan-heartbeat", daemon=True).start()
 
 
+def sync_v21(snapshot: dict) -> bool:
+    """Push one v2.1 reading to the website, beside the scan it holds.
+
+    ``v21_only`` tells the ingest to keep its stored scan and replace only the
+    v2.1 block: a reading lands after every 15m close, a scan when somebody
+    runs one. The block is facts about public markets (sides, prices, a ratio,
+    times) and carries no size and no order.
+
+    Retried through a cold start like the scan push. That is sound here
+    because the ingest keeps the newest reading: a retry that lands late
+    replaces nothing newer.
+    """
+    result = _post("/api/bot/sync/scan", {"v21_only": True, "v21": snapshot}, retries=3,
+                   backoff=_COLD_START_BACKOFF, timeout=_COLD_START_TIMEOUT)
+    if result and result.get("ok"):
+        return True
+    log.warning("v2.1 reading sync failed")
+    return False
+
+
+def sync_v21_in_background(snapshot: dict) -> None:
+    """Non-blocking :func:`sync_v21`. No secret, no post: a process that was
+    never pointed at the website has nothing to tell it."""
+    if not (os.getenv("BOT_SYNC_SECRET", "") or SYNC_SECRET) or not WEBSITE_URL:
+        return
+    threading.Thread(target=sync_v21, args=(snapshot,), name="v21-sync", daemon=True).start()
+
+
 def signal_expires_at(created, ttl_s=None) -> str:
     """When a published signal stops being live, as ISO-8601 UTC, or "".
 
