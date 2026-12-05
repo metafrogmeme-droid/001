@@ -16,6 +16,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   coverage gaps, no score and no verdict. Off by default (`CLAW_GUARD_ERC8481`), signs only through
   an injected signer, not wired to any route. Checked against the draft's test vectors, including
   the `on-list` set credited to RUNECLAW. See `docs/CLAW_GUARD_ERC8481.md`.
+- Claude Security workflow (`.github/workflows/claude-security.yml`,
+  `docs/CLAUDE_SECURITY.md`): on `pull_request` only, fails on high, and
+  posts one comment review. The action is referenced at pin
+  `d0d514288960e7a78e1a76e4a3ec694416458726` (v0.13.0), not vendored.
+  The scan runs only when the `ANTHROPIC_API_KEY` repository secret is set;
+  without it the job succeeds and reports that it skipped. Adding a key
+  is Patrick's step (its own Claude Console workspace with a spend limit).
+  This does not change branch protection.
 - Deep Audit V6 (`docs/AUDIT_REPORT_V6.md`): 18 findings (5 fixed, 13 documented).
   Fixes: enforced `PatternRecord.may_override_risk` on assignment (was
   construction-only); made the compliance restricted-jurisdiction block
