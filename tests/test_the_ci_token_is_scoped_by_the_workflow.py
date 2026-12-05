@@ -78,6 +78,9 @@ WRITE_SCOPES_ALLOWED: dict[str, str] = {
         "pushes the release image that scripts/solohost/docker-compose.yml "
         "pulls to ghcr.io. It runs only on a pushed v* tag or by hand, never "
         "on a pull request, and refuses to overwrite a tag already published."),
+    "claude-security.yml:claude-security:pull-requests": (
+        "posts one comment review on the pull request; never approves or "
+        "requests changes."),
 }
 
 #: The two blanket forms. `write-all` is the one that matters; `read-all` grants
