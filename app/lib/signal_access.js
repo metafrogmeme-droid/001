@@ -296,8 +296,8 @@ function scanCallsFor(seesCalls, scan) {
  * Allowlists throughout, as for a locked signal: a key the board gains later
  * is a member's until it is added here.
  */
-const V21_LOCK_NOTE = 'Sign in to see this signal. Its side, levels and entry '
-  + 'window are shown to signed-in members.';
+const V21_LOCK_NOTE = 'The side, levels and entry window of a v2.1 signal are shown to '
+  + 'signed-in members.';
 
 const LOCKED_V21_ROW_FIELDS = ['symbol', 'base', 'tier', 'state'];
 const V21_FRAME_FIELDS = ['v', 'strategy', 'now_ms', 'as_of_ms', 'fresh_until_ms',

@@ -388,8 +388,8 @@
     "sha": "76c5db6919b7dbc8"
   },
   "js/signal-page.js": {
-    "v": 2,
-    "sha": "46dbdf4dd88840d3"
+    "v": 3,
+    "sha": "6c279935a171077a"
   },
   "js/signal-status-model.js": {
     "v": 4,
@@ -466,6 +466,10 @@
   "js/txray-model.js": {
     "v": 2,
     "sha": "af95f319de3a95b8"
+  },
+  "js/v21-board-model.js": {
+    "v": 1,
+    "sha": "6f2e907286a317e6"
   },
   "js/venue-picker-model.js": {
     "v": 3,
