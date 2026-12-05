@@ -57,7 +57,7 @@ _UNREAD_BADGE = "\u26aa"
 _TREND_WORD = {recipe.LONG: "up", recipe.SHORT: "down"}
 
 
-def _trend_word(row: Mapping) -> str:
+def trend_word(row: Mapping) -> str:
     """``up``, ``down``, or ``unread`` for a trend nobody could read."""
     trend = row.get("trend")
     return _TREND_WORD.get(trend, "unread") if isinstance(trend, str) else "unread"
@@ -106,7 +106,8 @@ def unread_reason(row: Mapping) -> str:
     return "no reason on record"
 
 
-def _not_current_line(snapshot: Mapping) -> str:
+def not_current_line(snapshot: Mapping) -> str:
+    """The banner of a reading that is no longer the current one."""
     return ("\u26a0\ufe0f <b>Not current.</b> This is the reading of the 15m close on "
             f"{day_clock_text(snapshot['as_of_ms'])}. The closes after it have not been read.")
 
@@ -115,7 +116,7 @@ def _board_line(row: Mapping, now_ms: int, current: bool) -> str:
     name = f"<b>{html.escape(str(row['base']))}</b>"
     if row.get("state") != STATE_READ or row.get("side") not in _SIDE_BADGE:
         return f"{_UNREAD_BADGE} {name} not read: {unread_reason(row)}"
-    trend = _trend_word(row)
+    trend = trend_word(row)
     line = (f"{_SIDE_BADGE[row['side']]} {name} <code>{fmt_price(row['close'])}</code>"
             f" \u00b7 trend {trend}")
     if row.get("tier") != recipe.TIER_CRYPTO:
@@ -137,7 +138,7 @@ def render_board(snapshot: Mapping, now_ms: int) -> str:
     other = [r for r in rows if r.get("tier") != recipe.TIER_CRYPTO]
     lines = [f"\U0001f4e1 <b>v2.1 SIGNALS</b> \u00b7 15m close {clock_text(snapshot['as_of_ms'])}"]
     if not current:
-        lines.append(_not_current_line(snapshot))
+        lines.append(not_current_line(snapshot))
     lines.append(RULE_LINE)
     if crypto:
         lines.append(f"<b>Crypto</b> \u00b7 {labels['crypto_bar']} bars, read on every "
@@ -156,7 +157,13 @@ def render_board(snapshot: Mapping, now_ms: int) -> str:
     return "\n".join(lines)
 
 
-def _entry_line(row: Mapping, now_ms: int, current: bool, minutes: int) -> str:
+def entry_line(row: Mapping, now_ms: int, current: bool, minutes: int) -> str:
+    """One market's entry sentence at ``now_ms``.
+
+    ``current`` is whether the reading is still the current one: an open
+    window is not offered on a reading that is not. ``minutes`` is the
+    recipe's entry window.
+    """
     state = entry_state_at(row, now_ms)
     if state == CLOSE_ONLY_NON_CRYPTO:
         return ("- Entry: none. Non-crypto is close-only, so no multiplier, stop or "
@@ -189,7 +196,7 @@ def render_symbol_card(snapshot: Mapping, symbol: str, now_ms: int) -> str:
     lines = [f"\U0001f4e1 <b>v2.1 \u00b7 {html.escape(str(row['base']))}</b> \u00b7 "
              f"{'crypto' if crypto else 'non-crypto'}"]
     if not current:
-        lines.append(_not_current_line(snapshot))
+        lines.append(not_current_line(snapshot))
     lines.append(RULE_LINE)
     if row.get("state") != STATE_READ or row.get("side") not in _SIDE_BADGE:
         lines.append(f"{_UNREAD_BADGE} Not read: {unread_reason(row)}.")
@@ -209,13 +216,13 @@ def render_symbol_card(snapshot: Mapping, symbol: str, now_ms: int) -> str:
         f"- Read: 15m close {clock_text(snapshot['as_of_ms'])}, on {bars}",
         f"- Signal close: <code>{fmt_price(row['close'])}</code>",
         f"- ATR({facts['signal']['atr_period']}): <code>{fmt_price(row['atr'])}</code> "
-        f"(<code>{_percent_text(row['atr_pct'])}</code> of the close)",
+        f"(<code>{percent_text(row['atr_pct'])}</code> of the close)",
         f"- UT trail: <code>{fmt_price(row['ut_trail'])}</code>",
     ))
-    trend_line = f"- {labels['trend_bar']} trend: {_trend_word(row)}"
+    trend_line = f"- {labels['trend_bar']} trend: {trend_word(row)}"
     if not crypto:
         # Close-only: there is no entry for a multiplier or a level to belong to.
-        lines.extend((trend_line, _entry_line(row, now_ms, current, 0)))
+        lines.extend((trend_line, entry_line(row, now_ms, current, 0)))
         lines.extend((RULE_LINE, DOORS, PLACES_NOTHING))
         return "\n".join(lines)
     if trend not in _TREND_WORD:
@@ -231,7 +238,7 @@ def render_symbol_card(snapshot: Mapping, symbol: str, now_ms: int) -> str:
         f"({labels['stop_atr']} ATR, on the mark price)",
         f"- Take-profit ref: <code>{fmt_price(row['take_profit_ref'])}</code> "
         f"({labels['tp_atr']} ATR, {labels['tp_percent']}% of the position, post-only)",
-        _entry_line(row, now_ms, current, facts["stale_flip_max_age_minutes"]),
+        entry_line(row, now_ms, current, facts["stale_flip_max_age_minutes"]),
     ))
     if waits_for_next_bar(row):
         lines.append(
@@ -241,7 +248,7 @@ def render_symbol_card(snapshot: Mapping, symbol: str, now_ms: int) -> str:
     return "\n".join(lines)
 
 
-def _percent_text(value: object) -> str:
+def percent_text(value: object) -> str:
     """``1.79%`` from the row's percent text; a dash when it is not a number."""
     try:
         number = float(str(value))
@@ -362,7 +369,7 @@ def flip_alert(flips: Sequence[Mapping], now_ms: int) -> dict | None:
             continue
         lines.append(f"{_flip_head(flip)}{earlier}")
         lines.append(f"   {facts['labels']['trend_bar']} trend "
-                     f"{_trend_word(row)} \u00b7 multiplier {factor[1:]}")
+                     f"{trend_word(row)} \u00b7 multiplier {factor[1:]}")
         lines.append(f"   Stop ref <code>{fmt_price(row['stop_ref'])}</code> \u00b7 "
                      f"take-profit ref <code>{fmt_price(row['take_profit_ref'])}</code>")
         lines.append(f"   {entry[0].upper()}{entry[1:]}")
