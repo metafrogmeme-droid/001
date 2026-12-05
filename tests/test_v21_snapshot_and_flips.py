@@ -279,13 +279,27 @@ def test_a_snapshot_is_current_up_to_its_deadline_on_the_readers_clock():
     assert is_current_at(snapshot, until + 600 * MIN) is False
 
 
-@pytest.mark.parametrize("deadline", [None, "soon", True, 1.5e12, [], {}])
+@pytest.mark.parametrize("deadline", [None, "soon", True, [], {}])
 def test_a_snapshot_whose_deadline_is_not_a_time_is_not_current(deadline):
     """Unreadable is never "current": a deadline nobody can read vouches for nothing."""
     now = T_CRASH + 15_000
     snapshot = {**build_snapshot([], now), "fresh_until_ms": deadline}
     assert is_current_at(snapshot, now) is False
     assert is_current_at({}, now) is False
+
+
+def test_a_fraction_or_a_flag_is_not_a_deadline_even_where_it_would_compare_as_one():
+    """Each of these passes a bare ``now <= until``. Neither is a time on the wire."""
+    now = T_CRASH + 15_000
+    snapshot = build_snapshot([], now)
+    later = now + MIN
+    assert is_current_at({**snapshot, "fresh_until_ms": later}, now) is True
+    assert is_current_at({**snapshot, "fresh_until_ms": float(later)}, now) is False
+    assert is_current_at({**snapshot, "fresh_until_ms": later + 0.5}, now) is False
+    # True is the integer 1 to a comparison: at the epoch it would be a deadline.
+    assert is_current_at({**snapshot, "fresh_until_ms": True}, 0) is False
+    assert is_current_at({**snapshot, "fresh_until_ms": True}, 1) is False
+    assert is_current_at({**snapshot, "fresh_until_ms": 1}, 1) is True, "the integer itself is a time"
 
 
 def test_a_change_live_has_not_acted_on_waits_for_the_next_bar():
@@ -300,6 +314,8 @@ def test_a_change_live_has_not_acted_on_waits_for_the_next_bar():
         assert waits_for_next_bar({**row, "acted_side": unknown}) is False
     assert waits_for_next_bar(unread_row("BTCUSDT", "read_failed", "NetworkError")) is False
     assert waits_for_next_bar({}) is False
+    # A row that is not a reading holds no change, whatever else is on it.
+    assert waits_for_next_bar({**row, "acted_side": other, "state": "unread"}) is False
 
 
 # --- flips: what is announced ------------------------------------------------
