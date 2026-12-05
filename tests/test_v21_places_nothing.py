@@ -26,6 +26,7 @@ PACKAGE_NAME = "bot.core.v21"
 #: The only modules outside the package and the standard library it may import.
 ALLOWED_OUTSIDE = {
     "bot.backtest.data_loader": "fetch_closed_ohlcv, the paged closed-candle read",
+    "bot.utils.market_symbols": "perp_symbol, the venue's name for a recipe symbol",
     "bot.utils.paths": "state_path, where the flip state file lives",
     "bot.utils.json_store": "the locked read-modify-write of that file",
     "bot.formatters.price_text": "fmt_price, the one price formatter",
@@ -111,7 +112,7 @@ def module_name(path: Path) -> str:
 def test_the_package_exists_and_is_walked():
     names = {p.name for p in package_files()}
     assert {"__init__.py", "recipe.py", "bars.py", "indicators.py", "signal.py",
-            "snapshot.py"} <= names
+            "snapshot.py", "flips.py", "feed.py"} <= names
 
 
 def test_the_package_imports_only_the_standard_library_itself_and_named_helpers():

@@ -6,6 +6,12 @@ carries the reason and nothing else: it never shows a side. No row carries a
 size, a quantity, a margin, a leverage or an order type, and
 :func:`build_snapshot` refuses a row with a key it does not publish.
 
+``side`` is what the UT Bot says now. ``acted_side`` is the side on the flip
+record once the reading was recorded there (``flips.record_reading``): live
+acts on one flip per signal bar, so a second change inside the same bar leaves
+the two different until the next bar. It is ``None`` until the reading was
+recorded.
+
 Whether a flip is still an entry depends on the clock of whoever asks, so the
 row holds the deadline (``entry_open_until_ms``) and :func:`entry_state_at`
 reads it against a time. A card drawn half an hour after the snapshot was
@@ -45,6 +51,9 @@ REASON_INSUFFICIENT_HISTORY = "insufficient_history"
 REASON_NO_SIGNAL = "no_signal"
 #: Nobody handed this symbol in.
 REASON_NOT_READ = "not_read"
+#: The candles could not be fetched or were not candles. ``detail`` carries
+#: the class of what went wrong, never its message.
+REASON_READ_FAILED = "read_failed"
 
 #: Crypto, first close known: an entry until ``entry_open_until_ms``.
 ENTRY_RULE_WINDOW = "window"
@@ -61,8 +70,9 @@ READ_ROW_KEYS = (
     "stop_ref", "take_profit_ref",
     "flip_first_close_ms", "flip_age_floor",
     "entry_rule", "entry_open_until_ms",
+    "acted_side",
 )
-UNREAD_ROW_KEYS = ("symbol", "base", "tier", "state", "reason")
+UNREAD_ROW_KEYS = ("symbol", "base", "tier", "state", "reason", "detail")
 SNAPSHOT_KEYS = (
     "v", "strategy", "now_ms", "as_of_ms", "fresh_until_ms", "rows", "counts", "recipe",
 )
@@ -81,7 +91,7 @@ def decimal_text(value: Decimal) -> str:
     return format(_WIRE_CONTEXT.plus(value), "f")
 
 
-def unread_row(symbol: str, reason: str) -> dict:
+def unread_row(symbol: str, reason: str, detail: str | None = None) -> dict:
     """The row for a symbol that could not be read: who, and why. No side."""
     rule = recipe.rule_for(symbol)
     return {
@@ -90,6 +100,7 @@ def unread_row(symbol: str, reason: str) -> dict:
         "tier": rule.tier,
         "state": STATE_UNREAD,
         "reason": reason,
+        "detail": detail,
     }
 
 
@@ -139,6 +150,7 @@ def read_row(
         "flip_age_floor": entry.age_is_floor,
         "entry_rule": rule_name,
         "entry_open_until_ms": entry.open_until_ms,
+        "acted_side": None,
     }
 
 
