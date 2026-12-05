@@ -790,9 +790,17 @@ class AlertsMonitor:
         self._v21_feed_task = None
         try:
             from bot.core.v21.feed import feed_state, run_feed
+            from bot.utils.website_sync import sync_v21_in_background
             get_exchange = self.engine.get_futures_exchange
-            self._v21_feed_task = asyncio.create_task(
-                run_feed(feed_state(self.engine), get_exchange))
+
+            async def _reading_to_website(snapshot: dict) -> None:
+                # Each new reading goes to the website on its own thread. The
+                # cycle's scan push carries it too, and that one waits for a
+                # cycle; the board should not.
+                sync_v21_in_background(snapshot)
+
+            self._v21_feed_task = asyncio.create_task(run_feed(
+                feed_state(self.engine), get_exchange, on_reading=_reading_to_website))
         except Exception as exc:
             system_log.warning("v2.1 signal feed did not start: %s", type(exc).__name__)
 
