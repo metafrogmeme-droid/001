@@ -30763,11 +30763,13 @@ carries any other key.
   and 0.5 against it, a mark-price stop at 3 ATR, a post-only take-profit on
   50% at 5 ATR, and a flip that is an entry for 30 minutes and close-only
   after. Non-crypto reads closed 120-minute bars and is close-only. The live
-  config file is not in that repository, so two readings are the owner's word
-  and not code: the stop and the take-profit use the UT Bot's own 4h ATR, and
-  the warm-up is 249 bars. The recipe is written once, in
-  `bot/core/v21/recipe.py`. A card and a page print what it describes and
-  restate no number.
+  config file is not in that repository, so two readings are not code: the
+  stop and the take-profit use the UT Bot's own 4h ATR, and the warm-up is
+  249 bars, the most one 1000-candle 1H page gives. Both were put to the
+  owner as one assumption, and it was confirmed against live. The
+  confirmation named the stop and the take-profit, and not the warm-up by
+  number. The recipe is written once, in `bot/core/v21/recipe.py`. A card and
+  a page print what it describes and restate no number.
 - **Parity is the source's own functions on frozen public candles, and each
   rule fails alone.** `tests/test_v21_parity.py` compares the port digit for
   digit with answers recorded from that repository's code: 48 hours of 15m
