@@ -27,6 +27,9 @@ side.
 The flips of each reading are put on the record (``flips.record_reading``) and
 held here until somebody announces them. When the record cannot be read the
 board is still published; ``flip_error`` says the flips are not.
+
+A feed that has stopped reading says so (:func:`feed_fault`): no flip is a
+fact about the market only while something is reading it.
 """
 from __future__ import annotations
 
@@ -45,7 +48,14 @@ from bot.utils.market_symbols import perp_symbol
 from . import recipe
 from .bars import Candle, candles_from_rows, last_closed_check
 from .flips import record_reading
-from .snapshot import REASON_READ_FAILED, STATE_READ, build_snapshot, read_row, unread_row
+from .snapshot import (
+    FRESH_FOR_MS,
+    REASON_READ_FAILED,
+    STATE_READ,
+    build_snapshot,
+    read_row,
+    unread_row,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +76,8 @@ TAIL_MARGIN = 2
 MAX_TAIL = 200
 #: Flips held for an announcer that never came.
 MAX_PENDING_FLIPS = 200
+#: How long a feed that has just started may take over its first reading.
+FIRST_READING_GRACE_MS = 5 * recipe.MINUTE_MS
 
 _TIMEFRAME_MS = {
     recipe.QUARTER_TIMEFRAME: recipe.CHECK_MS,
@@ -81,10 +93,15 @@ class FeedState:
     ``rows`` and ``reads`` belong to the 15m close ``close_ms``. ``flips`` are
     on the record and not announced yet. ``flip_error`` is the class of what
     stopped the last reading from being recorded, ``None`` when it was.
+    ``started_ms`` is when the loop began, ``None`` for a state no loop runs
+    on, and ``read_close_ms`` the newest 15m close of which at least one
+    symbol was read.
     """
 
     snapshot: dict | None = None
     close_ms: int | None = None
+    started_ms: int | None = None
+    read_close_ms: int | None = None
     rows: dict[str, dict] = field(default_factory=dict)
     reads: int = 0
     series: dict[tuple[str, str], tuple[Candle, ...]] = field(default_factory=dict)
@@ -93,13 +110,39 @@ class FeedState:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
+def held_feed(holder: Any) -> FeedState | None:
+    """The feed state ``holder`` already has, ``None`` when it has none.
+
+    Makes nothing: a reader that asks an engine no feed was started on gets
+    "no feed", and leaves no state behind for the next reader to trust.
+    """
+    state = getattr(holder, "_v21_feed", None)
+    return state if isinstance(state, FeedState) else None
+
+
 def feed_state(holder: Any) -> FeedState:
     """The one feed state of ``holder`` (the engine), made on first use."""
-    state = getattr(holder, "_v21_feed", None)
-    if not isinstance(state, FeedState):
+    state = held_feed(holder)
+    if state is None:
         state = FeedState()
         holder._v21_feed = state
     return state
+
+
+def held_snapshot(holder: Any) -> dict | None:
+    """The newest snapshot the feed of ``holder`` made; ``None`` when there is none."""
+    state = held_feed(holder)
+    return None if state is None else state.snapshot
+
+
+def feed_started(holder: Any) -> bool:
+    """Whether a feed loop was started on ``holder`` in this process.
+
+    "No reading yet" and "nothing here is reading" are different answers to
+    the same empty board. This tells them apart.
+    """
+    state = held_feed(holder)
+    return state is not None and state.started_ms is not None
 
 
 def wall_clock_ms() -> int:
@@ -226,6 +269,8 @@ async def refresh_feed(
             del state.flips[:-MAX_PENDING_FLIPS]
         state.snapshot = build_snapshot(rows, now)
         counts = state.snapshot["counts"]
+        if counts["read"] > 0:
+            state.read_close_ms = close_ms
         logger.info("v2.1 reading %d of close %d: %d read, %d unread, %d flip(s) waiting%s",
                     state.reads, close_ms, counts["read"], counts["unread"], len(state.flips),
                     "" if state.flip_error is None else f", flip record {state.flip_error}")
@@ -236,6 +281,30 @@ def take_flips(state: FeedState) -> list[dict]:
     """Hand over the flips that are on record and not announced yet."""
     taken, state.flips = state.flips, []
     return taken
+
+
+def feed_fault(state: FeedState, now_ms: int) -> str | None:
+    """Why the feed cannot vouch for "no flip" at ``now_ms``; ``None`` when it can.
+
+    * The flip record could not be used: flips are being seen and not
+      announced.
+    * The loop runs and no symbol has been read for a whole 15m close, or
+      since it started. A reading in which every symbol is unread counts as
+      no reading.
+
+    A state no loop runs on has no fault: nothing claimed to be reading.
+    """
+    if state.flip_error is not None:
+        return f"the v2.1 flip record could not be used ({state.flip_error})"
+    if state.started_ms is None:
+        return None
+    if state.read_close_ms is None:
+        if now_ms - state.started_ms > FIRST_READING_GRACE_MS:
+            return "the v2.1 feed has read no market since it started"
+        return None
+    if now_ms > state.read_close_ms + FRESH_FOR_MS:
+        return "the v2.1 feed has not read a market for more than one 15m close"
+    return None
 
 
 def next_read_at_ms(now_ms: int, close_ms: int, reads: int, unread: int) -> int:
@@ -266,6 +335,8 @@ async def run_feed(
     never its message.
     """
     announced: dict | None = None
+    if state.started_ms is None:
+        state.started_ms = wall_clock_ms()
     while True:
         failed = False
         try:

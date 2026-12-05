@@ -112,7 +112,7 @@ def module_name(path: Path) -> str:
 def test_the_package_exists_and_is_walked():
     names = {p.name for p in package_files()}
     assert {"__init__.py", "recipe.py", "bars.py", "indicators.py", "signal.py",
-            "snapshot.py", "flips.py", "feed.py"} <= names
+            "snapshot.py", "flips.py", "feed.py", "cards.py"} <= names
 
 
 def test_the_package_imports_only_the_standard_library_itself_and_named_helpers():

@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 from bot.compat import UTC
 from bot.core.chart_patterns import scan_all_chart_patterns
 from bot.core.signal_confidence import pattern_score_text
+from bot.core.signal_sources import CONFLUENCE_LABEL
 from bot.utils.models import Direction, MarketSignal, RiskVerdict, TradeIdea
 from bot.utils.candles import drop_forming_candle, ohlc_on_record
 from bot.core.position_telemetry import price_on_record
@@ -1369,6 +1370,17 @@ UNIVERSE = [f"{s}/USDT" for s in _SYMS.split()]
 # RSI and ATR imported from bot.formatters.rich_cards
 
 
+def live_scan_title(now_str: str) -> str:
+    """The title of the confluence scan, with the strategy's name under it.
+
+    `/v21` and the v2.1 flip alerts speak in the same chat as this scan. It is
+    the confluence one, and says so wherever its title is printed: on the text
+    reply and on the caption of the card image, which is sent instead of it.
+    """
+    return (f"\u2694\ufe0f <b>RUNECLAW Live Scan</b> — {now_str}\n"
+            f"<i>{CONFLUENCE_LABEL}</i>")
+
+
 def _dir_emoji(d: str) -> str:
     return "\U0001f7e2" if d == "LONG" else "\U0001f534"
 
@@ -1616,7 +1628,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
 
     # ── Summary header ──
     now_str = datetime.now(UTC).strftime('%H:%M UTC')
-    header = f"\u2694\ufe0f <b>RUNECLAW Live Scan</b> — {now_str}\n{'━' * 28}\n"
+    header = f"{live_scan_title(now_str)}\n{'━' * 28}\n"
     header += btc_gate
 
     # ── Top setups with details ──
@@ -1697,7 +1709,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
                 # people actually screenshot.
                 await context.bot.send_photo(
                     chat_id=chat_id, photo=buf,
-                    caption=(f"\u2694\ufe0f <b>RUNECLAW Live Scan</b> — {now_str}"
+                    caption=(live_scan_title(now_str)
                              + coverage_note(len(UNIVERSE), _readable) + no_direction_note(_no_direction)
                              + (f"\n<i>{_shared_line}</i>" if _shared_line else "")),
                     parse_mode="HTML")

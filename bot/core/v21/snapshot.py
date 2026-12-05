@@ -15,7 +15,12 @@ recorded.
 Whether a flip is still an entry depends on the clock of whoever asks, so the
 row holds the deadline (``entry_open_until_ms``) and :func:`entry_state_at`
 reads it against a time. A card drawn half an hour after the snapshot was
-computed asks with its own clock.
+computed asks with its own clock. Whether the snapshot itself is still the
+current reading is the same kind of question (:func:`is_current_at`).
+
+The three readers at the end of this file are the answers every surface
+gives. The website keeps a copy of each in ``app/lib/v21_signals.js``, and
+``tests/test_v21_website_contract.py`` holds the copies to these.
 
 Decimals cross the wire as text, twelve significant digits, never a float.
 """
@@ -197,6 +202,31 @@ def build_snapshot(rows: Iterable[Mapping], now_ms: int) -> dict:
         "counts": {"symbols": len(ordered), "read": read, "unread": len(ordered) - read},
         "recipe": recipe.describe_recipe(),
     }
+
+
+def is_current_at(snapshot: Mapping, now_ms: int) -> bool:
+    """Whether ``snapshot`` is still the current reading at ``now_ms``.
+
+    Through ``fresh_until_ms`` and not after it. A deadline that is not a
+    time vouches for nothing.
+    """
+    until = snapshot.get("fresh_until_ms")
+    return isinstance(until, int) and not isinstance(until, bool) and now_ms <= until
+
+
+def waits_for_next_bar(row: Mapping) -> bool:
+    """Whether the side changed and live has not acted on it: one flip per bar.
+
+    True only for a read row whose record holds the other side. A row with
+    nothing on record, or anything there that is not a side, waits for nothing.
+    """
+    if row.get("state") != STATE_READ:
+        return False
+    side, acted = row.get("side"), row.get("acted_side")
+    if not isinstance(side, str) or not isinstance(acted, str):
+        return False
+    sides = (recipe.LONG, recipe.SHORT)
+    return side in sides and acted in sides and acted != side
 
 
 def entry_state_at(row: Mapping, now_ms: int) -> str | None:

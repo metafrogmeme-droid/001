@@ -5,8 +5,8 @@ As of 2 Dec 2026, 17:49 CET (confirmed against live on 5 Dec):
 * UT Bot, ``kv = 1.0`` on Wilder's ATR(14), on UTC 4h bars for crypto. The
   bar that is still forming counts: it is built from the 15m candles that have
   closed, and the signal is read on every 15m close.
-* 4h trend: EMA20 against EMA50 on closed 4h bars. An entry with the trend is
-  sized 1.0, one against it (or with no readable trend) 0.5.
+* 4h trend: EMA20 against EMA50 on closed 4h bars. The multiplier is 1.0
+  with the trend and 0.5 against it (or with no readable trend).
 * Mark-price stop 3 ATR from the entry.
 * Take-profit on 50% of the position, post-only, 5 ATR from the entry.
 * Entries are maker-first.
@@ -43,11 +43,14 @@ BAR_CLOSE = "bar_close"
 TIER_CRYPTO = "crypto"
 TIER_NON_CRYPTO = "non_crypto"
 
-#: The 18 crypto pairs, in the live profile's order.
+#: The 18 crypto pairs live trades, in the order a board is read: BTC first.
+#: The live profile holds the same 18 in another order. The order means
+#: nothing to a signal; it is the order of the board, and of the rows a
+#: visitor is shown as the sample.
 CRYPTO_SYMBOLS: tuple[str, ...] = (
-    "SOLUSDT", "ETHUSDT", "AVAXUSDT", "BNBUSDT", "NEARUSDT", "BTCUSDT",
-    "SUIUSDT", "ENAUSDT", "HYPEUSDT", "ZECUSDT", "ONDOUSDT", "ARBUSDT",
-    "ADAUSDT", "APTUSDT", "WIFUSDT", "UNIUSDT", "LINKUSDT", "DOTUSDT",
+    "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "AVAXUSDT", "LINKUSDT",
+    "DOTUSDT", "ARBUSDT", "UNIUSDT", "WIFUSDT", "APTUSDT", "ADAUSDT",
+    "NEARUSDT", "SUIUSDT", "HYPEUSDT", "ENAUSDT", "ONDOUSDT", "ZECUSDT",
 )
 #: Stocks, metals and gas on the same venue: read, never opened.
 NON_CRYPTO_SYMBOLS: tuple[str, ...] = (
@@ -162,8 +165,9 @@ def describe_recipe() -> dict:
     lines = [
         f"UT Bot (kv {KV}, ATR {ATR_PERIOD}) on UTC {crypto_bar} bars for crypto, read on every "
         f"{check}m close: the bar still forming is built from closed {check}m candles.",
-        f"{trend_bar} trend: EMA{TREND_EMA_FAST} against EMA{TREND_EMA_SLOW}. With the trend an entry is "
-        f"sized {TREND_MULT_WITH}, against it (or with no readable trend) {TREND_MULT_AGAINST}.",
+        f"{trend_bar} trend: EMA{TREND_EMA_FAST} against EMA{TREND_EMA_SLOW}. Multiplier "
+        f"{TREND_MULT_WITH} with the trend, {TREND_MULT_AGAINST} against it or with no readable "
+        f"trend.",
         f"Stop on the mark price {_plain(STOP_ATR_MULT)} ATR from the entry.",
         f"Take-profit on {percent}% of the position, post-only, {_plain(TP_ATR_MULT)} ATR from "
         f"the entry.",
@@ -198,5 +202,15 @@ def describe_recipe() -> dict:
         "tp_atr_mult": str(TP_ATR_MULT),
         "tp_fraction": str(TP_FRACTION),
         "stale_flip_max_age_minutes": STALE_FLIP_MAX_AGE_MINUTES,
+        # The same numbers as a card writes them, so no card formats its own.
+        "labels": {
+            "crypto_bar": crypto_bar,
+            "non_crypto_bar": f"{NON_CRYPTO_BAR_MINUTES}m",
+            "trend_bar": trend_bar,
+            "check": f"{check}m",
+            "stop_atr": _plain(STOP_ATR_MULT),
+            "tp_atr": _plain(TP_ATR_MULT),
+            "tp_percent": percent,
+        },
         "lines": lines,
     }

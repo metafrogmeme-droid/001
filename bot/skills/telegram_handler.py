@@ -1356,6 +1356,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             ("playbook", self._cmd_playbook), ("deepscan", self._cmd_deepscan),
             ("quant", self._cmd_quant),
             ("fullscan", self._cmd_fullscan),
+            ("v21", self._cmd_v21),
             ("stockscan", self._cmd_stockscan),
             # Multi-user commands
             ("link", _cmd_link), ("unlink", _cmd_unlink), ("me", _cmd_me),

@@ -83,6 +83,15 @@ def entry_at(symbol: str, closes: list[float], now: int, side: str):
 # --- the recipe -------------------------------------------------------------
 
 
+def test_the_board_lists_the_pairs_in_the_order_it_is_read():
+    """BTC first. The order is the board's, and it decides which rows a
+    visitor is shown as the sample, so it is written down and not inherited."""
+    assert [s.removesuffix("USDT") for s in recipe.CRYPTO_SYMBOLS] == [
+        "BTC", "ETH", "SOL", "BNB", "AVAX", "LINK", "DOT", "ARB", "UNI",
+        "WIF", "APT", "ADA", "NEAR", "SUI", "HYPE", "ENA", "ONDO", "ZEC"]
+    assert recipe.universe() == (*recipe.CRYPTO_SYMBOLS, *recipe.NON_CRYPTO_SYMBOLS)
+
+
 def test_the_recipe_is_the_one_that_runs_live():
     """The live recipe as of 2 Dec 2026, 17:49 CET, confirmed against live on
     5 Dec. The other repo's README and locked profile still describe 90-minute

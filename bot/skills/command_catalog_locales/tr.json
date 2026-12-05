@@ -54,6 +54,7 @@
     "sell": "eski — /trade sell kullanın",
     "scan": "piyasayı kurulumlar için tarayın — /scan hyperliquid tek bir borsanın kendi listesini okur",
     "fullscan": "tüm evrenin tam taraması",
+    "v21": "canlı v2.1 sinyalleri şimdi: pano, /v21 BTC tek piyasa, /v21 recipe kurallar; emir vermez",
     "deepscan": "grafik + mum formasyonlarıyla derin tarama",
     "analyze": "tek bir coini derinlemesine inceleyin — /analyze SOL",
     "quant": "istatistiksel okuma — rejim, oynaklık, Hurst, avantaj filtresi — /quant SOL 4h",

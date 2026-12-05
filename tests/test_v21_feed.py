@@ -771,3 +771,105 @@ def test_a_new_state_holds_no_reading():
     assert state.rows == {} and state.series == {} and state.flips == []
     assert state.flip_error is None and state.reads == 0
     assert feed.take_flips(state) == []
+
+
+def test_a_reader_makes_no_state_and_reads_the_one_that_is_there():
+    """The alert check and the cards ask what an engine already holds. Asking
+    must not leave a state behind that the next reader takes for a feed."""
+    holder = SimpleNamespace()
+    assert feed.held_feed(holder) is None and feed.held_snapshot(holder) is None
+    assert not hasattr(holder, "_v21_feed"), "reading made a state"
+    assert feed.held_feed(MagicMock()) is None, "a mock is not a feed state"
+    assert feed.held_snapshot(MagicMock()) is None
+    assert feed.held_feed(None) is None
+
+    state = feed.feed_state(holder)
+    assert feed.held_feed(holder) is state
+    assert feed.held_snapshot(holder) is None, "a feed that has not read holds no snapshot"
+    state.snapshot = {"v": 1}
+    assert feed.held_snapshot(holder) is state.snapshot
+
+
+def test_whether_a_feed_was_started_is_asked_without_starting_one():
+    """ "No reading yet" and "nothing here reads" are told apart by this."""
+    holder = SimpleNamespace()
+    assert feed.feed_started(holder) is False
+    assert not hasattr(holder, "_v21_feed"), "asking made a state"
+    assert feed.feed_started(None) is False and feed.feed_started(MagicMock()) is False
+
+    state = feed.feed_state(holder)
+    assert feed.feed_started(holder) is False, "a state no loop runs on was not started"
+    state.started_ms = 1_700_000_000_000
+    assert feed.feed_started(holder) is True
+
+
+# --- a feed that stopped reading says so ----------------------------------------
+
+
+def test_a_state_no_loop_runs_on_has_no_fault():
+    """Nothing claimed to be reading, however long ago that was."""
+    assert feed.feed_fault(feed.FeedState(), 10**13) is None
+
+
+def test_a_started_feed_is_given_time_for_its_first_reading_and_no_longer():
+    assert feed.FIRST_READING_GRACE_MS == 300_000, "five minutes"
+    start = 1_700_000_000_000
+    state = feed.FeedState(started_ms=start)
+    assert feed.feed_fault(state, start + feed.FIRST_READING_GRACE_MS) is None
+    fault = feed.feed_fault(state, start + feed.FIRST_READING_GRACE_MS + 1)
+    assert fault == "the v2.1 feed has read no market since it started"
+
+
+def test_a_feed_is_current_until_the_next_close_had_five_minutes_to_land():
+    close = 1_700_000_100_000 // M15 * M15
+    state = feed.FeedState(started_ms=close - HOUR, read_close_ms=close)
+    edge = close + M15 + 5 * recipe.MINUTE_MS
+    assert feed.feed_fault(state, edge) is None
+    assert feed.feed_fault(state, edge + 1) == (
+        "the v2.1 feed has not read a market for more than one 15m close")
+    # The next close read: current again.
+    state.read_close_ms = close + M15
+    assert feed.feed_fault(state, edge + 1) is None
+
+
+def test_a_flip_record_that_could_not_be_used_is_a_fault_whatever_else_is_true():
+    close = 1_700_000_100_000 // M15 * M15
+    for state in (feed.FeedState(flip_error="StoreUnreadable"),
+                  feed.FeedState(started_ms=close, read_close_ms=close,
+                                 flip_error="StoreUnreadable")):
+        assert feed.feed_fault(state, close + 1) == (
+            "the v2.1 flip record could not be used (StoreUnreadable)")
+
+
+async def test_a_reading_in_which_nothing_was_read_is_not_a_reading(small_universe, record):
+    """Every symbol failing still makes a snapshot, all of it unread. That is
+    a board that says so; it is not a market somebody read."""
+    now = golden_time()
+    state = feed.FeedState()
+    exchange = CandleOnlyExchange(seeded_paths(small_universe), now)
+    exchange.failing.update({s: ConnectionError("down") for s in small_universe})
+    snapshot = await read_at(state, exchange, now, record)
+    assert snapshot["counts"] == {"symbols": 3, "read": 0, "unread": 3}
+    assert state.read_close_ms is None
+
+    exchange.failing = {"ETHUSDT": ConnectionError("down")}
+    snapshot = await read_at(state, exchange, now + 1, record)
+    assert snapshot["counts"]["read"] == 2
+    assert state.read_close_ms == snapshot["as_of_ms"], "one symbol read is a reading"
+
+
+async def test_the_loop_says_when_it_started(small_universe, record, monkeypatch):
+    start = golden_time(0)
+    monkeypatch.setattr(feed, "wall_clock_ms", lambda: start)
+    exchange = CandleOnlyExchange(seeded_paths(small_universe), start)
+
+    async def stop(_seconds: float) -> None:
+        raise asyncio.CancelledError
+
+    state = feed.FeedState()
+    assert state.started_ms is None
+    with pytest.raises(asyncio.CancelledError):
+        await feed.run_feed(state, getter(exchange), record_path=record, sleep=stop)
+    assert state.started_ms == start
+    assert state.read_close_ms == start // M15 * M15
+    assert feed.feed_fault(state, start) is None

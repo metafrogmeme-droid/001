@@ -20,6 +20,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from bot.config import CONFIG
+from bot.core.v21.cards import watch_line
 from bot.skills.command_guard import guard
 from bot.utils.logger import system_log
 
@@ -45,6 +46,18 @@ def _watch_not_saved(monitor, saved) -> str:
                 "to it: it holds until the bot restarts.")
     return ("\n\n⚠️ This change could not be saved to the watch list, so it "
             "holds until the bot restarts.")
+
+
+def _v21_flips_line(monitor) -> str:
+    """The `/watch on` line for the v2.1 flips, or nothing.
+
+    Promised only where the monitor says a feed was started on its engine.
+    Only a literal True is that answer: a monitor that cannot be asked, a
+    stand-in included, promises nothing."""
+    asks = getattr(monitor, "announces_v21_flips", None)
+    if not callable(asks) or asks() is not True:
+        return ""
+    return watch_line() + "\n"
 
 
 class AgentCommands:
@@ -241,7 +254,8 @@ class AgentCommands:
                 "\u2022 Circuit breaker state changes\n"
                 "\u2022 Black-swan anomaly detections\n"
                 "\u2022 New trade signals pending confirmation\n"
-                "\u2022 Engine state changes (halt/cooldown)\n\n"
+                + _v21_flips_line(self.monitor)
+                + "\u2022 Engine state changes (halt/cooldown)\n\n"
                 "Use <code>/watch off</code> to disable."
                 + _watch_not_saved(self.monitor, saved))
         elif action == "off":

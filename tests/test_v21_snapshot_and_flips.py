@@ -36,8 +36,10 @@ from bot.core.v21.snapshot import (
     build_snapshot,
     decimal_text,
     entry_state_at,
+    is_current_at,
     read_row,
     unread_row,
+    waits_for_next_bar,
 )
 from bot.utils import json_store
 from bot.utils.json_store import StoreUnreadable
@@ -262,6 +264,42 @@ def test_a_row_whose_window_cannot_be_read_is_not_an_open_entry(broken):
     assert entry_state_at(row, T_CRASH + 15_000) is None
     assert entry_state_at(unread_row("BTCUSDT", "read_failed", "NetworkError"), T_CRASH) is None
     assert entry_state_at({}, T_CRASH) is None
+
+
+def test_a_snapshot_is_current_up_to_its_deadline_on_the_readers_clock():
+    """Through the deadline, and not one millisecond after. The website and
+    the Telegram card both ask this, each with its own clock."""
+    now = T_CRASH + 15_000
+    snapshot = build_snapshot([row_at("BTCUSDT", CRASH, now)], now)
+    until = snapshot["fresh_until_ms"]
+    assert until == T_CRASH + 20 * MIN, "the next 15m close, and five minutes for its read"
+    assert is_current_at(snapshot, now) is True
+    assert is_current_at(snapshot, until) is True
+    assert is_current_at(snapshot, until + 1) is False
+    assert is_current_at(snapshot, until + 600 * MIN) is False
+
+
+@pytest.mark.parametrize("deadline", [None, "soon", True, 1.5e12, [], {}])
+def test_a_snapshot_whose_deadline_is_not_a_time_is_not_current(deadline):
+    """Unreadable is never "current": a deadline nobody can read vouches for nothing."""
+    now = T_CRASH + 15_000
+    snapshot = {**build_snapshot([], now), "fresh_until_ms": deadline}
+    assert is_current_at(snapshot, now) is False
+    assert is_current_at({}, now) is False
+
+
+def test_a_change_live_has_not_acted_on_waits_for_the_next_bar():
+    """Live acts on one flip per signal bar. A row whose record still holds the
+    other side says so; a row with no record says nothing of the kind."""
+    row = row_at("BTCUSDT", DRIFT, T_CRASH + 15_000)
+    other = {"long": "short", "short": "long"}[row["side"]]
+    assert waits_for_next_bar({**row, "acted_side": other}) is True
+    assert waits_for_next_bar({**row, "acted_side": row["side"]}) is False
+    assert waits_for_next_bar(row) is False, "nothing recorded yet is not a held change"
+    for unknown in ("", "flat", 1, True):
+        assert waits_for_next_bar({**row, "acted_side": unknown}) is False
+    assert waits_for_next_bar(unread_row("BTCUSDT", "read_failed", "NetworkError")) is False
+    assert waits_for_next_bar({}) is False
 
 
 # --- flips: what is announced ------------------------------------------------
