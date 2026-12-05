@@ -18,4 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   deadlock that hung the test suite; made `MultiUserPortfolio` keys canonical so a
   portfolio is never silently recreated; armed the per-symbol cooldown on
   liquidation. Adds `tests/test_audit_v6_fixes.py`.
+- Claw Guard: `bot/claw_guard/outbound_exfil.py` treats a tool or web reply as
+  data and blocks a request or tool call that carries agent settings (system
+  prompt, tool list, environment values, git identity, keys, instance details),
+  also when percent-, base64- or hex-encoded. No model is asked. Wired only in
+  the chat tool executor, behind `CLAW_GUARD_OUTBOUND_ENABLED` (off by default).
+  Not on the order path. See `docs/CLAW_GUARD_OUTBOUND.md`.
 - Initial open-source release for Bitget AI Base Camp Hackathon S1.

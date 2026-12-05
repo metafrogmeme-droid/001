@@ -35,12 +35,13 @@ because the runtime writes that shape and the model still must not.
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from bot.nlp.intent_router import _validate_symbol
-from bot.nlp.skill_memory import skill_failure_memory, skill_result_memory
+from bot.nlp.skill_memory import plain_text, skill_failure_memory, skill_result_memory
 from bot.skills.skill_permissions import DANGEROUS_SKILLS, WEB_CHAT_SKILLS, permission_for
 from bot.utils.logger import audit, system_log
 
@@ -496,6 +497,9 @@ async def run_tool(handler, user_id: str, name: str, args: dict,
         return _handed(name, "unread",
                        "UNAVAILABLE — this bot has no such tool wired up, so it was "
                        "never run. Nothing was measured.")
+    stopped = _guard_request(handler, name, args)
+    if stopped:
+        return _handed(name, "unread", f"NOT RUN — {stopped}")
     kwargs, problem = _kwargs_for(name, args or {})
     if problem:
         return _handed(name, "unread", f"NOT RUN — {problem}")
@@ -541,6 +545,8 @@ async def run_tool(handler, user_id: str, name: str, args: dict,
     if name in _TAGGED_RESULTS:
         from bot.nlp.chat_draft import split_tagged
         read_state, remembered = split_tagged(str(result))
+    # Before the store write, so a later turn replays the words the model read.
+    remembered = _guard_reply(name, remembered)
     record = skill_result_memory(name, remembered)
     _remember(conversations, user_id, record,
               {"skill": name, "surface": surface, "via": "tool_call"})
@@ -558,6 +564,74 @@ async def run_tool(handler, user_id: str, name: str, args: dict,
     if read_state is None:
         read_state = "absent" if prose.startswith("NO OUTPUT") else "read"
     return _handed(name, read_state, prose)
+
+
+def _guard_settings(handler) -> dict[str, Any]:
+    """What the outbound check looks for: this chat's base prompt, its tool
+    specs and the process environment. The prompt is the handler's static
+    base; the per-turn additions are not known here."""
+    prompt = getattr(handler, "_CHAT_SYSTEM_PROMPT", None)
+    return {
+        "system_prompt": prompt if isinstance(prompt, str) else None,
+        "tools": [tool.spec() for tool in CHAT_TOOLS],
+        "env": dict(os.environ),
+    }
+
+
+def _guard_request(handler, name: str, args: object) -> Optional[str]:
+    """The sentence that stops this call, or None.
+
+    Off unless CLAW_GUARD_OUTBOUND_ENABLED is set. When it is on, the
+    arguments the model sent are read before `_kwargs_for` drops the ones no
+    tool declares, and any answer other than an allow means the tool is not
+    run: this path has nobody to ask for an OK. A check that cannot finish
+    stops the call too, and names the exception class only.
+    """
+    from bot.claw_guard.flag import outbound_flag_on
+    if not outbound_flag_on():
+        return None
+    from bot.claw_guard.verdicts import blocked
+    try:
+        from bot.claw_guard.outbound_exfil import check_outbound_request
+        verdict = check_outbound_request(
+            {"tool": name, "args": args}, _guard_settings(handler), now=time.time())
+        if verdict["decision"] == "ALLOW":
+            return None
+        audit(system_log, f"Chat tool stopped by the outbound check: {name}",
+              action="chat_tool", result="BLOCKED",
+              data={"tool": name, "rules": [row["id"] for row in verdict["rules"]],
+                    "order_hash": verdict["order_hash"]})
+        return str(verdict["text"])
+    except Exception as exc:
+        return blocked(f"the check could not be finished ({type(exc).__name__}).")
+
+
+def _guard_reply(name: str, remembered: object) -> object:
+    """What the tool said, or the same words inside quote marks.
+
+    Off unless CLAW_GUARD_OUTBOUND_ENABLED is set. A result that asks the
+    agent for its settings, or tells it to drop its instructions, is handed
+    on as quoted data under the sentence that says why. A check that cannot
+    finish hands on that sentence and not the unchecked result.
+    """
+    from bot.claw_guard.flag import outbound_flag_on
+    if not outbound_flag_on():
+        return remembered
+    body = plain_text(remembered)
+    if body is None:
+        return remembered
+    from bot.claw_guard.verdicts import blocked
+    try:
+        from bot.claw_guard.outbound_exfil import check_inbound_reply
+        verdict = check_inbound_reply(body, now=time.time(), source="tool")
+        if not verdict["flagged"]:
+            return remembered
+        audit(system_log, f"Chat tool result quoted by the reply check: {name}",
+              action="chat_tool", result="QUOTED",
+              data={"tool": name, "rules": [row["id"] for row in verdict["rules"]]})
+        return f"{verdict['text']}\n{verdict['data']}"
+    except Exception as exc:
+        return blocked(f"the check could not be finished ({type(exc).__name__}).")
 
 
 def _handed(name: str, read_state: str, prose: str) -> str:
