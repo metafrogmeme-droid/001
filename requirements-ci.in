@@ -51,7 +51,7 @@ cachecontrol==0.15.0
 coverage==7.17.3
 cyclonedx-python-lib==9.1.0
 defusedxml==0.7.1
-filelock==4.2.12
+filelock==4.3.0
 iniconfig==2.3.1
 license-expression==30.4.4
 markdown-it-py==4.3.0
