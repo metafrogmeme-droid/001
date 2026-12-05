@@ -30846,6 +30846,18 @@ carries any other key.
   door: a door a view reads strictly needs one. And an assertion that waits
   for a count cannot see one event too many, so the announce test ends on a
   marker event sent after the pushes.
+- **A test that pins where a state file lives asks the harness, and the
+  harness cleans the file.** `tests/conftest.py` gives each parallel worker a
+  state root of its own, so an assertion of the repository's `data/` path
+  fails under the parallel shadow and is forgiven by the serial re-run, on
+  every run. Main's shadow forgave 33 tests on 5 December 2026 (run
+  47535022697), several of this shape. The flip record's test takes the
+  expected path from `conftest._runtime_state_path`, which answers for both,
+  and the record is on the list the harness cleans around every test. Left as
+  found, and older than this work: a shallow clone fails
+  `tests/test_agent_scorecard_projection.py` on a commit it does not hold,
+  where `tests/test_the_benchmark_record_names_a_commit_main_carries.py`
+  skips and names `git fetch --unshallow origin main`.
 - **Not done here.** No order comes from any of this; trading v2.1 from
   Telegram or the website is a later, separate change, and the guard that
   stops the server signing on mainnet is untouched. The new website copy is

@@ -44,6 +44,7 @@ from bot.core.v21.snapshot import (
 from bot.utils import json_store
 from bot.utils.json_store import StoreUnreadable
 from bot.utils.paths import REPO_ROOT
+from tests import conftest
 from tests import v21_reference as ref
 from tests.test_v21_signal_rules import (
     CRASH,
@@ -463,8 +464,26 @@ def test_no_flip_carries_an_order_field():
 
 def test_the_record_lives_in_the_bots_data_directory_wherever_the_process_stands(
         tmp_path, monkeypatch):
+    # The harness says where this process keeps state: the repository's data/
+    # in the serial gate, and a root of its own for a parallel worker, which
+    # it returns as an absolute path that replaces the left-hand side.
+    home = REPO_ROOT / conftest._runtime_state_path("data/v21_flip_state.json")
+    assert flips.flip_record_path() == home
     monkeypatch.chdir(tmp_path)
-    assert flips.flip_record_path() == REPO_ROOT / "data" / "v21_flip_state.json"
+    assert flips.flip_record_path() == home
+
+
+def test_the_harness_cleans_the_record_around_every_test():
+    # A state file nothing cleans outlives the test that wrote it, and the run
+    # after it: the next test's first sight of a market would read as a flip.
+    path = flips.flip_record_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}", encoding="utf-8")
+    try:
+        conftest._clean_runtime_state()
+        assert not path.exists()
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def test_the_record_survives_a_restart(tmp_path):
