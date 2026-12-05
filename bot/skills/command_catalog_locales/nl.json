@@ -54,6 +54,7 @@
     "sell": "verouderd — gebruik /trade sell",
     "scan": "scan de markt op setups — /scan hyperliquid leest de eigen lijst van één venue",
     "fullscan": "volledige scan van het hele universum",
+    "v21": "live v2.1-signalen nu: het bord, /v21 BTC één markt, /v21 recipe de regels; zonder order",
     "deepscan": "diepe scan met grafiek + candlepatronen",
     "analyze": "diepgaande analyse van één coin — /analyze SOL",
     "quant": "statistische lezing — regime, volatiliteit, Hurst, edge-gate — /quant SOL 4h",

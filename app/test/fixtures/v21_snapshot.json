@@ -1,0 +1,3111 @@
+{
+ "_note": "Made by tests/test_v21_website_contract.py from the seeded market of the v2.1 parity suite: two readings by bot/core/v21/feed.py, one symbol whose candles could not be fetched and one whose newest candle was missing. Synthetic prices. Do not edit by hand.",
+ "snapshot": {
+  "v": 1,
+  "strategy": "v2.1",
+  "now_ms": 1703816115000,
+  "as_of_ms": 1703816100000,
+  "fresh_until_ms": 1703817300000,
+  "rows": [
+   {
+    "symbol": "BTCUSDT",
+    "base": "BTC",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "60.38",
+    "atr": "0.769910995324",
+    "atr_pct": "1.27510929997",
+    "ut_trail": "59.6100890047",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "58.0702670140",
+    "take_profit_ref": "64.2295549766",
+    "flip_first_close_ms": 1703808000000,
+    "flip_age_floor": false,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703809800000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "ETHUSDT",
+    "base": "ETH",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "48.217",
+    "atr": "0.145381312976",
+    "atr_pct": "0.301514637941",
+    "ut_trail": "48.0716186870",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "47.7808560611",
+    "take_profit_ref": "48.9439065649",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "SOLUSDT",
+    "base": "SOL",
+    "tier": "crypto",
+    "state": "unread",
+    "reason": "read_failed",
+    "detail": "ConnectionError"
+   },
+   {
+    "symbol": "BNBUSDT",
+    "base": "BNB",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "0.06386",
+    "atr": "0.000190071483607",
+    "atr_pct": "0.297637775771",
+    "ut_trail": "0.0636699285164",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "0.0632897855492",
+    "take_profit_ref": "0.0648103574180",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "base": "AVAX",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "1.274",
+    "atr": "0.00892825355467",
+    "atr_pct": "0.700804831607",
+    "ut_trail": "1.26507174645",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "1.24721523934",
+    "take_profit_ref": "1.31864126777",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "LINKUSDT",
+    "base": "LINK",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "84.985",
+    "atr": "0.289143061710",
+    "atr_pct": "0.340228348190",
+    "ut_trail": "84.6958569383",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "84.1175708149",
+    "take_profit_ref": "86.4307153085",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "DOTUSDT",
+    "base": "DOT",
+    "tier": "crypto",
+    "state": "unread",
+    "reason": "stale_data",
+    "detail": null
+   },
+   {
+    "symbol": "ARBUSDT",
+    "base": "ARB",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "59.021",
+    "atr": "0.211871998622",
+    "atr_pct": "0.358977310825",
+    "ut_trail": "58.8091280014",
+    "trend": "short",
+    "trend_multiplier": "0.5",
+    "stop_ref": "58.3853840041",
+    "take_profit_ref": "60.0803599931",
+    "flip_first_close_ms": 1703816100000,
+    "flip_age_floor": false,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703817900000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "UNIUSDT",
+    "base": "UNI",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "829.23",
+    "atr": "9.45321186299",
+    "atr_pct": "1.13999877754",
+    "ut_trail": "829.548230929",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "857.589635589",
+    "take_profit_ref": "781.963940685",
+    "flip_first_close_ms": 1703816100000,
+    "flip_age_floor": false,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703817900000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "WIFUSDT",
+    "base": "WIF",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.010439",
+    "atr": "0.000211958349437",
+    "atr_pct": "2.03044687650",
+    "ut_trail": "0.0106509583494",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.0110748750483",
+    "take_profit_ref": "0.00937920825281",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "APTUSDT",
+    "base": "APT",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.52059",
+    "atr": "0.00285939829737",
+    "atr_pct": "0.549261087876",
+    "ut_trail": "0.522015505859",
+    "trend": "short",
+    "trend_multiplier": "1.0",
+    "stop_ref": "0.529168194892",
+    "take_profit_ref": "0.506293008513",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "ADAUSDT",
+    "base": "ADA",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "6.3032",
+    "atr": "0.124993588724",
+    "atr_pct": "1.98301797062",
+    "ut_trail": "6.18431459676",
+    "trend": "short",
+    "trend_multiplier": "0.5",
+    "stop_ref": "5.92821923383",
+    "take_profit_ref": "6.92816794362",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "NEARUSDT",
+    "base": "NEAR",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "0.004134",
+    "atr": "0.0000436264155091",
+    "atr_pct": "1.05530758367",
+    "ut_trail": "0.00409037358449",
+    "trend": "short",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.00400312075347",
+    "take_profit_ref": "0.00435213207755",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "SUIUSDT",
+    "base": "SUI",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "5.947",
+    "atr": "0.0151755348348",
+    "atr_pct": "0.255179667644",
+    "ut_trail": "5.96217553483",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "5.99252660450",
+    "take_profit_ref": "5.87112232583",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "base": "HYPE",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.1265",
+    "atr": "0.000445441157049",
+    "atr_pct": "0.352127396877",
+    "ut_trail": "0.126945441157",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.127836323471",
+    "take_profit_ref": "0.124272794215",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "ENAUSDT",
+    "base": "ENA",
+    "tier": "crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "2.1987",
+    "atr": "0.0100262085801",
+    "atr_pct": "0.456006211855",
+    "ut_trail": "2.18867379142",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "2.16862137426",
+    "take_profit_ref": "2.24883104290",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "ONDOUSDT",
+    "base": "ONDO",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "816.96",
+    "atr": "1.50114681513",
+    "atr_pct": "0.183747896486",
+    "ut_trail": "818.335081186",
+    "trend": "short",
+    "trend_multiplier": "1.0",
+    "stop_ref": "821.463440445",
+    "take_profit_ref": "809.454265924",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "ZECUSDT",
+    "base": "ZEC",
+    "tier": "crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.057539",
+    "atr": "0.000764304547388",
+    "atr_pct": "1.32832434938",
+    "ut_trail": "0.0583033045474",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.0598319136422",
+    "take_profit_ref": "0.0537174772631",
+    "flip_first_close_ms": 1703799900000,
+    "flip_age_floor": true,
+    "entry_rule": "window",
+    "entry_open_until_ms": 1703801700000,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "AMDUSDT",
+    "base": "AMD",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.05441",
+    "atr": "0.000318839549722",
+    "atr_pct": "0.585994393901",
+    "ut_trail": "0.0547288395497",
+    "trend": "short",
+    "trend_multiplier": "1.0",
+    "stop_ref": "0.0553665186492",
+    "take_profit_ref": "0.0528158022514",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "NVDAUSDT",
+    "base": "NVDA",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "0.005282",
+    "atr": "0.0000189027111251",
+    "atr_pct": "0.357870335576",
+    "ut_trail": "0.00526423694722",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "0.00522529186662",
+    "take_profit_ref": "0.00537651355563",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "NATGASUSDT",
+    "base": "NATGAS",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "474.74",
+    "atr": "5.00761870170",
+    "atr_pct": "1.05481288741",
+    "ut_trail": "479.747618702",
+    "trend": "short",
+    "trend_multiplier": "1.0",
+    "stop_ref": "489.762856105",
+    "take_profit_ref": "449.701906491",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "XAUUSDT",
+    "base": "XAU",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "86.581",
+    "atr": "0.378233964652",
+    "atr_pct": "0.436855620346",
+    "ut_trail": "86.2372095765",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "85.4462981060",
+    "take_profit_ref": "88.4721698233",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "XAGUSDT",
+    "base": "XAG",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.8459",
+    "atr": "0.00184895729893",
+    "atr_pct": "0.218578708941",
+    "ut_trail": "0.847746719708",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.851446871897",
+    "take_profit_ref": "0.836655213505",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "QQQUSDT",
+    "base": "QQQ",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "0.25155",
+    "atr": "0.00191616287617",
+    "atr_pct": "0.761742347910",
+    "ut_trail": "0.252608981797",
+    "trend": "long",
+    "trend_multiplier": "0.5",
+    "stop_ref": "0.257298488629",
+    "take_profit_ref": "0.241969185619",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "short"
+   },
+   {
+    "symbol": "TSLAUSDT",
+    "base": "TSLA",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "long",
+    "prev_side": "long",
+    "bar_ts": 1703808000000,
+    "close": "0.033302",
+    "atr": "0.0000519526675716",
+    "atr_pct": "0.156004647083",
+    "ut_trail": "0.0332500473324",
+    "trend": "long",
+    "trend_multiplier": "1.0",
+    "stop_ref": "0.0331461419973",
+    "take_profit_ref": "0.0335617633379",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "long"
+   },
+   {
+    "symbol": "COINUSDT",
+    "base": "COIN",
+    "tier": "non_crypto",
+    "state": "read",
+    "side": "short",
+    "prev_side": "short",
+    "bar_ts": 1703808000000,
+    "close": "210.82",
+    "atr": "0.704994431643",
+    "atr_pct": "0.334405858857",
+    "ut_trail": "211.524994432",
+    "trend": "short",
+    "trend_multiplier": "1.0",
+    "stop_ref": "212.934983295",
+    "take_profit_ref": "207.295027842",
+    "flip_first_close_ms": null,
+    "flip_age_floor": false,
+    "entry_rule": "non_crypto_close_only",
+    "entry_open_until_ms": null,
+    "acted_side": "short"
+   }
+  ],
+  "counts": {
+   "symbols": 26,
+   "read": 24,
+   "unread": 2
+  },
+  "recipe": {
+   "name": "v2.1",
+   "signal": {
+    "kind": "ut_bot",
+    "kv": "1.0",
+    "atr_period": 14
+   },
+   "check_minutes": 15,
+   "crypto": {
+    "symbols": [
+     "BTC",
+     "ETH",
+     "SOL",
+     "BNB",
+     "AVAX",
+     "LINK",
+     "DOT",
+     "ARB",
+     "UNI",
+     "WIF",
+     "APT",
+     "ADA",
+     "NEAR",
+     "SUI",
+     "HYPE",
+     "ENA",
+     "ONDO",
+     "ZEC"
+    ],
+    "bar_minutes": 240,
+    "evaluation": "intrabar"
+   },
+   "non_crypto": {
+    "symbols": [
+     "AMD",
+     "NVDA",
+     "NATGAS",
+     "XAU",
+     "XAG",
+     "QQQ",
+     "TSLA",
+     "COIN"
+    ],
+    "bar_minutes": 120,
+    "evaluation": "bar_close",
+    "close_only": true
+   },
+   "trend": {
+    "bar_minutes": 240,
+    "ema_fast": 20,
+    "ema_slow": 50,
+    "with_trend": "1.0",
+    "against_trend": "0.5"
+   },
+   "stop_atr_mult": "3.0",
+   "tp_atr_mult": "5.0",
+   "tp_fraction": "0.5",
+   "stale_flip_max_age_minutes": 30,
+   "labels": {
+    "crypto_bar": "4h",
+    "non_crypto_bar": "120m",
+    "trend_bar": "4h",
+    "check": "15m",
+    "stop_atr": "3",
+    "tp_atr": "5",
+    "tp_percent": "50"
+   },
+   "lines": [
+    "UT Bot (kv 1.0, ATR 14) on UTC 4h bars for crypto, read on every 15m close: the bar still forming is built from closed 15m candles.",
+    "4h trend: EMA20 against EMA50. Multiplier 1.0 with the trend, 0.5 against it or with no readable trend.",
+    "Stop on the mark price 3 ATR from the entry.",
+    "Take-profit on 50% of the position, post-only, 5 ATR from the entry.",
+    "Entries are maker-first.",
+    "A flip is an entry for 30 minutes from the first 15m close of the new side. After that it is close-only.",
+    "Non-crypto reads closed 120m bars and is close-only."
+   ]
+  }
+ },
+ "judgements": {
+  "_note": "What bot/core/v21/snapshot.py answers about the rows above. `current`: is_current_at for a snapshot with that fresh_until_ms at at_ms. `rows`: the named row with `patch` laid over it, entry_state_at at at_ms and waits_for_next_bar. The website's own readers must give the same answers.",
+  "current": [
+   {
+    "name": "at the reading",
+    "fresh_until_ms": 1703817300000,
+    "at_ms": 1703816115000,
+    "current": true
+   },
+   {
+    "name": "at its deadline",
+    "fresh_until_ms": 1703817300000,
+    "at_ms": 1703817300000,
+    "current": true
+   },
+   {
+    "name": "one millisecond after its deadline",
+    "fresh_until_ms": 1703817300000,
+    "at_ms": 1703817300001,
+    "current": false
+   },
+   {
+    "name": "ten hours on",
+    "fresh_until_ms": 1703817300000,
+    "at_ms": 1703852115000,
+    "current": false
+   },
+   {
+    "name": "no deadline",
+    "fresh_until_ms": null,
+    "at_ms": 1703816115000,
+    "current": false
+   },
+   {
+    "name": "a deadline that is a word",
+    "fresh_until_ms": "soon",
+    "at_ms": 1703816115000,
+    "current": false
+   },
+   {
+    "name": "a deadline that is a flag",
+    "fresh_until_ms": true,
+    "at_ms": 1703816115000,
+    "current": false
+   },
+   {
+    "name": "a deadline that is a flag, asked at the epoch",
+    "fresh_until_ms": true,
+    "at_ms": 1,
+    "current": false
+   },
+   {
+    "name": "the integer one, asked at the epoch",
+    "fresh_until_ms": 1,
+    "at_ms": 1,
+    "current": true
+   },
+   {
+    "name": "a deadline between two milliseconds",
+    "fresh_until_ms": 1703817300000.5,
+    "at_ms": 1703816115000,
+    "current": false
+   }
+  ],
+  "rows": [
+   {
+    "name": "BTCUSDT at the reading",
+    "symbol": "BTCUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "ETHUSDT at the reading",
+    "symbol": "ETHUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "SOLUSDT at the reading",
+    "symbol": "SOLUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "BNBUSDT at the reading",
+    "symbol": "BNBUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "AVAXUSDT at the reading",
+    "symbol": "AVAXUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "LINKUSDT at the reading",
+    "symbol": "LINKUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "DOTUSDT at the reading",
+    "symbol": "DOTUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "ARBUSDT at the reading",
+    "symbol": "ARBUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "entry_open",
+    "waits": false
+   },
+   {
+    "name": "UNIUSDT at the reading",
+    "symbol": "UNIUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "entry_open",
+    "waits": false
+   },
+   {
+    "name": "WIFUSDT at the reading",
+    "symbol": "WIFUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "APTUSDT at the reading",
+    "symbol": "APTUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "ADAUSDT at the reading",
+    "symbol": "ADAUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "NEARUSDT at the reading",
+    "symbol": "NEARUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "SUIUSDT at the reading",
+    "symbol": "SUIUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "HYPEUSDT at the reading",
+    "symbol": "HYPEUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "ENAUSDT at the reading",
+    "symbol": "ENAUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "ONDOUSDT at the reading",
+    "symbol": "ONDOUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "ZECUSDT at the reading",
+    "symbol": "ZECUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "AMDUSDT at the reading",
+    "symbol": "AMDUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "NVDAUSDT at the reading",
+    "symbol": "NVDAUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "NATGASUSDT at the reading",
+    "symbol": "NATGASUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "XAUUSDT at the reading",
+    "symbol": "XAUUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "XAGUSDT at the reading",
+    "symbol": "XAGUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "QQQUSDT at the reading",
+    "symbol": "QQQUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "TSLAUSDT at the reading",
+    "symbol": "TSLAUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "COINUSDT at the reading",
+    "symbol": "COINUSDT",
+    "patch": {},
+    "at_ms": 1703816115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "an open window at its deadline",
+    "symbol": "ARBUSDT",
+    "patch": {},
+    "at_ms": 1703817900000,
+    "entry": "entry_open",
+    "waits": false
+   },
+   {
+    "name": "one millisecond after its deadline",
+    "symbol": "ARBUSDT",
+    "patch": {},
+    "at_ms": 1703817900001,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "a closed window ten hours on",
+    "symbol": "BTCUSDT",
+    "patch": {},
+    "at_ms": 1703852115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "non-crypto ten hours on",
+    "symbol": "XAUUSDT",
+    "patch": {},
+    "at_ms": 1703852115000,
+    "entry": "close_only_non_crypto",
+    "waits": false
+   },
+   {
+    "name": "a flip nobody could date",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_rule": "age_unknown",
+     "entry_open_until_ms": null,
+     "flip_first_close_ms": null
+    },
+    "at_ms": 1703852115000,
+    "entry": "entry_open_age_unknown",
+    "waits": false
+   },
+   {
+    "name": "an entry rule this build does not know",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_rule": "anything"
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "no entry rule",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_rule": null
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "no deadline",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_open_until_ms": null
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a deadline that is a word",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_open_until_ms": "soon"
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a deadline that is a flag",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_open_until_ms": true
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a deadline between two milliseconds",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "entry_open_until_ms": 1703817900000.5
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a row marked unread",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "state": "unread"
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a row marked unread with the other side on record",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "state": "unread",
+     "acted_side": "short"
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   },
+   {
+    "name": "a change held for the next bar",
+    "symbol": "BTCUSDT",
+    "patch": {
+     "acted_side": "short"
+    },
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": true
+   },
+   {
+    "name": "a held change on an open window",
+    "symbol": "ARBUSDT",
+    "patch": {
+     "acted_side": "short"
+    },
+    "at_ms": 1703816115000,
+    "entry": "entry_open",
+    "waits": true
+   },
+   {
+    "name": "nothing on the flip record",
+    "symbol": "BTCUSDT",
+    "patch": {
+     "acted_side": null
+    },
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "a record that holds no side",
+    "symbol": "BTCUSDT",
+    "patch": {
+     "acted_side": "flat"
+    },
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "a record that holds a flag",
+    "symbol": "BTCUSDT",
+    "patch": {
+     "acted_side": true
+    },
+    "at_ms": 1703816115000,
+    "entry": "close_only_stale_flip",
+    "waits": false
+   },
+   {
+    "name": "an unread row with a side on record",
+    "symbol": "SOLUSDT",
+    "patch": {
+     "acted_side": "long"
+    },
+    "at_ms": 1703816115000,
+    "entry": null,
+    "waits": false
+   }
+  ],
+  "words": {
+   "_note": "What bot/core/v21/cards.py prints. `price`: fmt_price of a value as the snapshot writes it, a missing one, and text that is not a number. `percent`, `clock`, `unread`, `trend`: percent_text, clock_text and day_clock_text, unread_reason, trend_word. `entry`: entry_line for the named row with `patch` laid over it at at_ms, on a reading that is current or not, without its `- Entry: ` lead; `entry` is entry_state_at for the same row and time. `sentences`: the card's own lines with their tags taken off, and the label every surface gives the confluence scan. The website's page model must print the same text.",
+   "price": [
+    {
+     "value": "60.38",
+     "text": "$60.3800"
+    },
+    {
+     "value": "0.769910995324",
+     "text": "$0.76991"
+    },
+    {
+     "value": "59.6100890047",
+     "text": "$59.6101"
+    },
+    {
+     "value": "58.0702670140",
+     "text": "$58.0703"
+    },
+    {
+     "value": "64.2295549766",
+     "text": "$64.2296"
+    },
+    {
+     "value": "48.217",
+     "text": "$48.2170"
+    },
+    {
+     "value": "0.145381312976",
+     "text": "$0.14538"
+    },
+    {
+     "value": "48.0716186870",
+     "text": "$48.0716"
+    },
+    {
+     "value": "47.7808560611",
+     "text": "$47.7809"
+    },
+    {
+     "value": "48.9439065649",
+     "text": "$48.9439"
+    },
+    {
+     "value": "0.06386",
+     "text": "$0.06386"
+    },
+    {
+     "value": "0.000190071483607",
+     "text": "$0.000190"
+    },
+    {
+     "value": "0.0636699285164",
+     "text": "$0.06367"
+    },
+    {
+     "value": "0.0632897855492",
+     "text": "$0.06329"
+    },
+    {
+     "value": "0.0648103574180",
+     "text": "$0.06481"
+    },
+    {
+     "value": "1.274",
+     "text": "$1.2740"
+    },
+    {
+     "value": "0.00892825355467",
+     "text": "$0.008928"
+    },
+    {
+     "value": "1.26507174645",
+     "text": "$1.2651"
+    },
+    {
+     "value": "1.24721523934",
+     "text": "$1.2472"
+    },
+    {
+     "value": "1.31864126777",
+     "text": "$1.3186"
+    },
+    {
+     "value": "84.985",
+     "text": "$84.9850"
+    },
+    {
+     "value": "0.289143061710",
+     "text": "$0.28914"
+    },
+    {
+     "value": "84.6958569383",
+     "text": "$84.6959"
+    },
+    {
+     "value": "84.1175708149",
+     "text": "$84.1176"
+    },
+    {
+     "value": "86.4307153085",
+     "text": "$86.4307"
+    },
+    {
+     "value": "59.021",
+     "text": "$59.0210"
+    },
+    {
+     "value": "0.211871998622",
+     "text": "$0.21187"
+    },
+    {
+     "value": "58.8091280014",
+     "text": "$58.8091"
+    },
+    {
+     "value": "58.3853840041",
+     "text": "$58.3854"
+    },
+    {
+     "value": "60.0803599931",
+     "text": "$60.0804"
+    },
+    {
+     "value": "829.23",
+     "text": "$829.23"
+    },
+    {
+     "value": "9.45321186299",
+     "text": "$9.4532"
+    },
+    {
+     "value": "829.548230929",
+     "text": "$829.55"
+    },
+    {
+     "value": "857.589635589",
+     "text": "$857.59"
+    },
+    {
+     "value": "781.963940685",
+     "text": "$781.96"
+    },
+    {
+     "value": "0.010439",
+     "text": "$0.01044"
+    },
+    {
+     "value": "0.000211958349437",
+     "text": "$0.000212"
+    },
+    {
+     "value": "0.0106509583494",
+     "text": "$0.01065"
+    },
+    {
+     "value": "0.0110748750483",
+     "text": "$0.01107"
+    },
+    {
+     "value": "0.00937920825281",
+     "text": "$0.009379"
+    },
+    {
+     "value": "0.52059",
+     "text": "$0.52059"
+    },
+    {
+     "value": "0.00285939829737",
+     "text": "$0.002859"
+    },
+    {
+     "value": "0.522015505859",
+     "text": "$0.52202"
+    },
+    {
+     "value": "0.529168194892",
+     "text": "$0.52917"
+    },
+    {
+     "value": "0.506293008513",
+     "text": "$0.50629"
+    },
+    {
+     "value": "6.3032",
+     "text": "$6.3032"
+    },
+    {
+     "value": "0.124993588724",
+     "text": "$0.12499"
+    },
+    {
+     "value": "6.18431459676",
+     "text": "$6.1843"
+    },
+    {
+     "value": "5.92821923383",
+     "text": "$5.9282"
+    },
+    {
+     "value": "6.92816794362",
+     "text": "$6.9282"
+    },
+    {
+     "value": "0.004134",
+     "text": "$0.004134"
+    },
+    {
+     "value": "0.0000436264155091",
+     "text": "$0.00004363"
+    },
+    {
+     "value": "0.00409037358449",
+     "text": "$0.004090"
+    },
+    {
+     "value": "0.00400312075347",
+     "text": "$0.004003"
+    },
+    {
+     "value": "0.00435213207755",
+     "text": "$0.004352"
+    },
+    {
+     "value": "5.947",
+     "text": "$5.9470"
+    },
+    {
+     "value": "0.0151755348348",
+     "text": "$0.01518"
+    },
+    {
+     "value": "5.96217553483",
+     "text": "$5.9622"
+    },
+    {
+     "value": "5.99252660450",
+     "text": "$5.9925"
+    },
+    {
+     "value": "5.87112232583",
+     "text": "$5.8711"
+    },
+    {
+     "value": "0.1265",
+     "text": "$0.12650"
+    },
+    {
+     "value": "0.000445441157049",
+     "text": "$0.000445"
+    },
+    {
+     "value": "0.126945441157",
+     "text": "$0.12695"
+    },
+    {
+     "value": "0.127836323471",
+     "text": "$0.12784"
+    },
+    {
+     "value": "0.124272794215",
+     "text": "$0.12427"
+    },
+    {
+     "value": "2.1987",
+     "text": "$2.1987"
+    },
+    {
+     "value": "0.0100262085801",
+     "text": "$0.01003"
+    },
+    {
+     "value": "2.18867379142",
+     "text": "$2.1887"
+    },
+    {
+     "value": "2.16862137426",
+     "text": "$2.1686"
+    },
+    {
+     "value": "2.24883104290",
+     "text": "$2.2488"
+    },
+    {
+     "value": "816.96",
+     "text": "$816.96"
+    },
+    {
+     "value": "1.50114681513",
+     "text": "$1.5011"
+    },
+    {
+     "value": "818.335081186",
+     "text": "$818.34"
+    },
+    {
+     "value": "821.463440445",
+     "text": "$821.46"
+    },
+    {
+     "value": "809.454265924",
+     "text": "$809.45"
+    },
+    {
+     "value": "0.057539",
+     "text": "$0.05754"
+    },
+    {
+     "value": "0.000764304547388",
+     "text": "$0.000764"
+    },
+    {
+     "value": "0.0583033045474",
+     "text": "$0.05830"
+    },
+    {
+     "value": "0.0598319136422",
+     "text": "$0.05983"
+    },
+    {
+     "value": "0.0537174772631",
+     "text": "$0.05372"
+    },
+    {
+     "value": "0.05441",
+     "text": "$0.05441"
+    },
+    {
+     "value": "0.000318839549722",
+     "text": "$0.000319"
+    },
+    {
+     "value": "0.0547288395497",
+     "text": "$0.05473"
+    },
+    {
+     "value": "0.0553665186492",
+     "text": "$0.05537"
+    },
+    {
+     "value": "0.0528158022514",
+     "text": "$0.05282"
+    },
+    {
+     "value": "0.005282",
+     "text": "$0.005282"
+    },
+    {
+     "value": "0.0000189027111251",
+     "text": "$0.00001890"
+    },
+    {
+     "value": "0.00526423694722",
+     "text": "$0.005264"
+    },
+    {
+     "value": "0.00522529186662",
+     "text": "$0.005225"
+    },
+    {
+     "value": "0.00537651355563",
+     "text": "$0.005377"
+    },
+    {
+     "value": "474.74",
+     "text": "$474.74"
+    },
+    {
+     "value": "5.00761870170",
+     "text": "$5.0076"
+    },
+    {
+     "value": "479.747618702",
+     "text": "$479.75"
+    },
+    {
+     "value": "489.762856105",
+     "text": "$489.76"
+    },
+    {
+     "value": "449.701906491",
+     "text": "$449.70"
+    },
+    {
+     "value": "86.581",
+     "text": "$86.5810"
+    },
+    {
+     "value": "0.378233964652",
+     "text": "$0.37823"
+    },
+    {
+     "value": "86.2372095765",
+     "text": "$86.2372"
+    },
+    {
+     "value": "85.4462981060",
+     "text": "$85.4463"
+    },
+    {
+     "value": "88.4721698233",
+     "text": "$88.4722"
+    },
+    {
+     "value": "0.8459",
+     "text": "$0.84590"
+    },
+    {
+     "value": "0.00184895729893",
+     "text": "$0.001849"
+    },
+    {
+     "value": "0.847746719708",
+     "text": "$0.84775"
+    },
+    {
+     "value": "0.851446871897",
+     "text": "$0.85145"
+    },
+    {
+     "value": "0.836655213505",
+     "text": "$0.83666"
+    },
+    {
+     "value": "0.25155",
+     "text": "$0.25155"
+    },
+    {
+     "value": "0.00191616287617",
+     "text": "$0.001916"
+    },
+    {
+     "value": "0.252608981797",
+     "text": "$0.25261"
+    },
+    {
+     "value": "0.257298488629",
+     "text": "$0.25730"
+    },
+    {
+     "value": "0.241969185619",
+     "text": "$0.24197"
+    },
+    {
+     "value": "0.033302",
+     "text": "$0.03330"
+    },
+    {
+     "value": "0.0000519526675716",
+     "text": "$0.00005195"
+    },
+    {
+     "value": "0.0332500473324",
+     "text": "$0.03325"
+    },
+    {
+     "value": "0.0331461419973",
+     "text": "$0.03315"
+    },
+    {
+     "value": "0.0335617633379",
+     "text": "$0.03356"
+    },
+    {
+     "value": "210.82",
+     "text": "$210.82"
+    },
+    {
+     "value": "0.704994431643",
+     "text": "$0.70499"
+    },
+    {
+     "value": "211.524994432",
+     "text": "$211.52"
+    },
+    {
+     "value": "212.934983295",
+     "text": "$212.93"
+    },
+    {
+     "value": "207.295027842",
+     "text": "$207.30"
+    },
+    {
+     "value": "100",
+     "text": "$100.00"
+    },
+    {
+     "value": "99.99995",
+     "text": "$99.9999"
+    },
+    {
+     "value": "99.999949",
+     "text": "$99.9999"
+    },
+    {
+     "value": "1",
+     "text": "$1.0000"
+    },
+    {
+     "value": "0.999995",
+     "text": "$0.99999"
+    },
+    {
+     "value": "0.99999",
+     "text": "$0.99999"
+    },
+    {
+     "value": "0.01",
+     "text": "$0.01000"
+    },
+    {
+     "value": "0.0099999",
+     "text": "$0.010000"
+    },
+    {
+     "value": "0.0001",
+     "text": "$0.000100"
+    },
+    {
+     "value": "0.00009999",
+     "text": "$0.00009999"
+    },
+    {
+     "value": "0.0000102",
+     "text": "$0.00001020"
+    },
+    {
+     "value": "0.0000098",
+     "text": "$0.00000980"
+    },
+    {
+     "value": "0",
+     "text": "$0.000000"
+    },
+    {
+     "value": "-0",
+     "text": "$-0.000000"
+    },
+    {
+     "value": "-0.0000000001",
+     "text": "$-0.000000"
+    },
+    {
+     "value": "-5",
+     "text": "$-5.000000"
+    },
+    {
+     "value": "-0.5",
+     "text": "$-0.500000"
+    },
+    {
+     "value": "43250.5",
+     "text": "$43,250.50"
+    },
+    {
+     "value": "1000",
+     "text": "$1,000.00"
+    },
+    {
+     "value": "999.995",
+     "text": "$1,000.00"
+    },
+    {
+     "value": "1234567.891",
+     "text": "$1,234,567.89"
+    },
+    {
+     "value": "990000000000000000000",
+     "text": "$990,000,000,000,000,000,000.00"
+    },
+    {
+     "value": "100.125",
+     "text": "$100.12"
+    },
+    {
+     "value": "100.375",
+     "text": "$100.38"
+    },
+    {
+     "value": "2.03125",
+     "text": "$2.0312"
+    },
+    {
+     "value": "2.09375",
+     "text": "$2.0938"
+    },
+    {
+     "value": "0.015625",
+     "text": "$0.01562"
+    },
+    {
+     "value": "0.046875",
+     "text": "$0.04688"
+    },
+    {
+     "value": "0.0078125",
+     "text": "$0.007812"
+    },
+    {
+     "value": "0.0000000049",
+     "text": "$0.00000000"
+    },
+    {
+     "value": "0.000000005",
+     "text": "$0.00000001"
+    },
+    {
+     "value": null,
+     "text": "\u2014"
+    },
+    {
+     "value": "",
+     "text": "\u2014"
+    },
+    {
+     "value": "abc",
+     "text": "\u2014"
+    },
+    {
+     "value": "nan",
+     "text": "\u2014"
+    }
+   ],
+   "percent": [
+    {
+     "value": "1.27510929997",
+     "text": "1.28%"
+    },
+    {
+     "value": "0.301514637941",
+     "text": "0.30%"
+    },
+    {
+     "value": "0.297637775771",
+     "text": "0.30%"
+    },
+    {
+     "value": "0.700804831607",
+     "text": "0.70%"
+    },
+    {
+     "value": "0.340228348190",
+     "text": "0.34%"
+    },
+    {
+     "value": "0.358977310825",
+     "text": "0.36%"
+    },
+    {
+     "value": "1.13999877754",
+     "text": "1.14%"
+    },
+    {
+     "value": "2.03044687650",
+     "text": "2.03%"
+    },
+    {
+     "value": "0.549261087876",
+     "text": "0.55%"
+    },
+    {
+     "value": "1.98301797062",
+     "text": "1.98%"
+    },
+    {
+     "value": "1.05530758367",
+     "text": "1.06%"
+    },
+    {
+     "value": "0.255179667644",
+     "text": "0.26%"
+    },
+    {
+     "value": "0.352127396877",
+     "text": "0.35%"
+    },
+    {
+     "value": "0.456006211855",
+     "text": "0.46%"
+    },
+    {
+     "value": "0.183747896486",
+     "text": "0.18%"
+    },
+    {
+     "value": "1.32832434938",
+     "text": "1.33%"
+    },
+    {
+     "value": "0.585994393901",
+     "text": "0.59%"
+    },
+    {
+     "value": "0.357870335576",
+     "text": "0.36%"
+    },
+    {
+     "value": "1.05481288741",
+     "text": "1.05%"
+    },
+    {
+     "value": "0.436855620346",
+     "text": "0.44%"
+    },
+    {
+     "value": "0.218578708941",
+     "text": "0.22%"
+    },
+    {
+     "value": "0.761742347910",
+     "text": "0.76%"
+    },
+    {
+     "value": "0.156004647083",
+     "text": "0.16%"
+    },
+    {
+     "value": "0.334405858857",
+     "text": "0.33%"
+    },
+    {
+     "value": "0",
+     "text": "0.00%"
+    },
+    {
+     "value": "1.79",
+     "text": "1.79%"
+    },
+    {
+     "value": "0.125",
+     "text": "0.12%"
+    },
+    {
+     "value": "0.375",
+     "text": "0.38%"
+    },
+    {
+     "value": "100",
+     "text": "100.00%"
+    },
+    {
+     "value": "12.345",
+     "text": "12.35%"
+    },
+    {
+     "value": "0.005",
+     "text": "0.01%"
+    },
+    {
+     "value": "-0.5",
+     "text": "-0.50%"
+    },
+    {
+     "value": null,
+     "text": "\u2014"
+    },
+    {
+     "value": "",
+     "text": "\u2014"
+    },
+    {
+     "value": "abc",
+     "text": "\u2014"
+    },
+    {
+     "value": "nan",
+     "text": "\u2014"
+    }
+   ],
+   "clock": [
+    {
+     "ms": 1703816100000,
+     "clock": "02:15 UTC",
+     "day_clock": "29 Dec 02:15 UTC"
+    },
+    {
+     "ms": 1703816115000,
+     "clock": "02:15 UTC",
+     "day_clock": "29 Dec 02:15 UTC"
+    },
+    {
+     "ms": 1703817300000,
+     "clock": "02:35 UTC",
+     "day_clock": "29 Dec 02:35 UTC"
+    },
+    {
+     "ms": 1703809800000,
+     "clock": "00:30 UTC",
+     "day_clock": "29 Dec 00:30 UTC"
+    },
+    {
+     "ms": 1703801700000,
+     "clock": "22:15 UTC",
+     "day_clock": "28 Dec 22:15 UTC"
+    },
+    {
+     "ms": 1703817900000,
+     "clock": "02:45 UTC",
+     "day_clock": "29 Dec 02:45 UTC"
+    },
+    {
+     "ms": 0,
+     "clock": "00:00 UTC",
+     "day_clock": "1 Jan 00:00 UTC"
+    },
+    {
+     "ms": 1701388800000,
+     "clock": "00:00 UTC",
+     "day_clock": "1 Dec 00:00 UTC"
+    },
+    {
+     "ms": 1704067199999,
+     "clock": "23:59 UTC",
+     "day_clock": "31 Dec 23:59 UTC"
+    },
+    {
+     "ms": 1709164800000,
+     "clock": "00:00 UTC",
+     "day_clock": "29 Feb 00:00 UTC"
+    },
+    {
+     "ms": 1765030500000,
+     "clock": "14:15 UTC",
+     "day_clock": "6 Dec 14:15 UTC"
+    }
+   ],
+   "unread": [
+    {
+     "row": {
+      "reason": "stale_data"
+     },
+     "text": "its newest closed candle is missing"
+    },
+    {
+     "row": {
+      "reason": "insufficient_history"
+     },
+     "text": "not enough history for the signal"
+    },
+    {
+     "row": {
+      "reason": "no_signal"
+     },
+     "text": "the UT Bot has no side on these bars"
+    },
+    {
+     "row": {
+      "reason": "not_read"
+     },
+     "text": "it was not in this reading"
+    },
+    {
+     "row": {
+      "reason": "read_failed"
+     },
+     "text": "the candles could not be read"
+    },
+    {
+     "row": {
+      "reason": "read_failed",
+      "detail": "ConnectionError"
+     },
+     "text": "the candles could not be read (ConnectionError)"
+    },
+    {
+     "row": {
+      "reason": "read_failed",
+      "detail": ""
+     },
+     "text": "the candles could not be read"
+    },
+    {
+     "row": {
+      "reason": "read_failed",
+      "detail": null
+     },
+     "text": "the candles could not be read"
+    },
+    {
+     "row": {
+      "reason": "read_failed",
+      "detail": 5
+     },
+     "text": "the candles could not be read"
+    },
+    {
+     "row": {
+      "reason": "anything"
+     },
+     "text": "no reason on record"
+    },
+    {
+     "row": {
+      "reason": null
+     },
+     "text": "no reason on record"
+    },
+    {
+     "row": {},
+     "text": "no reason on record"
+    }
+   ],
+   "trend": [
+    {
+     "row": {
+      "trend": "long"
+     },
+     "text": "up"
+    },
+    {
+     "row": {
+      "trend": "short"
+     },
+     "text": "down"
+    },
+    {
+     "row": {
+      "trend": null
+     },
+     "text": "unread"
+    },
+    {
+     "row": {
+      "trend": "flat"
+     },
+     "text": "unread"
+    },
+    {
+     "row": {
+      "trend": true
+     },
+     "text": "unread"
+    },
+    {
+     "row": {},
+     "text": "unread"
+    }
+   ],
+   "entry": [
+    {
+     "name": "BTCUSDT at the reading, current",
+     "symbol": "BTCUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "BTCUSDT at the reading, not current",
+     "symbol": "BTCUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "ETHUSDT at the reading, current",
+     "symbol": "ETHUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ETHUSDT at the reading, not current",
+     "symbol": "ETHUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "SOLUSDT at the reading, current",
+     "symbol": "SOLUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "SOLUSDT at the reading, not current",
+     "symbol": "SOLUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "BNBUSDT at the reading, current",
+     "symbol": "BNBUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "BNBUSDT at the reading, not current",
+     "symbol": "BNBUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "AVAXUSDT at the reading, current",
+     "symbol": "AVAXUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "AVAXUSDT at the reading, not current",
+     "symbol": "AVAXUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "LINKUSDT at the reading, current",
+     "symbol": "LINKUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "LINKUSDT at the reading, not current",
+     "symbol": "LINKUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "DOTUSDT at the reading, current",
+     "symbol": "DOTUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "DOTUSDT at the reading, not current",
+     "symbol": "DOTUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "ARBUSDT at the reading, current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "open until 02:45 UTC (30 minutes from the first 15m close of this side)."
+    },
+    {
+     "name": "ARBUSDT at the reading, not current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "not offered on a reading that is not current."
+    },
+    {
+     "name": "UNIUSDT at the reading, current",
+     "symbol": "UNIUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "open until 02:45 UTC (30 minutes from the first 15m close of this side)."
+    },
+    {
+     "name": "UNIUSDT at the reading, not current",
+     "symbol": "UNIUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "not offered on a reading that is not current."
+    },
+    {
+     "name": "WIFUSDT at the reading, current",
+     "symbol": "WIFUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "WIFUSDT at the reading, not current",
+     "symbol": "WIFUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "APTUSDT at the reading, current",
+     "symbol": "APTUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "APTUSDT at the reading, not current",
+     "symbol": "APTUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ADAUSDT at the reading, current",
+     "symbol": "ADAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ADAUSDT at the reading, not current",
+     "symbol": "ADAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "NEARUSDT at the reading, current",
+     "symbol": "NEARUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "NEARUSDT at the reading, not current",
+     "symbol": "NEARUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "SUIUSDT at the reading, current",
+     "symbol": "SUIUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "SUIUSDT at the reading, not current",
+     "symbol": "SUIUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "HYPEUSDT at the reading, current",
+     "symbol": "HYPEUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "HYPEUSDT at the reading, not current",
+     "symbol": "HYPEUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ENAUSDT at the reading, current",
+     "symbol": "ENAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ENAUSDT at the reading, not current",
+     "symbol": "ENAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ONDOUSDT at the reading, current",
+     "symbol": "ONDOUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ONDOUSDT at the reading, not current",
+     "symbol": "ONDOUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ZECUSDT at the reading, current",
+     "symbol": "ZECUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "ZECUSDT at the reading, not current",
+     "symbol": "ZECUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC or earlier."
+    },
+    {
+     "name": "AMDUSDT at the reading, current",
+     "symbol": "AMDUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "AMDUSDT at the reading, not current",
+     "symbol": "AMDUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "NVDAUSDT at the reading, current",
+     "symbol": "NVDAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "NVDAUSDT at the reading, not current",
+     "symbol": "NVDAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "NATGASUSDT at the reading, current",
+     "symbol": "NATGASUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "NATGASUSDT at the reading, not current",
+     "symbol": "NATGASUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "XAUUSDT at the reading, current",
+     "symbol": "XAUUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "XAUUSDT at the reading, not current",
+     "symbol": "XAUUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "XAGUSDT at the reading, current",
+     "symbol": "XAGUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "XAGUSDT at the reading, not current",
+     "symbol": "XAGUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "QQQUSDT at the reading, current",
+     "symbol": "QQQUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "QQQUSDT at the reading, not current",
+     "symbol": "QQQUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "TSLAUSDT at the reading, current",
+     "symbol": "TSLAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "TSLAUSDT at the reading, not current",
+     "symbol": "TSLAUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "COINUSDT at the reading, current",
+     "symbol": "COINUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "COINUSDT at the reading, not current",
+     "symbol": "COINUSDT",
+     "patch": {},
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "an open window at its deadline, current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703817900000,
+     "current": true,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "open until 02:45 UTC (30 minutes from the first 15m close of this side)."
+    },
+    {
+     "name": "an open window at its deadline, not current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703817900000,
+     "current": false,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "not offered on a reading that is not current."
+    },
+    {
+     "name": "one millisecond after its deadline, current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703817900001,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 02:15 UTC."
+    },
+    {
+     "name": "one millisecond after its deadline, not current",
+     "symbol": "ARBUSDT",
+     "patch": {},
+     "at_ms": 1703817900001,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 02:15 UTC."
+    },
+    {
+     "name": "a closed window ten hours on, current",
+     "symbol": "BTCUSDT",
+     "patch": {},
+     "at_ms": 1703852115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a closed window ten hours on, not current",
+     "symbol": "BTCUSDT",
+     "patch": {},
+     "at_ms": 1703852115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "non-crypto ten hours on, current",
+     "symbol": "XAUUSDT",
+     "patch": {},
+     "at_ms": 1703852115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "non-crypto ten hours on, not current",
+     "symbol": "XAUUSDT",
+     "patch": {},
+     "at_ms": 1703852115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_non_crypto",
+     "text": "none. Non-crypto is close-only, so no multiplier, stop or take-profit applies."
+    },
+    {
+     "name": "a flip nobody could date, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": "age_unknown",
+      "entry_open_until_ms": null,
+      "flip_first_close_ms": null
+     },
+     "at_ms": 1703852115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "entry_open_age_unknown",
+     "text": "the flip could not be dated. Live does not hold an open back for that."
+    },
+    {
+     "name": "a flip nobody could date, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": "age_unknown",
+      "entry_open_until_ms": null,
+      "flip_first_close_ms": null
+     },
+     "at_ms": 1703852115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "entry_open_age_unknown",
+     "text": "the flip could not be dated. Live does not hold an open back for that."
+    },
+    {
+     "name": "an entry rule this build does not know, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": "anything"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "an entry rule this build does not know, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": "anything"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "no entry rule, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": null
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "no entry rule, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_rule": null
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "no deadline, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": null
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "no deadline, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": null
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline that is a word, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": "soon"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline that is a word, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": "soon"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline that is a flag, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": true
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline that is a flag, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": true
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline between two milliseconds, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": 1703817900000.5
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a deadline between two milliseconds, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "entry_open_until_ms": 1703817900000.5
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a row marked unread, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "state": "unread"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a row marked unread, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "state": "unread"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a row marked unread with the other side on record, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "state": "unread",
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a row marked unread with the other side on record, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "state": "unread",
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a change held for the next bar, current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a change held for the next bar, not current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a held change on an open window, current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "open until 02:45 UTC (30 minutes from the first 15m close of this side)."
+    },
+    {
+     "name": "a held change on an open window, not current",
+     "symbol": "ARBUSDT",
+     "patch": {
+      "acted_side": "short"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "entry_open",
+     "text": "not offered on a reading that is not current."
+    },
+    {
+     "name": "nothing on the flip record, current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": null
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "nothing on the flip record, not current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": null
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a record that holds no side, current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": "flat"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a record that holds no side, not current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": "flat"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a record that holds a flag, current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": true
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "a record that holds a flag, not current",
+     "symbol": "BTCUSDT",
+     "patch": {
+      "acted_side": true
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 29 Dec 00:00 UTC."
+    },
+    {
+     "name": "an unread row with a side on record, current",
+     "symbol": "SOLUSDT",
+     "patch": {
+      "acted_side": "long"
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "an unread row with a side on record, not current",
+     "symbol": "SOLUSDT",
+     "patch": {
+      "acted_side": "long"
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": null,
+     "text": "not on record."
+    },
+    {
+     "name": "a closed window whose side is dated, current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_age_floor": false
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC."
+    },
+    {
+     "name": "a closed window whose side is dated, not current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_age_floor": false
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC."
+    },
+    {
+     "name": "a closed window whose side is not dated, current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_first_close_ms": null
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only."
+    },
+    {
+     "name": "a closed window whose side is not dated, not current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_first_close_ms": null
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only."
+    },
+    {
+     "name": "a closed window dated with a flag, current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_first_close_ms": true
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only."
+    },
+    {
+     "name": "a closed window dated with a flag, not current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_first_close_ms": true
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only."
+    },
+    {
+     "name": "a closed window whose floor is a number, current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_age_floor": 1
+     },
+     "at_ms": 1703816115000,
+     "current": true,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC."
+    },
+    {
+     "name": "a closed window whose floor is a number, not current",
+     "symbol": "ETHUSDT",
+     "patch": {
+      "flip_age_floor": 1
+     },
+     "at_ms": 1703816115000,
+     "current": false,
+     "minutes": 30,
+     "entry": "close_only_stale_flip",
+     "text": "closed. A flip older than 30 minutes is close-only. This side has shown since 28 Dec 21:45 UTC."
+    }
+   ],
+   "sentences": {
+    "places_nothing": "Signals only: no order is placed from this.",
+    "reference_levels": "Reference levels from the signal's close. Live prices its stop and take-profit from its own fill and rounds them to the venue's tick.",
+    "not_current": {
+     "as_of_ms": 1703816100000,
+     "text": "Not current. This is the reading of the 15m close on 29 Dec 02:15 UTC. The closes after it have not been read."
+    },
+    "confluence_label": "Deep scan (confluence)"
+   }
+  }
+ }
+}

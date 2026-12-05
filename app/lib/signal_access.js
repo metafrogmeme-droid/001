@@ -47,10 +47,17 @@
  * UNKNOWN IS LOCKED. A status word this build does not know is not read as
  * resolved: the signal model files an unknown word as final so that no page
  * offers to act on it, and the same word must not open the trade here.
+ *
+ * THE v2.1 BOARD (lib/v21_signals.js) is a list of live calls too, and gets
+ * the same sample (`v21BoardFor`): the first TEASER_COUNT rows of the board
+ * in full, every other read row as its market and nothing else. A v2.1
+ * signal is not written to the outcome ledger, so no row of it ever resolves
+ * into the public record, and its lock note does not say it will.
  */
 
 const SignalStatus = require('../public/js/signal-status-model.js');
 const { signalOutcome, publicSignal } = require('./public_signal');
+const { UNREAD_ROW_KEYS } = require('./v21_signals');
 
 /**
  * How many live calls a visitor sees in full on a list, as a sample. One
@@ -268,9 +275,61 @@ function scanCallsFor(seesCalls, scan) {
         symbol: p && p.symbol, locked: true })),
     };
   }
+  // The v2.1 board is a list of live calls as well: a sample, the rest named.
+  if (scan.v21 && typeof scan.v21 === 'object') out.v21 = v21BoardFor(false, scan.v21);
   out.calls_locked = true;
   out.calls_note = LOCK_NOTE;
   return out;
+}
+
+/**
+ * The v2.1 board for this viewer. `board` is what `readBoard`
+ * (lib/v21_signals.js) made; a member gets it whole.
+ *
+ * A visitor gets the frame (which 15m close, how many markets were read, the
+ * recipe) and the sample: the first TEASER_COUNT rows of the board, the same
+ * rows for every visitor because the board's order is the recipe's. Every
+ * other row that was read names its market and says it was read. Not its
+ * side: the side is the call. A row that was not read carries a reason and
+ * no call, so it is shown as it is and is not counted as part of the sample.
+ *
+ * Allowlists throughout, as for a locked signal: a key the board gains later
+ * is a member's until it is added here.
+ */
+const V21_LOCK_NOTE = 'The side, levels and entry window of a v2.1 signal are shown to '
+  + 'signed-in members.';
+
+const LOCKED_V21_ROW_FIELDS = ['symbol', 'base', 'tier', 'state'];
+const V21_FRAME_FIELDS = ['v', 'strategy', 'now_ms', 'as_of_ms', 'fresh_until_ms',
+  'counts', 'recipe', 'state', 'served_at_ms'];
+
+function pickFields(source, fields) {
+  const out = {};
+  for (const k of fields) {
+    if (k in source) out[k] = source[k];
+  }
+  return out;
+}
+
+function v21BoardFor(seesCalls, board) {
+  if (!board || typeof board !== 'object' || seesCalls === true) return board;
+  const rows = Array.isArray(board.rows) ? board.rows : [];
+  let shown = 0;
+  let locked = 0;
+  const seen = rows.map((row, i) => {
+    if (!row || typeof row !== 'object') { locked += 1; return { locked: true }; }
+    if (row.state === 'unread') return pickFields(row, UNREAD_ROW_KEYS);
+    if (i < TEASER_COUNT) { shown += 1; return { ...row, teaser: true }; }
+    locked += 1;
+    return { ...pickFields(row, LOCKED_V21_ROW_FIELDS), locked: true };
+  });
+  return {
+    ...pickFields(board, V21_FRAME_FIELDS),
+    rows: seen,
+    teaser: teaserBlock(shown, locked),
+    calls_locked: true,
+    calls_note: V21_LOCK_NOTE,
+  };
 }
 
 /**
@@ -333,4 +392,5 @@ module.exports = {
   TEASER_COUNT, JOIN_HREF, teaserKeys, teaserBlock,
   signedIn, signalResolved, lockedSignal, signalFor, receiptFor, feedEventFor,
   scanCallsFor, strategyScanFor, flightRecordFor, viewerCacheControl,
+  V21_LOCK_NOTE, LOCKED_V21_ROW_FIELDS, v21BoardFor,
 };

@@ -1,0 +1,21 @@
+{
+  "_note": "UT Bot hand vector: six bars, ATR period 2, kv 1. Every number was worked out by hand (see tests/test_v21_indicators.py). Copied from runeclaw-bitget-bot tests/fixtures/utbot_hand_vector.json at 93d6c5dd.",
+  "kv": "1",
+  "atr_period": 2,
+  "tolerance": "0",
+  "bars": [
+    {"ts": 0, "open": "9", "high": "10", "low": "8", "close": "9"},
+    {"ts": 7200000, "open": "9", "high": "11", "low": "9", "close": "10"},
+    {"ts": 14400000, "open": "10", "high": "12", "low": "10", "close": "12"},
+    {"ts": 21600000, "open": "12", "high": "12", "low": "7", "close": "8"},
+    {"ts": 28800000, "open": "8", "high": "9", "low": "7", "close": "8.5"},
+    {"ts": 36000000, "open": "8.5", "high": "14", "low": "8.5", "close": "13"}
+  ],
+  "expected": [
+    {"ts": 7200000, "atr": "2", "stop": "8", "side": "long"},
+    {"ts": 14400000, "atr": "2", "stop": "10", "side": "long"},
+    {"ts": 21600000, "atr": "3.5", "stop": "11.5", "side": "short"},
+    {"ts": 28800000, "atr": "2.75", "stop": "11.25", "side": "short"},
+    {"ts": 36000000, "atr": "4.125", "stop": "8.875", "side": "long"}
+  ]
+}

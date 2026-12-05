@@ -186,6 +186,7 @@ unlink none  # Self-scoped by construction: `get_user_by_chat_id(chat_id)` and a
 unstake guard
 upgrade guard
 users is_admin
+v21 guard
 vault is_admin
 venue is_admin
 venue_router guard

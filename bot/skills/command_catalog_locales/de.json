@@ -54,6 +54,7 @@
     "sell": "veraltet — nutze /trade sell",
     "scan": "den Markt nach Setups scannen — /scan hyperliquid liest die eigene Liste eines Handelsplatzes",
     "fullscan": "vollständiger Scan des ganzen Universums",
+    "v21": "Live-v2.1-Signale jetzt: die Übersicht, /v21 BTC ein Markt, /v21 recipe die Regeln; ohne Order",
     "deepscan": "tiefer Scan mit Chart + Kerzenmustern",
     "analyze": "einen Coin im Detail analysieren — /analyze SOL",
     "quant": "statistische Auswertung — Regime, Volatilität, Hurst, Edge-Gate — /quant SOL 4h",

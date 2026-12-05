@@ -54,6 +54,7 @@
     "sell": "obsoleto — usa /trade sell",
     "scan": "scansiona il mercato in cerca di setup — /scan hyperliquid legge la lista propria di un venue",
     "fullscan": "scansione completa dell'intero universo",
+    "v21": "segnali live v2.1 ora: la tabella, /v21 BTC un mercato, /v21 recipe le regole; senza ordini",
     "deepscan": "scansione profonda con grafico + pattern di candele",
     "analyze": "analisi approfondita di una moneta — /analyze SOL",
     "quant": "lettura statistica — regime, volatilità, Hurst, filtro di vantaggio — /quant SOL 4h",

@@ -1,6 +1,6 @@
 """The scan-and-analyse command group — a slice out of the handler.
 
-`/scan`, `/analyze`, `/deepscan`, `/fullscan`, `/stockscan`, `/patterns`,
+`/scan`, `/analyze`, `/deepscan`, `/fullscan`, `/v21`, `/stockscan`, `/patterns`,
 `/scalp`, `/intraday`, `/swing`, `/momentum`, `/dip`, `/alpha`, `/whynot`,
 `/zones`, `/squeeze`, `/sweep`, `/session`, `/mode`, `/research`, `/token`
 and `/memeplan`, with the three card renderers and the two per-venue scan
@@ -40,6 +40,8 @@ from telegram.ext import ContextTypes
 from bot.compat import UTC
 from bot.config import CONFIG
 from bot.core.position_telemetry import pct_on_record
+from bot.core.v21 import feed as v21_feed
+from bot.core.v21.cards import v21_reply
 from bot.formatters.signal_card import breadth_counts
 from bot.skills.command_guard import guard
 from bot.skills.scan_coverage import coverage_note
@@ -1369,6 +1371,18 @@ class ScanCommands:
         /fullscan [deep|deepall|swing|scalp|SYMBOL]
         """
         await _scan_skill_handler(update, ctx)
+
+    @guard("scan")
+    async def _cmd_v21(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """/v21 [SYMBOL|recipe] — the live v2.1 signals: the board, one market, the rules.
+
+        Draws what the signal feed already holds. It fetches nothing and
+        places nothing. With no reading it says which of two things is true:
+        none yet, or no feed runs in this process.
+        """
+        await self._send(update, v21_reply(
+            v21_feed.held_snapshot(self.engine), ctx.args or [], v21_feed.wall_clock_ms(),
+            running=v21_feed.feed_started(self.engine)))
 
     @guard("scan")
     async def _cmd_stockscan(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

@@ -69,6 +69,11 @@ _STATE_FILES = (
     # the same commit as the feature, per the rule the glob block records.
     "data/digest_sent.json",
     "data/public_daily_report.json",
+    # The v2.1 flip record (bot/core/v21/flips.py): the side each market last
+    # showed, so a change of side is announced once. One left behind would
+    # turn the next test's first sight of a market into a flip. Listed in the
+    # pull request that adds the feature, for the reason the glob block records.
+    "data/v21_flip_state.json",
 )
 _STATE_GLOBS = (
     "data/portfolio_*.json",
