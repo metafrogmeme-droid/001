@@ -1082,6 +1082,39 @@
     return SS ? SS.liveUntil(s) : null;
   }
 
+  /* ═══════════════ WHICH STRATEGY A PANEL SHOWS ═══════════════ */
+  // Two strategies are on this dashboard: the confluence scan (the engine's
+  // setups and its signal stream) and v2.1, shown as signals only. The
+  // confluence panels carry the label the bot gives that scan, from the one
+  // place the website keeps it (v21-board-model.js, held to the bot's). A
+  // model that did not load leaves the caption out; it names nothing else.
+  function confluenceLabel() {
+    return self.V21BoardModel ? self.V21BoardModel.CONFLUENCE_LABEL : '';
+  }
+
+  // ── the v2.1 board panel: start
+  // The v2.1 board: what the strategy that runs live read on the last 15m
+  // close. Signals only. The page model draws the door's answer and keeps the
+  // last board it read, so a refresh that fails is shown as that instead of
+  // leaving a coloured side and an entry window on screen. One loader for the
+  // life of the view, or there would be no last board to keep. The read is
+  // given less time than the panel waits, or a failed refresh would land
+  // after the panel stopped listening; and more than a starting website may
+  // hold a call, or a held call could never be answered.
+  function mountV21Board(el) {
+    const boardLoader = self.V21BoardModel ? self.V21BoardModel.panelLoader() : null;
+    function drawV21Board() {
+      renderPanel(el, async () => {
+        // A missing model is a script that did not load, not a board with no rows.
+        if (!boardLoader) throw new Error('v21-board-model.js did not load');
+        return boardLoader(async () => mustRead(await fetchJSON('/api/signals/v21', { timeoutMs: 7000 })));
+      });
+    }
+    drawV21Board();
+    every(30000, drawV21Board);
+  }
+  // ── the v2.1 board panel: end
+
   /* ═══════════════ HOME ═══════════════ */
   async function homeSignalsLoader() {
     const r = await fetchJSON('/api/signals?limit=3', { auth: false });
@@ -3072,13 +3105,18 @@
     container.innerHTML = viewHead('Signals', 'Every setup the engine generates — taken or not');
     container.insertAdjacentHTML('beforeend', `
       <div class="stack">
+        <section class="panel" id="p-v21"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span>Live v2.1 signals</span>
+          <span class="right muted small">the strategy that runs live · signals only</span></h2><div id="c-v21"><div class="skel"></div><div class="skel"></div></div></section>
         <section class="panel" id="p-sstats"><div id="c-sstats"><div class="skel"></div></div></section>
-        <section class="panel panel--primary" id="p-stream"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span data-i18n="dp.stream">Signal stream</span></h2><div id="c-stream"><div class="skel"></div><div class="skel"></div></div></section>
+        <section class="panel panel--primary" id="p-stream"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span data-i18n="dp.stream">Signal stream</span>
+          <span class="right muted small">${esc(confluenceLabel())}</span></h2><div id="c-stream"><div class="skel"></div><div class="skel"></div></div></section>
         <section class="panel" id="p-spat"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg><span data-i18n="dp.spat">Pattern read</span>
           <span class="right muted small">the chart &amp; candle patterns behind live signals</span></h2><div id="c-spat"><div class="skel"></div><div class="skel"></div></div></section>
         <section class="panel" id="p-sinsights"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span data-i18n="dp.sinsights">What works</span>
           <span class="right muted small">win-rate by pattern & symbol (resolved signals)</span></h2><div id="c-sinsights"><div class="skel"></div></div></section>
       </div>`);
+
+    mountV21Board(C('v21'));
 
     // Deep-scan pattern read for the symbols that currently have signals — the
     // detectors behind the setups. Falls back to the whole board when none of
@@ -5637,7 +5675,8 @@
         </div>
         <section class="panel" id="p-ebackstop"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><span data-i18n="dp.ebackstop">Risk backstop</span></h2><div id="c-ebackstop"><div class="skel"></div><div class="skel"></div></div></section>
         <section class="panel" id="p-emods"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-bolt"></use></svg><span data-i18n="dp.emods">Engine modules</span></h2><div id="c-emods"><div class="skel"></div></div></section>
-        <section class="panel" id="p-ecards"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg><span data-i18n="dp.ecards">Engine's current setups</span></h2><div id="c-ecards"><div class="skel"></div></div></section>
+        <section class="panel" id="p-ecards"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg><span data-i18n="dp.ecards">Engine's current setups</span>
+          <span class="right muted small">${esc(confluenceLabel())}</span></h2><div id="c-ecards"><div class="skel"></div></div></section>
         <section class="panel" id="p-declog"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-seal"></use></svg><span data-i18n="dp.declog">Decision log</span></h2><div id="c-declog"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section>
         <div class="grid grid-2">
           <section class="panel panel--quiet" id="p-eshadow"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><span data-i18n="dp.eshadow">Shadow book — what the gates cost</span></h2><div id="c-eshadow"><div class="skel"></div></div></section>

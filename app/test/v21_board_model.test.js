@@ -20,13 +20,18 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
 
 const V21 = require('../lib/v21_signals');
 const Access = require('../lib/signal_access');
 const M = require('../public/js/v21-board-model');
 const SP = require('../public/js/signal-page');
+const { codeOnly } = require('./helpers/code_only');
+const { loaderBodies } = require('./helpers/loaders');
+const { blockBetween } = require('./helpers/block');
 const site = require('./helpers/v21_site');
 
 const FIXTURE = site.FIXTURE;
@@ -1122,4 +1127,212 @@ test('a signal link without ?v21 still opens the signal it names', async () => {
     signal_key: 'abc', symbol: 'BTC/USDT', direction: 'LONG', thesis: 'T', counter_case: 'C' }));
   assert.equal(calls[0].url, '/api/signal?key=abc');
   assert.equal(html, SP.render({ symbol: 'BTC/USDT', direction: 'LONG', thesis: 'T', counter_case: 'C' }));
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// the pages load it, and the dashboard asks the door honestly
+// ════════════════════════════════════════════════════════════════════════════
+
+const PUB = path.join(__dirname, '..', 'public');
+const DASH_HTML = fs.readFileSync(path.join(PUB, 'dashboard.html'), 'utf8');
+const SIGNAL_HTML = fs.readFileSync(path.join(PUB, 'signal.html'), 'utf8');
+const DASH_RAW = fs.readFileSync(path.join(PUB, 'js', 'dashboard.js'), 'utf8');
+// Comments blanked in place, so a position in one is the same position in the other.
+const DASH_JS = codeOnly(DASH_RAW);
+const APP_JS = fs.readFileSync(path.join(PUB, 'js', 'app.js'), 'utf8');
+// The dashboard's wiring of the board panel (`mountV21Board`).
+const PANEL_RAW = blockBetween(DASH_RAW,
+  '// ── the v2.1 board panel: start', '// ── the v2.1 board panel: end', { min: 400 });
+// How long a panel waits for its loader (app.js renderPanel).
+const PANEL_WAIT_MS = Number(/const \{ timeoutMs = (\d+), empty = \{\} \} = opts;/.exec(APP_JS)[1]);
+
+test('both pages load the model before the script that uses it', () => {
+  for (const [name, html, user] of [
+    ['dashboard.html', DASH_HTML, '/js/dashboard.js?v='],
+    ['signal.html', SIGNAL_HTML, '/js/signal-page.js?v='],
+  ]) {
+    const model = html.indexOf('<script src="/js/v21-board-model.js?v=');
+    assert.ok(model > 0, `${name} loads the model`);
+    assert.ok(model < html.indexOf(user), `${name} loads it before ${user}`);
+  }
+});
+
+test('the dashboard\'s v2.1 panel guards its read and gives up no later than the panel does', () => {
+  const panels = loaderBodies(codeOnly(PANEL_RAW));
+  assert.equal(panels.length, 1, 'one v2.1 panel');
+  assert.equal(loaderBodies(DASH_JS).filter((p) => /signals\/v21/.test(p.body)).length, 1,
+    'and no second panel reads the board door');
+  const body = panels[0].body;
+  assert.match(body, /mustRead\(await fetchJSON\('\/api\/signals\/v21'/, 'the board door, read strictly');
+  assert.match(codeOnly(PANEL_RAW), /V21BoardModel/, 'drawn by the page model');
+  assert.match(body, /throw new Error\(/, 'a model that did not load is a failure, not an empty board');
+  // The fetch must end before the panel's own timer, or a failed refresh
+  // lands after the panel stopped listening and the old board stays as it was.
+  const budget = Number(/fetchJSON\('\/api\/signals\/v21', \{ timeoutMs: (\d+) \}/.exec(body)[1]);
+  assert.ok(budget < PANEL_WAIT_MS,
+    `the read (${budget}ms) ends before the panel gives up (${PANEL_WAIT_MS}ms)`);
+  // And it must outlast the longest a starting website holds a call, or the
+  // answer that hold was for arrives after the page stopped waiting.
+  const { MAX_HOLD_MS } = require('../lib/not_ready_gate');
+  assert.ok(Number.isInteger(MAX_HOLD_MS) && MAX_HOLD_MS > 0);
+  assert.ok(budget > MAX_HOLD_MS, `the read (${budget}ms) outlasts a held call (${MAX_HOLD_MS}ms)`);
+  assert.doesNotMatch(body, /auth: false/, 'the member\'s session is sent');
+});
+
+/**
+ * The dashboard's own wiring of the board panel, run as it is written: with
+ * the real page model and app.js's real strict read. Only the network, the
+ * panel frame and the view's timer are stand-ins, and each records what it
+ * was handed. `answers` is what the network gives next: a result as
+ * fetchJSON shapes it, or an error to throw (a timeout, no network).
+ */
+function mountedBoard({ model = M } = {}) {
+  const from = APP_JS.indexOf('function mustRead(r) {');
+  assert.ok(from > 0, 'app.js still has mustRead');
+  const mustRead = APP_JS.slice(from, APP_JS.indexOf('\n  }\n', from) + 4);
+  const PanelErrorModel = require('../public/js/panel-error-model.js');
+  const page = {
+    self: model ? { V21BoardModel: model } : {},
+    window: { PanelErrorModel },
+    PanelErrorModel,
+    answers: [],
+    asked: [],
+    panels: [],
+    timers: [],
+  };
+  page.fetchJSON = async (url, opts) => {
+    page.asked.push({ url, opts: wire(opts === undefined ? null : opts) });
+    assert.ok(page.answers.length > 0, 'the test gave the network nothing to answer');
+    const next = page.answers.shift();
+    if (next instanceof Error) throw next;
+    return next;
+  };
+  page.renderPanel = (el, loader, opts) => { page.panels.push({ el, loader, opts }); };
+  page.every = (ms, fn) => { page.timers.push({ ms, fn }); };
+  vm.runInNewContext(`${mustRead}\n${PANEL_RAW}\nthis.mount = mountV21Board;`, page);
+  return page;
+}
+const answered = (status, data) => ({ ok: status >= 200 && status < 300, status, data, unreadable: false });
+
+test('the dashboard draws the board at once, and again on the view\'s timer', async () => {
+  const page = mountedBoard();
+  const el = { id: 'c-v21' };
+  page.mount(el);
+  assert.equal(page.panels.length, 1, 'drawn at once');
+  assert.equal(page.panels[0].el, el, 'in the element it was given');
+  assert.equal(page.panels[0].opts, undefined, 'with the panel\'s own wait');
+  assert.equal(page.asked.length, 0, 'the read belongs to the panel\'s loader');
+
+  const member = boardAnswer('member');
+  page.answers.push(answered(200, member));
+  assert.equal(await page.panels[0].loader(), M.boardHtml(member));
+  assert.deepEqual(page.asked, [{ url: '/api/signals/v21', opts: { timeoutMs: 7000 } }]);
+
+  assert.equal(page.timers.length, 1, 'one timer');
+  page.timers[0].fn();
+  assert.equal(page.panels.length, 2, 'the timer draws the panel again');
+  assert.equal(page.panels[1].el, el);
+  // A refresh never starts while the draw before it can still be waiting,
+  // and a board that says "until 02:45 UTC" is never more than a minute old.
+  assert.ok(page.timers[0].ms > PANEL_WAIT_MS, `every ${page.timers[0].ms}ms`);
+  assert.ok(page.timers[0].ms <= 60000, `every ${page.timers[0].ms}ms`);
+});
+
+test('the dashboard: a refresh that fails redraws the board it holds as not refreshed', async () => {
+  const member = boardAnswer('member');
+  const failures = {
+    'a 503': answered(503, { error: 'v21_unavailable' }),
+    'a timeout': Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }),
+    'a body that did not parse': { ok: true, status: 200, data: null, unreadable: true },
+    'an answer that is not a board': answered(200, { signals: [] }),
+    'a website without the door': answered(404, { error: 'not_found' }),
+  };
+  for (const [name, failure] of Object.entries(failures)) {
+    const page = mountedBoard();
+    page.mount({});
+    page.answers.push(answered(200, member));
+    await page.panels[0].loader();
+    // The view's timer draws again, and this time the door cannot be read.
+    page.timers[0].fn();
+    page.answers.push(failure);
+    const html = await page.panels[1].loader();
+    assert.equal(html, M.boardHtml(member, { refreshFailed: true }), name);
+    assert.match(html, /Not refreshed/, name);
+    assert.doesNotMatch(html, COLOURED, name);
+    // And the next good read is drawn as it is.
+    page.timers[0].fn();
+    page.answers.push(answered(200, member));
+    assert.equal(await page.panels[2].loader(), M.boardHtml(member), name);
+  }
+});
+
+test('the dashboard: a first read that fails is the panel\'s failure, never an empty board', async () => {
+  const strict = {
+    'a 503': answered(503, { error: 'v21_unavailable' }),
+    'a body that did not parse': { ok: true, status: 200, data: null, unreadable: true },
+  };
+  for (const [name, failure] of Object.entries(strict)) {
+    const page = mountedBoard();
+    page.mount({});
+    page.answers.push(failure);
+    await assert.rejects(page.panels[0].loader(), /panel read failed/, name);
+  }
+  // The strict read lets a 404 through as "nothing there". For this door
+  // that is a website without the door, and it is not "no reading yet".
+  const missing = mountedBoard();
+  missing.mount({});
+  missing.answers.push(answered(404, { error: 'not_found' }));
+  await assert.rejects(missing.panels[0].loader(), /v2\.1 board/);
+
+  const offline = mountedBoard();
+  offline.mount({});
+  offline.answers.push(new Error('network'));
+  await assert.rejects(offline.panels[0].loader(), /network/);
+
+  // The control: "no reading yet" is an answer, and is drawn as its sentence.
+  const absent = mountedBoard();
+  absent.mount({});
+  absent.answers.push(answered(200, { state: 'absent', v21: null }));
+  assert.equal(plain(await absent.panels[0].loader()), M.ABSENT_TEXT);
+});
+
+test('the dashboard: a page model that did not load is a failure, and nothing is asked', async () => {
+  const page = mountedBoard({ model: null });
+  page.mount({});
+  assert.equal(page.panels.length, 1, 'the panel is still drawn, so it can say so');
+  await assert.rejects(page.panels[0].loader(), /v21-board-model\.js did not load/);
+  assert.equal(page.asked.length, 0);
+});
+
+test('the Signals view holds the board\'s container and mounts the board in it', () => {
+  const container = '<div id="c-v21">';
+  const mount = "mountV21Board(C('v21'))";
+  assert.equal(DASH_RAW.split(container).length - 1, 1, 'one container');
+  assert.equal(DASH_JS.split(mount).length - 1, 1, 'mounted once');
+  assert.match(DASH_JS, /const C = id => document\.getElementById\('c-' \+ id\);/,
+    'C(\'v21\') is the element with the id c-v21');
+  const at = DASH_RAW.indexOf(container);
+  // The container is in the Signals view's markup, and the mount follows it
+  // inside the same view.
+  const head = DASH_RAW.lastIndexOf('viewHead(', at);
+  assert.ok(DASH_RAW.slice(head).startsWith("viewHead('Signals'"), 'the container is in the Signals view');
+  const next = DASH_RAW.indexOf('viewHead(', at);
+  const mounted = DASH_JS.indexOf(mount);
+  assert.ok(at < mounted && mounted < next, 'and the board is mounted in that view');
+});
+
+test('the dashboard names the confluence panels with the bot\'s own label', () => {
+  // The words are the model's constant, which is held to the bot's above.
+  const uses = DASH_JS.match(/confluenceLabel\(\)/g) || [];
+  assert.ok(uses.length >= 3, `the label is defined and printed on two panels, found ${uses.length}`);
+  assert.match(DASH_JS, /V21BoardModel\.CONFLUENCE_LABEL/);
+  assert.ok(!DASH_JS.includes(`'${M.CONFLUENCE_LABEL}'`), 'and is not written out a second time');
+  // Which two: the signal stream and the engine's setups, each in its title.
+  for (const title of ['<span data-i18n="dp.stream">Signal stream</span>',
+    '<span data-i18n="dp.ecards">Engine\'s current setups</span>']) {
+    const at = DASH_RAW.indexOf(title);
+    assert.ok(at > 0, title);
+    const heading = DASH_RAW.slice(at, DASH_RAW.indexOf('</h2>', at));
+    assert.match(heading, /\$\{esc\(confluenceLabel\(\)\)\}/, title);
+  }
 });
