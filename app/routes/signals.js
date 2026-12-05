@@ -6,6 +6,12 @@
  * (lib/signal_access.js), except the sample: the newest live calls overall,
  * shown in full and marked `teaser`, with a `teaser` block saying how many
  * more are locked. The statistics below carry no call and stay public.
+ *
+ * GET /v21 is the live v2.1 board: the strategy that runs live, read from
+ * public candles by the bot's signal feed and pushed on the scan sync. It is
+ * a second list of live calls with the same rule (a member sees it whole, a
+ * visitor the sample) and its own reader, lib/v21_signals.js. Signals only:
+ * a row is a side, prices and times, and nothing here places an order.
  */
 
 const express = require('express');
@@ -17,7 +23,9 @@ const { unavailableReading } = require('../public/js/calibration-chart');
 const { publicAnalytics } = require('../lib/public_signal');
 const {
   signedIn, signalFor, signalResolved, teaserKeys, viewerCacheControl, TEASER_COUNT, JOIN_HREF,
+  v21BoardFor,
 } = require('../lib/signal_access');
+const V21 = require('../lib/v21_signals');
 
 // How far back a visitor's sample looks for live calls: the newest rows,
 // resolved ones included, so a run of resolved calls cannot hide the sample.
@@ -108,6 +116,27 @@ router.get('/', optionalAuth, async (req, res) => {
     // for exactly this reason. The dashboard's loader calls mustRead(), so the
     // panel paints an unreadable state the moment we stop lying to it.
     res.status(503).json({ error: 'signal_stream_unavailable' });
+  }
+});
+
+// GET /api/signals/v21
+// The v2.1 board for this viewer: `{state, v21}`.
+//
+// FOUR ANSWERS. `read` and `stale` carry the board (a stale one is still the
+// reading of the close it names, and the page says which). `absent` is a 200
+// with no board: the bot has pushed no reading, which is a fact. A reading
+// this process could not read is a 503, never a board of blanks: the panel's
+// loader calls mustRead() and paints the unreadable state.
+router.get('/v21', optionalAuth, async (req, res) => {
+  try {
+    const reading = await V21.currentBoard(Date.now());
+    if (reading.state === 'unreadable') return res.status(503).json({ error: 'v21_unavailable' });
+    viewerCacheControl(res, 0);
+    if (reading.state === 'absent') return res.json({ state: 'absent', v21: null });
+    res.json({ state: reading.state, v21: v21BoardFor(signedIn(req), reading.board) });
+  } catch (err) {
+    console.error('v2.1 board error:', err && err.name ? err.name : 'Error');
+    res.status(503).json({ error: 'v21_unavailable' });
   }
 });
 

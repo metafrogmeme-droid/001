@@ -8,6 +8,11 @@
  * bot-side gate can refuse an idea that breaks the chosen preset's rules,
  * it never places trades, and it never touches the operator's global
  * stance. This route stores and reads a preference — it moves nothing.
+ *
+ * GET /v21 describes the strategy that runs live, v2.1: its recipe, as the
+ * bot's signal feed pushed it with the newest reading (lib/v21_signals.js).
+ * Every number on it is the bot's own (bot/core/v21/recipe.py); none is
+ * restated here. It needs no gateway, reads no account and places nothing.
  */
 
 const express = require('express');
@@ -15,6 +20,7 @@ const { authMiddleware } = require('../auth');
 const { rateLimit, userKey } = require('../lib/rate_limit');
 const gateway = require('../lib/gateway');
 const { resolveBotIdentity } = require('../lib/identity');
+const V21 = require('../lib/v21_signals');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -30,6 +36,28 @@ router.get('/', async (req, res) => {
   } catch (err) {
     console.error('Bot strategy read error:', err.stack || err.message);
     res.status(502).json({ error: 'Bot strategy unavailable' });
+  }
+});
+
+// The recipe of the live strategy. Three answers, as on the board: the recipe
+// (with whether the reading it came with is current), none pushed yet, or a
+// 503 when the pushed block could not be read.
+router.get('/v21', async (req, res) => {
+  try {
+    const reading = await V21.currentBoard(Date.now());
+    if (reading.state === 'unreadable') return res.status(503).json({ error: 'v21_unavailable' });
+    if (reading.state === 'absent') {
+      return res.json({ strategy: 'v2.1', state: 'absent', recipe: null });
+    }
+    res.json({
+      strategy: 'v2.1',
+      state: reading.state,
+      as_of_ms: reading.board.as_of_ms,
+      recipe: reading.board.recipe,
+    });
+  } catch (err) {
+    console.error('v2.1 recipe error:', err && err.name ? err.name : 'Error');
+    res.status(503).json({ error: 'v21_unavailable' });
   }
 });
 
