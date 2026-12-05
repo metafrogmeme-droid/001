@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- Claw Guard: `bot/claw_guard/admin_calls.py` finds upgrade and admin-key calls (proxy upgrades,
+  admin and owner changes, multisig signer changes, delegatecall, EIP-7702 delegations),
+  including inside multicall and batch calls, and blocks them unless the user's own rule
+  allows them. A library only: not wired to the order path or any route.
+  See `docs/CLAW_GUARD_ADMIN_CALLS.md`.
 - Claw Guard: `bot/claw_guard/erc8481.py` writes an ERC-8481 (draft) pre-sign risk report from
   the admin-call check's answer: EIP-712 typed data bound to the exact request, typed findings,
   coverage gaps, no score and no verdict. Off by default (`CLAW_GUARD_ERC8481`), signs only through
