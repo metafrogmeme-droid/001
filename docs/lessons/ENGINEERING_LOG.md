@@ -30745,3 +30745,124 @@ cache, the flag, and an order driven against a venue that refuses a set above
 its maximum, with the clamp on and off. `tests/test_dynamic_leverage_dedup.py`
 pins the one reading. Forty mutants, all killed, none refused. Not driven:
 the read-back of the record into the hold-time card at engine startup.)
+
+**THE BOT AND THE WEBSITE SHOWED THE CONFLUENCE SCAN WHILE THE LIVE BOT TRADED V2.1: ONE READ-ONLY MODULE NOW FEEDS BOTH, AND THE SOURCE REPOSITORY'S README WAS NOT THE RECIPE THAT RUNS.**
+5 December 2026. `bot/core/v21/` is the v2.1 strategy as a module that reads
+and never acts: the recipe, signal bars, indicators, the per-symbol signal, a
+snapshot, a public-candle feed, a flip record and the cards. It is ported from
+`runeclaw-bitget-bot` at `93d6c5dd` (proprietary, same owner). The Telegram
+bot (`/v21`, the `/watch` flip alerts) and the website (the board on the
+Signals view, `/signal?v21=`) print from the one snapshot. Signals only: a row
+is a side, prices, a ratio and times, and the snapshot refuses a row that
+carries any other key.
+- **The recipe that runs is not the one the source repository describes.**
+  Its README and locked profile still say 90-minute crypto bars and a
+  take-profit at 4 ATR. Live, as of 2 December 2026 and confirmed by the owner
+  on 5 December, runs the UT Bot (kv 1.0, ATR 14) on 4h bars with the forming
+  bar built from closed 15m candles, the 4h EMA20/EMA50 trend at 1.0 with it
+  and 0.5 against it, a mark-price stop at 3 ATR, a post-only take-profit on
+  50% at 5 ATR, and a flip that is an entry for 30 minutes and close-only
+  after. Non-crypto reads closed 120-minute bars and is close-only. The live
+  config file is not in that repository, so two readings are the owner's word
+  and not code: the stop and the take-profit use the UT Bot's own 4h ATR, and
+  the warm-up is 249 bars. The recipe is written once, in
+  `bot/core/v21/recipe.py`. A card and a page print what it describes and
+  restate no number.
+- **Parity is the source's own functions on frozen public candles, and each
+  rule fails alone.** `tests/test_v21_parity.py` compares the port digit for
+  digit with answers recorded from that repository's code: 48 hours of 15m
+  ticks on BTC, WIF and gold (28 flips), and a seeded 26-market run that an
+  independent float reference (`tests/v21_reference.py`) must also match. The
+  recorder (`tests/build_v21_golden.py`) is run by hand against a checkout,
+  never in CI, and stores the commit and the hashes of the rule files. The 4h
+  trend factor and the 30-minute window have pins of their own, each with
+  companions that change the constant and watch the pin fail (exactly 30
+  minutes is an entry; one millisecond more is not). A keyless check on 5
+  December 2026, at the 15:00 and 15:15 UTC closes, read all 26 markets from
+  the venue's public candles through the feed and matched the source's
+  functions on the same candles in every field compared. Every crypto row was
+  close-only at both closes, so the open-window arm rests on the frozen flips
+  and not on those samples.
+- **First sight is not a flip, and "no flip" is a fact only while something
+  is reading.** A change of side is announced at most once per signal bar, as
+  live applies it, and only once it is on the record: one JSON file written
+  through `update_json_store`, so a file that will not read is never written
+  over. A symbol that cannot be read is named unread, with the class of what
+  went wrong, and the others are still read. A feed that has stopped reading
+  raises in the monitor's check, so the admin is paged where a quiet market
+  would otherwise have been reported.
+- **Two runtimes, one reading.** The website's reader
+  (`app/lib/v21_signals.js`) is a second copy of the three questions a card
+  asks with a clock: is the reading current, is this entry open, does a change
+  wait for the next bar. A fixture generated from the bot's feed
+  (`app/test/fixtures/v21_snapshot.json`, written by
+  `tests/test_v21_website_contract.py`) carries the bot's answers and the
+  bot's words, and the Node tests hold that copy and the page model
+  (`app/public/js/v21-board-model.js`) to them. Three differences between the
+  runtimes had to be pinned. Half way: Python's formatter keeps the even digit
+  and `toFixed` rounds up, so `100.125` would read `100.12` in Telegram and
+  `100.13` on the page. A flag: `True` is 1 to a bare comparison in both
+  languages, so neither reader takes a flag for a deadline. The clock: the
+  page prints UTC whatever zone the reader sits in, and the test runs the
+  model in two other zones. One difference is left on purpose: from 1e21 up
+  the bot prints the digits and the page prints a dash, because its engine
+  would print an exponent there.
+- **Four states, and never a board of blanks.** Read, stale (the closes after
+  it have not been read), absent (the saved scan was read and holds no
+  reading, a 200 that says so) and unreadable (a 503 with the door's own
+  code). The ingest keeps the newest reading, so a retry that lands late does
+  not put an older board back, and a v2.1-only push does not move the clocks
+  the status line reads for the engine's scan. A visitor sees the first three
+  rows and the names of the rest. The one-market door is a member's whichever
+  market is asked, so the sampled rows cannot be read one at a time around the
+  lock.
+- **A kept paint is a claim about now.** A dashboard panel that has drawn once
+  keeps its content when a later read fails ("stale beats blank" in
+  `renderPanel`). The board shows a coloured side and "until 02:45 UTC", so a
+  board that could not be refreshed went on offering an entry. The model's
+  loader keeps the last board it read and, when a refresh fails, draws that
+  board as not refreshed, with the colour and the entry windows taken back.
+  The read is given 7 seconds: less than the 8 a panel waits, or the failure
+  lands after the panel stopped listening; and more than the longest a
+  starting website holds a call (`MAX_HOLD_MS` in
+  `app/lib/not_ready_gate.js`), or the answer that hold was for never arrives.
+- **A 503 with no code the panels know reads as "this site is not connected to
+  the trading bot".** The first browser run of the board's error state showed
+  that sentence, with no Retry, for a website that had only failed to read its
+  saved scan. The board door now has its own row in
+  `app/public/js/panel-error-model.js`. Still open, and older than this work:
+  `GET /api/bot/sync/scan` answers the same failure with a sentence and no
+  code, so a panel that reads it strictly says the bot is not connected.
+- **The lock note must not promise what this surface does not do.** The
+  generic note says every call is published in full once it resolves. v2.1
+  flips are not written to the outcome ledger, so the board has its own note,
+  and a test refuses the word "resolve" in it.
+- **What only a local run sees.** CI's `npm test` has no Chromium, so every
+  `*.smoke.test.js` reports itself skipped there. With `RC_SMOKE_CHROMIUM` set
+  to a binary, the dashboard smoke failed on the Signals view until
+  `app/test/fixtures/dashboard_smoke_fixtures.js` gained a body for the new
+  door: a door a view reads strictly needs one. And an assertion that waits
+  for a count cannot see one event too many, so the announce test ends on a
+  marker event sent after the pushes.
+- **Not done here.** No order comes from any of this; trading v2.1 from
+  Telegram or the website is a later, separate change, and the guard that
+  stops the server signing on mainnet is untouched. The new website copy is
+  English only (`app/public/js/i18n.js` was left as it is). v2.1 has no track
+  record yet: its flips are not in the `signals` table. The embed, Pi and MCP
+  signal doors are unchanged. So is the confluence scan, which now carries its
+  name, "Deep scan (confluence)", on its cards and panels.
+(`tests/test_v21_bars.py`, `tests/test_v21_indicators.py`,
+`tests/test_v21_signal_rules.py`, `tests/test_v21_parity.py`,
+`tests/test_v21_snapshot_and_flips.py`, `tests/test_v21_feed.py`,
+`tests/test_v21_alerts.py`, `tests/test_v21_cards.py`,
+`tests/test_v21_scan_payload.py`, `tests/test_v21_website_contract.py`, and
+`tests/test_v21_places_nothing.py`, which holds the package to the standard
+library, itself and five named helpers and to calling nothing that places,
+changes or cancels an order, moves money or signs.
+`app/test/v21_signals.test.js`, `app/test/v21_sync_carry.test.js`,
+`app/test/v21_routes.test.js`, `app/test/v21_board_model.test.js`,
+`app/test/panel_error_reasons.test.js` and, in Chromium,
+`app/test/the_v21_board_says_when_it_could_not_refresh.smoke.test.js`.
+Mutation rounds on 5 December 2026, on the code as committed before main was
+merged in: 94 mutants on the Python side, 237 on the website side and 9
+through the browser, all killed, none refused.)
