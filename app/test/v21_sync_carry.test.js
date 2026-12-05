@@ -78,6 +78,8 @@ function freshServer(db) {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
   app.use('/api/bot/sync', router);
+  // The event stream open dashboards listen on, as server.js mounts it.
+  app.use('/api/stream', require(path.join(APP, 'routes', 'stream.js')).router);
   return http.createServer(app);
 }
 
@@ -105,6 +107,27 @@ async function withServer(db, fn) {
   const server = freshServer(db);
   await new Promise((res) => server.listen(0, '127.0.0.1', res));
   try { return await fn(server.address().port); } finally { server.close(); }
+}
+
+/** An open dashboard's connection to the event stream: what it has been sent. */
+function openStream(port) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ port, path: '/api/stream' }, (res) => {
+      const stream = { text: '', close: () => req.destroy() };
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { stream.text += chunk; });
+      // The server greets a connection in the same step that registers it.
+      const greeted = () => (stream.text.includes(': connected') ? resolve(stream) : setTimeout(greeted, 5));
+      greeted();
+    });
+    req.on('error', (err) => { if (err.code !== 'ECONNRESET') reject(err); });
+  });
+}
+const eventsOn = (stream) => [...stream.text.matchAll(/^event: (\w+)$/gm)].map((m) => m[1]);
+async function until(seen, ms = 2000) {
+  const end = Date.now() + ms;
+  while (!seen() && Date.now() < end) await new Promise((r) => setTimeout(r, 5));
+  return seen();
 }
 
 const post = (port, body, secret = SECRET) =>
@@ -250,6 +273,33 @@ test('a push that lands late does not put the older reading back', async () => {
     await post(port, { ...A_REAL_SCAN, v21: older });
     assert.deepEqual(stored(db).v21, newer);
     assert.equal(stored(db).entry_cards.length, 1, 'the scan itself is still taken');
+  });
+});
+
+test('a reading that is kept tells open dashboards to look again, and one that is not tells them nothing', async () => {
+  const db = makeDb();
+  await withServer(db, async (port) => {
+    const stream = await openStream(port);
+    try {
+      await post(port, { v21_only: true, v21: reading(60_000) });
+      assert.ok(await until(() => eventsOn(stream).length >= 1), 'a kept reading is announced');
+      assert.deepEqual(eventsOn(stream), ['scan']);
+      // A retry of an older reading is answered ok and changes nothing, so
+      // there is nothing new to look at. The reading after it is announced.
+      const late = await post(port, { v21_only: true, v21: reading(180_000) });
+      assert.equal(late.status, 200);
+      await post(port, { v21_only: true, v21: reading() });
+      // A push writes its event before it answers, so everything the three
+      // pushes sent is ahead of this marker on the connection.
+      require(path.join(APP, 'routes', 'stream.js')).broadcast('checked');
+      assert.ok(await until(() => eventsOn(stream).includes('checked')), 'the marker arrived');
+      assert.deepEqual(eventsOn(stream), ['scan', 'scan', 'checked'],
+        'two readings were kept and two were announced');
+      // The event is a bare "look again": it carries no row and no side.
+      assert.equal(/long|short|USDT/i.test(stream.text), false);
+    } finally {
+      stream.close();
+    }
   });
 });
 

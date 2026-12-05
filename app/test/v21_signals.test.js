@@ -378,6 +378,32 @@ test('a locked row names no side, level, trend or window, anywhere in it', () =>
   }
 });
 
+test('a visitor\'s board is built from lists, so nothing a board gains later rides along', () => {
+  // The reader strips what it does not list before this module sees a board.
+  // This module does not lean on that: handed more, it still passes on only
+  // what it lists.
+  const { board } = boardAt(NOW);
+  const odd = structuredClone(board);
+  odd.account = { equity: '140.5' };
+  for (const symbol of ['SOLUSDT', 'DOTUSDT']) {      // unread: one inside the sample, one past it
+    Object.assign(rowOf(odd, symbol), { side: 'long', close: '7.01', entry_state: 'entry_open' });
+  }
+  odd.rows.push('ZZZUSDT long from 1.25');           // two rows that are not rows
+  odd.rows.push(null);
+  const seen = Access.v21BoardFor(false, odd);
+
+  assert.equal('account' in seen, false, 'a frame key that is not on the list');
+  for (const symbol of ['SOLUSDT', 'DOTUSDT']) {
+    assert.deepEqual(rowOf(seen, symbol), rowOf(board, symbol), `${symbol} keeps its reason and nothing else`);
+  }
+  assert.deepEqual(seen.rows.slice(-2), [{ locked: true }, { locked: true }]);
+  assert.equal(JSON.stringify(seen).includes('1.25'), false, 'what a row that is not a row said');
+  assert.deepEqual(seen.teaser,
+    { shown: 2, locked: 24, of: Access.TEASER_COUNT, join: Access.JOIN_HREF });
+  // A member is handed the board as it came.
+  assert.equal(Access.v21BoardFor(true, odd), odd);
+});
+
 test('only the viewer check\'s own yes opens the board', () => {
   const { board } = boardAt(NOW);
   for (const habit of [{ user: { id: 1 } }, 1, 'true', {}, [], undefined, null]) {

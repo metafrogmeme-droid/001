@@ -14,125 +14,14 @@
  * Signals only: no door takes a size or a side from the caller, and none
  * answers with an order.
  */
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
-process.env.BOT_SYNC_SECRET = process.env.BOT_SYNC_SECRET || 's'.repeat(48);
-
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const http = require('node:http');
-const express = require('express');
-const jwt = require('jsonwebtoken');
 
-const APP = path.join(__dirname, '..');
-const TOKEN = jwt.sign({ user_id: 7, email: 'member@test.dev' }, process.env.JWT_SECRET);
-const SECRET = process.env.BOT_SYNC_SECRET;
 const Access = require('../lib/signal_access');
-
-const FIXTURE = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'fixtures', 'v21_snapshot.json'), 'utf8'));
-// The fixture's reading, stamped with the present so this server's clock
-// finds it current (or, `agoMs` back, past its deadline).
-function reading(agoMs = 0) {
-  const block = structuredClone(FIXTURE.snapshot);
-  const shift = Date.now() - agoMs - block.now_ms;
-  for (const k of ['now_ms', 'as_of_ms', 'fresh_until_ms']) block[k] += shift;
-  for (const row of block.rows) {
-    for (const k of ['entry_open_until_ms', 'flip_first_close_ms']) {
-      if (Number.isSafeInteger(row[k])) row[k] += shift;
-    }
-  }
-  return block;
-}
-
-function makeDb() {
-  const db = { scan_json: null, readFails: false };
-  db.pool = {
-    execute: async (sql, params) => {
-      if (/FROM users WHERE id/.test(sql)) return [[{ plan: 'free' }]];
-      if (/REPLACE INTO scan_cache/.test(sql)) { db.scan_json = params[0]; return [{}]; }
-      if (/SELECT scan_json(, updated_at)? FROM scan_cache/.test(sql)) {
-        if (db.readFails) throw new Error('scan_cache unreadable');
-        return [db.scan_json ? [{ scan_json: db.scan_json, updated_at: new Date() }] : []];
-      }
-      // The bot-strategy router's limiter counts a write in the database. A
-      // count that lands is the answer it expects; without it the second
-      // write of a minute is refused by the stand-in, not by the route.
-      if (/UPDATE rate_hits/.test(sql)) return [{ affectedRows: 1 }];
-      return [[]];
-    },
-  };
-  return db;
-}
-
-const ROUTES = ['sync', 'signals', 'signal_page', 'botstrategy'];
-
-// A fresh website process over the same database.
-function freshServer(db) {
-  const dbPath = require.resolve(path.join(APP, 'db.js'));
-  require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { pool: db.pool } };
-  for (const name of ROUTES) delete require.cache[require.resolve(path.join(APP, 'routes', `${name}.js`))];
-  const app = express();
-  app.use(express.json({ limit: '2mb' }));
-  app.use('/api/bot/sync', require(path.join(APP, 'routes', 'sync.js')));
-  app.use('/api/signals', require(path.join(APP, 'routes', 'signals.js')));
-  app.use('/api/signal', require(path.join(APP, 'routes', 'signal_page.js')));
-  app.use('/api/bot-strategy', require(path.join(APP, 'routes', 'botstrategy.js')));
-  return http.createServer(app);
-}
-
-function request(port, method, p, { body, token, secret } = {}) {
-  return new Promise((resolve, reject) => {
-    const data = body ? JSON.stringify(body) : '';
-    const r = http.request({
-      port, method, path: p,
-      headers: {
-        ...(body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(secret ? { 'X-Bot-Secret': secret } : {}),
-      },
-    }, (res) => {
-      let b = '';
-      res.on('data', (c) => { b += c; });
-      res.on('end', () => {
-        let parsed = {};
-        try { parsed = b ? JSON.parse(b) : {}; } catch { parsed = { unparsed: b }; }
-        resolve({ status: res.statusCode, data: parsed, headers: res.headers });
-      });
-    });
-    r.on('error', reject);
-    r.end(data);
-  });
-}
-
-async function withServer(db, fn) {
-  const server = freshServer(db);
-  await new Promise((res) => server.listen(0, '127.0.0.1', res));
-  try { return await fn(server.address().port); } finally { server.close(); }
-}
-
-const push = (port, block) =>
-  request(port, 'POST', '/api/bot/sync/scan', { body: { v21_only: true, v21: block }, secret: SECRET });
-const get = (port, p, who) => request(port, 'GET', p, who === 'member' ? { token: TOKEN } : {});
-const rowOf = (board, symbol) => board.rows.find((r) => r.symbol === symbol);
-
-/** A website holding the pushed reading; `fn(port)` asks it. */
-async function withReading(block, fn) {
-  const db = makeDb();
-  return withServer(db, async (port) => {
-    assert.equal((await push(port, block)).status, 200);
-    return fn(port, db);
-  });
-}
-
-/** A website whose saved scan cannot be read. */
-async function withUnreadScan(fn) {
-  const db = makeDb();
-  await withServer(db, async (port) => { await push(port, reading()); });
-  db.readFails = true;
-  return withServer(db, fn);
-}
+const {
+  FIXTURE, TOKEN, reading, makeDb, withServer, request, push, get, rowOf, withReading,
+  withUnreadScan,
+} = require('./helpers/v21_site');
 
 const DOORS = ['/api/signals/v21', '/api/signal/v21?symbol=BTC', '/api/bot-strategy/v21'];
 
@@ -204,6 +93,64 @@ test('the board: a reading past its deadline is served as stale, with its rows',
     assert.equal(r.data.v21.state, 'stale');
     assert.equal(r.data.v21.rows.length, 26);
   });
+});
+
+test('one market depends on the viewer too, so no shared cache may keep it', async () => {
+  const uncached = (r, what) => {
+    assert.equal(r.headers['cache-control'], 'private, max-age=0', what);
+    assert.match(r.headers.vary, /Cookie/, what);
+    assert.match(r.headers.vary, /Authorization/, what);
+  };
+  await withReading(reading(), async (port) => {
+    uncached(await get(port, '/api/signal/v21?symbol=ARB', 'member'), 'a member\'s row');
+    uncached(await get(port, '/api/signal/v21?symbol=ARB', 'visitor'), 'a visitor\'s locked answer');
+    uncached(await get(port, '/api/signal/v21?symbol=DOGE', 'member'), 'a market that is not read');
+  });
+  await withServer(makeDb(), async (port) => {
+    uncached(await get(port, '/api/signal/v21?symbol=ARB', 'member'), 'no reading yet');
+  });
+});
+
+test('one market: a reading past its deadline is served as stale, with the row as it was read', async () => {
+  await withReading(reading(21 * 60_000), async (port) => {
+    const r = await get(port, '/api/signal/v21?symbol=ARB', 'member');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.state, 'stale');
+    assert.ok(r.data.fresh_until_ms < r.data.served_at_ms, 'its deadline is behind this server\'s clock');
+    assert.equal(r.data.row.symbol, 'ARBUSDT');
+    assert.equal(r.data.row.side, 'long');
+  });
+});
+
+test('a fault inside a door is a 503 with the door\'s own code, and never the fault\'s words', async () => {
+  const V21 = require('../lib/v21_signals');
+  const real = { currentBoard: V21.currentBoard, error: console.error };
+  const logged = [];
+  await withReading(reading(), async (port) => {
+    V21.currentBoard = async () => {
+      throw new TypeError('connect ECONNREFUSED db.internal:3306 password=hunter2');
+    };
+    console.error = (...args) => { logged.push(args); };
+    try {
+      for (const door of DOORS) {
+        const r = await get(port, door, 'member');
+        assert.equal(r.status, 503, door);
+        assert.deepEqual(r.data, { error: 'v21_unavailable' }, door);
+      }
+    } finally {
+      V21.currentBoard = real.currentBoard;
+      console.error = real.error;
+    }
+    // The control: the same doors, with the reader back, answer.
+    for (const door of DOORS) assert.equal((await get(port, door, 'member')).status, 200, door);
+  });
+  // The log names the door and the fault's class. Its message stays out.
+  assert.equal(logged.length, DOORS.length);
+  for (const args of logged) {
+    assert.match(String(args[0]), /^v2\.1 /);
+    assert.equal(args[args.length - 1], 'TypeError');
+    assert.equal(JSON.stringify(args).includes('hunter2'), false);
+  }
 });
 
 // ── absent is not unreadable, at every door ─────────────────────────────────
