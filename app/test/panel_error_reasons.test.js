@@ -77,6 +77,15 @@ test('an unreadable signal stream is not reported as a disconnected bot', () => 
   assert.strictEqual(v.action, 'retry');
 });
 
+test('an unreadable v2.1 reading is not reported as a disconnected bot', () => {
+  // routes/signals.js GET /v21 answers 503 with this code when the website
+  // could not read its saved scan, or the reading it holds. That is this
+  // website's read failing, not a missing bot link, and a retry can succeed.
+  const v = M.panelFailure({ status: 503, code: 'v21_unavailable' });
+  assert.strictEqual(v.key, 'dd.err_panel');
+  assert.strictEqual(v.action, 'retry');
+});
+
 test('a site not wired to the bot says so rather than blaming the panel', () => {
   // routes/news.js returns this when isConfigured() is false: the request never
   // reached the bot, so no amount of retrying changes it, and the person who

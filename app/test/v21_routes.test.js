@@ -190,6 +190,22 @@ test('a saved scan that cannot be read is a 503 at every door, never an empty bo
   });
 });
 
+test('the board door\'s 503 is one the dashboard\'s panel can say, with a way to try again', async () => {
+  // A 503 with no code the panels know is read as "this site is not connected
+  // to the trading bot", with no Retry. That is another fault, and here it
+  // would be said about a website that simply could not read its saved scan.
+  const PanelErrors = require('../public/js/panel-error-model.js');
+  await withUnreadScan(async (port) => {
+    const r = await get(port, '/api/signals/v21', 'member');
+    assert.equal(r.status, 503);
+    const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.data) });
+    assert.equal(said.action, 'retry');
+    assert.notEqual(said.key, PanelErrors.BY_STATUS[503].key);
+    // The control: the same status with no code is the other sentence.
+    assert.equal(PanelErrors.panelFailure({ status: 503 }).action, 'none');
+  });
+});
+
 test('a block this build cannot read is a 503 at every door', async () => {
   await withReading({ ...reading(), v: 2 }, async (port) => {
     for (const door of DOORS) {
