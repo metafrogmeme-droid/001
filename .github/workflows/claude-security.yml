@@ -13,8 +13,10 @@ name: claude-security
 #   ready for review. One job, no suggested fixes: lower cost, and no report artifact that
 #   anyone with read access could download.
 # - This repo is public: the review comment on the PR can disclose a live vulnerability.
-# - Needs the repository secret ANTHROPIC_API_KEY (Patrick adds it; a key scoped to its own
-#   Claude Console workspace with a monthly spend limit).
+# - The scan runs only when the repository secret ANTHROPIC_API_KEY is set (Patrick adds it;
+#   a key scoped to its own Claude Console workspace with a monthly spend limit). Without
+#   the secret the job succeeds and prints that it skipped, so this workflow can land at
+#   no cost.
 
 on:
   pull_request:
@@ -37,14 +39,23 @@ jobs:
       || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04 # only GitHub-hosted Linux runners work
     timeout-minutes: 120
+    env:
+      # Boolean only; never assign the secret itself to env.
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
+      - name: Skip when no API key
+        if: env.HAS_KEY != 'true'
+        run: echo "claude-security skipped: no ANTHROPIC_API_KEY secret"
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: env.HAS_KEY == 'true'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - id: claude-security
+        if: env.HAS_KEY == 'true'
         uses: anthropics/claude-plugins-official/plugins/claude-security@d0d514288960e7a78e1a76e4a3ec694416458726 # v0.13.0
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -55,5 +66,5 @@ jobs:
 
       # Keep as the docs give it: without it, "Re-run all jobs" posts the comments again.
       - name: Receipt ${{ steps.claude-security.outputs.receipt }}
-        if: always()
+        if: always() && env.HAS_KEY == 'true'
         run: "true"

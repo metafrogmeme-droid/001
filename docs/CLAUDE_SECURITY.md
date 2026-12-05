@@ -18,15 +18,14 @@ Permissions are `actions: read`, `contents: read`, and
 `pull-requests: write` (one comment; it never approves or requests
 changes). Suggested patches and report artifacts are off.
 
-## Before the job can run
+## When the scan runs
 
-1. GitHub Actions billing on this repository must be fixed first. While
-   Actions is billing-locked, the workflow will not run even after this
-   file lands on `main`.
-2. The repository secret `ANTHROPIC_API_KEY` is Patrick's step. Add a key
-   from its own Claude Console workspace, with a monthly spend limit. Do
-   not reuse a key from another project. This repository is public: never
-   put the key in the workflow file, a comment, or a pull request.
+The job succeeds and prints `claude-security skipped: no ANTHROPIC_API_KEY secret`
+when that repository secret is not set, so this workflow can land without a
+paid key. The scan itself runs only after Patrick adds a key from its own
+Claude Console workspace, with a monthly spend limit. Do not reuse a key from
+another project. This repository is public: never put the key in the
+workflow file, a comment, or a pull request.
 
 This workflow does not change branch protection. The job name
 `claude-security` blocks a merge only once Patrick makes it a required
