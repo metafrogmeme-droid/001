@@ -55,6 +55,7 @@
     "scan": "piyasayı kurulumlar için tarayın — /scan hyperliquid tek bir borsanın kendi listesini okur",
     "fullscan": "tüm evrenin tam taraması",
     "v21": "canlı v2.1 sinyalleri şimdi: pano, /v21 BTC tek piyasa, /v21 recipe kurallar; emir vermez",
+    "v21trade": "kendi Bitget anahtarınla yönetici v2.1 işlemleri — /v21trade BTC bir fiş çıkarır, senin OK'in emri verir; varsayılan olarak kapalı",
     "deepscan": "grafik + mum formasyonlarıyla derin tarama",
     "analyze": "tek bir coini derinlemesine inceleyin — /analyze SOL",
     "quant": "istatistiksel okuma — rejim, oynaklık, Hurst, avantaj filtresi — /quant SOL 4h",

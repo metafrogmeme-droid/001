@@ -5,6 +5,14 @@ stays available: a testnet chain id with a testnet key is not this refusal.
 
 A preview (``web3_exec_gate.evaluate``) is a different door. It never signs,
 and this module does not change what a preview is allowed to show.
+
+One exception, approved by the owner on 5 December 2026. An allowlisted
+admin's own Bitget API key, which that admin stored, may sign orders for
+that admin's own Bitget account on the admin v2.1 path
+(``bot/core/v21_trade``). ``admin_bitget_live_refusal`` is the exception's
+only door. It opens no chain id and no other key: ``execution_refused`` and
+``startup_refusal`` do not read it, and it is shut wherever
+``startup_refusal`` refuses.
 """
 
 from __future__ import annotations
@@ -189,6 +197,65 @@ def refuse_server_start(env: Optional[Mapping[str, str]] = None) -> None:
     if reason:
         print(f"ERROR: {reason}", file=sys.stderr)
         raise SystemExit(1)
+
+
+#: A process that carries any of these names is a test run, a CI job or an
+#: agent session. The admin Bitget door stays shut in it whatever else is
+#: set, and whatever value the name holds. They are the four names the
+#: Bitget bot's own live daemon refuses on (``runeclaw-bitget-bot`` at
+#: ``93d6c5dd``, ``src/runeclaw_bitget/safety.py``).
+ADMIN_BITGET_AUTOMATION_MARKERS = ("CI", "GITHUB_ACTIONS", "CLAUDECODE", "PYTEST_CURRENT_TEST")
+ADMIN_BITGET_AUTOMATION_REASON = "this process is a test run, a CI job or an agent session"
+ADMIN_BITGET_NOT_THE_SERVER = f"this process did not start as the server ({SERVER_MARKER} is not 1)"
+ADMIN_BITGET_START_REFUSED = "the mainnet guard refuses this server's environment"
+ADMIN_BITGET_UNREADABLE = "the mainnet guard could not be read"
+
+
+def admin_bitget_live_refusal(env: Optional[Mapping[str, str]] = None) -> Optional[str]:
+    """Why the admin v2.1 path may not sign on Bitget's live venue, or None.
+
+    This is the one exception this module makes, and it is asked by
+    ``bot/core/v21_trade/desk.py`` and by nothing else. None means only that
+    the server may sign a Bitget order there with the admin's own stored key.
+    Who the admin is, which key, the caps, the kill switch and the OK for
+    each order are the desk's, and each of them still refuses on its own.
+
+    It opens when all of this holds, and says which part does not:
+
+    * ``startup_refusal`` has nothing against the environment;
+    * the path's own switch and its live switch are on, and its Demo switch
+      is not (the path's own reading: only ``1`` and ``true`` are on);
+    * the process is not a test run, a CI job or an agent session;
+    * the process is the server: ``refuse_server_start`` ran in it.
+
+    An explicit mapping is the whole configuration, as it is for
+    ``startup_refusal``. What the process is, is asked of the process: a
+    mapping can add an automation marker and cannot take one away, and it
+    cannot make a process the server.
+
+    It never raises. A guard that could not be read is a refusal that names
+    the failure's class, never an open door.
+    """
+    try:
+        from bot.core.v21_trade import flags
+
+        if startup_refusal(env) is not None:
+            return ADMIN_BITGET_START_REFUSED
+        if not flags.flag_on(flags.FLAG_ENABLED, env):
+            return f"{flags.FLAG_ENABLED} is not set"
+        if not flags.flag_on(flags.FLAG_LIVE, env):
+            return f"{flags.FLAG_LIVE} is not set"
+        if flags.flag_on(flags.FLAG_DEMO, env):
+            return f"{flags.FLAG_DEMO} and {flags.FLAG_LIVE} are both set"
+        handed: Mapping[str, str] = os.environ if env is None else env
+        for name in ADMIN_BITGET_AUTOMATION_MARKERS:
+            if name in handed or name in os.environ:
+                return f"{ADMIN_BITGET_AUTOMATION_REASON} ({name} is set)"
+        if os.environ.get(SERVER_MARKER) != "1":
+            return ADMIN_BITGET_NOT_THE_SERVER
+        return None
+    except Exception as exc:
+        return f"{ADMIN_BITGET_UNREADABLE} ({type(exc).__name__})"
 
 
 def _integer_text(text: str) -> bool:

@@ -192,6 +192,11 @@ class Rule:
     resolve_calls: bool = False   # follow same-file helper calls when hunting the guard
     exclude_functions: list[str] = field(default_factory=list)
     min_sites: int = 1            # fewer candidates than this means the rule went stale
+    # Python body-regex rules only: cut each function body from the source with
+    # comments and docstrings blanked, so a commented-out guard is not a guard.
+    # The JS rules have always scanned stripped source. Opt-in here because the
+    # older Python rules were written against raw bodies.
+    code_only: bool = False
 
 
 RULES: list[Rule] = [
@@ -284,6 +289,53 @@ RULES: list[Rule] = [
              "snapshot taken earlier. This rule is deliberately about the CALL "
              "SITE: gating the transport helper itself would block stop-losses "
              "during a halt, which is why it sits in kill-switch's exclusions."),
+    ),
+    Rule(
+        name="v21-entry-kill",
+        files=["bot/core/v21_trade/*.py"],
+        language="python",
+        code_only=True,
+        # Whoever BUILDS an entry order, not whoever calls `venue.place`: the
+        # same `place` sends the stop, the take-profit and the close, and
+        # those must keep working while the switch is on. `refusal` is the
+        # question the desk hands the flow (`v21-entry-kill-source` below is
+        # about what that question is).
+        trigger=r"\bbuild_entry_order\(",
+        guard=r"\brefusal\(\)",
+        # Two: the builder's own definition matches its trigger and is
+        # excluded by name, so one candidate would mean nobody calls it and
+        # the rule is looking at nothing.
+        min_sites=2,
+        exclude_functions=["build_entry_order"],
+        why=("A function on the admin v2.1 trading path that builds an entry order "
+             "without asking the kill switch in the same function. The desk asks "
+             "when a ticket is drawn and again at the OK, and the flow then reads "
+             "the account, the contract and the ticker before it sends. A switch "
+             "thrown in that window is seen only by a question asked at the send. "
+             "If the new function protects or reduces a position, it must not ask "
+             "and must not build an entry: a switch that stops a stop from being "
+             "placed is worse than no switch."),
+    ),
+    Rule(
+        name="v21-entry-kill-source",
+        files=["bot/core/v21_trade/*.py"],
+        language="python",
+        code_only=True,
+        # The CALL SITES of the entry flow. Its definition matches the trigger
+        # and is excluded by name; a nested `run()` that makes the call is a
+        # candidate in its own right, as is the function around it.
+        trigger=r"\bopen_position\(",
+        # The one reading: the kill switch, the bot-wide halt and the venue's
+        # door. A lambda over anything else is a second answer to "may an
+        # order open exposure now".
+        guard=r"refusal=lambda: _opening_refusal\(desk, ",
+        min_sites=2,
+        exclude_functions=["open_position"],
+        why=("The entry flow called with a question other than the desk's one reading "
+             "of whether an order may open exposure. `open_position` asks whatever "
+             "it is handed, immediately before the entry and on every poll while it "
+             "rests; handed `lambda: None` it asks nothing, and every flow test that "
+             "drives the switch still passes, because they hand in their own."),
     ),
     Rule(
         name="tier-gate",
@@ -915,10 +967,17 @@ def _segment(src: str, node: ast.AST) -> str:
     return "".join(_lines(src)[node.lineno - 1:end])
 
 
-def _py_functions(src: str):
+def _py_functions(src: str, scan: str | None = None):
+    """Each function's name and body.
+
+    `scan` is the text the bodies are cut from when that is not `src`: the
+    same source with comments blanked, line for line. The positions always
+    come from parsing `src`, because blanking a docstring that is a
+    function's whole body leaves text that no longer parses.
+    """
     for node in ast.walk(_parse(src)):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            seg = _segment(src, node)
+            seg = _segment(src if scan is None else scan, node)
             if seg:
                 yield node.name, seg
 
@@ -1299,7 +1358,9 @@ def check_rule(rule: Rule) -> tuple[list[str], int, int]:
                               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
                              if rule.language == "python" else {})
                     candidates = []
-                    for name, body in walker(src):
+                    bodies = (_py_functions(src, _strip_py_comments(src))
+                              if rule.code_only and rule.language == "python" else walker(src))
+                    for name, body in bodies:
                         if not trigger.search(body):
                             continue
                         discovered += 1

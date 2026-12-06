@@ -234,6 +234,11 @@ GROUPS: List[Group] = [
         ("drawdownlimit", "override the drawdown limit"),
         ("leverage", "the standard leverage"),
         ("venue", "show or switch the trading venue"),
+        # Each admin's OWN Bitget key and book, never the operator's. Off
+        # unless ADMIN_V21_TRADE_ENABLED is set, and paper until a second
+        # switch says otherwise (`bot/core/v21_trade/flags.py`).
+        ("v21trade", "admin v2.1 trading on your own Bitget key — /v21trade BTC draws a "
+                     "ticket, your OK places it; off by default"),
     ]),
     ("👥 Users & access (operator)", "admin", [
         ("users", "list registered users"),
@@ -452,6 +457,7 @@ DESC_ZH: Dict[str, str] = {
     "scan": "掃描市場尋找機會 — /scan hyperliquid 讀取單一交易所自己的清單",
     "fullscan": "完整掃描整個交易宇宙", "deepscan": "含形態的深度掃描",
     "v21": "實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單）",
+    "v21trade": "管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉",
     "quant": "統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h",
     "forcescan": "立即掃描，略過冷卻", "analyze": "深入分析單一幣種 — /analyze SOL",
     "alpha": "每日 alpha 洞察卡", "research": "附出處的研究報告", "whynot": "為何某筆交易被拒",

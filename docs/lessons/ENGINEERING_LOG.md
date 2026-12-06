@@ -30880,3 +30880,213 @@ changes or cancels an order, moves money or signs.
 Mutation rounds on 5 December 2026, on the code as committed before main was
 merged in: 94 mutants on the Python side, 237 on the website side and 9
 through the browser, all killed, none refused.)
+
+**AN ADMIN CAN TRADE THE V2.1 SIGNAL ON THEIR OWN BITGET KEY, OFF BY DEFAULT: THE WEBSITE MAY ASK FOR A TICKET AND NEVER GIVE THE OK, AND TWENTY MUTANTS SURVIVED TESTS THAT COULD NOT FAIL.**
+6 December 2026. `bot/core/v21_trade/` lets an allowlisted admin trade the
+live v2.1 signal on their own Bitget account: from Telegram (`/v21trade`),
+and by asking for the same ticket on a page of the website (`/v21trade`,
+linked from `/tools`). The owner approved it on 5 December 2026. It is off
+unless `ADMIN_V21_TRADE_ENABLED` is set, it is paper until a second switch
+says otherwise, and nothing in the change sets a switch. The order maths and
+the Bitget UTA v3 payloads are ported from `runeclaw-bitget-bot` at
+`93d6c5dd` (proprietary, same owner). `tests/test_v21_trade_orders_parity.py`
+holds the port to that code's own answers, 120 cases over five contract
+specifications recorded by `tests/build_v21_trade_golden.py`, which is run by
+hand and never in CI. The confluence executor places none of these orders.
+- **Blocked is not the nearest mode.** Three switches and the process's
+  Bitget environment add up to one mode (`flags.resolve_mode`). The feature
+  switch alone is paper. With `ADMIN_V21_TRADE_DEMO` on a process that runs
+  on Bitget Demo it is demo. With `ADMIN_V21_TRADE_LIVE` on a process that
+  does not, it is live. Every other combination is "blocked", and blocked
+  takes no ticket: both venue switches set, a venue switch that disagrees
+  with the process, or a process environment that could not be read. Only
+  `1` and `true` turn a switch on. A person who set the Demo switch must not
+  be trading paper without being told, and the other way round.
+- **A cap is margin, and a typo is a refusal.** The defaults are 12 USDT of
+  margin an order under a per-order cap of 18, 60 USDT and 6 orders a UTC
+  day, and 5x. The ceilings no setting can pass are 100, 500, 24 and 10x. A
+  cap that does not parse, is not positive or is above its ceiling refuses
+  and names the variable. It is never replaced by the default, so a typo does
+  not trade at a size nobody chose. The leverage has a second ceiling, the
+  bot's own `MAX_LEVERAGE`, and the lower of the two binds: above it is a
+  refusal that names both, never a quiet lowering. The margin of a ticket is
+  the order margin times the v2.1 trend multiplier. There is no counter for the day:
+  the margin and the orders used are summed from the book's own records, so
+  an order that did not fill gives its room back by changing its own record.
+- **One gate, and the two doors are not equals.** Both doors call the desk
+  (`desk.py`) and nothing below it. Its answers are the three check
+  sentences. A ticket binds who asked, the mode, the market, the side, the
+  signal bar, the margin and the leverage. It lives sixty seconds and is good
+  once. On the OK the whole gate runs again on fresh readings, and anything
+  bound that reads differently is a refusal: the OK is for the order that
+  was shown. The bot takes the website's word for who is asking (a
+  `telegram_id` behind the gateway's shared secret), so it does not take the
+  website's word for an OK. The website has three routes: read the caller's
+  own status, ask for a ticket, throw the kill switch. A ticket asked for
+  there is handed to the admin's own Telegram chat and the tap there is the
+  OK. What goes back to the website is the card's words and which kind of
+  answer it is, with no ticket id, so nothing the website holds can confirm
+  anything. A ticket that could not be delivered is thrown away. On the
+  website off is 404 for everyone, the operator included. Every other
+  flagged page here lets the operator look while its flag is off, and a
+  trading page that opens while its switch is off is the wrong lesson.
+- **Whose key, and what it may do.** The key is the one stored for that
+  Telegram id in the existing encrypted store
+  (`bot/core/exchange_credentials.py`). There is no fallback to anyone
+  else's, and no id is an error, never a default book. The key is read when
+  it is needed and is not kept on a ticket, in a result or in a log line. A
+  key that can withdraw is refused. Live also refuses a key whose withdrawal
+  permission could not be read; Demo takes it and says so on the ticket. A
+  key that opens the operator's own account, or may, is refused, because the
+  bot already trades that account. `PER_USER_LIVE_ENABLED` on blocks the
+  path, because that executor would manage the same account. The client
+  (`venue.py`) can name twelve Bitget paths and none of them moves funds.
+  Account-wide settings are read and never changed. The one setting it
+  writes is a symbol's isolated leverage, and it reads it back before the
+  entry.
+- **The book is written before the order, and doubt is never "not filled".**
+  Every step is on the book before the request it describes is sent
+  (`flow.py`). An entry is one post-only limit. After twenty seconds what
+  still rests is cancelled: nothing chases the price and nothing falls back
+  to a market order. Whatever filled gets its stop at once, for exactly the
+  filled quantity. No stop means a market close. No stop and no close is
+  recorded as `unprotected`, told to the admin, retried on every keeper pass
+  and said again every ten minutes. An outcome nobody could read is "doubt":
+  the record stays on the book as sent, holding its margin, and the keeper
+  finds out what became of it. "Not filled" would say there is no order, and
+  an order that is on the venue after all fills with no stop and nobody
+  watching. For the same reason an entry nobody can find is given back only
+  after a grace of two minutes, and never when the record's own age cannot
+  be read.
+- **The kill switch is one reading, asked four times, and it never stops a
+  stop.** `desk._opening_refusal` is the kill file, the bot-wide halt and
+  the live venue's door, in that order. It is asked when a ticket is drawn,
+  at the OK, immediately before the entry is sent and on every poll while
+  the entry rests. A stop, a take-profit and a close never ask it: a kill
+  switch that stops a stop from being placed is worse than no switch. The
+  flow tests drive the one entry there is. Two `scripts/guard_lint.py` rules
+  (`v21-entry-kill`, `v21-entry-kill-source`) are for the next one: a second
+  function that builds an entry and sends it without asking, or a caller
+  that hands the flow some other question. Writing them found two things
+  about the linter. Its Python rules cut each function body from the raw
+  source, so a commented-out guard satisfied a rule; a rule can now ask for
+  bodies with comments and docstrings blanked (`code_only`). And a trigger
+  that also matches the definition its rule excludes by name leaves the rule
+  green while it looks at nothing, so both rules require two candidates.
+- **A shut venue is one reading too.** The first status card said LIVE and
+  "Opening: allowed" while every ticket was refused, which is two answers.
+  The door's reason is now the status's reason. Shut means nothing of this
+  path signs there: no entry, no close, no keeping. The stop already at
+  Bitget is what protects a position meanwhile, and the keeper says so to
+  each admin who holds a position there and to nobody else. The door itself
+  is the mainnet guard's, and the next paragraph is about it.
+- **The mainnet guard makes one exception, and it opens no chain.** In every
+  commit of this change before the guard's own, `desk._live_door` refused
+  whatever it was handed, so live drew no ticket anywhere. The guard's commit
+  hands the question to `admin_bitget_live_refusal` in
+  `bot/web/mainnet_guard.py`, the exception the owner approved. It answers
+  one thing: may this server sign a Bitget order on the live venue with an
+  admin's own stored key. It opens when `startup_refusal` has nothing against
+  the environment, the path's switch and its live switch are on and its Demo
+  switch is not, the process carries none of `CI`, `GITHUB_ACTIONS`,
+  `CLAUDECODE` and `PYTEST_CURRENT_TEST` (the four names the Bitget bot's own
+  live daemon refuses on), and the process is the server: `RUNECLAW_SERVER`
+  is `1`, the mark `refuse_server_start` leaves. An explicit mapping is the
+  configuration, as it is for `startup_refusal`. What the process is, is
+  asked of the process: a mapping can add a marker and cannot take one away,
+  and it cannot make a process the server. So no test, CI job or agent
+  session gets the door by handing it a dictionary. A bot started from an
+  agent session's shell inherits `CLAUDECODE` and stays shut for live until
+  systemd or a plain shell starts it, and the status card says why. The door
+  is a function that returns a sentence and never raises: a guard that could
+  not be read is a refusal that names the failure's class. `execution_refused`
+  and `startup_refusal` do not read it, every mainnet chain id is refused with
+  it open, and a start that was refused is refused with both switches set. The
+  desk is its only caller. A walk of every first-party Python file holds
+  that, and it also finds an import under another name, an attribute and a
+  string that spells the name. A fixture could not stand in for the server:
+  pytest writes `PYTEST_CURRENT_TEST` again when the call phase begins, after
+  every fixture has run, so the fixture that deleted it changed nothing and
+  55 of the 63 tests written by then failed with the door shut. They call a
+  helper from the test body instead. No test that was already in
+  `tests/test_the_server_does_not_sign_mainnet.py` changed: the commit's
+  diff of that file has no removed line.
+- **Twenty mutants survived, and sixteen of them were tests that could not
+  fail.** 192 mutants on the bot side. Four fixtures could not produce the
+  state they named. A hard ceiling was only ever exceeded next to a second
+  rule that refuses the same variable, so 100 as the per-order ceiling was
+  pinned by nothing. "A stored admin role alone does not open the path"
+  never put a stored role where the handler's rule reads it. Every
+  odd-shaped id was also off the allowlist, so the shape check never did the
+  refusing. The admin who was "not told" about a shut venue held nothing at
+  all, where the case that matters holds a position in another mode. The
+  rest was behaviour nothing drove: a ticket id reserved again after its
+  record is over, the allowlist asked again where the OK is spent, a book
+  that cannot be written at the OK, a book write that fails after the entry
+  was sent, a contract the venue is not trading, a market close the venue
+  has not filled yet (booked closed, the stop came off a position that was
+  still there), a lost entry that still rests when the keeper finds it, the
+  keeper on paper and with the path off, a button of another feature whose
+  prefix is as long as this path's, the cut of the market text at the
+  gateway, and the scrub on what the monitor sends. Four mutants are
+  equivalent and are recorded, not counted: the per-order cap at the draw
+  (the caps reader already holds the order margin under it), the approval's
+  consume and the ticket-owner comparison (the ticket is taken out of its
+  owner's drawer first), and the gateway's second admin check (with today's
+  roles the first cannot pass where the second fails).
+- **The full gate failed three tests no suite of the path had run, and the
+  one that fired on a name was right about more than the name.** The
+  contract specification kept the venue's leverage limit for one symbol in a
+  field called `max_leverage`. That is the name of the bot's own ceiling, and
+  two tests pin the readers of that name so that a third arrives by name
+  (`tests/test_max_leverage_is_the_ceiling.py`,
+  `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`). They are two
+  quantities, so the field is `contract_max_leverage` now and neither pin
+  changed. The question under the name was the real finding: `MAX_LEVERAGE`
+  is the leverage the bot sets no new position above, this path sets a
+  position's leverage, and it had not asked. With the ceiling at 3 an admin's
+  order would have opened at the path's 5x. `flags.read_caps` now asks the
+  reading every placement asks (`leverage_ceiling`), and a ceiling that
+  cannot be read is a refusal that names the failure's class. The first cut
+  of that reading named `CONFIG.exchange` inside the package, and the path's
+  own guard refused it: `tests/test_v21_trade_venue.py` forbids the package
+  to name the object that holds the operator's keys. The guard stayed, and
+  `bot/core/leverage.py` gained `configured_leverage_ceiling`, the same
+  reading with no argument. The third test compares a count in prose with a
+  walk (`tests/test_one_signal_one_confidence.py`: how many files under
+  `bot/` no longer parse once `code_only` has blanked their docstrings). Two
+  files of this path hold an exception class whose whole body is its
+  docstring, so the walk found 20 where the prose said 18. The prose says 20,
+  and no class gained a statement it does not need. Eleven mutants on the
+  ceiling check, all killed.
+- **Not verified, and not done.** Nothing here has touched a Bitget account:
+  no key exists where this was built, by rule, and no test calls a trade
+  endpoint. The first Demo session is this code's first contact with the
+  venue. Bitget's "no such order" codes are carried from the source and are
+  unverified for v3. The withdrawal permission is read from Bitget's spot
+  account reply, so a futures-only key reads as unknown and live refuses it.
+  Encryption at rest protects a copied file and not a host: whoever controls
+  the server can use a stored key to trade that account at Bitget, outside
+  every cap here, though not to withdraw. Unless `RUNECLAW_SECRETS_KEY` is
+  set, the key that encrypts the store is itself a file in the same data
+  directory, so a copy of that directory carries both. The kill switch stops opening and
+  does not flatten. Nothing closes a position on an opposite flip; the admin
+  closes, and the stop and the take-profit rest at Bitget. A change of mode
+  leaves positions opened in another mode to their stops, and the status
+  card counts them. Paper shows the path end to end and does not simulate a
+  market: an entry fills at once at its own price, and a stop never triggers.
+(`tests/test_v21_trade_flags.py`, `tests/test_v21_trade_orders.py`,
+`tests/test_v21_trade_orders_parity.py`, `tests/test_v21_trade_venue.py`,
+`tests/test_v21_trade_book_and_kill.py`, `tests/test_v21_trade_flow.py`,
+`tests/test_v21_trade_desk.py`, `tests/test_v21_trade_cards.py`,
+`tests/test_v21_trade_keeper.py`, `tests/test_v21_trade_telegram.py`,
+`tests/test_v21_trade_gateway.py`,
+`tests/test_v21_trade_kill_reaches_every_entry.py` and, on the website,
+`app/test/v21_trade_door.test.js`. The stand-in for the venue is
+`tests/v21_trade_fakes.py`: it checks every signature and the Demo header,
+refuses a payload the path's own rules refuse and fails a test outright on a
+path it does not know. The guard's door is held by
+`tests/test_the_server_does_not_sign_mainnet.py`. Mutation rounds on
+6 December 2026: 192 mutants on the bot side, 188 killed and the four
+equivalent ones named above; 31 on the website side, all killed; 34 on the
+guard's door and the desk's use of it, all killed; none refused.)

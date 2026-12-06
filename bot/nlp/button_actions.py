@@ -80,6 +80,7 @@ BUTTON_ACTIONS: tuple[str, ...] = (
     "stance_keep",
     "stg:",
     "strategy_mode",
+    "v21t:",
     "yld:",
     "yldf:",
 )
@@ -194,6 +195,12 @@ CALLBACK_PERMISSION: dict[str, str] = {
     "risk_emergency_stop": "halt",
     "risk_pause": "halt",
     "risk_safe_mode": "halt",
+    # The OK and Cancel of an admin v2.1 trading ticket. `admin` is the
+    # permission `/v21trade` itself asks, so a role that cannot run the command
+    # cannot press its button. The branch asks `_is_admin` and a private chat
+    # again, and the desk asks the ADMIN_TELEGRAM_IDS allowlist and finds a
+    # ticket only under the presser's own id.
+    "v21t:": "admin",
 }
 
 #: Every other row, with the reason it needs no gate HERE. A reason rather than

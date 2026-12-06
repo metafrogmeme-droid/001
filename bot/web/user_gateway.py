@@ -5881,6 +5881,101 @@ async def handle_health(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "service": "gateway"})
 
 
+# ── Admin v2.1 trading: the website's door (bot/core/v21_trade) ─────────────
+#
+# Three routes, and what is NOT here matters as much as what is. The website
+# can read the caller's own status, ask for a ticket and throw the kill
+# switch. It cannot confirm a ticket, cancel one, close a position or release
+# the switch. This gateway takes the website's word for WHO is asking (a
+# request's `telegram_id`, behind the shared secret), so it does not take the
+# website's word for an OK: a ticket asked for here is handed to the admin's
+# own Telegram chat and the tap there is the OK (`desk.propose_from_web`).
+# `tests/test_v21_trade_gateway.py` reads these handlers and fails when a
+# fifth call on the desk appears.
+
+#: The longest market text handed to the desk. A market is a few letters.
+_V21_MARKET_MAX = 24
+
+
+async def _v21_trade_answer(request: web.Request, tg_id: str, ask) -> web.Response:
+    """Decide who may reach the admin v2.1 desk from the website, then ask it.
+
+    A linked Telegram id only. The path's identity is the Telegram admin
+    allowlist, so a ``web:`` id is refused BEFORE `_guard_user`, which would
+    provision it as a paper trader on its way to refusing it. The desk asks
+    the `ADMIN_TELEGRAM_IDS` allowlist again after this. ``ask`` is handed
+    the one desk of this engine and answers with what the desk said, which
+    leaves here as the card the bot would draw for it, in plain text.
+    """
+    from bot.core.v21_trade import cards as v21_cards
+    from bot.core.v21_trade import desk as v21_desk
+    tg_handler = request.app["tg_handler"]
+    if not (tg_id.isascii() and tg_id.isdigit()):
+        return web.json_response({"error": "telegram_link_required"}, status=403)
+    err: web.Response | None = _guard_user(tg_handler, tg_id, "admin")
+    if err is not None:
+        return err
+    if not _is_admin_id(tg_handler, tg_id):
+        return web.json_response({"error": "admin_only"}, status=403)
+    answer = await ask(v21_desk.desk_for(request.app["engine"]))
+    # The website is handed the card's words and which kind of answer it is,
+    # and nothing it could act on: no ticket id, no order id, no record.
+    said = {"state": answer.get("state"), "text": v21_cards.web_text(answer)}
+    if "ok_in" in answer:
+        said["ok_in"] = answer["ok_in"]
+    return web.json_response(said)
+
+
+async def handle_v21trade_status(request: web.Request) -> web.Response:
+    """GET /gateway/v21trade/status?telegram_id= — the caller's own mode,
+    limits and positions on the admin v2.1 path."""
+    from bot.core.v21_trade import desk as v21_desk
+    tg_id = str(request.query.get("telegram_id") or "").strip()
+
+    async def ask(held) -> dict:
+        return v21_desk.status(held, tg_id)
+
+    return await _v21_trade_answer(request, tg_id, ask)
+
+
+async def handle_v21trade_ticket(request: web.Request) -> web.Response:
+    """POST /gateway/v21trade/ticket — ask for a ticket.
+    Body: {telegram_id, market, close}.
+
+    Nothing is placed, and nothing this route answers with can be confirmed:
+    the ticket goes to the caller's own Telegram chat and the OK is the tap
+    there. `close` is a close of the caller's own position, only when it is a
+    real `true`.
+    """
+    from bot.core.v21_trade import desk as v21_desk
+    body = await _json_body(request)
+    tg_id = str(body.get("telegram_id") or "").strip()
+    market = body.get("market")
+    market = market[:_V21_MARKET_MAX] if isinstance(market, str) else ""
+
+    async def ask(held) -> dict:
+        return await v21_desk.propose_from_web(held, tg_id, market,
+                                               close=body.get("close") is True)
+
+    return await _v21_trade_answer(request, tg_id, ask)
+
+
+async def handle_v21trade_kill(request: web.Request) -> web.Response:
+    """POST /gateway/v21trade/kill — throw the kill switch. Body: {telegram_id}.
+
+    One way only, whatever else the body says. Releasing it is
+    `/v21trade resume` in Telegram.
+    """
+    from bot.core.v21_trade import desk as v21_desk
+    body = await _json_body(request)
+    tg_id = str(body.get("telegram_id") or "").strip()
+
+    async def ask(held) -> dict:
+        return v21_desk.engage_kill(held, tg_id)
+
+    return await _v21_trade_answer(request, tg_id, ask)
+
+
 def build_gateway(engine, tg_handler) -> web.Application:
     """Build the /gateway sub-app. Caller mounts it under the dashboard app."""
     # Order matters: aiohttp runs middlewares outermost-first, so the
@@ -5893,6 +5988,11 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app["tg_handler"] = tg_handler
     app["proposers"] = {}
     app.router.add_get("/health", handle_health)
+    # Admin v2.1 trading: status, a ticket for Telegram, the kill switch. No
+    # route here confirms, closes or releases; see the handlers.
+    app.router.add_get("/v21trade/status", handle_v21trade_status)
+    app.router.add_post("/v21trade/ticket", handle_v21trade_ticket)
+    app.router.add_post("/v21trade/kill", handle_v21trade_kill)
     app.router.add_post("/chat", handle_chat)
     app.router.add_post("/chat/stream", handle_chat_stream)
     app.router.add_post("/chat/public", handle_public_chat)

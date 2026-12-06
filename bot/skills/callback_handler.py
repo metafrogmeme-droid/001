@@ -314,6 +314,8 @@ class CallbackHandler:
 
         async def _refuse_shared_control(self, update: Update, command: str) -> None: ...
 
+        async def _v21trade_tap(self, update: Update, data: str) -> None: ...
+
         async def _request_operator_admission(self, tg_id: str, name: str, ctx) -> bool: ...
 
         async def _render_pane(self, pane: str, user_id: Optional[str] = None) -> str: ...
@@ -868,6 +870,13 @@ class CallbackHandler:
             await self._flatten_all_accounts(update)
             audit(system_log, "closeall confirmed + executed",
                   action="close_all", result="OK")
+            return
+
+        if data.startswith("v21t:"):
+            # The OK or Cancel of an admin v2.1 trading ticket. Role-gated
+            # above (`admin`); the branch asks admin and private chat again,
+            # and the desk finds a ticket only under the presser's own id.
+            await self._v21trade_tap(update, data)
             return
 
         if data.startswith("dupstrike:"):

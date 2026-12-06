@@ -670,6 +670,7 @@ python -m bot.main --mode scan
 | `/drawdownlimit` | 覆寫回撤上限 |
 | `/leverage` | 標準槓桿 |
 | `/venue` | 顯示或切換交易場所 |
+| `/v21trade` | 管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉 |
 
 ### 👥 使用者與權限（操作員） — *僅限操作員*
 
