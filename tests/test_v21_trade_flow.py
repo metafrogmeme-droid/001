@@ -14,7 +14,7 @@ from decimal import Decimal
 
 import pytest
 
-from bot.core.v21_trade import book, flags, flow, orders, venue
+from bot.core.v21_trade import book, flags, flow, orders, paper, venue
 from tests.v21_trade_fakes import FakeBitget, NetworkDown, bitget
 
 CAPS = flags.read_caps({})
@@ -126,7 +126,7 @@ def test_leverage_is_set_isolated_before_the_entry_and_read_back(path, clock):
     # A symbol already at isolated 10x is not set again.
     fake2 = FakeBitget(demo=True)
     fake2.symbol_config["BTCUSDT"] = {"marginMode": "isolated", "leverage": "10"}
-    _open(fake2, path, clock, ticket="bbbbbbbb", leverage=10)
+    _open(fake2, path.with_name("another-account.json"), clock, leverage=10)
     assert fake2.sent(venue.PATH_SET_LEVERAGE) == []
 
 
@@ -254,14 +254,16 @@ def test_cross_margin_on_the_symbol_is_replaced_by_isolated_or_refused(path, clo
     stuck = FakeBitget(demo=True)
     stuck.symbol_config["BTCUSDT"] = {"marginMode": "crossed", "leverage": "5"}
     stuck.leverage_sticks = False
-    outcome, _, _ = _open(stuck, path, clock, ticket="bbbbbbbb")
+    outcome, _, _ = _open(stuck, path.with_name("another-account.json"), clock)
     assert outcome["result"] == flow.RESULT_BLOCKED and _posts(stuck) == []
 
 
 def test_leverage_above_the_instrument_maximum_is_blocked_before_any_order(path, clock):
     fake = FakeBitget(demo=True)
     outcome, record, _ = _open(fake, path, clock, symbol="ZECUSDT", leverage=5, atr="2")
-    assert outcome == {"result": flow.RESULT_BLOCKED, "reason": "leverage_above_instrument_max"}
+    assert outcome == {
+        "result": flow.RESULT_BLOCKED,
+        "reason": "the order is outside the venue's limits (leverage_above_instrument_max)"}
     assert _posts(fake) == [] and _usage(path) == (Decimal(0), 0)
 
 
@@ -502,10 +504,9 @@ def test_nothing_this_path_sends_touches_another_bots_orders(path, clock):
 
 def test_paper_runs_the_same_flow_and_sends_no_signed_request(path, clock):
     fake = FakeBitget()
-    market = bitget(fake, keys=None)
     record = _reserve(path, mode=flags.PAPER)
-    paper = flow.PaperVenue(market, [])
-    outcome = flow.open_position(paper, ADMIN, record, refusal=lambda: None,
+    venue_on_paper = paper.PaperVenue([], transport=fake, sleep=lambda _s: None)
+    outcome = flow.open_position(venue_on_paper, ADMIN, record, refusal=lambda: None,
                                  clock=_clock(clock), path=path)
     assert outcome == {"result": flow.RESULT_OPENED}
     assert {r["path"] for r in fake.requests} == venue.PUBLIC_PATHS
@@ -517,7 +518,8 @@ def test_paper_runs_the_same_flow_and_sends_no_signed_request(path, clock):
     assert after["stop_trigger"] == "94600.0" and after["tp_price"] == "101000.0"
     assert _usage(path, flags.PAPER) == (Decimal("11.64"), 1) and _usage(path) == (Decimal(0), 0)
     # A later call rebuilds the paper venue from the book and can close it.
-    again = flow.PaperVenue(market, book.records(ADMIN, path=path).values())
+    again = paper.PaperVenue(book.records(ADMIN, path=path).values(), transport=fake,
+                             sleep=lambda _s: None)
     assert [(p.symbol, p.side, p.size) for p in again.positions()] == [
         ("BTCUSDT", "long", Decimal("0.0006"))]
     closed = flow.close_position(again, ADMIN, after, reason="admin", clock=_clock(clock),
@@ -528,14 +530,56 @@ def test_paper_runs_the_same_flow_and_sends_no_signed_request(path, clock):
 
 
 def test_paper_holds_its_payloads_to_the_same_rules(path, clock):
-    paper = flow.PaperVenue(bitget(FakeBitget(), keys=None), [])
+    fake = FakeBitget()
+    on_paper = paper.PaperVenue([], transport=fake, sleep=lambda _s: None)
     good = orders.build_entry_order(
-        spec=paper.spec("BTCUSDT"), side="long", price=Decimal("97000.0"),
+        spec=on_paper.spec("BTCUSDT"), side="long", price=Decimal("97000.0"),
         size=Decimal("0.0010"), client_oid=orders.make_client_oid("BTCUSDT", "en", "abcd2345", 0))
     crossed = orders.OrderRequest(**{**good.__dict__,
                                      "payload": good.payload | {"marginMode": "crossed"}})
     with pytest.raises(orders.PayloadViolation):
-        paper.place(crossed)
+        on_paper.place(crossed)
     with pytest.raises(venue.VenueError):
-        paper.set_leverage("BTCUSDT", 11)
-    assert paper.positions() == []
+        on_paper.set_leverage("BTCUSDT", 11)
+    foreign = orders.OrderRequest(**{**good.__dict__, "client_oid": "rc21-BTCUSDT-en-x-0",
+                                     "payload": good.payload | {
+                                         "clientOid": "rc21-BTCUSDT-en-x-0"}})
+    with pytest.raises(orders.PayloadViolation):
+        on_paper.place(foreign)
+    assert on_paper.positions() == [] and fake.writes() == []
+    on_paper.place(good)
+    assert [(p.symbol, p.side, p.size) for p in on_paper.positions()] == [
+        ("BTCUSDT", "long", Decimal("0.0010"))]
+    assert fake.writes() == [], "a paper order goes nowhere"
+
+
+def test_paper_is_the_client_itself_with_only_private_parts_replaced():
+    """Paper must run the client's own rules and parsing, so it overrides no public method.
+
+    It also keeps the method sweep honest: a second class with the client's
+    method names would make every one of them a name the sweep cannot resolve.
+    """
+    assert issubclass(paper.PaperVenue, venue.BitgetVenue)
+    public = [name for name in vars(paper.PaperVenue) if not name.startswith("_")]
+    assert public == []
+
+
+def test_paper_answers_every_signed_path_from_memory_and_no_other(path, clock):
+    fake = FakeBitget()
+    on_paper = paper.PaperVenue([], transport=fake, sleep=lambda _s: None)
+    signed = venue.ALLOWED_PATHS - venue.PUBLIC_PATHS
+    for route in sorted(signed):
+        method = "GET" if route in (venue.PATH_SETTINGS, venue.PATH_POSITIONS,
+                                    venue.PATH_ORDER_INFO, venue.PATH_UNFILLED_ORDERS,
+                                    venue.PATH_UNFILLED_STRATEGY) else "POST"
+        try:
+            on_paper._call(method, route, params={"symbol": "BTCUSDT", "clientOid": "x"},
+                           payload={"symbol": "BTCUSDT", "clientOid": "x", "leverage": "5",
+                                    "posSide": "long", "side": "sell", "orderType": "limit",
+                                    "qty": "1"}, signed=True)
+        except venue.VenueError as exc:
+            assert exc.code in venue.ORDER_NOT_FOUND_CODES, (route, exc.code)
+    with pytest.raises(venue.VenueError) as caught:
+        on_paper._call("POST", "/api/v3/account/withdraw", payload={}, signed=True)
+    assert caught.value.code == "path_not_allowed" and caught.value.sent is False
+    assert fake.requests == [], "no signed path reached the transport"

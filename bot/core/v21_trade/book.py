@@ -134,8 +134,9 @@ def reserve(admin_id: Any, record: dict, caps: Caps, *, path: Path | None = None
     """Put ``record`` on the book if the day has room for it. The reason when it has not.
 
     One read-check-write under a lock, so two confirms cannot both pass a cap
-    that has room for one. The record goes on in ``entry_sent`` holding its
-    whole margin; :func:`amend` gives back what the order did not use.
+    that has room for one, and cannot both open the same market. The record
+    goes on in ``entry_sent`` holding its whole margin; :func:`amend` gives
+    back what the order did not use.
     """
     refusal: list[str] = []
 
@@ -143,6 +144,10 @@ def reserve(admin_id: Any, record: dict, caps: Caps, *, path: Path | None = None
         ticket, mode, day = record["ticket"], record["mode"], record["day"]
         if ticket in held:
             refusal.append("this ticket is already on the book")
+            return False
+        if any(r.get("mode") == mode and r.get("symbol") == record["symbol"]
+               and r.get("state") in LIVE_STATES for r in held.values()):
+            refusal.append("you already hold this market through this path")
             return False
         margin, count = day_usage(held, mode, day)
         want = Decimal(str(record["margin"]))

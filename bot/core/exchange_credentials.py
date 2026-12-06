@@ -1040,6 +1040,9 @@ LINK_SAME_KEY = "same_key"              # the operator's own API key, stored aga
 LINK_SAME_ACCOUNT = "same_account"      # another key; both read one account UID
 LINK_OTHER_ACCOUNT = "other_account"    # both UIDs read, and they differ
 LINK_UNREAD = "unread"                  # a UID could not be read: no verdict
+#: The one unread reading that is not a failed read: there is no operator
+#: account to be the same as. `bot/core/v21_trade/desk.py` asks for it by name.
+NO_OPERATOR_KEYS = "no operator keys configured"
 
 
 @dataclass(frozen=True)
@@ -1122,7 +1125,7 @@ async def bitget_link_reading(fields: dict, *, cfg: Any = None, probe=None,
     """
     op = _operator_bitget_fields(cfg)
     if op is None:
-        return LinkReading(LINK_UNREAD, our_cause="no operator keys configured")
+        return LinkReading(LINK_UNREAD, our_cause=NO_OPERATOR_KEYS)
     try:
         theirs_key = str(fields["api_key"] or "").encode()
     except Exception as exc:

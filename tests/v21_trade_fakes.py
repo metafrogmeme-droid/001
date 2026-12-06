@@ -52,8 +52,10 @@ class NetworkDown(Exception):
 
 
 class FakeBitget:
-    def __init__(self, *, demo: bool = False) -> None:
+    def __init__(self, *, demo: bool = False, keys: dict[str, str] | None = None) -> None:
         self.demo = demo
+        #: The key this account answers to. Any other key on a signed request fails the test.
+        self.keys = dict(KEYS if keys is None else keys)
         self.requests: list[dict[str, Any]] = []
         self.instruments = dict(INSTRUMENTS)
         self.books = dict(BOOKS)
@@ -138,12 +140,12 @@ class FakeBitget:
 
     def _check_signature(self, method: str, parts: Any, body: bytes | None,
                          headers: dict[str, str]) -> None:
-        assert headers.get("access-key") == KEYS["api_key"], "wrong key on a signed request"
-        assert headers.get("access-passphrase") == KEYS["passphrase"]
+        assert headers.get("access-key") == self.keys["api_key"], "wrong key on a signed request"
+        assert headers.get("access-passphrase") == self.keys["passphrase"]
         target = parts.path + (f"?{parts.query}" if parts.query else "")
         prehash = headers["access-timestamp"] + method + target + (body.decode() if body else "")
         want = base64.b64encode(hmac.new(
-            KEYS["api_secret"].encode(), prehash.encode(), hashlib.sha256).digest()).decode()
+            self.keys["api_secret"].encode(), prehash.encode(), hashlib.sha256).digest()).decode()
         assert headers.get("access-sign") == want, "bad signature"
 
     def _route(self, method: str, path: str, params: dict[str, str], payload: Any) -> Any:
@@ -276,3 +278,24 @@ def bitget(fake: FakeBitget, *, keys: dict[str, str] | None = KEYS) -> venue.Bit
     """The real client, sending through ``fake`` and never sleeping."""
     return venue.BitgetVenue(credentials=keys, demo=fake.demo, transport=fake,
                              sleep=lambda _s: None)
+
+
+class KeyRouter:
+    """Several accounts behind one transport: a signed request goes to the key's own account.
+
+    A public read goes to the first account. A signed request with a key no
+    account answers to fails the test.
+    """
+
+    def __init__(self, *accounts: FakeBitget) -> None:
+        self.accounts = accounts
+
+    def send(self, method: str, url: str, headers: dict[str, str], body: bytes | None,
+             timeout: float) -> tuple[int, bytes]:
+        key = {k.lower(): v for k, v in headers.items()}.get("access-key")
+        if key is None:
+            return self.accounts[0].send(method, url, headers, body, timeout)
+        for account in self.accounts:
+            if account.keys["api_key"] == key:
+                return account.send(method, url, headers, body, timeout)
+        raise AssertionError("a signed request carried a key no account here answers to")

@@ -1,8 +1,9 @@
 """One ticket's orders: the entry, its stop, its take-profit, the close, the reconcile.
 
-Every function here takes a venue (the real client, or :class:`PaperVenue`,
-which sends nothing) and the admin's id, and writes each step to the book
-BEFORE the order it describes is sent. What follows from that:
+Every function here takes a venue (the client, or ``paper.PaperVenue``, the
+same client with its account held in memory and nothing sent) and the
+admin's id, and writes each step to the book BEFORE the order it describes
+is sent. What follows from that:
 
 * An entry is a post-only limit, one resting attempt. After
   :data:`ENTRY_WAIT_S`, or as soon as the kill switch is thrown, what is left
@@ -26,7 +27,7 @@ every poll while it rests.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_UP, Decimal
 from pathlib import Path
@@ -34,7 +35,7 @@ from typing import Any
 
 from bot.core.v21 import recipe
 
-from . import book, flags
+from . import book
 from .orders import (
     KIND_CLOSE,
     KIND_ENTRY,
@@ -44,10 +45,7 @@ from .orders import (
     MARGIN_MODE,
     ContractSpec,
     OrderBuildError,
-    OrderRequest,
     Skip,
-    assert_own,
-    assert_v3_payload_safe,
     build_entry_order,
     build_market_close_order,
     build_partial_tp_order,
@@ -59,16 +57,12 @@ from .orders import (
 )
 from .venue import (
     ACCOUNT_MODE,
-    ENDPOINT_STRATEGY,
     HOLD_MODE,
     STATE_CANCELED,
     STATE_FILLED,
-    STATE_LIVE,
     STATE_NOT_FOUND,
-    AccountSettings,
-    OpenOrder,
+    BitgetVenue,
     OrderStatus,
-    Position,
     VenueError,
     describe,
 )
@@ -101,96 +95,13 @@ class Clock:
     sleep: Callable[[float], None]
 
 
-class PaperVenue:
-    """Nothing is sent. Market data is read keyless; orders are held in memory.
-
-    A paper entry fills in full at its own limit price the moment it is
-    placed, which a real post-only order may not. A paper stop and a paper
-    take-profit rest and never trigger. Paper shows the path end to end; it
-    does not simulate a market. Every payload still passes the same rules a
-    real one does.
-    """
-
-    def __init__(self, market: Any, held: Iterable[dict]) -> None:
-        self._market = market
-        self._orders: dict[str, OrderStatus] = {}
-        self._stops: dict[str, str] = {}
-        self._leverage: dict[str, int] = {}
-        self._positions: dict[tuple[str, str], Decimal] = {}
-        for record in held:
-            if record.get("mode") != flags.PAPER or record.get("state") != book.STATE_OPEN:
-                continue
-            key = (str(record["symbol"]), str(record["side"]))
-            self._positions[key] = self._positions.get(key, Decimal(0)) + Decimal(
-                str(record["size"]))
-            if record.get("stop_oid"):
-                self._stops[str(record["stop_oid"])] = key[0]
-            if record.get("tp_oid") and not record.get("tp_done"):
-                self._orders[str(record["tp_oid"])] = OrderStatus(
-                    STATE_LIVE, Decimal(0), None, None)
-
-    def spec(self, symbol: str) -> ContractSpec:
-        return self._market.spec(symbol)
-
-    def ticker(self, symbol: str) -> Any:
-        return self._market.ticker(symbol)
-
-    def account_settings(self) -> AccountSettings:
-        return AccountSettings(ACCOUNT_MODE, HOLD_MODE, {
-            symbol: (MARGIN_MODE, Decimal(lev)) for symbol, lev in self._leverage.items()})
-
-    def set_leverage(self, symbol: str, leverage: int) -> None:
-        if not 1 <= leverage <= flags.HARD_MAX_LEVERAGE:
-            raise VenueError("POST", "paper", 0, "leverage_above_ceiling", sent=False)
-        self._leverage[symbol] = leverage
-
-    def positions(self) -> list[Position]:
-        return [Position(symbol, side, size, None)
-                for (symbol, side), size in self._positions.items() if size > 0]
-
-    def open_orders(self, symbol: str) -> list[OpenOrder]:
-        return []
-
-    def open_stops(self) -> dict[str, OpenOrder]:
-        return {oid: OpenOrder(oid, oid, symbol) for oid, symbol in self._stops.items()}
-
-    def order_status(self, symbol: str, client_oid: str) -> OrderStatus:
-        assert_own(client_oid, symbol, recipe.universe())
-        return self._orders.get(client_oid, OrderStatus(STATE_NOT_FOUND, Decimal(0), None, None))
-
-    def place(self, request: OrderRequest) -> None:
-        assert_v3_payload_safe(request.payload)
-        assert_own(request.client_oid, request.symbol, recipe.universe())
-        if request.endpoint == ENDPOINT_STRATEGY:
-            self._stops[request.client_oid] = request.symbol
-            return
-        key = (request.symbol, request.side)
-        if request.closing and request.price is not None:
-            self._orders[request.client_oid] = OrderStatus(STATE_LIVE, Decimal(0), None, None)
-            return
-        self._orders[request.client_oid] = OrderStatus(
-            STATE_FILLED, request.qty, request.price, None)
-        change = -request.qty if request.closing else request.qty
-        self._positions[key] = max(Decimal(0), self._positions.get(key, Decimal(0)) + change)
-
-    def cancel(self, symbol: str, client_oid: str, *, strategy: bool = False) -> bool:
-        assert_own(client_oid, symbol, recipe.universe())
-        if strategy:
-            return self._stops.pop(client_oid, None) is not None
-        status = self._orders.get(client_oid)
-        if status is None or status.state != STATE_LIVE:
-            return False
-        self._orders[client_oid] = OrderStatus(STATE_CANCELED, status.filled, None, None)
-        return True
-
-
-def _held(venue: Any, symbol: str, side: str) -> Decimal:
+def _held(venue: BitgetVenue, symbol: str, side: str) -> Decimal:
     """The size the venue shows for ``symbol`` on ``side``."""
     return sum((p.size for p in venue.positions() if p.symbol == symbol and p.side == side),
                Decimal(0))
 
 
-def preflight(venue: Any, symbol: str, leverage: int) -> str | None:
+def preflight(venue: BitgetVenue, symbol: str, leverage: int) -> str | None:
     """Why the account is not ready for an entry on ``symbol``, or None.
 
     Account-wide modes are read and never changed. Leverage is per symbol
@@ -234,7 +145,7 @@ def _give_back(admin_id: str, record: dict, result: str, reason: str, clock: Clo
     return {"result": result, "reason": reason, **extra}
 
 
-def _await_final(venue: Any, record: dict, refusal: Callable[[], str | None],
+def _await_final(venue: BitgetVenue, record: dict, refusal: Callable[[], str | None],
                  clock: Clock) -> OrderStatus | None:
     """The entry's final status, cancelling what still rests. None when unknown."""
     symbol, oid = record["symbol"], record["entry_oid"]
@@ -261,7 +172,7 @@ def _await_final(venue: Any, record: dict, refusal: Callable[[], str | None],
     return None
 
 
-def _place_stop(venue: Any, admin_id: str, record: dict, spec: ContractSpec, clock: Clock,
+def _place_stop(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractSpec, clock: Clock,
                 path: Path | None) -> dict:
     """Place the stop for the record's own size. Flatten when it cannot be placed."""
     side = record["side"]
@@ -283,7 +194,7 @@ def _place_stop(venue: Any, admin_id: str, record: dict, spec: ContractSpec, clo
     return {"result": RESULT_OPENED}
 
 
-def _flatten(venue: Any, admin_id: str, record: dict, spec: ContractSpec, why: str,
+def _flatten(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractSpec, why: str,
              clock: Clock, path: Path | None) -> dict:
     """No stop could be placed: close what filled at market, or say it is unprotected."""
     seq = int(record.get("close_seq") or 0) + 1
@@ -304,7 +215,7 @@ def _flatten(venue: Any, admin_id: str, record: dict, spec: ContractSpec, why: s
     return {"result": RESULT_UNPROTECTED, "reason": why}
 
 
-def _place_take_profit(venue: Any, admin_id: str, record: dict, spec: ContractSpec,
+def _place_take_profit(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractSpec,
                        clock: Clock, path: Path | None) -> None:
     """Place the partial take-profit, or record why there is none."""
     try:
@@ -332,7 +243,7 @@ def _place_take_profit(venue: Any, admin_id: str, record: dict, spec: ContractSp
                                       "tp_skip": f"refused {describe(exc)}"}, clock, path)
 
 
-def _settle_entry(venue: Any, admin_id: str, record: dict, spec: ContractSpec,
+def _settle_entry(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractSpec,
                   status: OrderStatus, clock: Clock, path: Path | None) -> dict:
     """Book what the entry filled, then protect it."""
     if status.filled <= 0:
@@ -351,7 +262,7 @@ def _settle_entry(venue: Any, admin_id: str, record: dict, spec: ContractSpec,
     return outcome
 
 
-def open_position(venue: Any, admin_id: str, record: dict, *,
+def open_position(venue: BitgetVenue, admin_id: str, record: dict, *,
                   refusal: Callable[[], str | None], clock: Clock,
                   path: Path | None = None) -> dict:
     """Place the entry of a record already reserved on the book, and protect its fill."""
@@ -370,7 +281,9 @@ def open_position(venue: Any, admin_id: str, record: dict, *,
                                     spec=spec)
         sizing = size_entry(price=price, margin=margin, leverage=leverage, spec=spec)
         if sizing.skip_reason is not None:
-            return _give_back(admin_id, record, RESULT_BLOCKED, sizing.skip_reason, clock, path)
+            return _give_back(admin_id, record, RESULT_BLOCKED,
+                              f"the order is outside the venue's limits ({sizing.skip_reason})",
+                              clock, path)
         entry = build_entry_order(spec=spec, side=side, price=price, size=sizing.size,
                                   client_oid=_oid(record, KIND_ENTRY, 0))
     except (VenueError, OrderBuildError) as exc:
@@ -392,7 +305,7 @@ def open_position(venue: Any, admin_id: str, record: dict, *,
     return _settle_entry(venue, admin_id, record, spec, status, clock, path)
 
 
-def close_position(venue: Any, admin_id: str, record: dict, *, reason: str, clock: Clock,
+def close_position(venue: BitgetVenue, admin_id: str, record: dict, *, reason: str, clock: Clock,
                    path: Path | None = None) -> dict:
     """Close this path's own quantity of one record. Safe to run again after a failure."""
     symbol, side = record["symbol"], record["side"]
@@ -426,7 +339,7 @@ def close_position(venue: Any, admin_id: str, record: dict, *, reason: str, cloc
     return {"result": RESULT_CLOSED, "qty": str(max(own, Decimal(0)))}
 
 
-def _resolve_entry(venue: Any, admin_id: str, record: dict, clock: Clock,
+def _resolve_entry(venue: BitgetVenue, admin_id: str, record: dict, clock: Clock,
                    path: Path | None) -> str | None:
     """An entry whose outcome was never recorded: find it, finish it, protect it."""
     if not record.get("entry_oid"):
@@ -451,7 +364,7 @@ def _resolve_entry(venue: Any, admin_id: str, record: dict, clock: Clock,
     return f"entry_{outcome['result']}"
 
 
-def _keep_open(venue: Any, admin_id: str, record: dict, clock: Clock,
+def _keep_open(venue: BitgetVenue, admin_id: str, record: dict, clock: Clock,
                path: Path | None) -> str | None:
     """Follow the take-profit, keep the stop sized to what is owned, book a flat position."""
     symbol, side = record["symbol"], record["side"]
@@ -490,7 +403,7 @@ def _keep_open(venue: Any, admin_id: str, record: dict, clock: Clock,
     return "stop_resized" if resting else "stop_replaced"
 
 
-def reconcile(venue: Any, admin_id: str, record: dict, *, clock: Clock,
+def reconcile(venue: BitgetVenue, admin_id: str, record: dict, *, clock: Clock,
               path: Path | None = None) -> str | None:
     """One keeper pass over one record. What changed, as a word, or None.
 

@@ -13,6 +13,7 @@ from decimal import Decimal
 
 import pytest
 
+from bot.core.v21 import recipe
 from bot.core.v21_trade import book, flags, kill
 from bot.utils.json_store import StoreUnreadable
 
@@ -22,9 +23,21 @@ DAY = "2026-12-06"
 ALICE, BOB = "1001", "2002"
 
 
-def _record(ticket, margin="12", mode=flags.DEMO, day=DAY):
-    return {"ticket": ticket, "mode": mode, "day": day, "symbol": "BTCUSDT", "side": "long",
+_MARKET_OF: dict[str, str] = {}
+
+
+def _record(ticket, margin="12", mode=flags.DEMO, day=DAY, symbol=None):
+    """A record on a market of its own: within one test, each ticket gets a different one."""
+    if symbol is None:
+        markets = recipe.CRYPTO_SYMBOLS
+        symbol = _MARKET_OF.setdefault(ticket, markets[len(_MARKET_OF) % len(markets)])
+    return {"ticket": ticket, "mode": mode, "day": day, "symbol": symbol, "side": "long",
             "margin": margin}
+
+
+@pytest.fixture(autouse=True)
+def _fresh_markets():
+    _MARKET_OF.clear()
 
 
 @pytest.fixture()
@@ -129,6 +142,43 @@ def test_the_same_ticket_is_not_reserved_twice(path):
     assert book.reserve(ALICE, _record("aaaaaaaa"), CAPS, path=path) is None
     assert "already" in book.reserve(ALICE, _record("aaaaaaaa"), CAPS, path=path)
     assert book.day_usage(book.records(ALICE, path=path), flags.DEMO, DAY) == (Decimal("12"), 1)
+
+
+def test_one_market_holds_one_live_record_per_admin_and_mode(path):
+    assert book.reserve(ALICE, _record("aaaaaaaa", symbol="BTCUSDT"), CAPS, path=path) is None
+    refusal = book.reserve(ALICE, _record("bbbbbbbb", symbol="BTCUSDT"), CAPS, path=path)
+    assert refusal is not None and "already hold" in refusal
+    assert "bbbbbbbb" not in book.records(ALICE, path=path)
+    # Another market, another mode and another admin each have their own slot.
+    assert book.reserve(ALICE, _record("cccccccc", symbol="ETHUSDT"), CAPS, path=path) is None
+    assert book.reserve(ALICE, _record("dddddddd", mode=flags.PAPER, symbol="BTCUSDT"), CAPS,
+                        path=path) is None
+    assert book.reserve(BOB, _record("aaaaaaaa", symbol="BTCUSDT"), CAPS, path=path) is None
+    # Every state with exposure or an unknown outcome holds the slot; a finished one frees it.
+    for state in (book.STATE_OPEN, book.STATE_UNPROTECTED, book.STATE_CLOSING):
+        book.amend(ALICE, "aaaaaaaa", {"state": state}, path=path)
+        assert book.reserve(ALICE, _record("eeeeeeee", symbol="BTCUSDT"), CAPS,
+                            path=path) is not None
+    book.amend(ALICE, "aaaaaaaa", {"state": book.STATE_CLOSED}, path=path)
+    assert book.reserve(ALICE, _record("eeeeeeee", symbol="BTCUSDT"), CAPS, path=path) is None
+
+
+def test_two_confirms_at_once_cannot_both_open_one_market(path):
+    results: list = []
+    start = threading.Barrier(8)
+
+    def confirm(index):
+        start.wait()
+        results.append(book.reserve(
+            ALICE, _record(f"eeeeeee{index + 2}", "1", symbol="BTCUSDT"), CAPS, path=path))
+
+    threads = [threading.Thread(target=confirm, args=(i,)) for i in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert results.count(None) == 1
+    assert len(book.records(ALICE, path=path)) == 1
 
 
 def test_two_confirms_at_once_cannot_both_pass_a_cap_with_room_for_one(path):
