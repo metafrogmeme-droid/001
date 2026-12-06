@@ -11,6 +11,13 @@ the rules.
 On mainnet the server never holds a key and never signs. No anchor in this
 list adds a server-held mainnet key.
 
+One caveat to that sentence, outside anchoring (approved by the owner on
+5 December 2026, off by default): an allowlisted admin's own Bitget API key,
+stored encrypted, trade-only and with withdrawals off, may sign that admin's
+own exchange orders (`bot/core/v21_trade/`). It is an exchange API key, not a
+chain key. It signs no transaction on any chain, and nothing on this page
+changes.
+
 A wallet anchor is a plan (`GET /api/roots/anchor-plan/:day?chain=`). The
 wallet's owner signs it and pays the fee. The server reads the transaction
 back from two readers that must agree (`app/lib/reader_agreement.js`) and

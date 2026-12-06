@@ -148,6 +148,21 @@ def leverage_ceiling(cfg: Any) -> int:
         return MAX_LEVERAGE_DEFAULT
 
 
+def configured_leverage_ceiling() -> int:
+    """`leverage_ceiling` of the running bot's own configuration.
+
+    For a caller that must not hold the exchange configuration at all. The
+    admin v2.1 path (`bot/core/v21_trade`) is kept from naming
+    `CONFIG.exchange`, which is where the operator's keys are, and it still
+    sets a position's leverage, so it still has to stay under ``MAX_LEVERAGE``.
+    The import is inside the function, as `sizing_leverage`'s is, so the module
+    body still imports nothing from the project.
+    """
+    from bot.config import CONFIG
+
+    return leverage_ceiling(CONFIG.exchange)
+
+
 class StandardLeverage(NamedTuple):
     """The standard leverage every order starts from, and where it came from.
 

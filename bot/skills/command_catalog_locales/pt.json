@@ -55,6 +55,7 @@
     "scan": "analisar o mercado à procura de oportunidades — /scan hyperliquid lê a lista própria de uma venue",
     "fullscan": "análise completa de todo o universo",
     "v21": "sinais v2.1 ao vivo agora: o quadro, /v21 BTC um mercado, /v21 recipe as regras; sem ordens",
+    "v21trade": "trading v2.1 de administrador com a tua própria chave Bitget — /v21trade BTC cria um ticket, o teu OK coloca-o; desligado por omissão",
     "deepscan": "análise profunda com gráfico + padrões de velas",
     "analyze": "análise aprofundada de uma moeda — /analyze SOL",
     "quant": "leitura estatística — regime, volatilidade, Hurst, filtro de vantagem — /quant SOL 4h",

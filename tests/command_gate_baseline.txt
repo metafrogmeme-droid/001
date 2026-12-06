@@ -187,6 +187,7 @@ unstake guard
 upgrade guard
 users is_admin
 v21 guard
+v21trade guard+is_admin
 vault is_admin
 venue is_admin
 venue_router guard

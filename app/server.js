@@ -397,6 +397,10 @@ app.use(require('./lib/sar_oracle_flag').pageGate);
 // Ahead of express.static so public/qch.html and js/qch.js are not files
 // a non-admin can open. A non-admin is 404 with the flag off or on.
 app.use(require('./lib/qch_flag').pageGate);
+// Admin v2.1 trading. Off by default, and off is 404 for everyone, the
+// operator included. Ahead of express.static so public/v21trade.html and
+// js/v21trade.js are not files anyone else can open.
+app.use(require('./lib/v21_trade_flag').pageGate);
 // --- XNAV begin ---
 // Exit-adjusted NAV stays 404 for anyone who is not the operator, flag on
 // or off. Ahead of express.static so public/xnav.html is not a public file.
@@ -610,6 +614,10 @@ app.use('/api/fvb', require('./routes/fvb'));
 app.use('/api/cgc', require('./routes/cgc'));
 // QCH — admin-only custody reading. 404 for everyone else, flag on or off.
 app.use('/api/qch', require('./routes/qch'));
+// Admin v2.1 trading: status, ask for a ticket, throw the kill switch.
+// 404 for everyone while ADMIN_V21_TRADE_ENABLED is off. It has no confirm
+// route: the OK is a tap in the admin's Telegram chat.
+app.use('/api/v21trade', require('./routes/v21trade'));
 // Cover status. 404 for the public until the matching flag is set. An admin
 // can preview the hold. Even then the body says the product is not offered.
 // Not offered to customers. Licence review pending. Do not enable in production.
@@ -774,6 +782,11 @@ app.get('/t2c', (req, res) => { require('./lib/t2c_flag').sendT2C(req, res); });
 // keeps /qch.html and the page script from being files a non-admin can open.
 app.get('/qch', (req, res, next) => {
   require('./lib/qch_flag').sendPage(req, res).catch(next);
+});
+// Admin v2.1 trading. The operator's page while its flag is on; 404 for
+// everyone while it is off. pageGate, ahead of static, covers the file names.
+app.get('/v21trade', (req, res, next) => {
+  require('./lib/v21_trade_flag').sendPage(req, res).catch(next);
 });
 // --- XNAV begin ---
 app.get('/xnav', (req, res) => { require('./lib/xnav_flag').sendPage(req, res); });

@@ -26,6 +26,13 @@ records …", the chapter is in the log.
   signing key is combined with a mainnet chain id. `scripts/anchor_roots.sh`
   `--broadcast` is operator-only: the server never runs it, it refuses
   `RUNECLAW_SERVER=1`, and it never reads keys from the server environment.
+- One exception, approved by the owner on 5 Dec 2026: an allowlisted admin's
+  own Bitget API key (stored encrypted, trade-only, withdrawals off) may sign
+  that admin's own orders on the admin v2.1 path (`bot/core/v21_trade/`). It
+  signs no chain transaction. Its one door is `admin_bitget_live_refusal` in
+  `bot/web/mainnet_guard.py`, shut unless `ADMIN_V21_TRADE_ENABLED` and
+  `ADMIN_V21_TRADE_LIVE` are both set. Nothing sets them, and turning either
+  on needs the owner's yes.
 - A new `/api` route needs `authMiddleware` or `optionalAuth` from `app/auth.js`.
 - No force-push and no rebase. Merge main instead.
 - The unreachable-methods ambiguity count stays at 53
