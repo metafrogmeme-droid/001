@@ -30907,8 +30907,10 @@ hand and never in CI. The confluence executor places none of these orders.
   day, and 5x. The ceilings no setting can pass are 100, 500, 24 and 10x. A
   cap that does not parse, is not positive or is above its ceiling refuses
   and names the variable. It is never replaced by the default, so a typo does
-  not trade at a size nobody chose. The margin of a ticket is the order
-  margin times the v2.1 trend multiplier. There is no counter for the day:
+  not trade at a size nobody chose. The leverage has a second ceiling, the
+  bot's own `MAX_LEVERAGE`, and the lower of the two binds: above it is a
+  refusal that names both, never a quiet lowering. The margin of a ticket is
+  the order margin times the v2.1 trend multiplier. There is no counter for the day:
   the margin and the orders used are summed from the book's own records, so
   an order that did not fill gives its room back by changing its own record.
 - **One gate, and the two doors are not equals.** Both doors call the desk
@@ -31002,6 +31004,31 @@ hand and never in CI. The confluence executor places none of these orders.
   consume and the ticket-owner comparison (the ticket is taken out of its
   owner's drawer first), and the gateway's second admin check (with today's
   roles the first cannot pass where the second fails).
+- **The full gate failed three tests no suite of the path had run, and the
+  one that fired on a name was right about more than the name.** The
+  contract specification kept the venue's leverage limit for one symbol in a
+  field called `max_leverage`. That is the name of the bot's own ceiling, and
+  two tests pin the readers of that name so that a third arrives by name
+  (`tests/test_max_leverage_is_the_ceiling.py`,
+  `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`). They are two
+  quantities, so the field is `contract_max_leverage` now and neither pin
+  changed. The question under the name was the real finding: `MAX_LEVERAGE`
+  is the leverage the bot sets no new position above, this path sets a
+  position's leverage, and it had not asked. With the ceiling at 3 an admin's
+  order would have opened at the path's 5x. `flags.read_caps` now asks the
+  reading every placement asks (`leverage_ceiling`), and a ceiling that
+  cannot be read is a refusal that names the failure's class. The first cut
+  of that reading named `CONFIG.exchange` inside the package, and the path's
+  own guard refused it: `tests/test_v21_trade_venue.py` forbids the package
+  to name the object that holds the operator's keys. The guard stayed, and
+  `bot/core/leverage.py` gained `configured_leverage_ceiling`, the same
+  reading with no argument. The third test compares a count in prose with a
+  walk (`tests/test_one_signal_one_confidence.py`: how many files under
+  `bot/` no longer parse once `code_only` has blanked their docstrings). Two
+  files of this path hold an exception class whose whole body is its
+  docstring, so the walk found 20 where the prose said 18. The prose says 20,
+  and no class gained a statement it does not need. Eleven mutants on the
+  ceiling check, all killed.
 - **Not verified, and not done.** Nothing here has touched a Bitget account:
   no key exists where this was built, by rule, and no test calls a trade
   endpoint. The first Demo session is this code's first contact with the
@@ -31010,7 +31037,9 @@ hand and never in CI. The confluence executor places none of these orders.
   account reply, so a futures-only key reads as unknown and live refuses it.
   Encryption at rest protects a copied file and not a host: whoever controls
   the server can use a stored key to trade that account at Bitget, outside
-  every cap here, though not to withdraw. The kill switch stops opening and
+  every cap here, though not to withdraw. Unless `RUNECLAW_SECRETS_KEY` is
+  set, the key that encrypts the store is itself a file in the same data
+  directory, so a copy of that directory carries both. The kill switch stops opening and
   does not flatten. Nothing closes a position on an opposite flip; the admin
   closes, and the stop and the take-profit rest at Bitget. A change of mode
   leaves positions opened in another mode to their stops, and the status
