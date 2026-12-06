@@ -142,6 +142,12 @@ Any future interop work inherits these unconditionally:
 - **Non-custodial authority envelope.** No interop feature may require
   holding user keys or moving user funds outside the human-set, revocable
   envelope.
+  Caveat (approved by the owner on 5 December 2026, off by default): the
+  server can keep one kind of key, an exchange API key a person stores for
+  their own trading, encrypted, trade-only and with withdrawals off, and an
+  allowlisted admin's own Bitget key may sign that admin's own orders. That
+  path is not an interop feature, and this rule is unchanged for every
+  interop feature.
 - **The anchor never lies.** On-chain anchoring is claimed only after a
   confirmed transaction, in interop contexts exactly as on `/proof`.
 

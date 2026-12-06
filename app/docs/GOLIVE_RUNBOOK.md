@@ -143,6 +143,11 @@ tweet) covers days you choose not to anchor.
 
 - The server never holds keys, never signs transactions, never sends them.
   Every ceremony runs from the operator's wallet.
+- One caveat, outside these ceremonies (approved by the owner on 5 December
+  2026, off by default): an allowlisted admin's own Bitget API key, stored
+  encrypted, trade-only and with withdrawals off, may sign that admin's own
+  exchange orders. It is an exchange API key, not a wallet key, and it signs
+  no chain transaction.
 - No secret value in this repo, ever — env var NAMES only.
 - When a plan endpoint says `ready: false`, believe it. The plans are
   computed from live state precisely so stale copies cannot be trusted.
