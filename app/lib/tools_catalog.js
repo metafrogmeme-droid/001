@@ -168,6 +168,22 @@ function renderBar(tools) {
   }).join('');
 }
 
+/**
+ * The admin v2.1 trading card. It is not in tools.json: that file is the
+ * chain catalog, and GET /api/tools hands it to anyone. This card is drawn
+ * for the operator only, and only while ADMIN_V21_TRADE_ENABLED is on, so
+ * nobody is shown "Coming soon" for a page the public will not get. It
+ * reads no chain, so it shows under All and under no chain filter.
+ */
+function operatorCards(env, view) {
+  if (!view || view.operator !== true) return '';
+  if (require('./v21_trade_flag').flagOn(env) !== true) return '';
+  const body = '<h2>v2.1 trading</h2>'
+    + '<p>Admin only. Your own Bitget key and your own book. An order needs your OK in Telegram.</p>'
+    + '<p class="tool-status">Open</p>';
+  return `\n<a class="tool-card" data-tool="v21-trade" data-chains="" href="/v21trade">${body}</a>`;
+}
+
 function renderCards(tools, env, view) {
   const { labels } = labelMap(tools);
   return tools.map((tool) => {
@@ -177,7 +193,7 @@ function renderCards(tools, env, view) {
     const body = `<h2>${esc(tool.name)}</h2><p>${esc(tool.description)}</p><ul class="chain-chips">${chips}</ul><p class="tool-status">${esc(card.label)}</p>`;
     if (!card.href) return `<article ${attrs}>${body}</article>`;
     return `<a ${attrs} href="${esc(card.href)}">${body}</a>`;
-  }).join('\n');
+  }).join('\n') + operatorCards(env, view);
 }
 
 function renderFile(env, view) {
@@ -193,5 +209,5 @@ function renderFile(env, view) {
 
 module.exports = {
   FILE, BAR, FIXED, loadCatalog, flagOn, extraLabels, labelMap,
-  present, presentation, renderBar, renderCards, renderFile,
+  present, presentation, operatorCards, renderBar, renderCards, renderFile,
 };
