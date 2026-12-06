@@ -1,0 +1,144 @@
+"""The switches of the admin v2.1 trading path.
+
+Off unless set, and one consistent combination per mode. A combination that
+does not say one thing resolves to "blocked", never to the nearest mode: an
+admin who believes they are on Demo must not be on paper, and the other way
+round. A cap that cannot be read is a refusal, never a default.
+"""
+from __future__ import annotations
+
+import pathlib
+from decimal import Decimal
+
+import pytest
+
+from bot.core.v21_trade import flags
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def _mode(env, sandbox=False):
+    return flags.resolve_mode(env, sandbox=sandbox)
+
+
+def test_everything_is_off_with_nothing_set():
+    mode = _mode({})
+    assert mode.venue == flags.OFF
+    assert mode.reason
+
+
+@pytest.mark.parametrize("value", ["", "0", "false", "no", "yes", "on", "enabled", " "])
+def test_only_1_and_true_turn_the_feature_on(value):
+    assert _mode({flags.FLAG_ENABLED: value}).venue == flags.OFF
+
+
+@pytest.mark.parametrize("value", ["1", "true", "TRUE", " true "])
+def test_the_feature_flag_alone_is_paper(value):
+    for sandbox in (True, False, None):
+        assert _mode({flags.FLAG_ENABLED: value}, sandbox=sandbox).venue == flags.PAPER
+
+
+def test_the_demo_and_live_flags_do_nothing_without_the_feature_flag():
+    for env in ({flags.FLAG_DEMO: "1"}, {flags.FLAG_LIVE: "1"},
+                {flags.FLAG_DEMO: "1", flags.FLAG_LIVE: "1"}):
+        assert _mode(env, sandbox=True).venue == flags.OFF
+        assert _mode(env, sandbox=False).venue == flags.OFF
+
+
+def test_demo_needs_the_demo_flag_and_a_demo_process():
+    env = {flags.FLAG_ENABLED: "1", flags.FLAG_DEMO: "1"}
+    assert _mode(env, sandbox=True).venue == flags.DEMO
+    refused = _mode(env, sandbox=False)
+    assert refused.venue == flags.BLOCKED and "Demo" in refused.reason
+    unread = _mode(env, sandbox=None)
+    assert unread.venue == flags.BLOCKED and "could not be read" in unread.reason
+
+
+def test_live_needs_the_live_flag_and_a_process_that_is_not_on_demo():
+    env = {flags.FLAG_ENABLED: "1", flags.FLAG_LIVE: "1"}
+    assert _mode(env, sandbox=False).venue == flags.LIVE
+    refused = _mode(env, sandbox=True)
+    assert refused.venue == flags.BLOCKED and "Demo" in refused.reason
+    assert _mode(env, sandbox=None).venue == flags.BLOCKED
+
+
+def test_both_venue_flags_together_are_blocked_not_guessed():
+    env = {flags.FLAG_ENABLED: "1", flags.FLAG_DEMO: "1", flags.FLAG_LIVE: "1"}
+    for sandbox in (True, False, None):
+        mode = _mode(env, sandbox=sandbox)
+        assert mode.venue == flags.BLOCKED
+        assert flags.FLAG_DEMO in mode.reason and flags.FLAG_LIVE in mode.reason
+
+
+def test_only_demo_and_live_sign_and_only_three_modes_take_tickets():
+    assert flags.SIGNING_MODES == (flags.DEMO, flags.LIVE)
+    assert flags.TICKET_MODES == (flags.PAPER, flags.DEMO, flags.LIVE)
+
+
+def test_default_caps_are_inside_the_ceilings():
+    caps = flags.read_caps({})
+    assert caps.order_margin == Decimal("12")
+    assert caps.max_order_margin == Decimal("18")
+    assert caps.max_daily_margin == Decimal("60")
+    assert caps.max_daily_orders == 6
+    assert caps.leverage == 5
+    assert caps.leverage <= flags.HARD_MAX_LEVERAGE == 10
+    assert caps.max_order_margin <= flags.HARD_MAX_ORDER_MARGIN
+    assert caps.max_daily_margin <= flags.HARD_MAX_DAILY_MARGIN
+    assert caps.max_daily_orders <= flags.HARD_MAX_DAILY_ORDERS
+
+
+def test_a_cap_can_be_lowered_and_raised_up_to_its_ceiling():
+    caps = flags.read_caps({
+        flags.ENV_ORDER_MARGIN: "5", flags.ENV_MAX_ORDER_MARGIN: "100",
+        flags.ENV_MAX_DAILY_MARGIN: "500", flags.ENV_MAX_DAILY_ORDERS: "24",
+        flags.ENV_LEVERAGE: "10"})
+    assert (caps.order_margin, caps.max_order_margin, caps.max_daily_margin,
+            caps.max_daily_orders, caps.leverage) == (
+        Decimal("5"), Decimal("100"), Decimal("500"), 24, 10)
+
+
+@pytest.mark.parametrize("name,value", [
+    (flags.ENV_LEVERAGE, "11"), (flags.ENV_LEVERAGE, "0"), (flags.ENV_LEVERAGE, "5.5"),
+    (flags.ENV_LEVERAGE, "ten"), (flags.ENV_LEVERAGE, "-3"),
+    (flags.ENV_MAX_ORDER_MARGIN, "100.01"), (flags.ENV_MAX_ORDER_MARGIN, "0"),
+    (flags.ENV_MAX_ORDER_MARGIN, "NaN"), (flags.ENV_MAX_ORDER_MARGIN, "Infinity"),
+    (flags.ENV_MAX_DAILY_MARGIN, "501"), (flags.ENV_MAX_DAILY_MARGIN, "abc"),
+    (flags.ENV_MAX_DAILY_ORDERS, "25"), (flags.ENV_MAX_DAILY_ORDERS, "0"),
+    (flags.ENV_MAX_DAILY_ORDERS, "1.5"),
+    (flags.ENV_ORDER_MARGIN, "-1"), (flags.ENV_ORDER_MARGIN, "1e3"),
+])
+def test_a_cap_that_cannot_be_read_or_is_over_its_ceiling_is_refused(name, value):
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps({name: value})
+    assert name in str(caught.value)
+
+
+def test_an_order_larger_than_its_own_cap_is_a_configuration_refusal():
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps({flags.ENV_ORDER_MARGIN: "20"})
+    assert flags.ENV_ORDER_MARGIN in str(caught.value)
+    with pytest.raises(flags.CapsUnreadable):
+        flags.read_caps({flags.ENV_MAX_ORDER_MARGIN: "80", flags.ENV_MAX_DAILY_MARGIN: "70"})
+
+
+def test_an_empty_cap_variable_reads_as_unset():
+    assert flags.read_caps({flags.ENV_LEVERAGE: "  "}).leverage == 5
+
+
+def test_no_workflow_sets_a_switch_of_this_path():
+    """CI must never turn the feature, Demo or live on."""
+    names = (flags.FLAG_ENABLED, flags.FLAG_DEMO, flags.FLAG_LIVE)
+    workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
+    assert workflows
+    for path in workflows:
+        text = path.read_text(encoding="utf-8")
+        for name in names:
+            assert name not in text, f"{path.name} names {name}"
+
+
+def test_the_switches_are_not_in_the_env_template():
+    """Off by default means absent: the template must not carry a value."""
+    text = (ROOT / ".env.example").read_text(encoding="utf-8")
+    for name in (flags.FLAG_ENABLED, flags.FLAG_DEMO, flags.FLAG_LIVE):
+        assert name not in text

@@ -1,0 +1,7866 @@
+{
+ "_note": {
+  "source_commit": "93d6c5ddd47ae29b0d66724dd0d01366276a5ebe",
+  "source_repo": "metafrogmeme-droid/runeclaw-bitget-bot (proprietary, same owner)",
+  "source_sha256": {
+   "src/runeclaw_bitget/orders.py": "7d87beb0bc003849ad1b5d4d496cfba4cdf17c99b98eac3c290f41f6ef0788fa",
+   "src/runeclaw_bitget/safety.py": "67345bded5fad38e3665d83212fc9d43b5606bf0489059fada6001b7194e81b3"
+  },
+  "stop_atr_mult": "3.0",
+  "tp_atr_mult": "5.0",
+  "tp_fraction": "0.5",
+  "what": "answers of runeclaw-bitget-bot's own order code, recorded by tests/build_v21_trade_golden.py; plain numbers, no key and no account"
+ },
+ "cases": [
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0003",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "97250.3",
+    "qty": "0.0003",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "97250.3",
+   "price": "97250.4",
+   "side": "long",
+   "sizing": {
+    "notional": "29.17512",
+    "size": "0.0003",
+    "skip": null
+   },
+   "stop": "94813.3",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0003",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "94813.2",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "101312.3",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101312.2",
+    "qty": "0.0001",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0006",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "97250.3",
+    "qty": "0.0006",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "97250.3",
+   "price": "97250.4",
+   "side": "long",
+   "sizing": {
+    "notional": "58.35024",
+    "size": "0.0006",
+    "skip": null
+   },
+   "stop": "94813.3",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0006",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "94813.2",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "101312.3",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101312.2",
+    "qty": "0.0003",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0009",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "97250.3",
+    "qty": "0.0009",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "97250.3",
+   "price": "97250.4",
+   "side": "long",
+   "sizing": {
+    "notional": "87.52536",
+    "size": "0.0009",
+    "skip": null
+   },
+   "stop": "94813.3",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0009",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "94813.2",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "101312.3",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101312.2",
+    "qty": "0.0004",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0018",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "97250.3",
+    "qty": "0.0018",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "97250.3",
+   "price": "97250.4",
+   "side": "long",
+   "sizing": {
+    "notional": "175.05072",
+    "size": "0.0018",
+    "skip": null
+   },
+   "stop": "94813.3",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0018",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "94813.2",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "101312.3",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101312.2",
+    "qty": "0.0009",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0002",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101002.9",
+    "qty": "0.0002",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "101002.9",
+   "price": "101003.05",
+   "side": "long",
+   "sizing": {
+    "notional": "20.200610",
+    "size": "0.0002",
+    "skip": null
+   },
+   "stop": "96682.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0002",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "96682.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "108204.1",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "108203.9",
+    "qty": "0.0001",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0005",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101002.9",
+    "qty": "0.0005",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "101002.9",
+   "price": "101003.05",
+   "side": "long",
+   "sizing": {
+    "notional": "50.501525",
+    "size": "0.0005",
+    "skip": null
+   },
+   "stop": "96682.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0005",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "96682.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "108204.1",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "108203.9",
+    "qty": "0.0002",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0008",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101002.9",
+    "qty": "0.0008",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "101002.9",
+   "price": "101003.05",
+   "side": "long",
+   "sizing": {
+    "notional": "80.802440",
+    "size": "0.0008",
+    "skip": null
+   },
+   "stop": "96682.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0008",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "96682.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "108204.1",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "108203.9",
+    "qty": "0.0004",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0017",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "101002.9",
+    "qty": "0.0017",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "101002.9",
+   "price": "101003.05",
+   "side": "long",
+   "sizing": {
+    "notional": "171.705185",
+    "size": "0.0017",
+    "skip": null
+   },
+   "stop": "96682.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0017",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "96682.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "108204.1",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "108203.9",
+    "qty": "0.0008",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0004",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "63999.9",
+    "qty": "0.0004",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "63999.9",
+   "price": "64000",
+   "side": "long",
+   "sizing": {
+    "notional": "25.6000",
+    "size": "0.0004",
+    "skip": null
+   },
+   "stop": "63833.4",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0004",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "63833.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "64277.8",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "64277.7",
+    "qty": "0.0002",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0009",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "63999.9",
+    "qty": "0.0009",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "63999.9",
+   "price": "64000",
+   "side": "long",
+   "sizing": {
+    "notional": "57.6000",
+    "size": "0.0009",
+    "skip": null
+   },
+   "stop": "63833.4",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0009",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "63833.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "64277.8",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "64277.7",
+    "qty": "0.0004",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0014",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "63999.9",
+    "qty": "0.0014",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "63999.9",
+   "price": "64000",
+   "side": "long",
+   "sizing": {
+    "notional": "89.6000",
+    "size": "0.0014",
+    "skip": null
+   },
+   "stop": "63833.4",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0014",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "63833.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "64277.8",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "64277.7",
+    "qty": "0.0007",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.0028",
+    "side": "sell",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "63999.9",
+    "qty": "0.0028",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "63999.9",
+   "price": "64000",
+   "side": "long",
+   "sizing": {
+    "notional": "179.2000",
+    "size": "0.0028",
+    "skip": null
+   },
+   "stop": "63833.4",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.0028",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "63833.3",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "64277.8",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "64277.7",
+    "qty": "0.0014",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0003",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "97250.6",
+    "qty": "0.0003",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "97250.6",
+   "price": "97250.4",
+   "side": "short",
+   "sizing": {
+    "notional": "29.17512",
+    "size": "0.0003",
+    "skip": null
+   },
+   "stop": "99687.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0003",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "99687.7",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93188.5",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93188.7",
+    "qty": "0.0001",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0006",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "97250.6",
+    "qty": "0.0006",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "97250.6",
+   "price": "97250.4",
+   "side": "short",
+   "sizing": {
+    "notional": "58.35024",
+    "size": "0.0006",
+    "skip": null
+   },
+   "stop": "99687.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0006",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "99687.7",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93188.5",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93188.7",
+    "qty": "0.0003",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0009",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "97250.6",
+    "qty": "0.0009",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "97250.6",
+   "price": "97250.4",
+   "side": "short",
+   "sizing": {
+    "notional": "87.52536",
+    "size": "0.0009",
+    "skip": null
+   },
+   "stop": "99687.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0009",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "99687.7",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93188.5",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93188.7",
+    "qty": "0.0004",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "812.37",
+   "book": {
+    "ask": "97250.6",
+    "bid": "97250.3"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0018",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "97250.6",
+    "qty": "0.0018",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "97250.6",
+   "price": "97250.4",
+   "side": "short",
+   "sizing": {
+    "notional": "175.05072",
+    "size": "0.0018",
+    "skip": null
+   },
+   "stop": "99687.5",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0018",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "99687.7",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93188.5",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93188.7",
+    "qty": "0.0009",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0002",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "101003.3",
+    "qty": "0.0002",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "101003.3",
+   "price": "101003.05",
+   "side": "short",
+   "sizing": {
+    "notional": "20.200610",
+    "size": "0.0002",
+    "skip": null
+   },
+   "stop": "105323.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0002",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "105323.9",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93802.0",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93802.3",
+    "qty": "0.0001",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0005",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "101003.3",
+    "qty": "0.0005",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "101003.3",
+   "price": "101003.05",
+   "side": "short",
+   "sizing": {
+    "notional": "50.501525",
+    "size": "0.0005",
+    "skip": null
+   },
+   "stop": "105323.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0005",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "105323.9",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93802.0",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93802.3",
+    "qty": "0.0002",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0008",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "101003.3",
+    "qty": "0.0008",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "101003.3",
+   "price": "101003.05",
+   "side": "short",
+   "sizing": {
+    "notional": "80.802440",
+    "size": "0.0008",
+    "skip": null
+   },
+   "stop": "105323.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0008",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "105323.9",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93802.0",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93802.3",
+    "qty": "0.0004",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "1440.2",
+   "book": {
+    "ask": "101003.25",
+    "bid": "101002.95"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0017",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "101003.3",
+    "qty": "0.0017",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "101003.3",
+   "price": "101003.05",
+   "side": "short",
+   "sizing": {
+    "notional": "171.705185",
+    "size": "0.0017",
+    "skip": null
+   },
+   "stop": "105323.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0017",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "105323.9",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "93802.0",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "93802.3",
+    "qty": "0.0008",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0004",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "64000.2",
+    "qty": "0.0004",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "64000.2",
+   "price": "64000",
+   "side": "short",
+   "sizing": {
+    "notional": "25.6000",
+    "size": "0.0004",
+    "skip": null
+   },
+   "stop": "64166.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0004",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "64166.8",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "63722.2",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "63722.4",
+    "qty": "0.0002",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0009",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "64000.2",
+    "qty": "0.0009",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "64000.2",
+   "price": "64000",
+   "side": "short",
+   "sizing": {
+    "notional": "57.6000",
+    "size": "0.0009",
+    "skip": null
+   },
+   "stop": "64166.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0009",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "64166.8",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "63722.2",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "63722.4",
+    "qty": "0.0004",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0014",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "64000.2",
+    "qty": "0.0014",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "64000.2",
+   "price": "64000",
+   "side": "short",
+   "sizing": {
+    "notional": "89.6000",
+    "size": "0.0014",
+    "skip": null
+   },
+   "stop": "64166.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0014",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "64166.8",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "63722.2",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "63722.4",
+    "qty": "0.0007",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "55.55",
+   "book": {
+    "ask": "64000.2",
+    "bid": "63999.9"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.0028",
+    "side": "buy",
+    "symbol": "BTCUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "64000.2",
+    "qty": "0.0028",
+    "side": "sell",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "64000.2",
+   "price": "64000",
+   "side": "short",
+   "sizing": {
+    "notional": "179.2000",
+    "size": "0.0028",
+    "skip": null
+   },
+   "stop": "64166.6",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.0028",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "64166.8",
+    "symbol": "BTCUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "BTCUSDT",
+   "take_profit": "63722.2",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-BTCUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "63722.4",
+    "qty": "0.0014",
+    "side": "buy",
+    "symbol": "BTCUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3712.43",
+   "price": "3712.44",
+   "side": "long",
+   "sizing": {
+    "notional": "0.0000",
+    "size": "0.00",
+    "skip": "below_min_trade_num"
+   },
+   "stop": "3528.84",
+   "symbol": "ETHUSDT",
+   "take_profit": "4018.46"
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3712.43",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3712.43",
+   "price": "3712.44",
+   "side": "long",
+   "sizing": {
+    "notional": "37.1244",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "3528.84",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3528.83",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4018.46",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3712.43",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3712.43",
+   "price": "3712.44",
+   "side": "long",
+   "sizing": {
+    "notional": "74.2488",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "3528.84",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3528.83",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4018.46",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4018.45",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.04",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3712.43",
+    "qty": "0.04",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3712.43",
+   "price": "3712.44",
+   "side": "long",
+   "sizing": {
+    "notional": "148.4976",
+    "size": "0.04",
+    "skip": null
+   },
+   "stop": "3528.84",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.04",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3528.83",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4018.46",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4018.45",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2999.98",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "2999.98",
+   "price": "2999.995",
+   "side": "long",
+   "sizing": {
+    "notional": "29.99995",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "2944.80",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2944.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3092.00",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2999.98",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "2999.98",
+   "price": "2999.995",
+   "side": "long",
+   "sizing": {
+    "notional": "59.99990",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "2944.80",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2944.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3092.00",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3091.98",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.03",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2999.98",
+    "qty": "0.03",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "2999.98",
+   "price": "2999.995",
+   "side": "long",
+   "sizing": {
+    "notional": "89.99985",
+    "size": "0.03",
+    "skip": null
+   },
+   "stop": "2944.80",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.03",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2944.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3092.00",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3091.98",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.06",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2999.98",
+    "qty": "0.06",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "2999.98",
+   "price": "2999.995",
+   "side": "long",
+   "sizing": {
+    "notional": "179.99970",
+    "size": "0.06",
+    "skip": null
+   },
+   "stop": "2944.80",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.06",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2944.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3092.00",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3091.98",
+    "qty": "0.03",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "4099.99",
+   "price": "4100",
+   "side": "long",
+   "sizing": {
+    "notional": "0.00",
+    "size": "0.00",
+    "skip": "below_min_trade_num"
+   },
+   "stop": "3679.79",
+   "symbol": "ETHUSDT",
+   "take_profit": "4800.35"
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4099.99",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "4099.99",
+   "price": "4100",
+   "side": "long",
+   "sizing": {
+    "notional": "41.00",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "3679.79",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3679.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4800.35",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4099.99",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "4099.99",
+   "price": "4100",
+   "side": "long",
+   "sizing": {
+    "notional": "82.00",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "3679.79",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3679.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4800.35",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4800.34",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.04",
+    "side": "sell",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4099.99",
+    "qty": "0.04",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "4099.99",
+   "price": "4100",
+   "side": "long",
+   "sizing": {
+    "notional": "164.00",
+    "size": "0.04",
+    "skip": null
+   },
+   "stop": "3679.79",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.04",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3679.78",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "4800.35",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4800.34",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3712.46",
+   "price": "3712.44",
+   "side": "short",
+   "sizing": {
+    "notional": "0.0000",
+    "size": "0.00",
+    "skip": "below_min_trade_num"
+   },
+   "stop": "3896.04",
+   "symbol": "ETHUSDT",
+   "take_profit": "3406.42"
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3712.46",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3712.46",
+   "price": "3712.44",
+   "side": "short",
+   "sizing": {
+    "notional": "37.1244",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "3896.04",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3896.06",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3406.42",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3712.46",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3712.46",
+   "price": "3712.44",
+   "side": "short",
+   "sizing": {
+    "notional": "74.2488",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "3896.04",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3896.06",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3406.42",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3406.44",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "61.203",
+   "book": {
+    "ask": "3712.46",
+    "bid": "3712.43"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.04",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3712.46",
+    "qty": "0.04",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3712.46",
+   "price": "3712.44",
+   "side": "short",
+   "sizing": {
+    "notional": "148.4976",
+    "size": "0.04",
+    "skip": null
+   },
+   "stop": "3896.04",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.04",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3896.06",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3406.42",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3406.44",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3000.02",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3000.02",
+   "price": "2999.995",
+   "side": "short",
+   "sizing": {
+    "notional": "29.99995",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "3055.19",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3055.22",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "2907.99",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3000.02",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3000.02",
+   "price": "2999.995",
+   "side": "short",
+   "sizing": {
+    "notional": "59.99990",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "3055.19",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3055.22",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "2907.99",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2908.02",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.03",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3000.02",
+    "qty": "0.03",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3000.02",
+   "price": "2999.995",
+   "side": "short",
+   "sizing": {
+    "notional": "89.99985",
+    "size": "0.03",
+    "skip": null
+   },
+   "stop": "3055.19",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.03",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3055.22",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "2907.99",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2908.02",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "18.4",
+   "book": {
+    "ask": "3000.015",
+    "bid": "2999.985"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.06",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3000.02",
+    "qty": "0.06",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3000.02",
+   "price": "2999.995",
+   "side": "short",
+   "sizing": {
+    "notional": "179.99970",
+    "size": "0.06",
+    "skip": null
+   },
+   "stop": "3055.19",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.06",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3055.22",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "2907.99",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2908.02",
+    "qty": "0.03",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "4100.02",
+   "price": "4100",
+   "side": "short",
+   "sizing": {
+    "notional": "0.00",
+    "size": "0.00",
+    "skip": "below_min_trade_num"
+   },
+   "stop": "4520.21",
+   "symbol": "ETHUSDT",
+   "take_profit": "3399.65"
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "4100.02",
+    "qty": "0.01",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "4100.02",
+   "price": "4100",
+   "side": "short",
+   "sizing": {
+    "notional": "41.00",
+    "size": "0.01",
+    "skip": null
+   },
+   "stop": "4520.21",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.01",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4520.23",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3399.65",
+   "tp_payload": {
+    "skip": "tp_below_min_trade_num"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "4100.02",
+    "qty": "0.02",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "4100.02",
+   "price": "4100",
+   "side": "short",
+   "sizing": {
+    "notional": "82.00",
+    "size": "0.02",
+    "skip": null
+   },
+   "stop": "4520.21",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.02",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4520.23",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3399.65",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3399.67",
+    "qty": "0.01",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "140.07",
+   "book": {
+    "ask": "4100.02",
+    "bid": "4099.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.04",
+    "side": "buy",
+    "symbol": "ETHUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "4100.02",
+    "qty": "0.04",
+    "side": "sell",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "4100.02",
+   "price": "4100",
+   "side": "short",
+   "sizing": {
+    "notional": "164.00",
+    "size": "0.04",
+    "skip": null
+   },
+   "stop": "4520.21",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.04",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4520.23",
+    "symbol": "ETHUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ETHUSDT",
+   "take_profit": "3399.65",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ETHUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3399.67",
+    "qty": "0.02",
+    "side": "buy",
+    "symbol": "ETHUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "7.5",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.9870",
+    "qty": "7.5",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3.9870",
+   "price": "3.9871",
+   "side": "long",
+   "sizing": {
+    "notional": "29.90325",
+    "size": "7.5",
+    "skip": null
+   },
+   "stop": "3.6501",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "7.5",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.6500",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "4.5488",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.5487",
+    "qty": "3.7",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "15.0",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.9870",
+    "qty": "15.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3.9870",
+   "price": "3.9871",
+   "side": "long",
+   "sizing": {
+    "notional": "59.80650",
+    "size": "15.0",
+    "skip": null
+   },
+   "stop": "3.6501",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "15.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.6500",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "4.5488",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.5487",
+    "qty": "7.5",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "22.5",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.9870",
+    "qty": "22.5",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3.9870",
+   "price": "3.9871",
+   "side": "long",
+   "sizing": {
+    "notional": "89.70975",
+    "size": "22.5",
+    "skip": null
+   },
+   "stop": "3.6501",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "22.5",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.6500",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "4.5488",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.5487",
+    "qty": "11.2",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "45.1",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.9870",
+    "qty": "45.1",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3.9870",
+   "price": "3.9871",
+   "side": "long",
+   "sizing": {
+    "notional": "179.81821",
+    "size": "45.1",
+    "skip": null
+   },
+   "stop": "3.6501",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "45.1",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.6500",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "4.5488",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.5487",
+    "qty": "22.5",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "24.9",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.1999",
+    "qty": "24.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "1.1999",
+   "price": "1.20005",
+   "side": "long",
+   "sizing": {
+    "notional": "29.881245",
+    "size": "24.9",
+    "skip": null
+   },
+   "stop": "1.0774",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "24.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.0772",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "1.4046",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.4044",
+    "qty": "12.4",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "49.9",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.1999",
+    "qty": "49.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "1.1999",
+   "price": "1.20005",
+   "side": "long",
+   "sizing": {
+    "notional": "59.882495",
+    "size": "49.9",
+    "skip": null
+   },
+   "stop": "1.0774",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "49.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.0772",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "1.4046",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.4044",
+    "qty": "24.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "74.9",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.1999",
+    "qty": "74.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "1.1999",
+   "price": "1.20005",
+   "side": "long",
+   "sizing": {
+    "notional": "89.883745",
+    "size": "74.9",
+    "skip": null
+   },
+   "stop": "1.0774",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "74.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.0772",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "1.4046",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.4044",
+    "qty": "37.4",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "149.9",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.1999",
+    "qty": "149.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "1.1999",
+   "price": "1.20005",
+   "side": "long",
+   "sizing": {
+    "notional": "179.887495",
+    "size": "149.9",
+    "skip": null
+   },
+   "stop": "1.0774",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "149.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.0772",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "1.4046",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.4044",
+    "qty": "74.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "6.0",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.9999",
+    "qty": "6.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "4.9999",
+   "price": "5",
+   "side": "long",
+   "sizing": {
+    "notional": "30",
+    "size": "6",
+    "skip": null
+   },
+   "stop": "4.10",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "6.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.0999",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "6.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "6.4999",
+    "qty": "3.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "12.0",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.9999",
+    "qty": "12.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "4.9999",
+   "price": "5",
+   "side": "long",
+   "sizing": {
+    "notional": "60",
+    "size": "12",
+    "skip": null
+   },
+   "stop": "4.10",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "12.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.0999",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "6.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "6.4999",
+    "qty": "6.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "18.0",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.9999",
+    "qty": "18.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "4.9999",
+   "price": "5",
+   "side": "long",
+   "sizing": {
+    "notional": "90",
+    "size": "18",
+    "skip": null
+   },
+   "stop": "4.10",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "18.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.0999",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "6.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "6.4999",
+    "qty": "9.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "36.0",
+    "side": "sell",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.9999",
+    "qty": "36.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "4.9999",
+   "price": "5",
+   "side": "long",
+   "sizing": {
+    "notional": "180",
+    "size": "36",
+    "skip": null
+   },
+   "stop": "4.10",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "36.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.0999",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "6.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "6.4999",
+    "qty": "18.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "7.5",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.9873",
+    "qty": "7.5",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3.9873",
+   "price": "3.9871",
+   "side": "short",
+   "sizing": {
+    "notional": "29.90325",
+    "size": "7.5",
+    "skip": null
+   },
+   "stop": "4.3241",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "7.5",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.3243",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.4254",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.4256",
+    "qty": "3.7",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "15.0",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.9873",
+    "qty": "15.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3.9873",
+   "price": "3.9871",
+   "side": "short",
+   "sizing": {
+    "notional": "59.80650",
+    "size": "15.0",
+    "skip": null
+   },
+   "stop": "4.3241",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "15.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.3243",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.4254",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.4256",
+    "qty": "7.5",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "22.5",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.9873",
+    "qty": "22.5",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3.9873",
+   "price": "3.9871",
+   "side": "short",
+   "sizing": {
+    "notional": "89.70975",
+    "size": "22.5",
+    "skip": null
+   },
+   "stop": "4.3241",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "22.5",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.3243",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.4254",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.4256",
+    "qty": "11.2",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.11234",
+   "book": {
+    "ask": "3.9873",
+    "bid": "3.9870"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "45.1",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.9873",
+    "qty": "45.1",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3.9873",
+   "price": "3.9871",
+   "side": "short",
+   "sizing": {
+    "notional": "179.81821",
+    "size": "45.1",
+    "skip": null
+   },
+   "stop": "4.3241",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "45.1",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.3243",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.4254",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.4256",
+    "qty": "22.5",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "24.9",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "1.2003",
+    "qty": "24.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "1.2003",
+   "price": "1.20005",
+   "side": "short",
+   "sizing": {
+    "notional": "29.881245",
+    "size": "24.9",
+    "skip": null
+   },
+   "stop": "1.3227",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "24.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.3230",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "0.9955",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.9958",
+    "qty": "12.4",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "49.9",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "1.2003",
+    "qty": "49.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "1.2003",
+   "price": "1.20005",
+   "side": "short",
+   "sizing": {
+    "notional": "59.882495",
+    "size": "49.9",
+    "skip": null
+   },
+   "stop": "1.3227",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "49.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.3230",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "0.9955",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.9958",
+    "qty": "24.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "74.9",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "1.2003",
+    "qty": "74.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "1.2003",
+   "price": "1.20005",
+   "side": "short",
+   "sizing": {
+    "notional": "89.883745",
+    "size": "74.9",
+    "skip": null
+   },
+   "stop": "1.3227",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "74.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.3230",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "0.9955",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.9958",
+    "qty": "37.4",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.0409",
+   "book": {
+    "ask": "1.20025",
+    "bid": "1.19995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "149.9",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "1.2003",
+    "qty": "149.9",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "1.2003",
+   "price": "1.20005",
+   "side": "short",
+   "sizing": {
+    "notional": "179.887495",
+    "size": "149.9",
+    "skip": null
+   },
+   "stop": "1.3227",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "149.9",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.3230",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "0.9955",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.9958",
+    "qty": "74.9",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "6.0",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "5.0002",
+    "qty": "6.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "5.0002",
+   "price": "5",
+   "side": "short",
+   "sizing": {
+    "notional": "30",
+    "size": "6",
+    "skip": null
+   },
+   "stop": "5.90",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "6.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "5.9002",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.5002",
+    "qty": "3.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "12.0",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "5.0002",
+    "qty": "12.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "5.0002",
+   "price": "5",
+   "side": "short",
+   "sizing": {
+    "notional": "60",
+    "size": "12",
+    "skip": null
+   },
+   "stop": "5.90",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "12.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "5.9002",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.5002",
+    "qty": "6.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "18.0",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "5.0002",
+    "qty": "18.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "5.0002",
+   "price": "5",
+   "side": "short",
+   "sizing": {
+    "notional": "90",
+    "size": "18",
+    "skip": null
+   },
+   "stop": "5.90",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "18.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "5.9002",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.5002",
+    "qty": "9.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.3",
+   "book": {
+    "ask": "5.0002",
+    "bid": "4.9999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "36.0",
+    "side": "buy",
+    "symbol": "SUIUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "5.0002",
+    "qty": "36.0",
+    "side": "sell",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "5.0002",
+   "price": "5",
+   "side": "short",
+   "sizing": {
+    "notional": "180",
+    "size": "36",
+    "skip": null
+   },
+   "stop": "5.90",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "36.0",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "5.9002",
+    "symbol": "SUIUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "SUIUSDT",
+   "take_profit": "3.50",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-SUIUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.5002",
+    "qty": "18.0",
+    "side": "buy",
+    "symbol": "SUIUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "11",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2.71827",
+    "qty": "11",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "2.71827",
+   "price": "2.71828",
+   "side": "long",
+   "sizing": {
+    "notional": "29.90108",
+    "size": "11",
+    "skip": null
+   },
+   "stop": "2.29402",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "11",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.29401",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "3.42539",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.42538",
+    "qty": "5",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "22",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2.71827",
+    "qty": "22",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "2.71827",
+   "price": "2.71828",
+   "side": "long",
+   "sizing": {
+    "notional": "59.80216",
+    "size": "22",
+    "skip": null
+   },
+   "stop": "2.29402",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "22",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.29401",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "3.42539",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.42538",
+    "qty": "11",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "33",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2.71827",
+    "qty": "33",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "2.71827",
+   "price": "2.71828",
+   "side": "long",
+   "sizing": {
+    "notional": "89.70324",
+    "size": "33",
+    "skip": null
+   },
+   "stop": "2.29402",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "33",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.29401",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "3.42539",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.42538",
+    "qty": "16",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "66",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "2.71827",
+    "qty": "66",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "2.71827",
+   "price": "2.71828",
+   "side": "long",
+   "sizing": {
+    "notional": "179.40648",
+    "size": "66",
+    "skip": null
+   },
+   "stop": "2.29402",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "66",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.29401",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "3.42539",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.42538",
+    "qty": "33",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "32",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "0.91233",
+    "qty": "32",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "0.91233",
+   "price": "0.912345",
+   "side": "long",
+   "sizing": {
+    "notional": "29.195040",
+    "size": "32",
+    "skip": null
+   },
+   "stop": "0.82235",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "32",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "0.82233",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "1.06235",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.06233",
+    "qty": "16",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "65",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "0.91233",
+    "qty": "65",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "0.91233",
+   "price": "0.912345",
+   "side": "long",
+   "sizing": {
+    "notional": "59.302425",
+    "size": "65",
+    "skip": null
+   },
+   "stop": "0.82235",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "65",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "0.82233",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "1.06235",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.06233",
+    "qty": "32",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "98",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "0.91233",
+    "qty": "98",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "0.91233",
+   "price": "0.912345",
+   "side": "long",
+   "sizing": {
+    "notional": "89.409810",
+    "size": "98",
+    "skip": null
+   },
+   "stop": "0.82235",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "98",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "0.82233",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "1.06235",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.06233",
+    "qty": "49",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "197",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "0.91233",
+    "qty": "197",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "0.91233",
+   "price": "0.912345",
+   "side": "long",
+   "sizing": {
+    "notional": "179.731965",
+    "size": "197",
+    "skip": null
+   },
+   "stop": "0.82235",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "197",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "0.82233",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "1.06235",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "1.06233",
+    "qty": "98",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "8",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.49999",
+    "qty": "8",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3.49999",
+   "price": "3.5",
+   "side": "long",
+   "sizing": {
+    "notional": "28.0",
+    "size": "8",
+    "skip": null
+   },
+   "stop": "2.74997",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "8",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.74996",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "4.75005",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.75004",
+    "qty": "4",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "17",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.49999",
+    "qty": "17",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3.49999",
+   "price": "3.5",
+   "side": "long",
+   "sizing": {
+    "notional": "59.5",
+    "size": "17",
+    "skip": null
+   },
+   "stop": "2.74997",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "17",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.74996",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "4.75005",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.75004",
+    "qty": "8",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "25",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.49999",
+    "qty": "25",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3.49999",
+   "price": "3.5",
+   "side": "long",
+   "sizing": {
+    "notional": "87.5",
+    "size": "25",
+    "skip": null
+   },
+   "stop": "2.74997",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "25",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.74996",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "4.75005",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.75004",
+    "qty": "12",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "51",
+    "side": "sell",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "3.49999",
+    "qty": "51",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3.49999",
+   "price": "3.5",
+   "side": "long",
+   "sizing": {
+    "notional": "178.5",
+    "size": "51",
+    "skip": null
+   },
+   "stop": "2.74997",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "51",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "2.74996",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "4.75005",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "4.75004",
+    "qty": "25",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "11",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.71830",
+    "qty": "11",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "2.71830",
+   "price": "2.71828",
+   "side": "short",
+   "sizing": {
+    "notional": "29.90108",
+    "size": "11",
+    "skip": null
+   },
+   "stop": "3.14254",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "11",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.14256",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.01117",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.01119",
+    "qty": "5",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "22",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.71830",
+    "qty": "22",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "2.71830",
+   "price": "2.71828",
+   "side": "short",
+   "sizing": {
+    "notional": "59.80216",
+    "size": "22",
+    "skip": null
+   },
+   "stop": "3.14254",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "22",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.14256",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.01117",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.01119",
+    "qty": "11",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "33",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.71830",
+    "qty": "33",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "2.71830",
+   "price": "2.71828",
+   "side": "short",
+   "sizing": {
+    "notional": "89.70324",
+    "size": "33",
+    "skip": null
+   },
+   "stop": "3.14254",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "33",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.14256",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.01117",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.01119",
+    "qty": "16",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.141421",
+   "book": {
+    "ask": "2.71830",
+    "bid": "2.71827"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "66",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.71830",
+    "qty": "66",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "2.71830",
+   "price": "2.71828",
+   "side": "short",
+   "sizing": {
+    "notional": "179.40648",
+    "size": "66",
+    "skip": null
+   },
+   "stop": "3.14254",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "66",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "3.14256",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.01117",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.01119",
+    "qty": "33",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "32",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.91237",
+    "qty": "32",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "0.91237",
+   "price": "0.912345",
+   "side": "short",
+   "sizing": {
+    "notional": "29.195040",
+    "size": "32",
+    "skip": null
+   },
+   "stop": "1.00234",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "32",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.00237",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "0.76234",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.76237",
+    "qty": "16",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "65",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.91237",
+    "qty": "65",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "0.91237",
+   "price": "0.912345",
+   "side": "short",
+   "sizing": {
+    "notional": "59.302425",
+    "size": "65",
+    "skip": null
+   },
+   "stop": "1.00234",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "65",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.00237",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "0.76234",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.76237",
+    "qty": "32",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "98",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.91237",
+    "qty": "98",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "0.91237",
+   "price": "0.912345",
+   "side": "short",
+   "sizing": {
+    "notional": "89.409810",
+    "size": "98",
+    "skip": null
+   },
+   "stop": "1.00234",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "98",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.00237",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "0.76234",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.76237",
+    "qty": "49",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.03",
+   "book": {
+    "ask": "0.912365",
+    "bid": "0.912335"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "197",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.91237",
+    "qty": "197",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "0.91237",
+   "price": "0.912345",
+   "side": "short",
+   "sizing": {
+    "notional": "179.731965",
+    "size": "197",
+    "skip": null
+   },
+   "stop": "1.00234",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "197",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "1.00237",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "0.76234",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "0.76237",
+    "qty": "98",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "8",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.50002",
+    "qty": "8",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "3.50002",
+   "price": "3.5",
+   "side": "short",
+   "sizing": {
+    "notional": "28.0",
+    "size": "8",
+    "skip": null
+   },
+   "stop": "4.25003",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "8",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.25005",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.24995",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.24997",
+    "qty": "4",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "17",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.50002",
+    "qty": "17",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "3.50002",
+   "price": "3.5",
+   "side": "short",
+   "sizing": {
+    "notional": "59.5",
+    "size": "17",
+    "skip": null
+   },
+   "stop": "4.25003",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "17",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.25005",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.24995",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.24997",
+    "qty": "8",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "25",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.50002",
+    "qty": "25",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "3.50002",
+   "price": "3.5",
+   "side": "short",
+   "sizing": {
+    "notional": "87.5",
+    "size": "25",
+    "skip": null
+   },
+   "stop": "4.25003",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "25",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.25005",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.24995",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.24997",
+    "qty": "12",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.25001",
+   "book": {
+    "ask": "3.50002",
+    "bid": "3.49999"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "51",
+    "side": "buy",
+    "symbol": "WIFUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "3.50002",
+    "qty": "51",
+    "side": "sell",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "3.50002",
+   "price": "3.5",
+   "side": "short",
+   "sizing": {
+    "notional": "178.5",
+    "size": "51",
+    "skip": null
+   },
+   "stop": "4.25003",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "51",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "4.25005",
+    "symbol": "WIFUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "WIFUSDT",
+   "take_profit": "2.24995",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-WIFUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "2.24997",
+    "qty": "25",
+    "side": "buy",
+    "symbol": "WIFUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.515",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "58.16",
+    "qty": "0.515",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "58.16",
+   "price": "58.17",
+   "side": "long",
+   "sizing": {
+    "notional": "29.95755",
+    "size": "0.515",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "51.14",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.515",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "51.13",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "69.90",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "69.89",
+    "qty": "0.257",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "1.031",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "58.16",
+    "qty": "1.031",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "58.16",
+   "price": "58.17",
+   "side": "long",
+   "sizing": {
+    "notional": "59.97327",
+    "size": "1.031",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "51.14",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "1.031",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "51.13",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "69.90",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "69.89",
+    "qty": "0.515",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "1.547",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "58.16",
+    "qty": "1.547",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "58.16",
+   "price": "58.17",
+   "side": "long",
+   "sizing": {
+    "notional": "89.98899",
+    "size": "1.547",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "51.14",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "1.547",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "51.13",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "69.90",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "69.89",
+    "qty": "0.773",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "3.094",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "58.16",
+    "qty": "3.094",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "58.16",
+   "price": "58.17",
+   "side": "long",
+   "sizing": {
+    "notional": "179.97798",
+    "size": "3.094",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "51.14",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "3.094",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "51.13",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "69.90",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "69.89",
+    "qty": "1.547",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.681",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "43.99",
+    "qty": "0.681",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "43.99",
+   "price": "44.005",
+   "side": "long",
+   "sizing": {
+    "notional": "29.967405",
+    "size": "0.681",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "41.28",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.681",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "41.26",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "48.56",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "48.54",
+    "qty": "0.340",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "1.363",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "43.99",
+    "qty": "1.363",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "43.99",
+   "price": "44.005",
+   "side": "long",
+   "sizing": {
+    "notional": "59.978815",
+    "size": "1.363",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "41.28",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "1.363",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "41.26",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "48.56",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "48.54",
+    "qty": "0.681",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "2.045",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "43.99",
+    "qty": "2.045",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "43.99",
+   "price": "44.005",
+   "side": "long",
+   "sizing": {
+    "notional": "89.990225",
+    "size": "2.045",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "41.28",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "2.045",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "41.26",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "48.56",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "48.54",
+    "qty": "1.022",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "4.090",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "43.99",
+    "qty": "4.090",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "43.99",
+   "price": "44.005",
+   "side": "long",
+   "sizing": {
+    "notional": "179.980450",
+    "size": "4.090",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "41.28",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "4.090",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "41.26",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "48.56",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "48.54",
+    "qty": "2.045",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.250",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "119.99",
+    "qty": "0.250",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "119.99",
+   "price": "120",
+   "side": "long",
+   "sizing": {
+    "notional": "30.00",
+    "size": "0.25",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "90.03",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.250",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "90.02",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "169.95",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "169.94",
+    "qty": "0.125",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.500",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "119.99",
+    "qty": "0.500",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "119.99",
+   "price": "120",
+   "side": "long",
+   "sizing": {
+    "notional": "60.0",
+    "size": "0.5",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "90.03",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.500",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "90.02",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "169.95",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "169.94",
+    "qty": "0.250",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "0.750",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "119.99",
+    "qty": "0.750",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "119.99",
+   "price": "120",
+   "side": "long",
+   "sizing": {
+    "notional": "90.00",
+    "size": "0.75",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "90.03",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "0.750",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "90.02",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "169.95",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "169.94",
+    "qty": "0.375",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "long",
+    "qty": "1.500",
+    "side": "sell",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "119.99",
+    "qty": "1.500",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "119.99",
+   "price": "120",
+   "side": "long",
+   "sizing": {
+    "notional": "180.0",
+    "size": "1.5",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "90.03",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "long",
+    "qty": "1.500",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "90.02",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "169.95",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "long",
+    "price": "169.94",
+    "qty": "0.750",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.515",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "58.19",
+    "qty": "0.515",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "58.19",
+   "price": "58.17",
+   "side": "short",
+   "sizing": {
+    "notional": "29.95755",
+    "size": "0.515",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "65.20",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.515",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "65.22",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "46.44",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "46.46",
+    "qty": "0.257",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "1.031",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "58.19",
+    "qty": "1.031",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "58.19",
+   "price": "58.17",
+   "side": "short",
+   "sizing": {
+    "notional": "59.97327",
+    "size": "1.031",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "65.20",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "1.031",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "65.22",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "46.44",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "46.46",
+    "qty": "0.515",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "1.547",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "58.19",
+    "qty": "1.547",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "58.19",
+   "price": "58.17",
+   "side": "short",
+   "sizing": {
+    "notional": "89.98899",
+    "size": "1.547",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "65.20",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "1.547",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "65.22",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "46.44",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "46.46",
+    "qty": "0.773",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "2.345",
+   "book": {
+    "ask": "58.19",
+    "bid": "58.16"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "3.094",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "58.19",
+    "qty": "3.094",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "58.19",
+   "price": "58.17",
+   "side": "short",
+   "sizing": {
+    "notional": "179.97798",
+    "size": "3.094",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "65.20",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "3.094",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "65.22",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "46.44",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "46.46",
+    "qty": "1.547",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.681",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "44.03",
+    "qty": "0.681",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "44.03",
+   "price": "44.005",
+   "side": "short",
+   "sizing": {
+    "notional": "29.967405",
+    "size": "0.681",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "46.73",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.681",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "46.76",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "39.45",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "39.48",
+    "qty": "0.340",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "1.363",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "44.03",
+    "qty": "1.363",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "44.03",
+   "price": "44.005",
+   "side": "short",
+   "sizing": {
+    "notional": "59.978815",
+    "size": "1.363",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "46.73",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "1.363",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "46.76",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "39.45",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "39.48",
+    "qty": "0.681",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "2.045",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "44.03",
+    "qty": "2.045",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "44.03",
+   "price": "44.005",
+   "side": "short",
+   "sizing": {
+    "notional": "89.990225",
+    "size": "2.045",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "46.73",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "2.045",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "46.76",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "39.45",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "39.48",
+    "qty": "1.022",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "0.91",
+   "book": {
+    "ask": "44.025",
+    "bid": "43.995"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "4.090",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "44.03",
+    "qty": "4.090",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "44.03",
+   "price": "44.005",
+   "side": "short",
+   "sizing": {
+    "notional": "179.980450",
+    "size": "4.090",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "46.73",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "4.090",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "46.76",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "39.45",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "39.48",
+    "qty": "2.045",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.250",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "120.02",
+    "qty": "0.250",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "6",
+   "passive": "120.02",
+   "price": "120",
+   "side": "short",
+   "sizing": {
+    "notional": "30.00",
+    "size": "0.25",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "149.97",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.250",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "149.99",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "70.05",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "70.07",
+    "qty": "0.125",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.500",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "120.02",
+    "qty": "0.500",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "6",
+   "passive": "120.02",
+   "price": "120",
+   "side": "short",
+   "sizing": {
+    "notional": "60.0",
+    "size": "0.5",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "149.97",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.500",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "149.99",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "70.05",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "70.07",
+    "qty": "0.250",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "0.750",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "120.02",
+    "qty": "0.750",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 5,
+   "margin": "18",
+   "passive": "120.02",
+   "price": "120",
+   "side": "short",
+   "sizing": {
+    "notional": "90.00",
+    "size": "0.75",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "149.97",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "0.750",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "149.99",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "70.05",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "70.07",
+    "qty": "0.375",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  },
+  {
+   "atr": "9.99",
+   "book": {
+    "ask": "120.02",
+    "bid": "119.99"
+   },
+   "close_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-mc-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "market",
+    "posSide": "short",
+    "qty": "1.500",
+    "side": "buy",
+    "symbol": "ZECUSDT"
+   },
+   "entry_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-en-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "120.02",
+    "qty": "1.500",
+    "side": "sell",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   },
+   "leverage": 10,
+   "margin": "18",
+   "passive": "120.02",
+   "price": "120",
+   "side": "short",
+   "sizing": {
+    "notional": "180.0",
+    "size": "1.5",
+    "skip": "leverage_above_instrument_max"
+   },
+   "stop": "149.97",
+   "stop_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-sl-abcd2345-0",
+    "marginMode": "isolated",
+    "posSide": "short",
+    "qty": "1.500",
+    "slOrderType": "market",
+    "slTriggerBy": "mark",
+    "stopLoss": "149.99",
+    "symbol": "ZECUSDT",
+    "tpslMode": "partial",
+    "type": "tpsl"
+   },
+   "symbol": "ZECUSDT",
+   "take_profit": "70.05",
+   "tp_payload": {
+    "category": "USDT-FUTURES",
+    "clientOid": "rca1-ZECUSDT-tp-abcd2345-0",
+    "marginMode": "isolated",
+    "orderType": "limit",
+    "posSide": "short",
+    "price": "70.07",
+    "qty": "0.750",
+    "side": "buy",
+    "symbol": "ZECUSDT",
+    "timeInForce": "post_only"
+   }
+  }
+ ],
+ "specs": [
+  [
+   "BTCUSDT",
+   1,
+   "0.1",
+   4,
+   "0.0001",
+   "0.0001",
+   "5",
+   125
+  ],
+  [
+   "ETHUSDT",
+   2,
+   "0.01",
+   2,
+   "0.01",
+   "0.01",
+   "5",
+   100
+  ],
+  [
+   "SUIUSDT",
+   4,
+   "0.0001",
+   1,
+   "0.1",
+   "0.1",
+   "5",
+   75
+  ],
+  [
+   "WIFUSDT",
+   5,
+   "0.00001",
+   0,
+   "1",
+   "1",
+   "5",
+   50
+  ],
+  [
+   "ZECUSDT",
+   2,
+   "0.01",
+   3,
+   "0.001",
+   "0.001",
+   "5",
+   3
+  ]
+ ]
+}
