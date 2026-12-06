@@ -157,6 +157,78 @@ def test_an_empty_cap_variable_reads_as_unset():
     assert flags.read_caps({flags.ENV_LEVERAGE: "  "}).leverage == 5
 
 
+# --- the bot's own ceiling ------------------------------------------------------------------
+
+
+def test_the_bots_own_ceiling_also_bounds_the_paths_leverage(monkeypatch):
+    """`MAX_LEVERAGE` is the leverage this bot sets no new position above, and
+    this path sets one. Above it is a refusal that names both. It is never a
+    quiet lowering: a ticket shows its leverage, and nobody chose a lower one."""
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", lambda: 3)
+    assert flags.read_caps({flags.ENV_LEVERAGE: "3"}).leverage == 3
+    assert flags.read_caps({flags.ENV_LEVERAGE: "2"}).leverage == 2
+    for env, asked in (({flags.ENV_LEVERAGE: "4"}, 4), ({}, 5), ({flags.ENV_LEVERAGE: "10"}, 10)):
+        with pytest.raises(flags.CapsUnreadable) as caught:
+            flags.read_caps(env)
+        assert str(caught.value) == (
+            f"{flags.ENV_LEVERAGE} is {asked}x, above the bot's MAX_LEVERAGE of 3x")
+
+
+def test_a_mapping_cannot_lift_the_bots_ceiling(monkeypatch):
+    """The ceiling is the process's configuration, frozen when the process
+    started. A mapping that names MAX_LEVERAGE is not it."""
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", lambda: 3)
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps({"MAX_LEVERAGE": "125", flags.ENV_LEVERAGE: "5"})
+    assert "MAX_LEVERAGE of 3x" in str(caught.value)
+
+
+def test_a_higher_bot_ceiling_does_not_lift_the_paths_own(monkeypatch):
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", lambda: 125)
+    assert flags.read_caps({flags.ENV_LEVERAGE: "10"}).leverage == 10
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps({flags.ENV_LEVERAGE: "11"})
+    assert str(caught.value) == f"{flags.ENV_LEVERAGE} is above its ceiling of 10"
+
+
+def test_the_ceiling_is_the_one_every_placement_of_the_bot_reads():
+    """Driven on the real config, the way `tests/test_max_leverage_is_the_ceiling.py`
+    drives it. A stand-in for the reading passes with the reading unwired."""
+    from bot.config import CONFIG
+    from bot.core.leverage import leverage_ceiling
+
+    was = CONFIG.exchange.max_leverage
+    assert flags.bot_leverage_ceiling() == leverage_ceiling(CONFIG.exchange) == int(was)
+    object.__setattr__(CONFIG.exchange, "max_leverage", 4)  # a frozen dataclass
+    try:
+        assert flags.bot_leverage_ceiling() == 4
+        assert flags.read_caps({flags.ENV_LEVERAGE: "4"}).leverage == 4
+        with pytest.raises(flags.CapsUnreadable) as caught:
+            flags.read_caps({})
+        assert str(caught.value) == (
+            f"{flags.ENV_LEVERAGE} is 5x, above the bot's MAX_LEVERAGE of 4x")
+    finally:
+        object.__setattr__(CONFIG.exchange, "max_leverage", was)
+    assert flags.read_caps({}).leverage == 5
+
+
+@pytest.mark.parametrize("answer", [RuntimeError("the config at /srv/bot is gone"), None, "ten"])
+def test_a_ceiling_that_cannot_be_read_is_a_refusal_that_names_the_class(monkeypatch, answer):
+    """Unreadable is never "no ceiling". The sentence names the failure's
+    class and never its message."""
+    def broken():
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", broken)
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps({})
+    kind = type(answer).__name__ if isinstance(answer, Exception) else (
+        "TypeError" if answer is None else "ValueError")
+    assert str(caught.value) == f"the bot's MAX_LEVERAGE could not be read ({kind})"
+
+
 def test_no_workflow_sets_a_switch_of_this_path():
     """CI must never turn the feature, Demo or live on."""
     names = (flags.FLAG_ENABLED, flags.FLAG_DEMO, flags.FLAG_LIVE)

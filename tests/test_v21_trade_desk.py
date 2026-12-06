@@ -903,6 +903,32 @@ async def test_leverage_at_the_ceiling_of_ten_is_allowed_and_set_isolated(tmp_pa
     assert flags.HARD_MAX_LEVERAGE == 10
 
 
+async def test_the_bots_own_leverage_ceiling_stops_the_draw_the_ok_and_shows_on_the_status(
+        demo, monkeypatch):
+    """`MAX_LEVERAGE` is the leverage this bot sets no new position above. A
+    ticket drawn under it is refused at its OK once the ceiling is under the
+    ticket's leverage, and the status says why in the same words."""
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    assert drawn["state"] == desk.STATE_NEEDS_OK and drawn["ticket"]["leverage"] == 5
+
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", lambda: 4)
+    why = f"{flags.ENV_LEVERAGE} is 5x, above the bot's MAX_LEVERAGE of 4x"
+    refused = await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"])
+    _blocked(refused, why)
+    assert refused["reason"] == why
+    _blocked(await desk.propose_entry(demo.desk, ALICE, "BTC"), why)
+    shown = desk.status(demo.desk, ALICE)
+    assert shown["caps"] is None and shown["caps_fault"] == why
+    assert demo.placed() == [] and demo.fake.sent(venue.PATH_PLACE_STRATEGY) == []
+    assert demo.fake.sent(venue.PATH_SET_LEVERAGE) == []
+    assert demo.records() == {} or demo.usage() == (Decimal(0), 0)
+
+    monkeypatch.setattr(flags, "bot_leverage_ceiling", lambda: 5)
+    done = await demo.open()
+    assert done["state"] == desk.STATE_DONE and done["record"]["leverage"] == 5
+    assert {r["payload"]["leverage"] for r in demo.fake.sent(venue.PATH_SET_LEVERAGE)} == {"5"}
+
+
 async def test_leverage_above_the_instruments_own_maximum_is_blocked(demo):
     demo.snapshot = reading(row("ZECUSDT", close="58", atr="2"))
     _blocked(await desk.propose_entry(demo.desk, ALICE, "ZEC"), "above what the venue allows")

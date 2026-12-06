@@ -23,6 +23,10 @@ other way round.
 Caps are margin in USDT. A cap that does not parse, is not positive or is
 above its ceiling is a refusal that names the variable. It is never replaced
 by the default: a typo must not trade at a size nobody chose.
+
+The leverage has two ceilings: this path's own (10x) and the bot's
+``MAX_LEVERAGE``, the leverage the bot sets no new position above. The lower
+one binds, and above it is a refusal too, never a quiet lowering.
 """
 from __future__ import annotations
 
@@ -40,6 +44,8 @@ ENV_MAX_ORDER_MARGIN = "ADMIN_V21_TRADE_MAX_ORDER_MARGIN_USDT"
 ENV_MAX_DAILY_MARGIN = "ADMIN_V21_TRADE_MAX_DAILY_MARGIN_USDT"
 ENV_MAX_DAILY_ORDERS = "ADMIN_V21_TRADE_MAX_DAILY_ORDERS"
 ENV_LEVERAGE = "ADMIN_V21_TRADE_LEVERAGE"
+#: The bot's own ceiling. Read through the bot's configuration, not from a mapping.
+BOT_CEILING = "MAX_LEVERAGE"
 
 OFF = "off"
 PAPER = "paper"
@@ -91,6 +97,21 @@ class CapsUnreadable(ValueError):
 
 def _env(env: Mapping[str, str] | None) -> Mapping[str, str]:
     return os.environ if env is None else env
+
+
+def bot_leverage_ceiling() -> int:
+    """``MAX_LEVERAGE``: the leverage this bot sets no new position above.
+
+    The one reading every placement of the bot asks
+    (``bot.core.leverage.leverage_ceiling``), asked through
+    ``configured_leverage_ceiling`` because this package never names the
+    exchange configuration. It is the process's configuration, frozen when the
+    process started, so an environment mapping handed to :func:`read_caps`
+    cannot change it.
+    """
+    from bot.core.leverage import configured_leverage_ceiling
+
+    return configured_leverage_ceiling()
 
 
 def flag_on(name: str, env: Mapping[str, str] | None = None) -> bool:
@@ -165,11 +186,16 @@ def read_caps(env: Mapping[str, str] | None = None) -> Caps:
         raise CapsUnreadable(f"{ENV_ORDER_MARGIN} is above {ENV_MAX_ORDER_MARGIN}")
     if max_order > daily:
         raise CapsUnreadable(f"{ENV_MAX_ORDER_MARGIN} is above {ENV_MAX_DAILY_MARGIN}")
-    return Caps(
-        order_margin=order,
-        max_order_margin=max_order,
-        max_daily_margin=daily,
-        max_daily_orders=_integer(src, ENV_MAX_DAILY_ORDERS, _DEFAULT_MAX_DAILY_ORDERS,
-                                  HARD_MAX_DAILY_ORDERS),
-        leverage=_integer(src, ENV_LEVERAGE, _DEFAULT_LEVERAGE, HARD_MAX_LEVERAGE),
-    )
+    daily_orders = _integer(src, ENV_MAX_DAILY_ORDERS, _DEFAULT_MAX_DAILY_ORDERS,
+                            HARD_MAX_DAILY_ORDERS)
+    leverage = _integer(src, ENV_LEVERAGE, _DEFAULT_LEVERAGE, HARD_MAX_LEVERAGE)
+    try:
+        ceiling = int(bot_leverage_ceiling())
+    except Exception as exc:
+        raise CapsUnreadable(
+            f"the bot's {BOT_CEILING} could not be read ({type(exc).__name__})") from None
+    if leverage > ceiling:
+        raise CapsUnreadable(
+            f"{ENV_LEVERAGE} is {leverage}x, above the bot's {BOT_CEILING} of {ceiling}x")
+    return Caps(order_margin=order, max_order_margin=max_order, max_daily_margin=daily,
+                max_daily_orders=daily_orders, leverage=leverage)
