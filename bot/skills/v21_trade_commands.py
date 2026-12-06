@@ -20,7 +20,7 @@ _KILL_WORDS = ("kill", "stop", "halt")
 _RESUME_WORDS = ("resume", "release", "unkill")
 
 
-def _markup(buttons: list[tuple[str, str]]) -> InlineKeyboardMarkup | None:
+def markup_for(buttons: list[tuple[str, str]]) -> InlineKeyboardMarkup | None:
     if not buttons:
         return None
     return InlineKeyboardMarkup(
@@ -82,7 +82,7 @@ class V21TradeCommands:
         else:
             answer = await desk.propose_entry(held, who, args[0])
         text, buttons = cards.render(answer)
-        await self._send(update, text, reply_markup=_markup(buttons))
+        await self._send(update, text, reply_markup=markup_for(buttons))
 
     async def _v21trade_tap(self, update: Update, data: str) -> None:
         """A tap on a ticket's OK or Cancel. The ticket is the tapper's own or it is refused."""
@@ -102,4 +102,4 @@ class V21TradeCommands:
         # The buttons go first: the OK can take twenty seconds to come back.
         await self._send(update, cards.PLACING_TEXT, edit=True)
         text, buttons = cards.render(await desk.confirm(held, who, ticket_id))
-        await self._send(update, text, reply_markup=_markup(buttons), edit=True)
+        await self._send(update, text, reply_markup=markup_for(buttons), edit=True)

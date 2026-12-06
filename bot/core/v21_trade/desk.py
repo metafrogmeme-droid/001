@@ -4,6 +4,11 @@ Both doors (the Telegram command and the website's gateway routes) call the
 functions at the end of this file and nothing below them, so there is one
 gate and it is here. A door renders what it is handed.
 
+The two doors are not equals. An OK is a tap in the admin's own Telegram
+chat and nowhere else: the website can ask for a ticket, and the ticket is
+handed to that chat (``propose_from_web``). The bot takes the website's word
+for who is asking, so it does not take the website's word for an OK.
+
 The answers are the three check sentences of ``bot.claw_guard.verdicts``:
 
 * ``Blocked by your rule: …`` and nothing is placed;
@@ -69,7 +74,8 @@ KIND_CLOSE = "close"
 #: Records a close ticket may be drawn for.
 CLOSABLE_STATES = (book.STATE_OPEN, book.STATE_UNPROTECTED, book.STATE_CLOSING)
 _TICKET_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
-_TICKET_TTL_MS = int(approval.CONFIRM_TIMEOUT_S * 1000)
+#: How long a ticket can be confirmed: the confirm step's own lifetime.
+TICKET_TTL_MS = int(approval.CONFIRM_TIMEOUT_S * 1000)
 _KEY_FIELDS = ("api_key", "api_secret", "passphrase")
 
 NOT_AN_ADMIN = "this path is for allowlisted admins only"
@@ -80,6 +86,13 @@ BUSY = "another order of yours is still being placed; ask again in a moment"
 BOOK_UNREADABLE = "this path's book could not be read"
 NO_KEY = "no readable Bitget key is stored for you (add one with /connect)"
 NOT_A_MARKET = "that is not a market v2.1 trades"
+TICKET_NOT_DELIVERED = ("the ticket could not be delivered to your Telegram chat "
+                        "(open a private chat with the bot first)")
+
+#: Where the OK of a ticket asked for on the website is given.
+OK_IN_TELEGRAM = "telegram"
+#: Marks a ticket handed to Telegram that was asked for somewhere else.
+ORIGIN_WEBSITE = "website"
 
 #: Keeper words that are not about one record.
 WORD_BOOK_UNREADABLE = "book_unreadable"
@@ -164,6 +177,9 @@ class Deps:
     book_path: Path | None = None
     kill_path: Path | None = None
     new_ticket_id: Callable[[], str] = _random_ticket
+    #: Hands a ticket to an admin's own Telegram chat; True when it arrived.
+    #: The Telegram side sets it. None where no Telegram bot runs.
+    tell: Callable[[str, dict], Awaitable[bool]] | None = None
 
 
 @dataclass(frozen=True)
@@ -495,7 +511,7 @@ def _view(ticket: Ticket) -> dict:
     """A ticket as a door shows it. Margin is the admin's own money on their own surface."""
     return {"id": ticket.id, "kind": ticket.kind, "mode": ticket.mode, "symbol": ticket.symbol,
             "side": ticket.side, "margin": str(ticket.margin), "leverage": ticket.leverage,
-            "expires_ms": ticket.created_ms + _TICKET_TTL_MS, **ticket.shown}
+            "expires_ms": ticket.created_ms + TICKET_TTL_MS, **ticket.shown}
 
 
 def _summary(ticket: Ticket) -> str:
@@ -511,7 +527,7 @@ def _remember(desk: Desk, ticket: Ticket) -> dict:
     held = desk.tickets.setdefault(ticket.admin_id, {})
     session = desk.sessions.setdefault(ticket.admin_id, approval.new_session())
     for old in [t for t, v in held.items()
-                if ticket.created_ms - v.created_ms > 2 * _TICKET_TTL_MS]:
+                if ticket.created_ms - v.created_ms > 2 * TICKET_TTL_MS]:
         session["pending"].pop(held.pop(old).bound(), None)
     held[ticket.id] = ticket
     approval.remember(session, ticket.bound(), ticket.created_ms / 1000)
@@ -641,6 +657,32 @@ async def propose_close(desk: Desk, admin_id: Any, text: str) -> dict:
         id=desk.deps.new_ticket_id(), kind=KIND_CLOSE, admin_id=admin, mode=mode.venue,
         symbol=symbol, side=str(record.get("side")), bar_ts=0, margin=Decimal(0), leverage=0,
         record=str(record.get("ticket")), created_ms=desk.deps.now_ms(), shown=shown))
+
+
+async def propose_from_web(desk: Desk, admin_id: Any, text: str, *, close: bool = False) -> dict:
+    """A ticket asked for on the website. Its OK is tapped in Telegram, never there.
+
+    The ticket is drawn by the same gate and handed to the admin's own
+    Telegram chat. What goes back to the website is the ticket without its
+    id, so nothing the website holds can confirm it. A ticket that could not
+    be delivered is thrown away.
+    """
+    answer = await (propose_close if close else propose_entry)(desk, admin_id, text)
+    if answer.get("state") != STATE_NEEDS_OK:
+        return answer
+    ticket = answer["ticket"]
+    admin = str(admin_id).strip()
+    delivered = False
+    if desk.deps.tell is not None:
+        try:
+            delivered = await desk.deps.tell(admin, answer | {"origin": ORIGIN_WEBSITE}) is True
+        except Exception:
+            delivered = False
+    if not delivered:
+        discard(desk, admin, ticket["id"])
+        return _blocked(TICKET_NOT_DELIVERED)
+    return {"state": STATE_NEEDS_OK, "verdict": answer["verdict"], "ok_in": OK_IN_TELEGRAM,
+            "ticket": {key: value for key, value in ticket.items() if key != "id"}}
 
 
 async def confirm(desk: Desk, admin_id: Any, ticket_id: Any) -> dict:

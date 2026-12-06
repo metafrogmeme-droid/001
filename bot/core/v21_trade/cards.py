@@ -1,17 +1,20 @@
-"""What the Telegram door shows: one card per answer of the desk.
+"""What the two doors show: one card per answer of the desk.
 
 Pure text in, text and buttons out. A card states the desk's verdict
 sentence as it was handed over and adds what the result carries; it decides
 nothing. Every value that came from outside is escaped, a failure is shown
 by its class and venue code only, and no card prints a key.
 
-Margin is in USDT on the admin's own private chat. The door refuses to draw
-a card anywhere else.
+Margin is in USDT on the admin's own private chat. The Telegram door refuses
+to draw a card anywhere else. The website prints the same words as plain
+text (`web_text`): it draws no button, because it can confirm nothing.
 """
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from bot.core.v21 import recipe
@@ -29,6 +32,9 @@ PRIVATE_ONLY_TEXT = "Use /v21trade in a private chat with the bot. It shows your
 PLACING_TEXT = ("Your OK arrived. Every check runs again now, and an entry then rests for "
                 "up to 20 seconds.\nThis card changes when the outcome is known.")
 DISCARDED_TEXT = "Ticket thrown away. Nothing was placed."
+#: The last words of a ticket the website asked for, as the website prints it.
+OK_IS_IN_TELEGRAM_TEXT = ("The ticket is in your Telegram chat with the bot. Your OK is the tap "
+                          "there. This page cannot give it.")
 
 USAGE = (
     "<b>How to use it</b>\n"
@@ -86,6 +92,19 @@ def _esc(value: Any) -> str:
     return html.escape(str(value))
 
 
+def _amount(value: Any) -> str:
+    """An amount as a person writes it: 11.64, not 11.64000000.
+
+    Only the trailing zeros go. Anything that is not a finite number is shown
+    as it came, so an unreadable amount is never drawn as a number.
+    """
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return _esc(value)
+    return format(number.normalize(), "f") if number.is_finite() else _esc(value)
+
+
 def ok_data(ticket_id: str) -> str:
     return f"{CALLBACK_PREFIX}{_OK}:{ticket_id}"
 
@@ -115,7 +134,12 @@ def _notes(notes: Any) -> list[str]:
     return [f"Note: {_NOTES.get(note, _esc(note))}" for note in notes]
 
 
-def _ticket_card(result: Mapping) -> tuple[str, list[tuple[str, str]]]:
+def _lifetime() -> str:
+    return f"{desk.TICKET_TTL_MS // 1000} seconds"
+
+
+def _ticket_lines(result: Mapping) -> tuple[list[str], str]:
+    """What a ticket says at either door, and the label of its OK."""
     ticket = result["ticket"]
     base = _esc(ticket.get("base"))
     lines = [_title(ticket.get("mode")), _esc(result["verdict"]), ""]
@@ -130,7 +154,7 @@ def _ticket_card(result: Mapping) -> tuple[str, list[tuple[str, str]]]:
         lines += [
             f"Entry: post-only limit near {_esc(ticket.get('entry'))}, one attempt",
             f"Size: {_esc(ticket.get('size'))} {base} "
-            f"(about {_esc(ticket.get('notional'))} USDT)",
+            f"(about {_amount(ticket.get('notional'))} USDT)",
             f"Stop: {_esc(ticket.get('stop'))} on mark price ({stop_mult.normalize()} ATR)",
             f"Take-profit: half at {_esc(ticket.get('take_profit'))} "
             f"({tp_mult.normalize()} ATR)",
@@ -141,9 +165,15 @@ def _ticket_card(result: Mapping) -> tuple[str, list[tuple[str, str]]]:
             "Prices are indicative. The order is priced again when you tap OK.",
         ]
         ok_label = "✅ OK, place it"
-    lines += _notes(ticket.get("notes"))
-    lines.append("This ticket lasts 60 seconds and can be used once.")
-    ticket_id = str(ticket.get("id"))
+    return lines + _notes(ticket.get("notes")), ok_label
+
+
+def _ticket_card(result: Mapping) -> tuple[str, list[tuple[str, str]]]:
+    lines, ok_label = _ticket_lines(result)
+    if result.get("origin") == desk.ORIGIN_WEBSITE:
+        lines.append("Asked for on the website. If that was not you, tap Cancel.")
+    lines.append(f"This ticket lasts {_lifetime()} and can be used once.")
+    ticket_id = str(result["ticket"].get("id"))
     return "\n".join(lines), [(ok_label, ok_data(ticket_id)), ("Cancel", no_data(ticket_id))]
 
 
@@ -204,7 +234,7 @@ def _position_line(record: Mapping) -> str:
             f"{_esc(record.get('avg_price'))}, {stop}")
 
 
-def _status_card(result: Mapping) -> str:
+def _status_lines(result: Mapping) -> list[str]:
     mode = result.get("mode")
     lines = ["<b>v2.1 admin trading</b>",
              f"Mode: {_MODE_LINES.get(str(mode), '?')}"]
@@ -227,7 +257,7 @@ def _status_card(result: Mapping) -> str:
         lines.append(f"Your book: {_esc(result['book_fault'])}. No order is placed until it is.")
     else:
         today = result.get("today") or {}
-        lines.append(f"Used today (UTC): {_esc(today.get('margin'))} USDT, "
+        lines.append(f"Used today (UTC): {_amount(today.get('margin'))} USDT, "
                      f"{_esc(today.get('orders'))} orders")
         positions = result.get("positions") or []
         lines.append("Your positions:" if positions else "Your positions: none")
@@ -235,7 +265,11 @@ def _status_card(result: Mapping) -> str:
         if result.get("unmanaged"):
             lines.append(f"{_esc(result['unmanaged'])} from another mode are not managed "
                          "in this one.")
-    return "\n".join(lines + ["", USAGE])
+    return lines
+
+
+def _is_status(result: Mapping) -> bool:
+    return not any(key in result for key in ("outcome", "discarded", "changed"))
 
 
 def _kill_card(result: Mapping) -> str:
@@ -266,7 +300,37 @@ def render(result: Mapping) -> tuple[str, list[tuple[str, str]]]:
         return DISCARDED_TEXT, []
     if "changed" in result:
         return _kill_card(result), []
-    return _status_card(result), []
+    return "\n".join([*_status_lines(result), "", USAGE]), []
+
+
+_MARKUP = re.compile(r"</?(?:b|code)>")
+
+
+def plain(card: str) -> str:
+    """A card's words without Telegram's markup, for a door that prints text and never HTML.
+
+    The tags go first and the entities are read back after, so a value that
+    arrived as ``<b>`` and was escaped comes out as those four characters and
+    is never taken for markup.
+    """
+    return html.unescape(_MARKUP.sub("", card))
+
+
+def web_text(result: Mapping) -> str:
+    """What the website prints for one answer of the desk: the same card as plain text.
+
+    Two differences from the Telegram card, both because the website confirms
+    nothing. A ticket says where its OK is and carries no button. A status
+    leaves off the Telegram usage lines.
+    """
+    state = result.get("state")
+    if state == desk.STATE_NEEDS_OK:
+        lines, _ = _ticket_lines(result)
+        return plain("\n".join([*lines, OK_IS_IN_TELEGRAM_TEXT,
+                                f"It lasts {_lifetime()} and can be used once."]))
+    if state not in (desk.STATE_OFF, desk.STATE_BLOCKED) and _is_status(result):
+        return plain("\n".join(_status_lines(result)))
+    return plain(render(result)[0])
 
 
 def keeper_line(event: Mapping) -> str | None:

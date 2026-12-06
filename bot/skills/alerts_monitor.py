@@ -195,8 +195,9 @@ class AlertsMonitor:
                 pass
 
         async def _notify_chats(chat_ids, kind: str, text: str, *,
-                                photo=None, reply_markup=None) -> None:
+                                photo=None, reply_markup=None) -> list[str]:
             """Deliver one unprompted card to each chat, and record what LANDED.
+            Returns the chats it landed in, for the one caller that must know.
 
             ONE WALK, because the record has to ride the delivery. These
             hooks had seven send loops between them, each with its own
@@ -213,6 +214,7 @@ class AlertsMonitor:
             would change who is notified on a deployment that sets the two
             differently, which is not this slice's subject.
             """
+            landed: list[str] = []
             for cid in chat_ids:
                 try:
                     if photo is not None:
@@ -231,6 +233,8 @@ class AlertsMonitor:
                 # chat and succeed for another, and a record written above it
                 # would tell the model the bot said something nobody received.
                 self._note_unprompted(str(cid), kind, text)
+                landed.append(str(cid))
+            return landed
 
         # Opt-in: push a setup chart (with entry/SL/TP lines) alongside each
         # proactive NEW SIGNAL alert. Renders off-thread; degrades silently.
@@ -809,8 +813,10 @@ class AlertsMonitor:
         # opened and tells the admin whose position it is. It opens nothing.
         self._v21_keeper_task = None
         try:
+            from bot.core.v21_trade import cards as v21_cards
             from bot.core.v21_trade.desk import desk_for
             from bot.core.v21_trade.keeper import run_keeper
+            from bot.skills.v21_trade_commands import markup_for
             from bot.utils.outbound import reply_safe
 
             async def _tell_admin(admin_id: str, line: str) -> None:
@@ -818,8 +824,20 @@ class AlertsMonitor:
                 # unprompted card goes through, so it is in their transcript.
                 await _notify_chats([int(admin_id)], "V21_TRADE_KEEPER", reply_safe(line))
 
-            self._v21_keeper_task = asyncio.create_task(
-                run_keeper(desk_for(self.engine), _tell_admin))
+            async def _ticket_to_admin(admin_id: str, answer: dict) -> bool:
+                # A ticket asked for on the website: its card and its two
+                # buttons go to the admin's own chat, where the OK is tapped.
+                # True only when it landed; the desk throws the ticket away
+                # otherwise.
+                text, buttons = v21_cards.render(answer)
+                landed = await _notify_chats(
+                    [int(admin_id)], "V21_TRADE_TICKET", reply_safe(text),
+                    reply_markup=markup_for(buttons))
+                return bool(landed)
+
+            held_desk = desk_for(self.engine)
+            held_desk.deps.tell = _ticket_to_admin
+            self._v21_keeper_task = asyncio.create_task(run_keeper(held_desk, _tell_admin))
         except Exception as exc:
             system_log.warning("v2.1 trade keeper did not start: %s", type(exc).__name__)
 

@@ -8,7 +8,9 @@ in-memory Bitget the desk suite uses. What is pinned:
 * a blocked ask draws no button at all;
 * a position without a stop is said in those words, never softened;
 * nothing that came from outside is drawn as markup;
-* no card prints a key, and none says "safe" or "scam".
+* no card prints a key, and none says "safe" or "scam";
+* the website prints the same words as plain text, with no button, and a
+  ticket there says its OK is in Telegram.
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ from tests.test_v21_trade_desk import (
     LIVE_ENV,
     PAPER_ENV,
     STRANGER,
+    Telegram,
     World,
     _battery,
 )
@@ -132,6 +135,22 @@ async def test_a_ticket_names_what_the_desk_noted_about_the_key(demo):
     said = visible(cards.render(drawn)[0])
     assert "Note: this key's withdrawal permission could not be read." in said
     assert "Note: this key has no IP allowlist." in said
+
+
+async def test_a_ticket_asked_for_on_the_website_says_where_it_came_from(demo):
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    ordinary = visible(cards.render(drawn)[0])
+    handed = visible(cards.render(drawn | {"origin": desk.ORIGIN_WEBSITE})[0])
+    line = "Asked for on the website. If that was not you, tap Cancel."
+    assert line in handed.split("\n") and line not in ordinary
+    assert cards.render(drawn | {"origin": desk.ORIGIN_WEBSITE})[1] == cards.render(drawn)[1]
+
+
+async def test_the_lifetime_a_ticket_states_is_the_confirm_steps_own(demo, monkeypatch):
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    assert desk.TICKET_TTL_MS == 60_000
+    monkeypatch.setattr(desk, "TICKET_TTL_MS", 45_000)
+    assert "This ticket lasts 45 seconds and can be used once." in lines(cards.render(drawn)[0])
 
 
 async def test_a_paper_ticket_says_paper_and_a_live_one_says_live(paper, tmp_path):
@@ -283,6 +302,19 @@ async def test_status_shows_the_mode_the_limits_the_day_and_the_callers_own_posi
     positions = [line for line in said if line.startswith("• ")]
     assert len(positions) == 1 and positions[0].startswith("• LONG BTC 0.0006 at ")
     assert "ETH" not in " ".join(positions), "another admin's position is not on this card"
+
+
+@pytest.mark.parametrize("stored, shown", [
+    ("11.64000000", "11.64"), ("60", "60"), ("0E-8", "0"), ("1200.5000", "1200.5"),
+    ("not a number", "not a number"), ("NaN", "NaN"), ("Infinity", "Infinity"),
+    (None, "None"), ("<b>7</b>", "&lt;b&gt;7&lt;/b&gt;"),
+])
+def test_an_amount_loses_its_trailing_zeros_and_nothing_else(stored, shown):
+    """What is not a finite number is drawn as it came, never as a number."""
+    result = {"state": desk.STATE_DONE, "mode": flags.DEMO, "kill": False, "caps": None,
+              "today": {"margin": stored, "orders": 1}, "positions": []}
+    said = cards.render(result)[0].split("\n")
+    assert f"Used today (UTC): {shown} USDT, 1 orders" in said
 
 
 async def test_status_with_nothing_open_says_none(demo):
@@ -478,3 +510,81 @@ def test_a_word_this_build_does_not_name_is_not_told():
 def test_a_word_without_a_record_still_reads():
     line = cards.keeper_line({"admin": ALICE, "word": desk.WORD_KEYS_UNREADABLE})
     assert line is not None and "could not be read" in line
+
+
+# --- what the website prints -------------------------------------------------------------------
+
+
+def test_plain_takes_the_markup_off_and_reads_the_entities_back():
+    card = "<b>v2.1 trade · DEMO</b>\n<code>/v21trade</code> a &amp; b &lt; c"
+    assert cards.plain(card) == "v2.1 trade · DEMO\n/v21trade a & b < c"
+
+
+def test_plain_never_takes_an_escaped_value_for_markup():
+    """A value that arrived as markup was escaped by the card, and it comes out
+    as its own characters. Reading the entities back first would strip it."""
+    hostile = "<b>bold</b><code>x</code>"
+    assert cards.plain("Why: " + html.escape(hostile)) == "Why: " + hostile
+
+
+async def test_plain_is_what_a_reader_of_the_card_sees(demo):
+    results = [r for r in await _battery(demo) if isinstance(r, dict)]
+    assert len(results) >= 12
+    for result in results:
+        text, _ = cards.render(result)
+        assert cards.plain(text) == visible(text)
+        assert not re.search(r"</?(?:b|code)>", cards.plain(text))
+
+
+async def test_the_website_prints_a_status_without_the_telegram_usage(demo):
+    await demo.open()
+    answer = desk.status(demo.desk, ALICE)
+    said = cards.web_text(answer).split("\n")
+    on_the_card = lines(cards.render(answer)[0])
+    assert said == on_the_card[:len(said)], "the same lines, in the same order"
+    assert on_the_card[len(said):] == ["", *visible(cards.USAGE).split("\n")]
+    assert said[0] == "v2.1 admin trading" and any(line.startswith("• LONG BTC") for line in said)
+
+
+async def test_a_ticket_on_the_website_says_its_ok_is_in_telegram(demo, monkeypatch):
+    Telegram(demo)
+    answer = await desk.propose_from_web(demo.desk, ALICE, "BTC")
+    said = cards.web_text(answer).split("\n")
+    assert said[0] == "v2.1 trade · DEMO" and said[1] == answer["verdict"]
+    assert said[-2] == cards.OK_IS_IN_TELEGRAM_TEXT
+    assert said[-1] == "It lasts 60 seconds and can be used once."
+    assert "Telegram" in cards.OK_IS_IN_TELEGRAM_TEXT and "cannot" in cards.OK_IS_IN_TELEGRAM_TEXT
+    assert "tap Cancel" not in " ".join(said) and "OK, place it" not in " ".join(said)
+    monkeypatch.setattr(desk, "TICKET_TTL_MS", 45_000)
+    assert cards.web_text(answer).split("\n")[-1] == "It lasts 45 seconds and can be used once."
+
+
+async def test_a_close_ticket_on_the_website_says_the_same(demo):
+    await demo.open()
+    Telegram(demo)
+    answer = await desk.propose_from_web(demo.desk, ALICE, "BTC", close=True)
+    said = cards.web_text(answer).split("\n")
+    assert said[1] == CONFIRM_PREFIX + "close your LONG BTC at market (demo)"
+    assert said[-2] == cards.OK_IS_IN_TELEGRAM_TEXT
+
+
+async def test_every_other_answer_reads_on_the_website_as_it_does_on_the_card(demo):
+    for result in [r for r in await _battery(demo) if isinstance(r, dict)]:
+        text = cards.web_text(result)
+        if result.get("state") == desk.STATE_NEEDS_OK:
+            continue
+        on_the_card = visible(cards.render(result)[0])
+        assert text == on_the_card or on_the_card.startswith(text + "\n\nHow to use it"), result
+        assert not re.search(r"</?(?:b|code)>", text)
+        for secret in (*ALICE_KEYS.values(), *BOB_KEYS.values(), *KEYS.values()):
+            assert secret not in text
+        assert not re.search(r"\bsafe\b|\bscam\b", text.lower())
+
+
+def test_the_website_text_of_a_hostile_value_is_that_value_as_text():
+    """The page prints text, never HTML, so the characters are harmless there.
+    What matters is that the bot adds no markup of its own around them."""
+    hostile = "<img src=x onerror=alert(1)>"
+    text = cards.web_text({"state": desk.STATE_BLOCKED,
+                           "verdict": BLOCK_PREFIX + hostile, "reason": hostile})
+    assert text == BLOCK_PREFIX + hostile

@@ -1158,6 +1158,85 @@ async def test_a_venue_that_cannot_be_read_is_a_word_and_the_record_stays(demo):
     assert demo.records()[done["record"]["ticket"]]["state"] == book.STATE_OPEN
 
 
+# --- a ticket asked for on the website -------------------------------------------------------
+
+
+class Telegram:
+    """What the desk hands to the admin's Telegram chat, and whether it arrived."""
+
+    def __init__(self, world: World, arrives=True) -> None:
+        self.got: list[tuple[str, dict]] = []
+        self.arrives = arrives
+        world.desk.deps.tell = self
+
+    async def __call__(self, admin: str, answer: dict):
+        self.got.append((admin, answer))
+        if isinstance(self.arrives, Exception):
+            raise self.arrives
+        return self.arrives
+
+
+async def test_a_ticket_asked_for_on_the_website_goes_to_telegram_for_its_ok(demo):
+    telegram = Telegram(demo)
+    answer = await desk.propose_from_web(demo.desk, ALICE, "BTC")
+
+    assert answer["state"] == desk.STATE_NEEDS_OK and answer["ok_in"] == desk.OK_IN_TELEGRAM
+    assert answer["verdict"].startswith(CONFIRM_PREFIX + "open LONG BTC with ")
+    assert "id" not in answer["ticket"], "the website is never handed something it could confirm"
+    ((admin, handed),) = telegram.got
+    assert admin == ALICE and handed["origin"] == desk.ORIGIN_WEBSITE
+    assert handed["verdict"] == answer["verdict"]
+    assert {k: v for k, v in handed["ticket"].items() if k != "id"} == answer["ticket"]
+    assert demo.placed() == [] and demo.records() == {}, "a ticket places nothing"
+    # The OK is the admin's own, in Telegram, on the ticket that was delivered there.
+    done = await desk.confirm(demo.desk, ALICE, handed["ticket"]["id"])
+    assert (done["verdict"], done["outcome"]["result"]) == (ALLOW_TEXT, flow.RESULT_OPENED)
+
+
+async def test_a_close_asked_for_on_the_website_is_a_ticket_in_telegram_too(demo):
+    await demo.open()
+    telegram = Telegram(demo)
+    answer = await desk.propose_from_web(demo.desk, ALICE, "BTC", close=True)
+    assert answer["verdict"] == CONFIRM_PREFIX + "close your LONG BTC at market (demo)"
+    assert answer["ticket"]["kind"] == desk.KIND_CLOSE and "id" not in answer["ticket"]
+    assert demo.fake.position("BTCUSDT", "long") > 0, "nothing was closed by asking"
+    ((_, handed),) = telegram.got
+    done = await desk.confirm(demo.desk, ALICE, handed["ticket"]["id"])
+    assert done["outcome"]["result"] == flow.RESULT_CLOSED
+
+
+@pytest.mark.parametrize("arrives", [False, None, 1, "yes", ConnectionError("telegram is down")])
+async def test_a_ticket_that_did_not_reach_telegram_is_thrown_away(demo, arrives):
+    telegram = Telegram(demo, arrives=arrives)
+    answer = await desk.propose_from_web(demo.desk, ALICE, "BTC")
+    _blocked(answer, desk.TICKET_NOT_DELIVERED)
+    ((_, handed),) = telegram.got
+    assert demo.desk.tickets[ALICE] == {}
+    assert demo.desk.sessions[ALICE]["pending"] == {}
+    _blocked(await desk.confirm(demo.desk, ALICE, handed["ticket"]["id"]), "not yours")
+    assert demo.placed() == []
+
+
+async def test_with_no_telegram_chat_to_hand_it_to_no_ticket_is_kept(demo):
+    assert demo.desk.deps.tell is None
+    _blocked(await desk.propose_from_web(demo.desk, ALICE, "BTC"), desk.TICKET_NOT_DELIVERED)
+    assert demo.desk.tickets[ALICE] == {}
+
+
+async def test_what_the_gate_refuses_is_refused_on_the_website_and_nothing_is_sent(demo, tmp_path):
+    telegram = Telegram(demo)
+    _blocked(await desk.propose_from_web(demo.desk, STRANGER, "BTC"), desk.NOT_AN_ADMIN)
+    _blocked(await desk.propose_from_web(demo.desk, ALICE, "DOGE"), desk.NOT_A_MARKET)
+    _blocked(await desk.propose_from_web(demo.desk, ALICE, "ETH", close=True), "you hold no ETH")
+    kill.engage(BOB, demo.clock.now_ms(), path=demo.kill_path)
+    _blocked(await desk.propose_from_web(demo.desk, ALICE, "BTC"), kill.REASON_KILL)
+    off = World(tmp_path / "off", env={}, demo=True)
+    quiet = Telegram(off)
+    assert await desk.propose_from_web(off.desk, ALICE, "BTC") == {
+        "state": desk.STATE_OFF, "reason": f"{flags.FLAG_ENABLED} is not set"}
+    assert telegram.got == [] and quiet.got == [] and off.read == []
+
+
 # --- what a result may carry ------------------------------------------------------------------
 
 

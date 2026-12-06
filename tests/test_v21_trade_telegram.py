@@ -541,6 +541,51 @@ async def test_a_keeper_that_cannot_start_does_not_stop_the_monitor(
     assert said == ["v2.1 trade keeper did not start: RuntimeError"]
 
 
+# --- a ticket asked for on the website, handed over by the monitor ----------------------------
+
+
+async def test_the_monitor_hands_a_website_ticket_to_the_admins_own_chat(world, operator_chat):
+    host = keeper_host(world)
+    bot = NS(send_message=AsyncMock(), send_photo=AsyncMock())
+    assert world.desk.deps.tell is None
+    await host.start_monitor(bot)
+    try:
+        answer = await desk.propose_from_web(world.desk, ALICE, "BTC")
+    finally:
+        await host.stop_monitor()
+
+    assert answer["state"] == desk.STATE_NEEDS_OK and "id" not in answer["ticket"]
+    (call,) = bot.send_message.await_args_list
+    assert call.kwargs["chat_id"] == int(ALICE)
+    said = visible(call.kwargs["text"]).split("\n")
+    assert said[1] == answer["verdict"]
+    assert "Asked for on the website. If that was not you, tap Cancel." in said
+    buttons = [(b.text, b.callback_data)
+               for row in call.kwargs["reply_markup"].inline_keyboard for b in row]
+    assert [label for label, _ in buttons] == ["✅ OK, place it", "Cancel"]
+    (ticket,) = world.desk.tickets[ALICE]
+    assert cards.parse_tap(buttons[0][1]) == (True, ticket)
+    assert cards.parse_tap(buttons[1][1]) == (False, ticket)
+    rows = host.conversations.recent_alerts(ALICE)
+    assert [r["kind"] for r in rows] == ["V21_TRADE_TICKET"]
+    assert world.placed() == []
+
+
+async def test_a_website_ticket_telegram_would_not_take_is_refused_and_not_kept(
+        world, operator_chat):
+    host = keeper_host(world)
+    bot = NS(send_message=AsyncMock(side_effect=ConnectionError("telegram is down")),
+             send_photo=AsyncMock())
+    await host.start_monitor(bot)
+    try:
+        answer = await desk.propose_from_web(world.desk, ALICE, "BTC")
+    finally:
+        await host.stop_monitor()
+    assert answer["verdict"] == BLOCK_PREFIX + desk.TICKET_NOT_DELIVERED
+    assert world.desk.tickets[ALICE] == {}
+    assert host.conversations.recent_alerts(ALICE) == [], "what did not land is not recorded"
+
+
 def test_the_keeper_passes_every_half_minute():
     assert keeper.KEEP_EVERY_S == 30.0
     assert venue.PATH_PLACE_ORDER not in venue.PUBLIC_PATHS
