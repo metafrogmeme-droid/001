@@ -79,9 +79,6 @@ TICKET_TTL_MS = int(approval.CONFIRM_TIMEOUT_S * 1000)
 _KEY_FIELDS = ("api_key", "api_secret", "passphrase")
 
 NOT_AN_ADMIN = "this path is for allowlisted admins only"
-#: The live venue stays shut here. `bot/web/mainnet_guard.py` is the only
-#: place that can say otherwise, and until it does nothing signs live.
-LIVE_DOOR_SHUT = "the server does not sign on the live venue"
 BUSY = "another order of yours is still being placed; ask again in a moment"
 BOOK_UNREADABLE = "this path's book could not be read"
 NO_KEY = "no readable Bitget key is stored for you (add one with /connect)"
@@ -151,8 +148,14 @@ def _per_user_live() -> bool:
     return CONFIG.per_user_live_enabled is not False
 
 
-def _live_door(_env: Mapping[str, str] | None) -> str | None:
-    return LIVE_DOOR_SHUT
+def _live_door(env: Mapping[str, str] | None) -> str | None:
+    """Why the server may not sign on Bitget's live venue for this path, or None.
+
+    The answer is the mainnet guard's and nobody else's: the guard makes one
+    exception for this path, and this is the one place that asks for it.
+    """
+    from bot.web.mainnet_guard import admin_bitget_live_refusal
+    return admin_bitget_live_refusal(env)
 
 
 @dataclass

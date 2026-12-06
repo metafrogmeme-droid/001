@@ -36,6 +36,7 @@ from bot.core.exchange_credentials import (
 from bot.core.v21 import recipe, snapshot
 from bot.core.v21_trade import book, desk, flags, flow, kill, venue
 from bot.utils.json_store import StoreUnreadable
+from bot.web import mainnet_guard as guard
 from tests.v21_trade_fakes import KEYS, FakeBitget, KeyRouter
 
 NOW = 1_796_515_200_000  # 2026-12-06 00:00:00 UTC
@@ -732,14 +733,82 @@ async def test_per_user_live_trading_on_the_bot_blocks_this_path(demo, answer):
 # --- live: shut unless the guard's door opens ---------------------------------------------------
 
 
+def _run_as_the_server(monkeypatch) -> None:
+    """Make this process what the running server is, for the mainnet guard's door.
+
+    Called from a test's body and not a fixture: pytest writes
+    ``PYTEST_CURRENT_TEST`` again when the call phase begins, after every
+    fixture has run.
+    """
+    for name in guard.ADMIN_BITGET_AUTOMATION_MARKERS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(guard.SERVER_MARKER, "1")
+
+
 async def test_the_live_venue_is_shut_by_default_and_nothing_is_signed(tmp_path):
+    """No door is handed in, so the desk asks the mainnet guard's. This is a
+    test run, and the guard's door is shut in one."""
     w = World(tmp_path, env=LIVE_ENV, demo=False)
-    assert w.desk.deps.live_door(LIVE_ENV) == desk.LIVE_DOOR_SHUT
-    _blocked(await desk.propose_entry(w.desk, ALICE, "BTC"), desk.LIVE_DOOR_SHUT)
+    why = w.desk.deps.live_door(LIVE_ENV)
+    assert why is not None and why.startswith(guard.ADMIN_BITGET_AUTOMATION_REASON)
+    _blocked(await desk.propose_entry(w.desk, ALICE, "BTC"), why)
     assert await desk.keep(w.desk) == []
     assert w.signed() == [] and w.records() == {}
     assert not any(r.startswith(("keys", "probe", "link")) for r in w.read)
     assert desk.status(w.desk, ALICE)["mode"] == flags.LIVE
+
+
+async def test_the_desks_own_door_is_the_mainnet_guards_and_opens_only_for_the_server(
+        tmp_path, monkeypatch):
+    """The wiring, both arms, with no door handed in. The switches are read
+    from the desk's own environment mapping. What the process is, is asked
+    of the process."""
+    _run_as_the_server(monkeypatch)
+    for name in (flags.FLAG_ENABLED, flags.FLAG_LIVE, flags.FLAG_DEMO):
+        monkeypatch.delenv(name, raising=False)
+    w = World(tmp_path, env=LIVE_ENV, demo=False)
+    assert w.desk.deps.live_door is desk._live_door
+    assert desk.status(w.desk, ALICE)["opening_refusal"] is None
+    done = await w.open()
+    assert done["outcome"]["result"] == flow.RESULT_OPENED
+    assert done["record"]["mode"] == flags.LIVE
+    assert w.signed() and all("paptrading" not in r["headers"] for r in w.signed())
+    before = len(w.signed())
+
+    monkeypatch.setenv("CI", "true")
+    why = f"{guard.ADMIN_BITGET_AUTOMATION_REASON} (CI is set)"
+    _blocked(await desk.propose_entry(w.desk, ALICE, "ETH"), why)
+    assert desk.status(w.desk, ALICE)["opening_refusal"] == why
+    assert await desk.keep(w.desk) == [{"admin": ALICE, "word": desk.WORD_VENUE_SHUT}]
+    monkeypatch.delenv("CI")
+    monkeypatch.setenv(guard.SERVER_MARKER, "0")
+    _blocked(await desk.propose_entry(w.desk, ALICE, "ETH"), guard.ADMIN_BITGET_NOT_THE_SERVER)
+    assert len(w.signed()) == before, "nothing was signed while the guard's door was shut"
+
+    monkeypatch.setenv(guard.SERVER_MARKER, "1")
+    assert (await desk.propose_entry(w.desk, ALICE, "ETH"))["state"] == desk.STATE_NEEDS_OK
+
+
+def test_the_desk_the_bot_builds_hands_the_guards_door_the_process_environment(monkeypatch):
+    """`desk_for` is the desk both doors use. It keeps the default door and no
+    mapping of its own, so the guard reads the process the bot runs in."""
+
+    class Holder:
+        pass
+
+    held = desk.desk_for(Holder())
+    assert held.deps.live_door is desk._live_door and held.deps.env is None
+
+    _run_as_the_server(monkeypatch)
+    for name in (flags.FLAG_ENABLED, flags.FLAG_LIVE, flags.FLAG_DEMO):
+        monkeypatch.delenv(name, raising=False)
+    assert desk._venue_refusal(held, flags.LIVE) == f"{flags.FLAG_ENABLED} is not set"
+    for name, value in LIVE_ENV.items():
+        monkeypatch.setenv(name, value)
+    assert desk._venue_refusal(held, flags.LIVE) is None
+    monkeypatch.setenv("CLAUDECODE", "1")
+    assert desk._venue_refusal(held, flags.LIVE) == (
+        f"{guard.ADMIN_BITGET_AUTOMATION_REASON} (CLAUDECODE is set)")
 
 
 async def test_a_door_that_shuts_between_the_ticket_and_the_ok_stops_the_order(tmp_path):
@@ -757,7 +826,9 @@ async def test_status_says_so_while_the_live_venue_is_shut(tmp_path):
     refused is two answers. The door's reason is the status's reason."""
     shut = World(tmp_path, env=LIVE_ENV, demo=False)
     answer = desk.status(shut.desk, ALICE)
-    assert answer["mode"] == flags.LIVE and answer["opening_refusal"] == desk.LIVE_DOOR_SHUT
+    why = shut.desk.deps.live_door(LIVE_ENV)
+    assert why is not None and why.startswith(guard.ADMIN_BITGET_AUTOMATION_REASON)
+    assert answer["mode"] == flags.LIVE and answer["opening_refusal"] == why
     (tmp_path / "open").mkdir()
     opened = World(tmp_path / "open", env=LIVE_ENV, demo=False, live_door=lambda _env: None)
     assert desk.status(opened.desk, ALICE)["opening_refusal"] is None

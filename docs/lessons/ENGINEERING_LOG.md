@@ -30978,9 +30978,39 @@ hand and never in CI. The confluence executor places none of these orders.
   The door's reason is now the status's reason. Shut means nothing of this
   path signs there: no entry, no close, no keeping. The stop already at
   Bitget is what protects a position meanwhile, and the keeper says so to
-  each admin who holds a position there and to nobody else. As this chapter
-  is written the door is shut in every environment: `desk._live_door`
-  refuses whatever it is handed, so live draws no ticket.
+  each admin who holds a position there and to nobody else. The door itself
+  is the mainnet guard's, and the next paragraph is about it.
+- **The mainnet guard makes one exception, and it opens no chain.** In every
+  commit of this change before the guard's own, `desk._live_door` refused
+  whatever it was handed, so live drew no ticket anywhere. The guard's commit
+  hands the question to `admin_bitget_live_refusal` in
+  `bot/web/mainnet_guard.py`, the exception the owner approved. It answers
+  one thing: may this server sign a Bitget order on the live venue with an
+  admin's own stored key. It opens when `startup_refusal` has nothing against
+  the environment, the path's switch and its live switch are on and its Demo
+  switch is not, the process carries none of `CI`, `GITHUB_ACTIONS`,
+  `CLAUDECODE` and `PYTEST_CURRENT_TEST` (the four names the Bitget bot's own
+  live daemon refuses on), and the process is the server: `RUNECLAW_SERVER`
+  is `1`, the mark `refuse_server_start` leaves. An explicit mapping is the
+  configuration, as it is for `startup_refusal`. What the process is, is
+  asked of the process: a mapping can add a marker and cannot take one away,
+  and it cannot make a process the server. So no test, CI job or agent
+  session gets the door by handing it a dictionary. A bot started from an
+  agent session's shell inherits `CLAUDECODE` and stays shut for live until
+  systemd or a plain shell starts it, and the status card says why. The door
+  is a function that returns a sentence and never raises: a guard that could
+  not be read is a refusal that names the failure's class. `execution_refused`
+  and `startup_refusal` do not read it, every mainnet chain id is refused with
+  it open, and a start that was refused is refused with both switches set. The
+  desk is its only caller. A walk of every first-party Python file holds
+  that, and it also finds an import under another name, an attribute and a
+  string that spells the name. A fixture could not stand in for the server:
+  pytest writes `PYTEST_CURRENT_TEST` again when the call phase begins, after
+  every fixture has run, so the fixture that deleted it changed nothing and
+  55 of the 63 tests written by then failed with the door shut. They call a
+  helper from the test body instead. No test that was already in
+  `tests/test_the_server_does_not_sign_mainnet.py` changed: the commit's
+  diff of that file has no removed line.
 - **Twenty mutants survived, and sixteen of them were tests that could not
   fail.** 192 mutants on the bot side. Four fixtures could not produce the
   state they named. A hard ceiling was only ever exceeded next to a second
@@ -31055,6 +31085,8 @@ hand and never in CI. The confluence executor places none of these orders.
 `app/test/v21_trade_door.test.js`. The stand-in for the venue is
 `tests/v21_trade_fakes.py`: it checks every signature and the Demo header,
 refuses a payload the path's own rules refuse and fails a test outright on a
-path it does not know. Mutation rounds on 6 December 2026: 192 mutants on
-the bot side, 188 killed and the four equivalent ones named above; 31 on the
-website side, all killed; none refused.)
+path it does not know. The guard's door is held by
+`tests/test_the_server_does_not_sign_mainnet.py`. Mutation rounds on
+6 December 2026: 192 mutants on the bot side, 188 killed and the four
+equivalent ones named above; 31 on the website side, all killed; 34 on the
+guard's door and the desk's use of it, all killed; none refused.)
