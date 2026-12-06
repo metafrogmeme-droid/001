@@ -83,7 +83,7 @@ class ContractSpec:
     min_trade_num: Decimal
     min_trade_usdt: Decimal
     status: str
-    max_leverage: int
+    contract_max_leverage: int
 
 
 @dataclass(frozen=True)
@@ -254,7 +254,7 @@ def size_entry(*, price: Decimal, margin: Decimal, leverage: int, spec: Contract
         raise OrderBuildError(f"{spec.symbol}: price, margin and leverage must be positive")
     size = floor_size(margin * leverage / price, spec)
     skip = below_minimum(size, price, spec)
-    if leverage > spec.max_leverage:
+    if leverage > spec.contract_max_leverage:
         skip = "leverage_above_instrument_max"
     return Sizing(margin=margin, size=size, notional=size * price, skip_reason=skip)
 

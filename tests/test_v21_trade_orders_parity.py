@@ -23,7 +23,7 @@ SPECS = {
     row[0]: orders.ContractSpec(
         symbol=row[0], price_place=row[1], tick=Decimal(row[2]), volume_place=row[3],
         size_multiplier=Decimal(row[4]), min_trade_num=Decimal(row[5]),
-        min_trade_usdt=Decimal(row[6]), status="online", max_leverage=row[7])
+        min_trade_usdt=Decimal(row[6]), status="online", contract_max_leverage=row[7])
     for row in GOLDEN["specs"]
 }
 CASES = GOLDEN["cases"]

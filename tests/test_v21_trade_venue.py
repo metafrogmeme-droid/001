@@ -43,7 +43,7 @@ def test_public_reads_need_no_key_and_carry_none():
     fake = FakeBitget()
     v = bitget(fake, keys=None)
     spec = v.spec("BTCUSDT")
-    assert (spec.tick, spec.size_multiplier, spec.max_leverage) == (
+    assert (spec.tick, spec.size_multiplier, spec.contract_max_leverage) == (
         Decimal("0.1"), Decimal("0.0001"), 125)
     ticker = v.ticker("BTCUSDT")
     assert (ticker.bid, ticker.ask) == (Decimal("97000.0"), Decimal("97000.1"))

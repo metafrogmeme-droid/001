@@ -17,7 +17,7 @@ from bot.core.v21_trade import orders
 SPEC = orders.ContractSpec(
     symbol="BTCUSDT", price_place=1, tick=Decimal("0.1"), volume_place=4,
     size_multiplier=Decimal("0.0001"), min_trade_num=Decimal("0.0001"),
-    min_trade_usdt=Decimal("5"), status="online", max_leverage=125)
+    min_trade_usdt=Decimal("5"), status="online", contract_max_leverage=125)
 TICKET = "abcd2345"
 
 
@@ -169,7 +169,7 @@ def test_the_size_never_spends_more_than_the_margin():
 
 
 def test_leverage_above_the_instrument_maximum_is_a_skip():
-    capped = orders.ContractSpec(**{**SPEC.__dict__, "max_leverage": 3})
+    capped = orders.ContractSpec(**{**SPEC.__dict__, "contract_max_leverage": 3})
     sizing = orders.size_entry(price=Decimal("97000"), margin=Decimal("12"), leverage=5,
                                spec=capped)
     assert sizing.skip_reason == "leverage_above_instrument_max"

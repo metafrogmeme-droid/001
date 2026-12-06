@@ -321,7 +321,7 @@ class BitgetVenue:
                     min_trade_num=_num(row, "minOrderQty", path),
                     min_trade_usdt=_num(row, "minOrderAmount", path),
                     status=str(_get(row, "status", path)),
-                    max_leverage=int(_num(row, "maxLeverage", path)),
+                    contract_max_leverage=int(_num(row, "maxLeverage", path)),
                 )
             self._specs = specs
         if symbol not in self._specs:
