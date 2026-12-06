@@ -457,7 +457,8 @@ KEEPER_WORDS = (
     | {f"unprotected_{r}" for r in (flow.RESULT_OPENED, flow.RESULT_FLATTENED,
                                     flow.RESULT_UNPROTECTED)}
     | {f"closing_{r}" for r in (flow.RESULT_CLOSED, flow.RESULT_FAILED)}
-    | {desk.WORD_BOOK_UNREADABLE, desk.WORD_KEYS_UNREADABLE, desk.WORD_NOT_ON_ALLOWLIST}
+    | {desk.WORD_BOOK_UNREADABLE, desk.WORD_KEYS_UNREADABLE, desk.WORD_NOT_ON_ALLOWLIST,
+       desk.WORD_VENUE_SHUT}
 )
 
 
@@ -500,6 +501,12 @@ def test_a_pass_that_failed_for_the_whole_admin_reads_as_plain_english():
     line = cards.keeper_line({"admin": ALICE, "word": "unread ConnectionError"})
     assert line == ("v2.1: Bitget could not be read for your positions (ConnectionError). "
                     "It will be tried again.")
+
+
+def test_a_shut_venue_says_the_positions_are_not_kept_and_where_the_stops_are():
+    line = cards.keeper_line({"admin": ALICE, "word": desk.WORD_VENUE_SHUT})
+    assert "not being kept" in line and "stops stay at Bitget" in line
+    assert "live venue" in line
 
 
 def test_a_word_this_build_does_not_name_is_not_told():

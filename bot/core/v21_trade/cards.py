@@ -85,6 +85,9 @@ _KEEPER = {
     desk.WORD_NOT_ON_ALLOWLIST: ("you are no longer on the admin allowlist, so this path has "
                                  "stopped signing with your key. Your stops stay at Bitget; "
                                  "manage the positions there."),
+    desk.WORD_VENUE_SHUT: ("this server is not signing on Bitget's live venue right now, so "
+                           "your positions are not being kept. Their stops stay at Bitget; "
+                           "manage the positions there."),
 }
 
 

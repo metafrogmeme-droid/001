@@ -98,6 +98,8 @@ ORIGIN_WEBSITE = "website"
 WORD_BOOK_UNREADABLE = "book_unreadable"
 WORD_KEYS_UNREADABLE = "keys_unreadable"
 WORD_NOT_ON_ALLOWLIST = "not_on_allowlist"
+#: The live venue is shut on this server, so a position there is not being kept.
+WORD_VENUE_SHUT = "venue_shut"
 #: The start of the word for one record a pass could not work on, before the failure's class.
 WORD_UNKEPT = "unkept"
 
@@ -389,8 +391,26 @@ def _clock(desk: Desk) -> flow.Clock:
     return flow.Clock(desk.deps.now_ms, desk.deps.sleep)
 
 
-def _opening_refusal(desk: Desk) -> str | None:
-    return kill.opening_refusal(path=desk.deps.kill_path)
+def _venue_refusal(desk: Desk, venue: str) -> str | None:
+    """Why the server may not sign on ``venue`` at all right now, or None.
+
+    Only the live venue has such a door. While it is shut nothing of this
+    path signs there: no entry, no close, no keeping. The stops already at
+    Bitget stay there, and they are what protects a position meanwhile.
+    """
+    if venue != flags.LIVE:
+        return None
+    return desk.deps.live_door(desk.deps.env)
+
+
+def _opening_refusal(desk: Desk, venue: str) -> str | None:
+    """Why nothing may open exposure on ``venue`` now, or None.
+
+    One reading for the gate, for the instant before an order and for the
+    status card: the kill switch, the bot-wide halt, and the venue's door.
+    """
+    why = kill.opening_refusal(path=desk.deps.kill_path)
+    return _venue_refusal(desk, venue) if why is None else why
 
 
 def _signal_refusal(desk: Desk, symbol: str, now_ms: int) -> tuple[str | None, dict, list[str]]:
@@ -432,7 +452,7 @@ async def _draw_entry(desk: Desk, admin: str, mode: flags.Mode, text: str) -> di
         caps = flags.read_caps(deps.env)
     except flags.CapsUnreadable as exc:
         return _blocked(str(exc))
-    why = _opening_refusal(desk)
+    why = _opening_refusal(desk, mode.venue)
     if why is not None:
         return _blocked(why)
     symbol = resolve_symbol(str(text or ""))
@@ -458,10 +478,6 @@ async def _draw_entry(desk: Desk, admin: str, mode: flags.Mode, text: str) -> di
            for r in own.values()):
         return _blocked(f"you already hold {base} through this path; close it first")
     fields: dict | None = None
-    if mode.venue == flags.LIVE:
-        why = deps.live_door(deps.env)
-        if why is not None:
-            return _blocked(why)
     if mode.venue in flags.SIGNING_MODES:
         why, fields, key_notes = await _key_refusal(desk, admin, mode.venue)
         if why is not None or fields is None:
@@ -581,7 +597,8 @@ async def _confirm_entry(desk: Desk, admin: str, mode: flags.Mode, ticket: Ticke
 
     def run() -> dict:
         return flow.open_position(_venue(desk, admin, ticket.mode, fresh.fields), admin, record,
-                                  refusal=lambda: _opening_refusal(desk), clock=_clock(desk),
+                                  refusal=lambda: _opening_refusal(desk, ticket.mode),
+                                  clock=_clock(desk),
                                   path=desk.deps.book_path)
 
     try:
@@ -596,6 +613,9 @@ async def _confirm_entry(desk: Desk, admin: str, mode: flags.Mode, ticket: Ticke
 
 
 async def _confirm_close(desk: Desk, admin: str, mode: flags.Mode, ticket: Ticket) -> dict:
+    why = _venue_refusal(desk, mode.venue)
+    if why is not None:
+        return _blocked(why)
     try:
         record = _own(desk, admin, mode.venue).get(ticket.record)
     except StoreUnreadable:
@@ -635,11 +655,15 @@ async def propose_entry(desk: Desk, admin_id: Any, text: str) -> dict:
 async def propose_close(desk: Desk, admin_id: Any, text: str) -> dict:
     """Draw a ticket to close the admin's own position on the market ``text`` names.
 
-    A close reduces exposure, so the kill switch does not stop it.
+    A close reduces exposure, so the kill switch does not stop it. A shut
+    live venue does: while it is shut the server signs nothing there.
     """
     refused, admin, mode = _door(desk, admin_id)
     if refused is not None:
         return refused
+    why = _venue_refusal(desk, mode.venue)
+    if why is not None:
+        return _blocked(why)
     symbol = resolve_symbol(str(text or ""))
     if symbol is None:
         return _blocked(NOT_A_MARKET)
@@ -726,7 +750,7 @@ def status(desk: Desk, admin_id: Any) -> dict:
         return refused
     out: dict[str, Any] = {"state": STATE_DONE, "mode": mode.venue, "mode_reason": mode.reason,
                            "kill": kill.engaged(desk.deps.kill_path),
-                           "opening_refusal": _opening_refusal(desk)}
+                           "opening_refusal": _opening_refusal(desk, mode.venue)}
     try:
         caps = flags.read_caps(desk.deps.env)
         out["caps"] = {"order_margin": str(caps.order_margin),
@@ -767,8 +791,12 @@ def release_kill(desk: Desk, admin_id: Any) -> dict:
     return {"state": STATE_DONE, "kill": kill.engaged(desk.deps.kill_path), "changed": changed}
 
 
-async def _keep_admin(desk: Desk, admin: str, mode: str) -> list[dict]:
-    """One keeper pass over one admin's records of ``mode``."""
+async def _keep_admin(desk: Desk, admin: str, mode: str, *, shut: bool = False) -> list[dict]:
+    """One keeper pass over one admin's records of ``mode``.
+
+    ``shut`` is a venue the server may not sign on now: nothing is signed,
+    and an admin who holds a position there is told it is not being kept.
+    """
     try:
         records = [r for r in _own(desk, admin, mode).values()
                    if r.get("state") in book.LIVE_STATES]
@@ -776,6 +804,8 @@ async def _keep_admin(desk: Desk, admin: str, mode: str) -> list[dict]:
         return [{"admin": admin, "word": WORD_BOOK_UNREADABLE}]
     if not records:
         return []
+    if shut:
+        return [{"admin": admin, "word": WORD_VENUE_SHUT}]
     if _admin(desk, admin) is None:
         # Off the allowlist: this path no longer signs with that key. The stop
         # it placed stays at the venue.
@@ -813,12 +843,14 @@ async def keep(desk: Desk) -> list[dict]:
     venue shows flat. It never opens exposure and asks nobody's OK. It runs
     while the kill switch is engaged, and not at all while the path is off
     or blocked: a record opened in another mode is left to the venue.
+
+    While the server may not sign on the current venue the pass signs
+    nothing, and says so to each admin who holds a position there.
     """
     mode = _mode(desk)
     if mode.venue not in flags.SIGNING_MODES:
         return []
-    if mode.venue == flags.LIVE and desk.deps.live_door(desk.deps.env) is not None:
-        return []
+    shut = _venue_refusal(desk, mode.venue) is not None
     try:
         admins = book.admins_with_live_records(path=desk.deps.book_path)
     except StoreUnreadable:
@@ -829,7 +861,7 @@ async def keep(desk: Desk) -> list[dict]:
         if not lock.acquire(blocking=False):
             continue  # that admin's own order is in flight; the next pass reads it
         try:
-            events += await _keep_admin(desk, admin, mode.venue)
+            events += await _keep_admin(desk, admin, mode.venue, shut=shut)
         finally:
             lock.release()
     return events

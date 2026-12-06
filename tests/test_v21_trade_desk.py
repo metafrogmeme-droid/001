@@ -698,6 +698,77 @@ async def test_a_door_that_shuts_between_the_ticket_and_the_ok_stops_the_order(t
     assert w.placed() == []
 
 
+async def test_status_says_so_while_the_live_venue_is_shut(tmp_path):
+    """A status that says "LIVE" and "opening allowed" while every ticket is
+    refused is two answers. The door's reason is the status's reason."""
+    shut = World(tmp_path, env=LIVE_ENV, demo=False)
+    answer = desk.status(shut.desk, ALICE)
+    assert answer["mode"] == flags.LIVE and answer["opening_refusal"] == desk.LIVE_DOOR_SHUT
+    (tmp_path / "open").mkdir()
+    opened = World(tmp_path / "open", env=LIVE_ENV, demo=False, live_door=lambda _env: None)
+    assert desk.status(opened.desk, ALICE)["opening_refusal"] is None
+    # The door is the live venue's. Demo and paper have none to shut.
+    (tmp_path / "demo").mkdir()
+    demo = World(tmp_path / "demo", env=DEMO_ENV, demo=True, live_door=lambda _env: "shut")
+    assert desk.status(demo.desk, ALICE)["opening_refusal"] is None
+    assert (await desk.propose_entry(demo.desk, ALICE, "BTC"))["state"] == desk.STATE_NEEDS_OK
+
+
+async def test_a_door_that_shuts_at_the_last_moment_stops_the_order(tmp_path):
+    """The door is asked again the instant before the order, like the kill switch."""
+    asked: list[int] = []
+
+    def door(_env):
+        asked.append(1)
+        return None if len(asked) <= 2 else "shut at the last moment"
+
+    w = World(tmp_path, env=LIVE_ENV, demo=False, live_door=door)
+    drawn = await desk.propose_entry(w.desk, ALICE, "BTC")
+    assert drawn["state"] == desk.STATE_NEEDS_OK and len(asked) == 1
+    _blocked(await desk.confirm(w.desk, ALICE, drawn["ticket"]["id"]), "shut at the last moment")
+    assert len(asked) >= 3, "once for the ticket, once at the OK, once before the order"
+    assert w.placed() == []
+
+
+async def test_with_the_door_shut_nothing_signs_on_the_live_venue_not_even_a_close(tmp_path):
+    """Shut means the server does not sign there at all. The stop already at
+    Bitget is what protects the position meanwhile."""
+    door: list[str | None] = [None]
+    w = World(tmp_path, env=LIVE_ENV, demo=False, live_door=lambda _env: door[0])
+    await w.open()
+    close = await desk.propose_close(w.desk, ALICE, "BTC")
+    assert close["state"] == desk.STATE_NEEDS_OK
+    before = len(w.signed())
+
+    door[0] = "shut again"
+    _blocked(await desk.confirm(w.desk, ALICE, close["ticket"]["id"]), "shut again")
+    _blocked(await desk.propose_close(w.desk, ALICE, "BTC"), "shut again")
+    # The keeper signs nothing either, and says so to whoever holds a position there.
+    assert await desk.keep(w.desk) == [{"admin": ALICE, "word": desk.WORD_VENUE_SHUT}]
+    assert len(w.signed()) == before, "not one request was signed while it was shut"
+    assert w.fake.position("BTCUSDT", "long") > 0 and len(w.fake.stops) == 1
+
+    door[0] = None
+    again = await desk.propose_close(w.desk, ALICE, "BTC")
+    done = await desk.confirm(w.desk, ALICE, again["ticket"]["id"])
+    assert done["outcome"]["result"] == flow.RESULT_CLOSED, "and it closes once the door is open"
+
+
+async def test_a_shut_venue_is_told_only_to_those_who_hold_a_position_there(tmp_path):
+    door: list[str | None] = [None]
+    w = World(tmp_path, env=LIVE_ENV, demo=False, live_door=lambda _env: door[0])
+    await w.open(ALICE)
+    opened = await w.open(BOB, "ETH")
+    close = await desk.propose_close(w.desk, BOB, "ETH")
+    await desk.confirm(w.desk, BOB, close["ticket"]["id"])
+    assert w.records(BOB)[opened["record"]["ticket"]]["state"] == book.STATE_CLOSED
+    door[0] = "shut"
+    assert await desk.keep(w.desk) == [{"admin": ALICE, "word": desk.WORD_VENUE_SHUT}], (
+        "BOB holds nothing now, and is not told")
+    w.book_path.write_text("{ not json")
+    assert await desk.keep(w.desk) == [{"admin": "", "word": desk.WORD_BOOK_UNREADABLE}]
+
+
 async def test_live_requests_carry_no_demo_header(tmp_path):
     w = _world(tmp_path, flags.LIVE)
     await w.open()
