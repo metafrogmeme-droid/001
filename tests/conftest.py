@@ -74,6 +74,14 @@ _STATE_FILES = (
     # turn the next test's first sight of a market into a flip. Listed in the
     # pull request that adds the feature, for the reason the glob block records.
     "data/v21_flip_state.json",
+    # The admin v2.1 trading path's book (journal, positions, the day's
+    # ledger) and its kill file (bot/core/v21_trade). A kill file left behind
+    # would refuse every later test's ticket, and a record left behind would
+    # spend the next test's daily cap. Listed in the commit that adds them.
+    "data/admin_v21_trade_book.json",
+    "data/admin_v21_trade_book.json.bak",
+    "data/admin_v21_trade_book.json.tmp",
+    "data/admin_v21_trade.KILL",
 )
 _STATE_GLOBS = (
     "data/portfolio_*.json",

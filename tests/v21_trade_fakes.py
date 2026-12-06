@@ -64,7 +64,8 @@ class FakeBitget:
         self.orders: dict[str, dict[str, Any]] = {}
         self.stops: dict[str, dict[str, Any]] = {}
         self.positions: dict[tuple[str, str], Decimal] = {}
-        #: What a resting limit order does when placed: "full", "none", or a fraction.
+        #: What an OPENING limit order does when placed: "full", "none",
+        #: "post_only_reject", or a quantity that fills. A closing limit rests.
         self.fill: Any = "full"
         #: path -> a list of things to raise or answer, one per request, first first.
         self.fail: dict[str, list[Any]] = {}
@@ -212,7 +213,12 @@ class FakeBitget:
                  "cancel": None, "orderId": f"o{self._seq}"}
         self.orders[oid] = order
         want = Decimal(payload["qty"])
-        if payload["orderType"] == "market" or self.fill == "full":
+        opening = (payload["side"] == "buy") == (payload["posSide"] == "long")
+        if payload["orderType"] == "market":
+            self._apply_fill(order, want)
+        elif not opening:
+            pass  # a closing limit (the take-profit) rests until a test fills it
+        elif self.fill == "full":
             self._apply_fill(order, want)
         elif self.fill == "post_only_reject":
             order["status"], order["cancel"] = "cancelled", "post_only_fill_cancel"
