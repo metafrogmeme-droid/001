@@ -35,6 +35,7 @@ from bot.core.exchange_credentials import (
 )
 from bot.core.v21 import recipe, snapshot
 from bot.core.v21_trade import book, desk, flags, flow, kill, venue
+from bot.utils.json_store import StoreUnreadable
 from tests.v21_trade_fakes import KEYS, FakeBitget, KeyRouter
 
 NOW = 1_796_515_200_000  # 2026-12-06 00:00:00 UTC
@@ -267,6 +268,42 @@ def test_the_allowlist_is_the_env_list_and_a_stored_role_alone_is_not_it(monkeyp
     from bot.admin_preview import telegram_admin
     assert telegram_admin(STRANGER, store={STRANGER: {"role": "admin"}}) is True
     assert desk.Deps(snapshot=lambda: None).is_admin is desk.on_admin_allowlist
+
+
+def test_a_stored_admin_role_the_handlers_rule_honours_does_not_open_this_path(monkeypatch):
+    """The state the test above names and never produces: an admin role in the
+    user store, read the way the handler's rule reads it when handed no store."""
+    import dataclasses
+
+    import bot.config as config
+    from bot.admin_preview import telegram_admin
+    from bot.utils.paths import state_path
+
+    listed = dataclasses.replace(config.CONFIG.telegram, admin_ids=ALICE)
+    monkeypatch.setattr(config, "CONFIG", dataclasses.replace(config.CONFIG, telegram=listed))
+    users = state_path("data/users.json")
+    users.parent.mkdir(parents=True, exist_ok=True)
+    users.write_text(json.dumps({STRANGER: {"role": "admin"}}), encoding="utf-8")
+    assert telegram_admin(STRANGER) is True, "the fixture: the handler's rule admits this id"
+    assert desk.on_admin_allowlist(STRANGER) is False
+    assert desk.on_admin_allowlist(ALICE) is True
+
+
+@pytest.mark.parametrize("caller", ["web:12", "12a", "-1001", "١٠٠١", "1001.5", "１００１"])
+async def test_an_id_that_is_not_a_plain_number_is_nobody_even_where_the_list_names_it(
+        demo, caller):
+    """A book and a key are kept under a numeric Telegram id. A list entry of
+    any other shape names no such id, so it admits nobody."""
+    demo.admins.add(caller)
+    assert demo.desk.deps.is_admin(caller) is True, "the fixture: the list itself says yes"
+    _blocked(desk.engage_kill(demo.desk, caller), desk.NOT_AN_ADMIN)
+    _blocked(desk.release_kill(demo.desk, caller), desk.NOT_AN_ADMIN)
+    _blocked(desk.status(demo.desk, caller), desk.NOT_AN_ADMIN)
+    _blocked(await desk.propose_entry(demo.desk, caller, "BTC"), desk.NOT_AN_ADMIN)
+    _blocked(await desk.propose_close(demo.desk, caller, "BTC"), desk.NOT_AN_ADMIN)
+    _blocked(await desk.confirm(demo.desk, caller, "aaaaaaaa"), desk.NOT_AN_ADMIN)
+    assert demo.read == [] and demo.signed() == []
+    assert not demo.kill_path.exists() and not demo.book_path.exists()
 
 
 # --- modes ------------------------------------------------------------------------------------
@@ -507,6 +544,23 @@ async def test_taken_off_the_allowlist_between_the_ticket_and_the_ok_places_noth
     sent = len(demo.signed())
     _blocked(await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"]), desk.NOT_AN_ADMIN)
     assert demo.placed() == [] and demo.records() == {} and len(demo.signed()) == sent
+
+
+async def test_the_allowlist_is_asked_again_where_the_ok_is_spent(demo):
+    """Once at the door of the confirm, and once more where the approval is
+    granted. An id that leaves the list between the two gets no grant."""
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    asked: list[str] = []
+
+    def listed_at_the_door_only(admin_id):
+        asked.append(admin_id)
+        return len(asked) == 1
+
+    demo.desk.deps.is_admin = listed_at_the_door_only
+    _blocked(await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"]), "not yours to confirm")
+    assert asked == [ALICE, ALICE]
+    assert demo.placed() == [] and demo.records() == {}
+    assert drawn["ticket"]["id"] not in demo.desk.tickets.get(ALICE, {}), "the ticket is spent"
 
 
 async def test_an_unchanged_world_passes_the_second_gate(demo):
@@ -767,6 +821,22 @@ async def test_a_shut_venue_is_told_only_to_those_who_hold_a_position_there(tmp_
         "BOB holds nothing now, and is not told")
     w.book_path.write_text("{ not json")
     assert await desk.keep(w.desk) == [{"admin": "", "word": desk.WORD_BOOK_UNREADABLE}]
+
+
+async def test_a_shut_venue_is_not_told_to_an_admin_whose_open_records_are_in_another_mode(
+        tmp_path):
+    """The keeper walks every admin with anything open on the book. One whose
+    open records are paper holds nothing on the live venue."""
+    door: list[str | None] = [None]
+    w = World(tmp_path, env=PAPER_ENV, live_door=lambda _env: door[0])
+    await w.open(BOB, "ETH")
+    w.env.update(LIVE_ENV)
+    await w.open(ALICE)
+    assert [r["mode"] for r in w.records(BOB).values()] == [flags.PAPER]
+    assert [r["mode"] for r in w.records(ALICE).values()] == [flags.LIVE]
+    assert book.admins_with_live_records(path=w.book_path) == [ALICE, BOB], "both are walked"
+    door[0] = "shut"
+    assert await desk.keep(w.desk) == [{"admin": ALICE, "word": desk.WORD_VENUE_SHUT}]
 
 
 async def test_live_requests_carry_no_demo_header(tmp_path):
@@ -1080,6 +1150,46 @@ async def test_a_book_that_breaks_between_the_ticket_and_the_ok_stops_the_order(
     assert demo.placed() == []
 
 
+@pytest.mark.parametrize("failure", [
+    OSError("No space left on device: /srv/bot/data/book.json"),
+    StoreUnreadable("/srv/bot/data/book.json", "bad json"),
+    flags.CapsUnreadable("a cap changed under /srv/bot/.env"),
+], ids=lambda exc: type(exc).__name__)
+async def test_a_book_that_cannot_be_written_at_the_ok_places_nothing(demo, monkeypatch, failure):
+    """The gate read the book a moment ago. The write is what puts the order
+    on the day's ledger, and with no record there is no order."""
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    signed = len(demo.signed())
+
+    def reserve(*_args, **_kwargs):
+        raise failure
+
+    monkeypatch.setattr(book, "reserve", reserve)
+    refused = await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"])
+    _blocked(refused, f"this path's book could not be written ({type(failure).__name__})")
+    assert "/srv/bot" not in json.dumps(refused), "the failure's class, never its message"
+    assert len(demo.signed()) == signed and demo.records() == {}
+
+
+async def test_what_the_book_refuses_at_the_write_is_the_answer_whatever_the_gate_read(
+        demo, monkeypatch):
+    """The gate reads the book and the record is written a moment later. What
+    lands in between is caught by the write, which checks again under its own
+    lock, and its refusal is the answer."""
+    drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
+    signed = len(demo.signed())
+    real = book.reserve
+
+    def another_order_lands_first(admin, record, caps, *, path=None):
+        assert real(admin, dict(record, ticket="zzzzzzzz"), caps, path=path) is None
+        return real(admin, record, caps, path=path)
+
+    monkeypatch.setattr(book, "reserve", another_order_lands_first)
+    refused = await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"])
+    _blocked(refused, "you already hold this market through this path")
+    assert len(demo.signed()) == signed and list(demo.records()) == ["zzzzzzzz"]
+
+
 @pytest.mark.parametrize("path", [venue.PATH_INSTRUMENTS, venue.PATH_TICKERS])
 async def test_market_data_that_cannot_be_read_draws_no_ticket(demo, path):
     demo.fake.fail[path] = [(500, "50000")] * 20
@@ -1097,6 +1207,33 @@ async def test_an_entry_whose_outcome_is_unknown_stays_on_the_book_and_holds_its
     assert done["record"]["state"] == book.STATE_ENTRY_SENT
     assert demo.usage() == (Decimal("12.0"), 1), "an unknown outcome is not a free slot"
     _blocked(await desk.propose_entry(demo.desk, ALICE, "BTC"), "already hold BTC")
+
+
+async def test_a_book_write_that_fails_after_the_entry_was_sent_is_doubt_not_nothing_sent(
+        demo, monkeypatch):
+    """The entry is on the venue and has filled. "Not filled" would say there
+    is no position; "doubt" keeps the record on the book with its margin held,
+    and the keeper finds the fill and puts its stop on."""
+    real = book.amend
+
+    def fails_where_the_fill_is_booked(admin, ticket, changes, *, path=None):
+        if "filled" in changes:
+            raise OSError("No space left on device: /srv/bot/data/book.json")
+        return real(admin, ticket, changes, path=path)
+
+    monkeypatch.setattr(book, "amend", fails_where_the_fill_is_booked)
+    done = await demo.open()
+    assert done["state"] == desk.STATE_DONE
+    assert done["outcome"] == {"result": flow.RESULT_DOUBT, "reason": "OSError"}
+    assert "/srv/bot" not in json.dumps(done), "the failure's class, never its message"
+    held = demo.records()[done["record"]["ticket"]]
+    assert held["state"] == book.STATE_ENTRY_SENT and held["entry_oid"]
+    assert demo.usage() == (Decimal("12"), 1), "the margin stays held"
+    assert demo.fake.position("BTCUSDT", "long") == Decimal("0.0006") and demo.fake.stops == {}
+
+    monkeypatch.setattr(book, "amend", real)
+    assert [e["word"] for e in await desk.keep(demo.desk)] == ["entry_opened"]
+    assert [stop["qty"] for stop in demo.fake.stops.values()] == ["0.0006"]
 
 
 # --- the keeper -------------------------------------------------------------------------------
@@ -1210,6 +1347,28 @@ async def test_the_keeper_does_nothing_on_paper(paper):
     await paper.open()
     assert await desk.keep(paper.desk) == []
     assert paper.signed() == []
+
+
+async def test_the_keeper_reads_nothing_of_an_admins_on_paper(paper):
+    """Paper signs nothing, so there is nothing of an admin's at the venue to
+    keep, and no key to look up for it."""
+    await paper.open()
+    paper.read.clear()
+    assert await desk.keep(paper.desk) == []
+    assert paper.read == []
+    paper.stored[ALICE] = None
+    assert await desk.keep(paper.desk) == [], "a key that is gone is not paper's business"
+
+
+async def test_off_or_blocked_the_keeper_does_not_even_read_the_book(demo):
+    await demo.open()
+    demo.book_path.write_text("{not json")
+    assert [e["word"] for e in await desk.keep(demo.desk)] == [desk.WORD_BOOK_UNREADABLE], (
+        "the fixture: on, this book is a word")
+    demo.env.pop(flags.FLAG_ENABLED)
+    assert await desk.keep(demo.desk) == [], "off: nothing runs"
+    demo.env.update(DEMO_ENV | LIVE_ENV)
+    assert await desk.keep(demo.desk) == [], "switches that disagree: nothing runs"
 
 
 async def test_the_keeper_leaves_records_of_another_mode(tmp_path):

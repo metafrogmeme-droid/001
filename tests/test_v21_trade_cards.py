@@ -123,6 +123,17 @@ def test_anything_that_is_not_one_of_this_paths_buttons_is_not_a_tap(data):
     assert cards.parse_tap(data) is None
 
 
+@pytest.mark.parametrize("data", [
+    "duel:ok:abcdefgh", "swap:no:abcdefgh", "V21T:ok:abcdefgh", "v21u:ok:abcdefgh",
+])
+def test_a_button_of_another_feature_with_a_prefix_as_long_is_not_a_tap(data):
+    """What follows the first five characters is a well-formed tap. Only the
+    prefix itself says whose button it is."""
+    assert len(data.split(":")[0]) + 1 == len(cards.CALLBACK_PREFIX)
+    assert cards.parse_tap(cards.CALLBACK_PREFIX + data.split(":", 1)[1]) is not None
+    assert cards.parse_tap(data) is None
+
+
 def test_a_ticket_id_with_a_colon_in_it_reads_back_whole():
     assert cards.parse_tap(cards.ok_data("a:b")) == (True, "a:b")
 

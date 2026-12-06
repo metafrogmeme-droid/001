@@ -238,6 +238,24 @@ async def test_a_market_that_is_not_one_is_blocked_and_never_echoed(handler, wor
     assert telegram.got == []
 
 
+async def test_a_long_market_text_is_cut_before_the_desk_reads_it(handler, world, monkeypatch):
+    """A market is a few letters. What the website sends past that never
+    reaches the desk, whatever the desk would have made of it."""
+    handed: list[str] = []
+    real = desk.propose_from_web
+
+    async def recording(held, tg_id, text, **kwargs):
+        handed.append(text)
+        return await real(held, tg_id, text, **kwargs)
+
+    monkeypatch.setattr(desk, "propose_from_web", recording)
+    async with gateway(handler) as client:
+        status, answer = await ask(client, TICKET, ALICE, market="BTC" + "x" * 5000)
+        await ask(client, TICKET, ALICE, market="eth")
+    assert (status, answer["state"]) == (200, desk.STATE_BLOCKED)
+    assert handed == ["BTC" + "x" * 21, "eth"]
+
+
 async def test_the_kill_route_throws_the_switch_and_there_is_no_way_back_from_here(
         handler, world):
     async with gateway(handler) as client:

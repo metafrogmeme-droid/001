@@ -82,6 +82,24 @@ def test_the_per_order_cap_is_asked_at_the_book_too(path):
     assert book.reserve(ALICE, _record("bbbbbbbb", "18"), CAPS, path=path) is None
 
 
+def test_a_ticket_goes_on_the_book_once_even_after_its_order_is_over(path):
+    """While its record is live a second one is refused as the same market
+    anyway. Once it is over that no longer holds, and a second record under
+    the same ticket would replace the first and what it holds against the day."""
+    assert book.reserve(ALICE, _record("aaaaaaaa", "18", symbol="BTCUSDT"), CAPS,
+                        path=path) is None
+    book.amend(ALICE, "aaaaaaaa", {"state": book.STATE_CLOSED}, path=path)
+    again = book.reserve(ALICE, _record("aaaaaaaa", "5", symbol="ETHUSDT"), CAPS, path=path)
+    assert again == "this ticket is already on the book"
+    held = book.records(ALICE, path=path)
+    assert (held["aaaaaaaa"]["symbol"], held["aaaaaaaa"]["state"]) == (
+        "BTCUSDT", book.STATE_CLOSED)
+    assert book.day_usage(held, flags.DEMO, DAY) == (Decimal("18"), 1)
+    # The other arm: the same order under a ticket of its own goes on.
+    assert book.reserve(ALICE, _record("bbbbbbbb", "5", symbol="ETHUSDT"), CAPS,
+                        path=path) is None
+
+
 def test_an_order_that_did_not_fill_gives_its_room_back(path):
     """A refused or unfilled order must not spend the day (the 15 October lesson)."""
     for ticket in ("aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd", "eeeeeeee"):

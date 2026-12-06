@@ -69,6 +69,11 @@ class FakeBitget:
         #: What an OPENING limit order does when placed: "full", "none",
         #: "post_only_reject", or a quantity that fills. A closing limit rests.
         self.fill: Any = "full"
+        #: What a MARKET order does when placed: "full", "none" (accepted and
+        #: not filled yet), or a quantity that fills.
+        self.market_fill: Any = "full"
+        #: symbol -> the contract's status, for one the venue is not trading now.
+        self.statuses: dict[str, str] = {}
         #: path -> a list of things to raise or answer, one per request, first first.
         self.fail: dict[str, list[Any]] = {}
         self.stop_needs_position = True
@@ -169,7 +174,7 @@ class FakeBitget:
         return [{"symbol": symbol, "category": "USDT-FUTURES", "pricePrecision": row[0],
                  "priceMultiplier": row[1], "quantityPrecision": row[2],
                  "quantityMultiplier": row[3], "minOrderQty": row[4], "minOrderAmount": row[5],
-                 "maxLeverage": row[6], "status": "online"}
+                 "maxLeverage": row[6], "status": self.statuses.get(symbol, "online")}
                 for symbol, row in self.instruments.items()]
 
     def _tickers(self, params: dict[str, str]) -> Any:
@@ -217,7 +222,10 @@ class FakeBitget:
         want = Decimal(payload["qty"])
         opening = (payload["side"] == "buy") == (payload["posSide"] == "long")
         if payload["orderType"] == "market":
-            self._apply_fill(order, want)
+            if self.market_fill == "full":
+                self._apply_fill(order, want)
+            elif self.market_fill != "none":
+                self._apply_fill(order, Decimal(str(self.market_fill)))
         elif not opening:
             pass  # a closing limit (the take-profit) rests until a test fills it
         elif self.fill == "full":

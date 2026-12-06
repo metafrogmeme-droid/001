@@ -245,6 +245,22 @@ def test_an_account_that_is_not_ready_gets_no_order(path, clock, setup, word):
     assert record["state"] == book.STATE_UNFILLED and _usage(path) == (Decimal(0), 0)
 
 
+@pytest.mark.parametrize("status", ["maintain", "limit_open", "restrictedAPI", "off", ""])
+def test_a_contract_the_venue_is_not_trading_gets_no_order(path, clock, status):
+    """Online is the one status an entry is sent on. Anything else, a status
+    this build has never heard of included, is no order."""
+    fake = FakeBitget(demo=True)
+    fake.statuses["BTCUSDT"] = status
+    outcome, record, _ = _open(fake, path, clock)
+    assert outcome == {"result": flow.RESULT_BLOCKED,
+                       "reason": "the venue is not trading this contract now"}
+    assert _posts(fake) == []
+    assert record["state"] == book.STATE_UNFILLED and _usage(path) == (Decimal(0), 0)
+    # The other arm: the market next to it is online and takes its order.
+    other, _, _ = _open(fake, path, clock, ticket="bcde3456", symbol="ETHUSDT", atr="40")
+    assert other["result"] == flow.RESULT_OPENED
+
+
 def test_cross_margin_on_the_symbol_is_replaced_by_isolated_or_refused(path, clock):
     fake = FakeBitget(demo=True)
     fake.symbol_config["BTCUSDT"] = {"marginMode": "crossed", "leverage": "5"}
@@ -345,6 +361,42 @@ def test_an_entry_whose_fill_was_never_read_is_found_and_protected_by_the_keeper
     after = book.records(ADMIN, path=path)[record["ticket"]]
     assert after["state"] == book.STATE_OPEN
     assert fake.stops[after["stop_oid"]]["qty"] == "0.0006"
+
+
+def _lost_entry(fake, path, clock):
+    """An entry that rests on the venue and whose outcome this process never learned."""
+    fake.fill = "none"
+    fake.fail[venue.PATH_ORDER_INFO] = [(500, "50000")] * 400
+    fake.fail[venue.PATH_CANCEL_ORDER] = [(500, "50000")] * 400
+    outcome, record, v = _open(fake, path, clock)
+    assert outcome["result"] == flow.RESULT_DOUBT
+    fake.fail.clear()
+    assert fake.orders[record["entry_oid"]]["status"] == "live", "the fixture: it still rests"
+    return record, v
+
+
+def test_the_keeper_takes_a_lost_entry_that_still_rests_off_the_venue(path, clock):
+    """Nobody is waiting on it any more. Left resting, it could fill hours later
+    at a price the signal no longer stands behind, with no stop behind it."""
+    fake = FakeBitget(demo=True)
+    record, v = _lost_entry(fake, path, clock)
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) == "entry_not_filled"
+    assert fake.orders[record["entry_oid"]]["status"] == "cancelled"
+    after = book.records(ADMIN, path=path)[record["ticket"]]
+    assert (after["state"], after["margin"]) == (book.STATE_UNFILLED, "0")
+    assert _usage(path) == (Decimal(0), 0) and fake.stops == {}
+
+
+def test_the_keeper_cancels_the_rest_of_a_lost_entry_and_protects_what_filled(path, clock):
+    fake = FakeBitget(demo=True)
+    record, v = _lost_entry(fake, path, clock)
+    fake.fill_order(record["entry_oid"], Decimal("0.0002"))
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) == "entry_opened"
+    assert fake.orders[record["entry_oid"]]["status"] == "cancelled"
+    after = book.records(ADMIN, path=path)[record["ticket"]]
+    assert (after["state"], after["size"]) == (book.STATE_OPEN, "0.0002")
+    assert fake.stops[after["stop_oid"]]["qty"] == "0.0002"
+    assert fake.position("BTCUSDT", "long") == Decimal("0.0002")
 
 
 def test_a_reservation_that_was_never_sent_is_given_back_after_the_grace(path, clock):
@@ -456,6 +508,26 @@ def test_a_close_that_the_venue_refuses_leaves_the_stop_resting(path, clock):
     # The keeper finishes it.
     assert flow.reconcile(v, ADMIN, after, clock=_clock(clock), path=path) == "closing_closed"
     assert fake.position("BTCUSDT", "long") == 0 and fake.stops == {}
+
+
+@pytest.mark.parametrize("fills", ["none", "0.0002"])
+def test_a_close_the_venue_has_not_filled_yet_is_not_booked_closed(path, clock, fills):
+    """Booked closed, the stop would come off a position that is still there."""
+    fake = FakeBitget(demo=True)
+    _, record, v = _open(fake, path, clock)
+    fake.market_fill = fills
+    outcome = flow.close_position(v, ADMIN, record, reason="admin", clock=_clock(clock),
+                                  path=path)
+    assert outcome == {"result": flow.RESULT_FAILED, "reason": "the close is not filled yet"}
+    assert list(fake.stops) == [record["stop_oid"]], "the stop stays until the position is flat"
+    assert fake.position("BTCUSDT", "long") > 0
+    after = book.records(ADMIN, path=path)[record["ticket"]]
+    assert (after["state"], after["size"]) == (book.STATE_CLOSING, "0.0006")
+    # The keeper closes what is still held, and only then takes the stop off.
+    fake.market_fill = "full"
+    assert flow.reconcile(v, ADMIN, after, clock=_clock(clock), path=path) == "closing_closed"
+    assert fake.position("BTCUSDT", "long") == 0 and fake.stops == {}
+    assert book.records(ADMIN, path=path)[record["ticket"]]["state"] == book.STATE_CLOSED
 
 
 def test_closing_a_position_that_is_already_flat_places_no_order(path, clock):

@@ -98,6 +98,37 @@ def test_a_cap_can_be_lowered_and_raised_up_to_its_ceiling():
         Decimal("5"), Decimal("100"), Decimal("500"), 24, 10)
 
 
+#: Every cap at its hard ceiling at once, so that one step over any of them can
+#: only be refused by that cap's own ceiling and never by a neighbouring rule.
+AT_CEILING = {
+    flags.ENV_ORDER_MARGIN: "100", flags.ENV_MAX_ORDER_MARGIN: "100",
+    flags.ENV_MAX_DAILY_MARGIN: "500", flags.ENV_MAX_DAILY_ORDERS: "24",
+    flags.ENV_LEVERAGE: "10"}
+
+
+def test_every_cap_can_sit_at_its_ceiling_at_once():
+    caps = flags.read_caps(AT_CEILING)
+    assert (caps.order_margin, caps.max_order_margin, caps.max_daily_margin,
+            caps.max_daily_orders, caps.leverage) == (
+        Decimal("100"), Decimal("100"), Decimal("500"), 24, 10)
+
+
+@pytest.mark.parametrize("name,over,ceiling", [
+    (flags.ENV_ORDER_MARGIN, "100.01", "100"),
+    (flags.ENV_MAX_ORDER_MARGIN, "100.01", "100"),
+    (flags.ENV_MAX_DAILY_MARGIN, "500.01", "500"),
+    (flags.ENV_MAX_DAILY_ORDERS, "25", "24"),
+    (flags.ENV_LEVERAGE, "11", "10"),
+])
+def test_one_step_over_a_ceiling_is_refused_by_that_ceiling(name, over, ceiling):
+    """Set alone, a per-order cap of 100.01 is also above the default daily cap
+    of 60, and that rule's refusal names the same variable. So a refusal there
+    says nothing about the ceiling of 100. Here no other rule can refuse."""
+    with pytest.raises(flags.CapsUnreadable) as caught:
+        flags.read_caps(AT_CEILING | {name: over})
+    assert str(caught.value) == f"{name} is above its ceiling of {ceiling}"
+
+
 @pytest.mark.parametrize("name,value", [
     (flags.ENV_LEVERAGE, "11"), (flags.ENV_LEVERAGE, "0"), (flags.ENV_LEVERAGE, "5.5"),
     (flags.ENV_LEVERAGE, "ten"), (flags.ENV_LEVERAGE, "-3"),

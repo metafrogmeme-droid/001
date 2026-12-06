@@ -586,6 +586,39 @@ async def test_a_website_ticket_telegram_would_not_take_is_refused_and_not_kept(
     assert host.conversations.recent_alerts(ALICE) == [], "what did not land is not recorded"
 
 
+async def test_what_the_monitor_sends_for_this_path_goes_through_the_scrub(
+        world, operator_chat, monkeypatch):
+    """Nothing this path draws carries a key. The scrub is there for the day
+    something does, on both things the monitor sends: a keeper's line and a
+    ticket asked for on the website."""
+    key = "sk-" + "abcdefghijklmnopqrs"
+    monkeypatch.setattr(cards, "keeper_line", lambda _event: f"v2.1: api_key={key}")
+    await world.open(ALICE)
+    world.fake.stops.clear()                       # something for the keeper to say
+    drawn = await desk.propose_entry(world.desk, ALICE, "ETH")
+    drawn["ticket"]["notes"] = [f"api_key={key}"]
+    assert key in cards.render(drawn)[0], "the fixture: the card as drawn carries it"
+    host = keeper_host(world)
+    bot = NS(send_message=AsyncMock(), send_photo=AsyncMock())
+
+    await host.start_monitor(bot)
+    try:
+        await _until(lambda: bot.send_message.await_count >= 1)
+        assert await world.desk.deps.tell(ALICE, drawn) is True
+    finally:
+        await host.stop_monitor()
+
+    texts = [call.kwargs["text"] for call in bot.send_message.await_args_list]
+    assert len(texts) == 2, "the keeper's line, then the ticket"
+    for text in texts:
+        assert key not in text and "api_key=***REDACTED***" in text
+    # What is kept in the admin's transcript is what was sent. A long card is
+    # kept cut short, so only the keeper's line is there whole.
+    kept = [row["text"] for row in host.conversations.recent_alerts(ALICE)]
+    assert len(kept) == 2 and all(key not in text for text in kept)
+    assert "v2.1: api_key=***REDACTED***" in kept
+
+
 def test_the_keeper_passes_every_half_minute():
     assert keeper.KEEP_EVERY_S == 30.0
     assert venue.PATH_PLACE_ORDER not in venue.PUBLIC_PATHS
