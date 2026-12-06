@@ -803,6 +803,25 @@ class AlertsMonitor:
                 feed_state(self.engine), get_exchange, on_reading=_reading_to_website))
         except Exception as exc:
             system_log.warning("v2.1 signal feed did not start: %s", type(exc).__name__)
+        # The keeper of the admin v2.1 trading path. With the path off (the
+        # default) a pass reads the switch and returns; it asks no venue and
+        # reads no key. With it on, it keeps the stops of positions the path
+        # opened and tells the admin whose position it is. It opens nothing.
+        self._v21_keeper_task = None
+        try:
+            from bot.core.v21_trade.desk import desk_for
+            from bot.core.v21_trade.keeper import run_keeper
+            from bot.utils.outbound import reply_safe
+
+            async def _tell_admin(admin_id: str, line: str) -> None:
+                # The admin's own private chat, through the one walk every
+                # unprompted card goes through, so it is in their transcript.
+                await _notify_chats([int(admin_id)], "V21_TRADE_KEEPER", reply_safe(line))
+
+            self._v21_keeper_task = asyncio.create_task(
+                run_keeper(desk_for(self.engine), _tell_admin))
+        except Exception as exc:
+            system_log.warning("v2.1 trade keeper did not start: %s", type(exc).__name__)
 
     async def stop_monitor(self) -> None:
         """Stop the proactive monitor."""
@@ -822,6 +841,13 @@ class AlertsMonitor:
             feed_task.cancel()
             try:
                 await feed_task
+            except asyncio.CancelledError:
+                pass
+        keeper_task = getattr(self, "_v21_keeper_task", None)
+        if keeper_task is not None:
+            keeper_task.cancel()
+            try:
+                await keeper_task
             except asyncio.CancelledError:
                 pass
         extra = getattr(self, "_claw_watch_task", None)

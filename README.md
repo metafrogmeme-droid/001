@@ -738,6 +738,7 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/drawdownlimit` | override the drawdown limit |
 | `/leverage` | the standard leverage |
 | `/venue` | show or switch the trading venue |
+| `/v21trade` | admin v2.1 trading on your own Bitget key — /v21trade BTC draws a ticket, your OK places it; off by default |
 
 ### 👥 Users & access (operator) — *operator only*
 

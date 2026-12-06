@@ -85,6 +85,8 @@ NOT_A_MARKET = "that is not a market v2.1 trades"
 WORD_BOOK_UNREADABLE = "book_unreadable"
 WORD_KEYS_UNREADABLE = "keys_unreadable"
 WORD_NOT_ON_ALLOWLIST = "not_on_allowlist"
+#: The start of the word for one record a pass could not work on, before the failure's class.
+WORD_UNKEPT = "unkept"
 
 
 def _wall_clock_ms() -> int:
@@ -215,8 +217,30 @@ def _blocked(reason: str, **extra: Any) -> dict:
     return {"state": STATE_BLOCKED, "verdict": blocked(reason), "reason": reason, **extra}
 
 
+def desk_for(holder: Any) -> Desk:
+    """The one desk of ``holder`` (the engine), made on first use.
+
+    It reads the v2.1 reading the signal feed of the same holder holds, so a
+    ticket is drawn from what ``/v21`` shows and from nothing else.
+    """
+    held = getattr(holder, "_v21_trade_desk", None)
+    if not isinstance(held, Desk):
+        from bot.core.v21.feed import held_snapshot
+        held = Desk(Deps(snapshot=lambda: held_snapshot(holder)))
+        holder._v21_trade_desk = held
+    return held
+
+
 def _mode(desk: Desk) -> flags.Mode:
-    return flags.resolve_mode(desk.deps.env, sandbox=desk.deps.sandbox())
+    env = desk.deps.env
+    if not flags.flag_on(flags.FLAG_ENABLED, env):
+        # Off: not even the process's Bitget environment is asked.
+        return flags.resolve_mode(env, sandbox=None)
+    try:
+        sandbox = desk.deps.sandbox()
+    except Exception:
+        sandbox = None
+    return flags.resolve_mode(env, sandbox=sandbox if isinstance(sandbox, bool) else None)
 
 
 def _admin(desk: Desk, admin_id: Any) -> str | None:
@@ -643,9 +667,11 @@ async def confirm(desk: Desk, admin_id: Any, ticket_id: Any) -> dict:
 
 def discard(desk: Desk, admin_id: Any, ticket_id: Any) -> dict:
     """Throw one of the admin's own tickets away. Nothing was placed and nothing is."""
-    admin = _admin(desk, admin_id)
-    ticket = desk.tickets.get(admin, {}).pop(str(ticket_id), None) if admin else None
-    if admin and ticket is not None:
+    refused, admin, _mode_now = _door(desk, admin_id)
+    if refused is not None and not admin:
+        return refused
+    ticket = desk.tickets.get(admin, {}).pop(str(ticket_id), None)
+    if ticket is not None:
         desk.sessions.setdefault(admin, approval.new_session())["pending"].pop(
             ticket.bound(), None)
     return {"state": STATE_DONE, "discarded": ticket is not None}
@@ -718,8 +744,17 @@ async def _keep_admin(desk: Desk, admin: str, mode: str) -> list[dict]:
 
     def run() -> list[tuple[dict, str | None]]:
         venue = _venue(desk, admin, mode, fields)
-        return [(record, flow.reconcile(venue, admin, record, clock=_clock(desk),
-                                        path=desk.deps.book_path)) for record in records]
+        out: list[tuple[dict, str | None]] = []
+        for record in records:
+            # Each record on its own: one that cannot be worked on must not
+            # leave the admin's other positions unkept.
+            try:
+                word = flow.reconcile(venue, admin, record, clock=_clock(desk),
+                                      path=desk.deps.book_path)
+            except Exception as exc:
+                word = f"{WORD_UNKEPT} {type(exc).__name__}"
+            out.append((record, word))
+        return out
 
     try:
         return [{"admin": admin, "word": word, "record": _public(record)}

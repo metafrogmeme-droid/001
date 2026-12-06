@@ -356,6 +356,61 @@ def test_a_reservation_that_was_never_sent_is_given_back_after_the_grace(path, c
     assert _usage(path) == (Decimal(0), 0)
 
 
+@pytest.mark.parametrize("stamp", ["absent", None, "yesterday", "1796515200000", True, 1.5])
+@pytest.mark.parametrize("sent", [False, True])
+def test_an_entry_whose_age_nobody_can_read_is_never_given_back(path, clock, stamp, sent):
+    """Giving back says "there is no order". If the order is on the venue after
+    all, it fills with no stop and nobody watching, so an age that cannot be
+    read is not taken for an old one."""
+    record = _reserve(path)
+    if sent:
+        record["entry_oid"] = orders.make_client_oid(
+            record["symbol"], orders.KIND_ENTRY, record["ticket"], 0)
+    if stamp == "absent":
+        record.pop("updated_ms")
+    else:
+        record["updated_ms"] = stamp
+    v = bitget(FakeBitget(demo=True))
+    clock.ms += 50 * flow.ENTRY_GRACE_MS
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) is None
+    assert _usage(path) == (Decimal("12"), 1), "the margin stays held"
+    assert book.records(ADMIN, path=path)[record["ticket"]]["state"] == book.STATE_ENTRY_SENT
+
+
+def test_an_entry_stamped_in_the_future_waits(path, clock):
+    record = _reserve(path)
+    record["updated_ms"] = clock.ms + 10 * flow.ENTRY_GRACE_MS
+    v = bitget(FakeBitget(demo=True))
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) is None
+    assert _usage(path) == (Decimal("12"), 1)
+
+
+def test_the_grace_ends_exactly_at_its_length(path, clock):
+    record = _reserve(path)
+    v = bitget(FakeBitget(demo=True))
+    clock.ms += flow.ENTRY_GRACE_MS - 1
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) is None
+    clock.ms += 1
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) == "entry_given_back"
+
+
+def test_each_order_of_a_kind_on_one_record_gets_the_next_number(path, clock):
+    """The first stop is number one, a replacement is number two, and a record
+    that carries no number yet starts at one."""
+    fake = FakeBitget(demo=True)
+    outcome, record, v = _open(fake, path, clock)
+    assert outcome["result"] == flow.RESULT_OPENED and record["stop_seq"] == 1
+    first = record["stop_oid"]
+    fake.stops.clear()
+    assert flow.reconcile(v, ADMIN, record, clock=_clock(clock), path=path) == "stop_replaced"
+    after = book.records(ADMIN, path=path)[record["ticket"]]
+    assert after["stop_seq"] == 2 and after["stop_oid"] != first
+    assert "close_seq" not in after
+    done = flow.close_position(v, ADMIN, after, reason="admin", clock=_clock(clock), path=path)
+    assert done["result"] == flow.RESULT_CLOSED
+    assert book.records(ADMIN, path=path)[record["ticket"]]["close_seq"] == 1
+
+
 # --- closing ----------------------------------------------------------------------------
 
 

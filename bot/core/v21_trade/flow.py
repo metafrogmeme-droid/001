@@ -137,6 +137,25 @@ def _oid(record: dict, kind: str, seq: int) -> str:
     return make_client_oid(record["symbol"], kind, record["ticket"], seq)
 
 
+def _next_seq(record: dict, key: str) -> int:
+    """The number of the next order of one kind on a record. The first is one."""
+    last = record.get(key)
+    return 1 if last is None else int(last) + 1
+
+
+def _too_young_to_call(record: dict, clock: Clock) -> bool:
+    """Whether an entry nobody can find may still be on its way to the venue.
+
+    True inside the grace, and true when the record's last write cannot be
+    read: giving an entry back says "there is no order", and an order that is
+    on the venue after all would fill with no stop and nobody watching.
+    """
+    stamp = record.get("updated_ms")
+    if isinstance(stamp, bool) or not isinstance(stamp, int):
+        return True
+    return clock.now_ms() - stamp < ENTRY_GRACE_MS
+
+
 def _give_back(admin_id: str, record: dict, result: str, reason: str, clock: Clock,
                path: Path | None, **extra: Any) -> dict:
     """Nothing filled: the record holds no margin and counts as no order."""
@@ -177,7 +196,7 @@ def _place_stop(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractS
     """Place the stop for the record's own size. Flatten when it cannot be placed."""
     side = record["side"]
     size, entry = Decimal(record["size"]), Decimal(record["avg_price"])
-    seq = int(record.get("stop_seq") or 0) + 1
+    seq = _next_seq(record, "stop_seq")
     try:
         trigger = (Decimal(record["stop_trigger"]) if record.get("stop_trigger")
                    else stop_price(side, entry, Decimal(record["atr"]), recipe.STOP_ATR_MULT,
@@ -197,7 +216,7 @@ def _place_stop(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractS
 def _flatten(venue: BitgetVenue, admin_id: str, record: dict, spec: ContractSpec, why: str,
              clock: Clock, path: Path | None) -> dict:
     """No stop could be placed: close what filled at market, or say it is unprotected."""
-    seq = int(record.get("close_seq") or 0) + 1
+    seq = _next_seq(record, "close_seq")
     try:
         close = build_market_close_order(spec=spec, side=record["side"],
                                          size=Decimal(record["size"]),
@@ -320,7 +339,7 @@ def close_position(venue: BitgetVenue, admin_id: str, record: dict, *, reason: s
             _amend(admin_id, record, {"tp_filled": str(tp_filled), "tp_done": True}, clock, path)
         own = min(Decimal(record["filled"]) - tp_filled, _held(venue, symbol, side))
         if own > 0:
-            seq = int(record.get("close_seq") or 0) + 1
+            seq = _next_seq(record, "close_seq")
             close = build_market_close_order(spec=spec, side=side, size=own,
                                              client_oid=_oid(record, KIND_CLOSE, seq))
             _amend(admin_id, record, {"state": book.STATE_CLOSING, "close_seq": seq,
@@ -343,14 +362,14 @@ def _resolve_entry(venue: BitgetVenue, admin_id: str, record: dict, clock: Clock
                    path: Path | None) -> str | None:
     """An entry whose outcome was never recorded: find it, finish it, protect it."""
     if not record.get("entry_oid"):
-        if clock.now_ms() - int(record.get("updated_ms") or 0) < ENTRY_GRACE_MS:
+        if _too_young_to_call(record, clock):
             return None
         _give_back(admin_id, record, RESULT_NOT_FILLED, "reserved and never sent", clock, path)
         return "entry_given_back"
     symbol = record["symbol"]
     status = venue.order_status(symbol, record["entry_oid"])
     if status.state == STATE_NOT_FOUND:
-        if clock.now_ms() - int(record.get("updated_ms") or 0) < ENTRY_GRACE_MS:
+        if _too_young_to_call(record, clock):
             return None
         _give_back(admin_id, record, RESULT_NOT_FILLED, "the venue has no such order", clock,
                    path)

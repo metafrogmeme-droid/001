@@ -198,8 +198,9 @@ async def test_with_the_switch_unset_every_ask_answers_off_and_touches_nothing(t
             desk.status(w.desk, ALICE),
             desk.engage_kill(w.desk, ALICE),
             desk.release_kill(w.desk, ALICE),
+            desk.discard(w.desk, ALICE, "aaaaaaaa"),
         ]
-        assert [a["state"] for a in answers] == [desk.STATE_OFF] * 6, env
+        assert [a["state"] for a in answers] == [desk.STATE_OFF] * 7, env
         assert await desk.keep(w.desk) == []
     assert w.read == [] and all(fake.requests == [] for fake in w.fakes)
     assert not w.book_path.exists() and not w.kill_path.exists()
@@ -225,6 +226,7 @@ async def test_a_caller_off_the_allowlist_is_blocked_before_anything_is_read(dem
         desk.status(demo.desk, caller),
         desk.engage_kill(demo.desk, caller),
         desk.release_kill(demo.desk, caller),
+        desk.discard(demo.desk, caller, "aaaaaaaa"),
     ]
     for answer in answers:
         _blocked(answer, desk.NOT_AN_ADMIN)
@@ -387,7 +389,7 @@ async def test_a_made_up_ticket_is_blocked(demo):
 async def test_a_discarded_ticket_cannot_be_confirmed(demo):
     drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
     assert desk.discard(demo.desk, BOB, drawn["ticket"]["id"])["discarded"] is False
-    assert desk.discard(demo.desk, STRANGER, drawn["ticket"]["id"])["discarded"] is False
+    _blocked(desk.discard(demo.desk, STRANGER, drawn["ticket"]["id"]), desk.NOT_AN_ADMIN)
     assert desk.discard(demo.desk, ALICE, drawn["ticket"]["id"])["discarded"] is True
     _blocked(await desk.confirm(demo.desk, ALICE, drawn["ticket"]["id"]), "not yours")
     assert demo.placed() == []
@@ -1117,6 +1119,20 @@ async def test_the_keeper_resolves_an_entry_nobody_recorded(demo):
     held = demo.records()[drawn["ticket"]["id"]]
     assert held["state"] == book.STATE_OPEN and held["stop_resting"] is True
     assert [s["qty"] for s in demo.fake.stops.values()] == ["0.0006"]
+
+
+async def test_one_record_the_keeper_cannot_work_on_does_not_stop_the_admins_others(demo):
+    btc = await demo.open(ALICE, "BTC")
+    eth = await demo.open(ALICE, "ETH")
+    book.amend(ALICE, btc["record"]["ticket"], {"filled": "not a number"}, path=demo.book_path)
+    eth_stop = demo.records()[eth["record"]["ticket"]]["stop_oid"]
+    del demo.fake.stops[eth_stop]                # the ETH stop is gone at the venue
+
+    events = {e["record"]["base"]: e["word"] for e in await desk.keep(demo.desk)}
+
+    assert events == {"BTC": "unkept InvalidOperation", "ETH": "stop_replaced"}
+    assert demo.records()[eth["record"]["ticket"]]["stop_resting"] is True
+    assert len(demo.fake.stops) == 2, "the BTC stop was left alone and the ETH one is back"
 
 
 async def test_the_keeper_does_nothing_on_paper(paper):
