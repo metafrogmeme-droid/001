@@ -31458,3 +31458,55 @@ Mutation round on 7 December 2026: 26 mutants, 25 killed once a blank value
 was checked to be unset rather than unreadable, and one equivalent: dropping
 the `isObject(note)` guard changes nothing, because no JSON value that is not
 an object carries either key.)
+
+**THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT.**
+7 December 2026. The landing page's proof strip reads
+`/api/public/track-record` and printed the record's counts and rates beside
+its window ("1 Sep 2026 – 14 Oct 2026 UTC") with nothing saying how long ago
+that window ended. On 7 December its newest close was 54 days old. `/track`
+printed "updated <now>" over the same figures: that is when the copy was
+made, and it reads as "these figures are current". The route also kept a
+five-minute copy of the record, and of the replay theater's pick, whatever
+the bot wrote in between, so a close the bot had just delivered stayed off
+the landing page for up to five minutes.
+- **One reading, one sentence.** `app/routes/track.js` publishes
+  `stats.last_close_age_days`, read from the same clock as `generated_at`.
+  Both pages print it with `lastCloseText` from
+  `app/public/js/record-age.js`, which the server also requires. The test
+  hands each page a marked stand-in for the module and finds the marked
+  sentence, so neither page can carry a copy of its own.
+- **UTC calendar days**, the calendar the window beside it is printed in. A
+  close nine hours ago on yesterday's date is "1 day ago", not "today".
+- **Absent is not today.** No close, an unreadable close time, an unreadable
+  clock, or a close time more than ten minutes ahead of the clock (a clock or
+  zone fault, not a past close) is `null`, and `null` prints nothing. Each
+  page leaves the line out rather than calling the record fresh, and paints
+  the rest if the module failed to load. Muted like the window it follows: an
+  old record is a fact to state, not a verdict to colour.
+- **A write drops the copy; the timer still bounds it.**
+  `app/lib/record_epoch.js` counts the bot's writes to the operator's record.
+  `app/routes/sync.js` bumps it after the replace-all commit, after an
+  event's trade row, and after an event's equity reading. A reader takes the
+  count before it queries, so a write that lands mid-read leaves that read's
+  copy at the older count. The sync bumps after its commit, never before, so
+  a read made while the sync is still writing is not served after it. With
+  no write in between, the copy still serves, which is what it is for, and
+  the five-minute bound still holds for what moves without a bot write: the
+  mode badge, and the operator's equity write-through in
+  `app/routes/portfolio.js`, left on the timer because it runs on every
+  operator portfolio read.
+- **The age shows the cause; it is not the cause.** No code aged the record:
+  the newest close the website held was 54 days old, so either the bot
+  closed nothing in that time or its closes did not reach `/api/bot/sync`.
+  Which one is an operational question the website cannot answer.
+- **Recorded, not changed.** `app/routes/sync.js` stamps a closed row that
+  arrives without `closed_at` with the time of the sync, so such a row would
+  read as a close "today" after every sync. `bot/utils/website_sync.py` sends
+  an empty `closed_at` only for a trade without one, and the bot's close
+  paths (`bot/risk/portfolio.py`, `bot/core/live_executor.py`) set it when
+  they close, so no shipped path reaches the stamp today. It is the next
+  place this claim could go false.
+Twenty-nine mutants, all killed. They include moving the sync's bump before
+its commit: MemoryDB applies writes as they run, so a read in the middle of
+the transaction sees the half-written record, and the test makes one.
+(`app/test/the_record_says_how_old_its_last_close_is.test.js`.)
