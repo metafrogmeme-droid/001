@@ -134,8 +134,11 @@ class TestWhatV21WouldEnter:
     def test_non_crypto_is_read_and_never_opened(self):
         snap = reading(row("NVDAUSDT", entry_rule=snapshot.ENTRY_RULE_NON_CRYPTO,
                            entry_open_until_ms=None, trend_multiplier="1.0"))
-        why = v21_open.entry_refusal(snap, snap["rows"][0], NOW)
-        assert why is not None and "close-only" in why
+        # A snapshot lists every symbol of the recipe in its order: find NVDA.
+        nvda = v21_open.find_row(snap, "NVDA")
+        assert nvda["state"] == snapshot.STATE_READ
+        why = v21_open.entry_refusal(snap, nvda, NOW)
+        assert why is not None and "close-only" in why and "NVDA" in why
 
     def test_an_unread_row_is_not_open(self):
         snap = reading(snapshot.unread_row("BTCUSDT", snapshot.REASON_READ_FAILED))
@@ -377,6 +380,11 @@ def edits(update) -> list[str]:
     return [call.args[0] for call in update.callback_query.edit_message_text.call_args_list]
 
 
+def beside(update) -> list[str]:
+    """Replies sent as new messages under the tapped one, which stays as it was."""
+    return [call.args[0] for call in update.callback_query.message.reply_text.call_args_list]
+
+
 def last_edit_keyboard(update) -> list[tuple[str, str]]:
     return keyboard_of(update.callback_query.edit_message_text.call_args)
 
@@ -407,6 +415,7 @@ class TestTheBoard:
         assert replies(update) == [v21_cards.render_board(handler._snap, NOW)]
         assert keyboard(update) == []
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_an_admin_sees_open_on_the_rows_v21_would_enter(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update = _run(_board(handler))
@@ -420,6 +429,7 @@ class TestTheBoard:
         assert text.replace(v21_open.ADMIN_FOOTER, v21_cards.PLACES_NOTHING) == \
             v21_cards.render_board(handler._snap, NOW)
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_a_row_bitget_does_not_list_has_no_button(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         handler.engine.live_executor.futures_market_listed = AsyncMock(
@@ -427,6 +437,7 @@ class TestTheBoard:
         update = _run(_board(handler))
         assert keyboard(update) == [("Open BTC LONG", "v21o:o:BTC")]
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_a_listing_nobody_could_read_has_no_button(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         handler.engine.live_executor.futures_market_listed = AsyncMock(
@@ -436,6 +447,7 @@ class TestTheBoard:
         assert v21_open.ADMIN_FOOTER not in replies(update)[0], "no button, no 'Tap Open'"
         assert replies(update)[0].rstrip().endswith(v21_open.NO_ENTRY_FOOTER)
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_with_nothing_open_the_admin_is_told_so_not_to_tap(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         stale = reading(row(entry_open_until_ms=NOW - 1))
@@ -445,6 +457,7 @@ class TestTheBoard:
         assert replies(update)[0].rstrip().endswith(v21_open.NO_ENTRY_FOOTER)
         assert "Tap Open" not in _plain(replies(update)[0])
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_one_market_and_the_recipe_are_unchanged(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         for args in (["BTC"], ["recipe"]):
@@ -452,6 +465,35 @@ class TestTheBoard:
             _run(handler._cmd_v21(update, ctx))
             assert keyboard(update) == []
             assert v21_open.ADMIN_FOOTER not in replies(update)[0]
+            assert replies(update)[0].rstrip().endswith(v21_cards.PLACES_NOTHING)
+
+    @pytest.mark.usefixtures("suspended_file")
+    def test_with_live_off_the_board_offers_paper_opens(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        RUNTIME.set_live_suspended(True)
+        update = _run(_board(handler))
+        assert [label for label, _ in keyboard(update)] == ["Open BTC LONG", "Open ETH SHORT"]
+        assert replies(update)[0].rstrip().endswith(v21_open.ADMIN_FOOTER)
+
+    @pytest.mark.usefixtures("suspended_file")
+    def test_neither_live_nor_paper_the_board_says_so_and_has_no_button(
+            self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        _set("simulation_mode", True)
+        RUNTIME.live_mode = False
+        update = _run(_board(handler))
+        assert keyboard(update) == []
+        assert replies(update)[0].rstrip().endswith(v21_open.NEITHER_TEXT)
+        assert "Tap Open" not in _plain(replies(update)[0])
+        handler.engine.live_executor.futures_market_listed.assert_not_awaited()
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_live_without_the_live_permission_has_no_button(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        assert handler.users.set_live_trading(ADMIN, False)
+        update = _run(_board(handler))
+        assert keyboard(update) == []
+        assert replies(update)[0].rstrip().endswith(v21_open.LIVE_NOT_PERMITTED_TEXT)
 
 
 # ── /v21open and the card ───────────────────────────────────────────────────
@@ -487,8 +529,8 @@ class TestTheCommand:
         assert keyboard(update) == []
         assert "private chat" in _plain(replies(update)[-1])
 
-    def test_an_admin_gets_a_live_card_while_live_is_armed(self, handler, monkeypatch,
-                                                           suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_an_admin_gets_a_live_card_while_live_is_armed(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update = _run(_open(handler))
         _card_ids(update)
@@ -496,16 +538,16 @@ class TestTheCommand:
         assert text.startswith("v2.1 Open · LIVE")
         assert "Needs your OK: open LONG BTC" in text and "94,600" in text
 
-    def test_an_admin_gets_a_paper_card_while_live_is_off(self, handler, monkeypatch,
-                                                          suspended_file):
+    @pytest.mark.usefixtures("suspended_file")
+    def test_an_admin_gets_a_paper_card_while_live_is_off(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         RUNTIME.set_live_suspended(True)
         update = _run(_open(handler))
         _card_ids(update)
         assert _plain(replies(update)[-1]).startswith("v2.1 Open · PAPER")
 
-    def test_neither_armed_nor_off_is_refused_up_front(self, handler, monkeypatch,
-                                                      suspended_file):
+    @pytest.mark.usefixtures("suspended_file")
+    def test_neither_armed_nor_off_is_refused_up_front(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         _set("simulation_mode", True)
         RUNTIME.live_mode = False
@@ -514,8 +556,26 @@ class TestTheCommand:
         said = _plain(replies(update)[-1])
         assert said.startswith("Blocked by your rule: ") and "/golive" in said
 
-    def test_against_the_trend_is_half_size_on_the_card(self, handler, monkeypatch,
-                                                        suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_without_the_live_permission_no_live_card_is_drawn(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        assert handler.users.set_live_trading(ADMIN, False)
+        update = _run(_open(handler))
+        assert keyboard(update) == []
+        assert replies(update)[-1] == v21_open.LIVE_NOT_PERMITTED_TEXT
+        assert not v21_open.book_for(handler.engine)._cards
+
+    @pytest.mark.usefixtures("suspended_file")
+    def test_a_paper_card_needs_no_live_permission(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        RUNTIME.set_live_suspended(True)
+        assert handler.users.set_live_trading(ADMIN, False)
+        update = _run(_open(handler))
+        _card_ids(update)
+        assert _plain(replies(update)[-1]).startswith("v2.1 Open · PAPER")
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_against_the_trend_is_half_size_on_the_card(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update = _run(_open(handler, market="ETH"))
         _card_ids(update)
@@ -525,16 +585,34 @@ class TestTheCommand:
     @pytest.mark.parametrize("market, words", [
         ("NVDA", "close-only"), ("SOL", "entry closed"), ("DOGE", "not a v2.1 market"),
     ])
-    def test_a_market_v21_would_not_enter_is_blocked(self, handler, monkeypatch, suspended_file,
-                                                     env_live, market, words):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_market_v21_would_not_enter_is_blocked(self, handler, monkeypatch, market, words):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update = _run(_open(handler, market=market))
         assert keyboard(update) == []
         said = _plain(replies(update)[-1])
         assert said.startswith("Blocked by your rule: ") and words in said, said
 
-    def test_a_market_bitget_does_not_list_is_blocked(self, handler, monkeypatch,
-                                                      suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_no_reading_held_is_said_as_that_not_as_no_market(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        monkeypatch.setattr(v21_feed, "held_snapshot", lambda holder: None)
+        update = _run(_open(handler))
+        assert keyboard(update) == []
+        assert replies(update)[-1] == v21_open.NO_READING_TEXT
+        assert "not a v2.1 market" not in _plain(replies(update)[-1])
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_reading_gone_since_the_card_places_nothing(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        monkeypatch.setattr(v21_feed, "held_snapshot", lambda holder: None)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        assert edits(update)[-1] == v21_open.NO_READING_TEXT
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_market_bitget_does_not_list_is_blocked(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         handler.engine.live_executor.futures_market_listed = AsyncMock(return_value=False)
         update = _run(_open(handler))
@@ -542,8 +620,8 @@ class TestTheCommand:
         assert said.startswith("Blocked by your rule: ") and "USDT-FUTURES" in said
         assert keyboard(update) == []
 
-    def test_a_price_nobody_could_read_draws_nothing(self, handler, monkeypatch,
-                                                     suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_price_nobody_could_read_draws_nothing(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         handler.engine.market_price = AsyncMock(return_value=None)
         update = _run(_open(handler))
@@ -552,20 +630,24 @@ class TestTheCommand:
 
 
 class TestTheBoardButtonDrawsTheSameCard:
-    def test_open_from_the_board(self, handler, monkeypatch, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_open_from_the_board(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update, _ = tapped(ADMIN, "v21o:o:BTC")
         _run(handler._handle_callback(update, MagicMock()))
-        said = [call.args[0] for call in update.callback_query.message.reply_text.call_args_list]
+        said = beside(update)
         assert said and "Needs your OK: open LONG BTC" in _plain(said[-1])
         buttons = keyboard_of(update.callback_query.message.reply_text.call_args)
         assert [label for label, _ in buttons] == ["✅ Confirm", "Cancel"]
+        assert edits(update) == [], "the board stays as it was"
 
     def test_a_member_s_tap_is_refused_by_the_role_gate(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         update, _ = tapped(TRADER, "v21o:o:BTC")
         _run(handler._handle_callback(update, MagicMock()))
-        assert not any("Needs your OK" in e for e in edits(update))
+        assert "cannot perform this action" in _plain(edits(update)[-1])
+        assert not any("Needs your OK" in said for said in edits(update) + beside(update))
+        assert not v21_open.book_for(handler.engine)._cards, "no card was drawn"
         handler.engine.confirm_trade.assert_not_awaited()
 
 
@@ -578,8 +660,9 @@ def _confirm(handler, data, who=ADMIN):
 
 
 class TestConfirm:
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_confirm_goes_through_the_engine_once_for_the_card_shown(
-            self, handler, monkeypatch, suspended_file, env_live):
+            self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         update = _confirm(handler, ok)
@@ -591,14 +674,15 @@ class TestConfirm:
         final = _plain(edits(update)[-1])
         assert final.startswith("Allowed: within your limits") and "opened @" in final
 
-    def test_the_idea_handed_over_is_the_card_s(self, handler, monkeypatch, suspended_file,
-                                                env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_the_idea_handed_over_is_the_card_s(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         seen = {}
 
         async def confirm(trade_id, user_id="", *, expect_live=None):
             seen["idea"] = handler.engine._pending_ideas[trade_id]
             seen["factor"] = handler.engine._signal_size_factor.get(trade_id)
+            seen["atr"] = handler.engine._pending_atr.get(trade_id)
             return "\U0001f7e2 LIVE SHORT ETH/USDT opened @ $3,500.0000"
 
         handler.engine.confirm_trade = confirm
@@ -611,9 +695,10 @@ class TestConfirm:
         assert idea.take_profit == pytest.approx(3500 - 5 * 40)
         assert idea.origin == v21_open.ORIGIN and idea.source == "manual"
         assert seen["factor"] == 0.5, "against the trend the engine's size is halved"
+        assert seen["atr"] == 40.0, "the re-check's volatility guard reads the card's ATR"
 
-    def test_with_the_trend_no_factor_is_handed_over(self, handler, monkeypatch,
-                                                     suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_with_the_trend_no_factor_is_handed_over(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         seen = {}
 
@@ -626,7 +711,8 @@ class TestConfirm:
         _confirm(handler, ok)
         assert seen["factor"] == "none"
 
-    def test_a_paper_card_asks_the_engine_for_paper(self, handler, monkeypatch, suspended_file):
+    @pytest.mark.usefixtures("suspended_file")
+    def test_a_paper_card_asks_the_engine_for_paper(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         RUNTIME.set_live_suspended(True)
         handler.engine.confirm_trade = AsyncMock(return_value="📝 [PAPER] LONG BTC filled")
@@ -634,15 +720,20 @@ class TestConfirm:
         _confirm(handler, ok)
         assert handler.engine.confirm_trade.await_args.kwargs["expect_live"] is False
 
-    def test_a_double_tap_places_once(self, handler, monkeypatch, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_double_tap_places_once(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
-        _confirm(handler, ok)
+        first = _confirm(handler, ok)
         second = _confirm(handler, ok)
         handler.engine.confirm_trade.assert_awaited_once()
-        assert _plain(edits(second)[-1]).startswith("Blocked by your rule: ")
+        assert _plain(edits(first)[-1]).startswith("Allowed: within your limits")
+        # The second tap is answered beside the card: the card keeps the fill.
+        assert edits(second) == []
+        assert _plain(beside(second)[-1]).startswith("Blocked by your rule: ")
 
-    def test_two_taps_at_once_place_once(self, handler, monkeypatch, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_two_taps_at_once_place_once(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         gate = asyncio.Event()
 
@@ -666,8 +757,8 @@ class TestConfirm:
         _run(both())
         assert handler.engine.confirm_trade.await_count == 1
 
-    def test_cancel_places_nothing_and_spends_the_card(self, handler, monkeypatch,
-                                                       suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_cancel_places_nothing_and_spends_the_card(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, no = _card_ids(_run(_open(handler)))
         cancelled = _confirm(handler, no)
@@ -675,8 +766,8 @@ class TestConfirm:
         _confirm(handler, ok)
         handler.engine.confirm_trade.assert_not_awaited()
 
-    def test_after_sixty_seconds_it_is_refused(self, handler, monkeypatch, suspended_file,
-                                               env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_after_sixty_seconds_it_is_refused(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         monkeypatch.setattr(v21_open, "_clock", lambda: 1000.0 + v21_open.CARD_TTL_S)
@@ -685,8 +776,9 @@ class TestConfirm:
         said = _plain(edits(update)[-1])
         assert said.startswith("Blocked by your rule: ") and "expired" in said
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_a_drift_past_the_threshold_re_quotes_instead_of_placing(
-            self, handler, monkeypatch, suspended_file, env_live):
+            self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         handler.engine.market_price = AsyncMock(return_value=97000.0 * 1.01)
@@ -700,16 +792,17 @@ class TestConfirm:
         _confirm(handler, new_ok)
         handler.engine.confirm_trade.assert_awaited_once()
 
-    def test_a_drift_inside_the_threshold_places(self, handler, monkeypatch, suspended_file,
-                                                 env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_drift_inside_the_threshold_places(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         handler.engine.market_price = AsyncMock(return_value=97000.0 * 1.004)
         _confirm(handler, ok)
         handler.engine.confirm_trade.assert_awaited_once()
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_live_turned_off_since_the_card_re_quotes_as_paper(
-            self, handler, monkeypatch, suspended_file, env_live):
+            self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         RUNTIME.set_live_suspended(True)
@@ -718,8 +811,8 @@ class TestConfirm:
         text = _plain(edits(update)[-1])
         assert "Re-quoted" in text and text.count("PAPER") >= 1 and "v2.1 Open · PAPER" in text
 
-    def test_a_signal_that_closed_since_the_card_is_blocked(self, handler, monkeypatch,
-                                                           suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_signal_that_closed_since_the_card_is_blocked(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         stale = reading(row(entry_open_until_ms=NOW - 1))
@@ -728,8 +821,8 @@ class TestConfirm:
         handler.engine.confirm_trade.assert_not_awaited()
         assert _plain(edits(update)[-1]).startswith("Blocked by your rule: ")
 
-    def test_a_side_that_flipped_since_the_card_is_blocked(self, handler, monkeypatch,
-                                                          suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_side_that_flipped_since_the_card_is_blocked(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         flipped = reading(row(side="short", trend="down"))
@@ -739,8 +832,9 @@ class TestConfirm:
         said = _plain(edits(update)[-1])
         assert said.startswith("Blocked by your rule: ") and "changed" in said
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_a_gate_refusal_is_said_in_its_own_words_and_the_idea_is_gone(
-            self, handler, monkeypatch, suspended_file, env_live):
+            self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         handler.engine.confirm_trade = AsyncMock(
             return_value="Trade REJECTED on re-check: MAX_POSITIONS: 5 >= 5")
@@ -751,9 +845,22 @@ class TestConfirm:
         card_id = ok.rsplit(":", 1)[1]
         assert f"TI-{card_id}" not in handler.engine._pending_ideas
         assert f"TI-{card_id}" not in handler.engine._signal_size_factor
+        assert f"TI-{card_id}" not in handler.engine._pending_atr
 
-    def test_a_member_cannot_press_an_admin_s_confirm(self, handler, monkeypatch,
-                                                      suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_live_permission_revoked_since_the_card_places_nothing(
+            self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        assert handler.users.set_live_trading(ADMIN, False)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        assert edits(update)[-1] == v21_open.LIVE_NOT_PERMITTED_TEXT
+        card_id = ok.rsplit(":", 1)[1]
+        assert f"TI-{card_id}" not in handler.engine._pending_ideas
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_member_cannot_press_an_admin_s_confirm(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         _confirm(handler, ok, who=TRADER)
@@ -762,26 +869,36 @@ class TestConfirm:
         # the admin's card is still theirs
         handler.engine.confirm_trade.assert_awaited_once()
 
-    def test_another_admin_cannot_press_it_either(self, handler, monkeypatch, suspended_file,
-                                                  env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_another_admin_cannot_press_it_either(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         other = "1001"
-        handler.users.seed_admin(other)
+        # Admitted by an admin, as `/approve 1001 admin` does: with the env
+        # allowlist the operator alone, a seeded record is not allowlisted.
+        assert handler.users.authorize(other, role="admin", by=ADMIN)
+        probe, _ = tapped(other, "v21o:o:BTC")
+        assert handler._check_auth(probe) and handler._is_admin(probe) is True
+        assert handler.users.has_permission(other, "admin")
         ok, _ = _card_ids(_run(_open(handler)))
         update = _confirm(handler, ok, who=other)
         handler.engine.confirm_trade.assert_not_awaited()
-        assert _plain(edits(update)[-1]).startswith("Blocked by your rule: ")
+        assert edits(update) == []
+        assert _plain(beside(update)[-1]).startswith("Blocked by your rule: ")
+        _confirm(handler, ok)
+        # the card is still its drawer's
+        handler.engine.confirm_trade.assert_awaited_once()
 
+    @pytest.mark.usefixtures("suspended_file", "env_live")
     def test_the_flag_turned_off_since_the_card_places_nothing(
-            self, handler, monkeypatch, suspended_file, env_live):
+            self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         ok, _ = _card_ids(_run(_open(handler)))
         monkeypatch.delenv(v21_open.FLAG)
         _confirm(handler, ok)
         handler.engine.confirm_trade.assert_not_awaited()
 
-    def test_each_open_writes_one_audit_line_with_no_secret(self, handler, monkeypatch,
-                                                           suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_each_open_writes_one_audit_line_with_no_secret(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
         monkeypatch.setenv("BITGET_API_SECRET", "s3cr3t-value-never-logged")
         lines = []
@@ -813,8 +930,8 @@ def _driven(engine, idea_id, user, *, open_count=0, **kw):
 
 @pytest.mark.usefixtures("_quiet")
 class TestTheEngineKeepsTheCardsMode:
-    def test_a_live_card_while_live_is_off_places_nothing(self, tmp_path, suspended_file,
-                                                          env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_live_card_while_live_is_off_places_nothing(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         RUNTIME.set_live_suspended(True)
         out = _driven(engine, idea.id, ADMIN, expect_live=True)
@@ -822,35 +939,36 @@ class TestTheEngineKeepsTheCardsMode:
         assert "[PAPER]" not in out
         engine.live_executor.execute.assert_not_awaited()
 
-    def test_a_paper_card_while_live_is_armed_places_nothing(self, tmp_path, suspended_file,
-                                                             env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_paper_card_while_live_is_armed_places_nothing(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         out = _driven(engine, idea.id, ADMIN, expect_live=False)
         assert out.startswith("Trade REJECTED") and "PAPER" in out, out
         engine.live_executor.execute.assert_not_awaited()
 
-    def test_a_live_card_while_live_is_armed_is_placed_live(self, tmp_path, suspended_file,
-                                                            env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_live_card_while_live_is_armed_is_placed_live(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         out = _driven(engine, idea.id, ADMIN, expect_live=True)
         engine.live_executor.execute.assert_awaited_once()
         assert "LIVE" in out and not out.startswith("Trade REJECTED"), out
 
-    def test_a_paper_card_while_live_is_off_is_a_paper_fill(self, tmp_path, suspended_file,
-                                                            env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_paper_card_while_live_is_off_is_a_paper_fill(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         RUNTIME.set_live_suspended(True)
         out = _driven(engine, idea.id, ADMIN, expect_live=False)
         assert "[PAPER]" in out, out
         engine.live_executor.execute.assert_not_awaited()
 
-    def test_no_card_is_the_confirm_as_before(self, tmp_path, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_no_card_is_the_confirm_as_before(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         _driven(engine, idea.id, ADMIN)
         engine.live_executor.execute.assert_awaited_once()
 
-    def test_the_mode_refusal_is_read_as_placing_nothing(self, tmp_path, suspended_file,
-                                                         env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_the_mode_refusal_is_read_as_placing_nothing(self, tmp_path):
         from bot.core.confirm_result import placed_nothing
         engine, idea = _confirming_engine(tmp_path)
         assert placed_nothing(_driven(engine, idea.id, ADMIN, expect_live=False))
@@ -858,14 +976,16 @@ class TestTheEngineKeepsTheCardsMode:
 
 @pytest.mark.usefixtures("_quiet")
 class TestTheGatesStillDecide:
-    def test_five_open_positions_refuse_the_sixth(self, tmp_path, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_five_open_positions_refuse_the_sixth(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         out = _driven(engine, idea.id, ADMIN, open_count=5, expect_live=True)
         assert "MAX_POSITIONS" in out, out
         engine.live_executor.execute.assert_not_awaited()
         assert v21_open.outcome_text(out).startswith("Blocked by your rule: ")
 
-    def test_four_open_positions_leave_room(self, tmp_path, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_four_open_positions_leave_room(self, tmp_path):
         engine, idea = _confirming_engine(tmp_path)
         _driven(engine, idea.id, ADMIN, open_count=4, expect_live=True)
         engine.live_executor.execute.assert_awaited_once()
@@ -883,12 +1003,33 @@ class TestTheSignalsSizeFactor:
         engine.live_executor.execute.assert_awaited_once()
         return engine.live_executor.execute.await_args.args[1]
 
-    def test_half_against_the_trend(self, tmp_path, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_half_against_the_trend(self, tmp_path):
         full = self._size(tmp_path / "a", None)
         half = self._size(tmp_path / "b", 0.5)
         assert full > 0 and half == pytest.approx(full / 2, rel=1e-6)
 
-    def test_one_is_no_change(self, tmp_path, suspended_file, env_live):
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_the_flat_high_conviction_margin_does_not_undo_the_half(self, tmp_path):
+        import dataclasses
+
+        from bot.config import CONFIG
+        from bot.core.engine import RuneClawEngine
+        from bot.skills.manual_trade import build_manual_idea
+        _set("execution", dataclasses.replace(
+            CONFIG.execution, high_conviction_enabled=True,
+            high_conviction_min_confidence=0.0, high_conviction_margin_usd=5000.0))
+        full = self._size(tmp_path / "a", None)
+        half = self._size(tmp_path / "b", 0.5)
+        assert half == pytest.approx(full / 2, rel=1e-6)
+        # Why: the flat margin reads a measured confidence, and a card's idea
+        # carries a stamp. Were that to change, this is where it shows.
+        idea = build_manual_idea("SHORT", "ETH", 3500.0, 3620.0, 3300.0,
+                                 order_type="market", origin=v21_open.ORIGIN)
+        assert RuneClawEngine()._high_conviction_margin(idea, 10.0) == 10.0
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_one_is_no_change(self, tmp_path):
         assert self._size(tmp_path / "a", 1.0) == pytest.approx(self._size(tmp_path / "b", None))
 
     @pytest.mark.parametrize("bad", [0, -0.5, 1.5, float("nan"), float("inf"), "0.5", True])
@@ -910,6 +1051,91 @@ class TestTheSignalsSizeFactor:
         assert engine._signal_size_factor[idea.id] == 0.5
         engine._drop_pending_idea(idea.id)
         assert idea.id not in engine._signal_size_factor
+
+
+# ── the door and the real confirm ───────────────────────────────────────────
+
+@pytest.mark.usefixtures("_quiet")
+class TestThroughTheRealConfirm:
+    """The door over the real ``engine.confirm_trade``, with only the venue,
+    the compliance mint and the sync faked (``_confirming_engine``): every
+    gate on the path runs, the risk re-check included."""
+
+    def _desk(self, tmp_path, monkeypatch, *, atr, price=3500.0):
+        from bot.skills.telegram_handler import TelegramHandler
+        engine, idea = _confirming_engine(tmp_path)
+        engine._drop_pending_idea(idea.id)
+        engine._pending_atr.pop(idea.id, None)
+        held = TelegramHandler(engine)
+        held.users.seed_admin(ADMIN)
+        snap = reading(row("ETHUSDT", side="short", trend="up", trend_multiplier="0.5",
+                           atr=atr, close=str(price)))
+        monkeypatch.setattr(v21_feed, "held_snapshot", lambda holder: snap)
+        monkeypatch.setattr(v21_feed, "wall_clock_ms", lambda: NOW)
+        monkeypatch.setattr(v21_feed, "feed_started", lambda holder: True)
+        monkeypatch.setattr(v21_open, "_clock", lambda: 1000.0)
+        engine.market_price = AsyncMock(return_value=price)
+        engine.live_executor.futures_market_listed = AsyncMock(return_value=True)
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        return held, engine
+
+    def _open_and_confirm(self, held, open_count=0):
+        update = _run(_open(held, market="ETH"))
+        ok, _ = _card_ids(update)
+        with patch("bot.core.engine.get_exchange_position_count",
+                   new=AsyncMock(return_value=open_count)), \
+             patch("bot.core.engine.invalidate_position_count_cache"):
+            tap = _confirm(held, ok)
+        return _plain(replies(update)[-1]), _plain(edits(tap)[-1])
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_against_the_trend_the_venue_gets_half_the_size(self, tmp_path, monkeypatch):
+        held, engine = self._desk(tmp_path / "half", monkeypatch, atr="35")
+        _, said = self._open_and_confirm(held)
+        assert said.startswith("Allowed: within your limits"), said
+        engine.live_executor.execute.assert_awaited_once()
+        half = engine.live_executor.execute.await_args.args[1]
+
+        with_trend = reading(row("ETHUSDT", side="short", trend="down", trend_multiplier="1.0",
+                                 atr="35", close="3500.0"))
+        held, engine = self._desk(tmp_path / "full", monkeypatch, atr="35")
+        monkeypatch.setattr(v21_feed, "held_snapshot", lambda holder: with_trend)
+        _, said = self._open_and_confirm(held)
+        engine.live_executor.execute.assert_awaited_once()
+        full = engine.live_executor.execute.await_args.args[1]
+        assert full > 0 and half == pytest.approx(full / 2, rel=1e-6)
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_the_volatility_guard_reads_the_card_s_atr_not_its_stop(self, tmp_path, monkeypatch):
+        from bot.config import CONFIG
+        # 4h ATR 3% of the price: 3 ATR is 9%, so the stop is the 8% cap. Read
+        # off the stop, the ATR would be 8%, past the guard; the card's is 3%.
+        guard = float(CONFIG.risk.volatility_guard_atr_pct)
+        assert 3.0 < guard < 8.0, "the fixture no longer straddles the guard"
+        held, engine = self._desk(tmp_path, monkeypatch, atr="105")
+        card, said = self._open_and_confirm(held)
+        assert "(8%:" in card
+        assert said.startswith("Allowed: within your limits"), said
+        engine.live_executor.execute.assert_awaited_once()
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_five_open_positions_are_refused_in_the_gate_s_words(self, tmp_path, monkeypatch):
+        held, engine = self._desk(tmp_path, monkeypatch, atr="35")
+        _, said = self._open_and_confirm(held, open_count=5)
+        assert said.startswith("Blocked by your rule: Trade REJECTED"), said
+        assert "MAX_POSITIONS" in said
+        engine.live_executor.execute.assert_not_awaited()
+        assert not engine._pending_ideas and not engine._pending_atr
+        assert not engine._signal_size_factor
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_live_off_is_a_paper_fill_and_nothing_reaches_the_venue(self, tmp_path, monkeypatch):
+        held, engine = self._desk(tmp_path, monkeypatch, atr="35")
+        RUNTIME.set_live_suspended(True)
+        card, said = self._open_and_confirm(held)
+        assert card.startswith("v2.1 Open · PAPER")
+        assert said.startswith("Allowed: within your limits") and "[PAPER]" in said, said
+        engine.live_executor.execute.assert_not_awaited()
 
 
 # ── one reading of "Bitget lists this perpetual" ────────────────────────────
