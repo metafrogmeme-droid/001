@@ -31483,7 +31483,8 @@ runs past its catalogue card.
 Guarded by `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`,
 `app/test/the_agent_lineup_has_one_order.test.js` and `app/test/copy.test.js`.
 dashboard.js moves to `?v=261`, agent-scorecard.js to `?v=10` and
-v21-board-model.js to `?v=2`; agent-lineup.js is new at `?v=1`. Mutation
+v21-board-model.js to `?v=3` (v2 is the v2.1-board branch's, a
+different file); agent-lineup.js is new at `?v=1`. Mutation
 round on 7 December: 17 mutants, all killed, each by a test its name points
 at; one equivalent, not counted (putting back `readings`' own inline
 profit-factor read, which prints the same figure).
