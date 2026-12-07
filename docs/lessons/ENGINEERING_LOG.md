@@ -31189,10 +31189,48 @@ model. The first run killed 28. The two survivors were a close read in full
 twice on different sides, and a second answer for a day already settled; no
 test reached either. Each got a test, and both were then killed. The window's
 close as the list reads it was mutated once more after the fix above
-(`>` to `>=` in `claimLate`), and the list-and-claim test killed it.
+(`>` to `>=` in `claimLate`), and the list-and-claim test killed it. The
+same day, the flip path (v12) was mutated in 27 places: 21 on the bot (the
+record hook's order, bound and fault, the switch, the seal's shape, the
+delivery report and the sync client) and 6 on the website (the hour's
+bound, its edge, and a close ahead of the clock). All 27 were killed.
 (`tests/test_a_v21_day_without_a_call_is_sealed.py`,
 `tests/test_a_v21_flip_is_sealed_before_it_is_sent.py`, and on the website
 `app/test/a_v21_day_without_a_call_is_sealed.test.js`,
 `app/test/a_v21_flip_is_sealed_before_it_is_sent.test.js` and
 `app/test/provable_calls_spec.test.js`. The bot's requests are in
 `app/test/fixtures/v21_receipts_wire.json`, written by the bot's own code.)
+
+## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING
+
+7 December 2026. `GET /api/pricing` relays the bot's price list
+(`GET /gateway/public/pricing`), and on any answer but a 200 it put the
+bot's `detail` into its public 503. The handler behind that path sends only
+`type(exc).__name__`, and the first draft trusted that. But a request meets
+the gateway's `secret_middleware` before any handler, `/public/` paths
+included, and while the bot's gateway secret is unset or short it answers
+every request with a sentence naming that setting and its length rule. So
+the first draft would have shown that sentence to any visitor who asked. A
+route reads the gateway's answer, not one handler's, so it has to treat the
+detail as text from anywhere on the gateway.
+
+**`/api/pricing` now passes on a detail only when it is an exception class
+name** as Python writes one (CapWords, at most 64 characters), and
+otherwise passes on nothing. `reason` still says which status came back. The
+test drives both arms: three class names pass, and the middleware's own
+sentence, a bare setting name, a connection error with an address and an
+overlong name do not.
+
+**The same relay stands in three older routes, not changed here.**
+`app/routes/insight.js` and `app/routes/patterns.js` return the gateway's
+`detail` as their `error`, and `app/routes/public_strategies.js` as its
+`detail`. With the gateway's secret unset, each would show that sentence.
+
+**Mutation round, 7 December 2026, on the pricing path.** 18 mutants across
+the placeholder prices, the price list's reasons, and the route's switch,
+preview, operator-only mark, 503s and the detail filter. The first run killed
+17. The survivor dropped the once-per-value guard on a bad price's warning,
+which the feature's commit claims and no test reached. It got a test, and
+the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.py`,
+`tests/test_stars_upgrade.py` and, on the website,
+`app/test/the_pricing_page_is_the_bots_price_list.test.js`.)

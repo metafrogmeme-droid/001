@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import sys
 from contextlib import contextmanager
@@ -89,6 +90,35 @@ def test_an_unreadable_price_sells_nothing_and_is_never_the_placeholder(monkeypa
     assert stars.price("pro") is None
     assert stars.price_source("pro") == "unreadable"
     assert stars.price("elite") == 2000, "one bad price does not touch the other"
+
+
+def test_a_bad_price_is_logged_once_per_value_not_on_every_read(monkeypatch, caplog):
+    """The price list is read on every /pricing request, so a price that is not
+    one is logged the first time it is read, not once per visitor. Another bad
+    value is another mistake, and it is logged too."""
+    monkeypatch.setattr(stars, "_WARNED", set())
+    # The system channel does not propagate, so the capture is put on it.
+    channel = logging.getLogger(stars.system_log.name)
+    channel.addHandler(caplog.handler)
+    try:
+        def warned() -> list[str]:
+            return [r.getMessage() for r in caplog.records
+                    if r.name == channel.name and "STARS_PRO_PRICE" in r.getMessage()]
+
+        monkeypatch.setenv("STARS_PRO_PRICE", "zero")
+        for _ in range(3):
+            assert stars.price("pro") is None
+            stars.price_list(_ladder())
+        assert len(warned()) == 1, warned()
+        assert "'zero'" in warned()[0]
+        monkeypatch.setenv("STARS_PRO_PRICE", "-5")
+        assert stars.price("pro") is None
+        assert len(warned()) == 2, "a new bad value is logged"
+        monkeypatch.setenv("STARS_PRO_PRICE", "zero")
+        assert stars.price("pro") is None
+        assert len(warned()) == 2, "a value already logged is not logged again"
+    finally:
+        channel.removeHandler(caplog.handler)
 
 
 def test_only_pro_and_elite_have_a_price():

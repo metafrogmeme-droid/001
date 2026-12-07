@@ -13,6 +13,9 @@
  * Unreadable is never a price. A gateway that is not configured, that does
  * not answer, or that answers something the model cannot read is a 503
  * {error: 'unreadable', reason}, never an empty list and never a default.
+ * The bot's `detail` is passed on only when it is an exception's class name,
+ * the one thing its handler sends: the gateway's own door answers before any
+ * handler, with a sentence naming its configuration.
  *
  * `price_source` (set, placeholder, unreadable) is served to the operator
  * only. The public reads the price /upgrade charges.
@@ -49,6 +52,15 @@ function className(err) {
   return err && err.constructor && err.constructor.name ? err.constructor.name : 'Error';
 }
 
+/** A Python exception's class name, as `type(exc).__name__` writes one. */
+const CLASS_NAME_RE = /^[A-Z][A-Za-z0-9]{0,63}$/;
+
+/** The bot's `detail` when it is a class name, else null: no other text is a person's to read. */
+function botDetail(data) {
+  const raw = data ? data.detail : null;
+  return typeof raw === 'string' && CLASS_NAME_RE.test(raw) ? raw : null;
+}
+
 function unreadable(res, reason, detail) {
   const body = { error: 'unreadable', reason };
   if (detail) body.detail = String(detail);
@@ -82,8 +94,7 @@ router.get('/', async (req, res) => {
     return unreadable(res, 'bot_unreachable', className(err));
   }
   if (!r || r.status !== 200) {
-    const detail = r && r.data && typeof r.data.detail === 'string' ? r.data.detail : null;
-    return unreadable(res, 'bot_status_' + (r ? r.status : 'none'), detail);
+    return unreadable(res, 'bot_status_' + (r ? r.status : 'none'), botDetail(r && r.data));
   }
   let list;
   try {

@@ -241,8 +241,25 @@ test('a list that cannot be read is a 503 naming why, never a default price', wi
     assert.equal(doc.tiers, undefined, reason);
     assert.ok(!/750|2000|2500/.test(r.body), reason);
   }
-  answer = { status: 503, data: { error: 'unreadable', detail: 'RuntimeError' } };
-  assert.equal((await call('/api/pricing')).json().detail, 'RuntimeError');
+  // The bot's handler names the exception's class, and that is forwarded.
+  for (const name of ['RuntimeError', 'StoreUnreadable', 'JSONDecodeError']) {
+    answer = { status: 503, data: { error: 'unreadable', detail: name } };
+    assert.equal((await call('/api/pricing')).json().detail, name);
+  }
+  // Nothing else is: the gateway's own door answers before any handler, with
+  // a sentence naming its configuration (bot/web/user_gateway.py
+  // secret_middleware), and a detail is a person's to read.
+  for (const [status, detail] of [
+    [403, 'WEB_GATEWAY_SECRET not configured (>=32 chars required).'],
+    [403, 'WEB_GATEWAY_SECRET'],
+    [500, 'connect ECONNREFUSED 10.0.0.7:8080'],
+    [503, 'R'.repeat(65) + 'Error'],
+  ]) {
+    answer = { status, data: { error: 'gateway_disabled', detail } };
+    const r = await call('/api/pricing');
+    assert.equal(r.status, 503, detail);
+    assert.deepEqual(r.json(), { error: 'unreadable', reason: 'bot_status_' + status }, detail);
+  }
 }));
 
 test('the page shows an error state, not a price, when the list cannot be read', () => {

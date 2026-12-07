@@ -792,3 +792,6 @@ about to change before changing it.
 - L31094: THE BOOT AUDIT ALIASED A COLUMN TO A WORD TIDB RESERVES, SO THE PLAINTEXT-SEED COUNT WAS NEVER TAKEN — `app/test/a_reserved_word_is_never_a_bare_alias.test.js`, `app/test/helpers/portfolio_route.js`, `app/test/helpers/tidb_reserved.js`, `app/test/totp_seed_audit.test.js`
 
 ## A QUIET DAY IS A CLAIM TOO: SEAL IT ONLY ONCE NO CALL OF THE DAY CAN STILL BE SEALED, AND NEVER ON THE ABSENCE OF A FLIP (line 31126)
+
+
+## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
