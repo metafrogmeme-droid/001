@@ -36,9 +36,10 @@ const etf = require('../lib/etf_flows');
 
 const SECRET = process.env.BOT_SYNC_SECRET;
 
-/** A daily history: `[[date, flow], ...]`, newest first as the source sends. */
+/** A daily history: `[[date, flow], ...]`, newest first as the source sends,
+ *  in its v1 shape (`GET /openapi/v1/etfs/summary-history`). */
 function hist(rows) {
-  return rows.map(([date, flow]) => ({ date, totalNetInflow: flow, totalValueTraded: 1e9 }));
+  return rows.map(([date, flow]) => ({ date, total_net_inflow: flow, total_value_traded: 1e9 }));
 }
 
 /** One metrics field, the source's shape. */
@@ -78,8 +79,8 @@ test('the week is the seven calendar days ending on the latest day; the days bef
 
 test('a day listed with no readable flow is unread and left out of the sum, not added as zero', () => {
   const rows = hist(BTC_WEEK);
-  rows[1].totalNetInflow = null;           // 2026-09-25
-  rows[2].totalNetInflow = '';             // 2026-09-24: an empty string is not zero
+  rows[1].total_net_inflow = null;         // 2026-09-25
+  rows[2].total_net_inflow = '';           // 2026-09-24: an empty string is not zero
   const btc = etf.buildEtfFlows({ btc: { hist: rows } }, 0).assets[0];
   assert.equal(btc.week.days_listed, 5);
   assert.equal(btc.week.days_read, 3);
@@ -193,12 +194,16 @@ test('usdSigned and coinsSigned: signs, units, and a dash for an absence', () =>
 
 // ── the fetch, the cache and the refusal ─────────────────────────────────────
 
+/** A fetcher asked as the reading asks: `(path, query)`, by symbol. */
 function fetcherFrom(answers) {
   const calls = [];
-  const fn = async (endpoint, type) => { calls.push([endpoint, type]); return answers(endpoint, type); };
+  const fn = async (p, q) => { calls.push([p, q]); return answers(p, q); };
   fn.calls = calls;
   return fn;
 }
+
+/** The source answering BTC's history and nothing else. */
+const btcOnly = () => fetcherFrom((p, q) => (q.symbol === 'BTC' ? hist(BTC_WEEK) : null));
 
 test('a read that reached no asset throws: that is a failed read, never "no flows"', async () => {
   etf.setSosoFetcher(fetcherFrom(() => null));
@@ -207,8 +212,7 @@ test('a read that reached no asset throws: that is a failed read, never "no flow
 });
 
 test('the reading is cached, and a partial source still answers with the rest named', async () => {
-  const fn = fetcherFrom((endpoint, type) => (type === 'us-btc-spot' && endpoint === 'historicalInflowChart'
-    ? hist(BTC_WEEK) : null));
+  const fn = btcOnly();
   etf.setSosoFetcher(fn);
   const a = await etf.getEtfFlows();
   const n = fn.calls.length;
@@ -223,8 +227,8 @@ test('the reading is cached, and a partial source still answers with the rest na
 });
 
 test('a fetcher that raises is a part the source did not answer, not a crash', async () => {
-  etf.setSosoFetcher(async (endpoint, type) => {
-    if (type === 'us-btc-spot' && endpoint === 'historicalInflowChart') return hist(BTC_WEEK);
+  etf.setSosoFetcher(async (p, q) => {
+    if (q.symbol === 'BTC') return hist(BTC_WEEK);
     throw new Error('boom');
   });
   const r = await etf.getEtfFlows();
@@ -267,8 +271,7 @@ test('GET /api/market/etf-flows: the payload, or a 502 when nothing was read', a
   const bad = await get('/api/market/etf-flows');
   assert.equal(bad.status, 502);
   assert.equal(bad.data.error, 'ETF flows unavailable');
-  etf.setSosoFetcher(fetcherFrom((endpoint, type) => (endpoint === 'historicalInflowChart' && type === 'us-btc-spot'
-    ? hist(BTC_WEEK) : null)));
+  etf.setSosoFetcher(btcOnly());
   const ok = await get('/api/market/etf-flows');
   assert.equal(ok.status, 200);
   assert.equal(ok.data.total.net_flow_usd, 300e6);
@@ -276,8 +279,7 @@ test('GET /api/market/etf-flows: the payload, or a 502 when nothing was read', a
 });
 
 test('the card route carries the card and the payload it was built from', async () => {
-  etf.setSosoFetcher(fetcherFrom((endpoint, type) => (endpoint === 'historicalInflowChart' && type === 'us-btc-spot'
-    ? hist(BTC_WEEK) : null)));
+  etf.setSosoFetcher(btcOnly());
   const card = await etf.etfChatCard();
   const r = await get('/api/bot/sync/card/etf_flows', { 'X-Bot-Secret': SECRET });
   assert.equal(r.status, 200);
@@ -377,7 +379,12 @@ test('a week whose coin estimate is a measured zero has no takeaway', () => {
 test('the source\'s own refusal code is no answer, whatever `data` holds', async () => {
   // The HTTP half, driven through `fetch` itself: every other test injects a
   // fetcher, so this is the one place the success rule is read.
+  // The source now answers only a request that carries a key; without one
+  // the reading asks nothing, so a placeholder key is set for this test.
   const real = global.fetch;
+  const hadKey = Object.prototype.hasOwnProperty.call(process.env, 'SOSOVALUE_API_KEY');
+  const realKey = process.env.SOSOVALUE_API_KEY;
+  process.env.SOSOVALUE_API_KEY = 'placeholder-key';
   const answer = (code) => async () => ({ ok: true, json: async () => ({ code, data: hist(BTC_WEEK) }) });
   try {
     global.fetch = answer(40001);
@@ -389,6 +396,8 @@ test('the source\'s own refusal code is no answer, whatever `data` holds', async
     assert.equal(r.total.assets_read, 3, 'code 0 is the success the reading takes');
   } finally {
     global.fetch = real;
+    if (hadKey) process.env.SOSOVALUE_API_KEY = realKey;
+    else delete process.env.SOSOVALUE_API_KEY;
     etf.setSosoFetcher(null);
   }
 });

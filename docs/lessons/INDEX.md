@@ -801,4 +801,7 @@ about to change before changing it.
 
 - L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
 - L31330: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
-- L31373: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`
+
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
+
+- L31431: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`
