@@ -350,7 +350,8 @@ test('GET /api/market/etf-flows: a stale reading is a 200 that says so, cached a
       const st = await get('/api/market/etf-flows');
       assert.equal(st.status, 200);
       assert.equal(st.data.stale.since, '2026-12-07T10:06:00.000Z');
-      assert.equal(st.data.total.net_flow_usd, 300e6, 'the last good figures');
+      assert.equal(st.data.total.net_flow_usd, 297e6, 'the last good figures (BTC 300M, ETH -3M)');
+      assert.deepEqual({ ...st.data, stale: undefined }, { ...ok.data, stale: undefined });
       assert.equal(st.headers['cache-control'], 'public, max-age=60');
     });
   } finally {
