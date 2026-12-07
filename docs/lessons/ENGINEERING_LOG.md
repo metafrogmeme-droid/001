@@ -31090,3 +31090,36 @@ path it does not know. The guard's door is held by
 6 December 2026: 192 mutants on the bot side, 188 killed and the four
 equivalent ones named above; 31 on the website side, all killed; 34 on the
 guard's door and the desk's use of it, all killed; none refused.)
+
+**A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG.**
+7 December 2026. A `POST /api/auth/login` whose body was not JSON was
+answered 500 "Internal server error". body-parser had already called it a
+client error: the error it hands on carries `status: 400`, `expose: true`
+and `type: 'entity.parse.failed'`. Nothing between the parser and the
+generic handler at the end of `app/server.js` took it, and that handler
+logged `err.stack || err.message`. From Node 20 on, V8 quotes the start of
+the input in a JSON.parse message (`Unexpected token 'A', "Authorizat"...
+is not valid JSON`), and body-parser's strict-mode error rebuilds the same
+quote from the original text, so a client that pasted a header block or a
+cookie into a request body had its first characters written to the server
+log. The route caps (Panic, Silent Fee, the firewall, the incident pack)
+answer their own 413 and hand every other parser error to `next(err)`, so
+their parse failures took the same road, and an over-limit body on any
+route without a cap was a 500 as well.
+- **The status is body-parser's reading, not a second one.**
+  `app/lib/body_refusal.js` answers the six refusals the JSON parser can
+  raise with the 4xx status the error already carries and a fixed sentence
+  per refusal type. A refusal type whose status is not a 4xx goes on to the
+  generic 500, as does every other error, stack and all.
+- **The handler never reads where the bytes are.** It reads `type` and
+  `status` and never `message`, `stack` or `body`; the driven test tries five
+  bodies, and a source check holds the rule for the bodies it did not try.
+- **The log line still says what happened.** Refusal type, status, method
+  and path, the path without its query string and through the shared
+  secret-shape table, so an operator can see a client sending bad bodies
+  without seeing the bodies.
+- **The over-limit sentence is the one the route caps already send**
+  ("Payload too large"), so a client cannot tell which parser refused it.
+Thirteen mutants, all killed.
+(`app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`,
+`app/test/botcheck.test.js`.)
