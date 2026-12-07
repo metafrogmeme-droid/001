@@ -23,6 +23,7 @@ const { isOperator } = require('../lib/operator_view');
 const { readLiveMode, modeWord } = require('../lib/live_mode');
 const { winStats, realizedTotal, aggregateStats } = require('../public/js/trade-stats');
 const { broadcast } = require('./stream');
+const recordEpoch = require('../lib/record_epoch');
 
 /**
  * The summary anyone but the OPERATOR may see: the same object with every
@@ -492,6 +493,9 @@ router.post('/', async (req, res) => {
       );
     }
     });   // ── end withTransaction: every write above lands, or none does ──
+    // After the commit, never before: a read between a bump and the commit
+    // would copy the old rows under the new count and keep them five minutes.
+    recordEpoch.bump();
 
     // In-memory state is updated only AFTER the commit. Stamping it before
     // would leave `latestPortfolio` describing rows a rollback then discarded
@@ -669,6 +673,8 @@ router.post('/trade-event', async (req, res) => {
       }
       throw err;
     }
+    // The public copies of the record predate this write (lib/record_epoch.js).
+    recordEpoch.bump();
 
     // Record equity snapshot only for a real reading — never a coerced
     // 0/undefined when the live balance is unavailable.
@@ -677,6 +683,7 @@ router.post('/trade-event', async (req, res) => {
         'INSERT INTO equity_snapshots (user_id, equity, snapshot_at) VALUES (?, ?, ?)',
         [user_id, Number(equity), new Date()]
       );
+      recordEpoch.bump();
     }
 
     nudge('trade');
