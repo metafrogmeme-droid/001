@@ -27,6 +27,7 @@
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
+const { parseLikeTidb } = require('./tidb_reserved');
 
 const APP = path.join(__dirname, '..', '..');
 
@@ -48,9 +49,15 @@ function server({
   const gw = { configured: true, status: 200, throws: false, data: {}, ...gateway };
   const pool = {
     execute: async (sql) => {
+      // Parsed as TiDB parses it before anything answers. The fallback's
+      // `COUNT(*) AS stored` threw on TiDB, so the route answered 502, while
+      // every suite driving it here was green (helpers/tidb_reserved.js).
+      parseLikeTidb(sql);
       if (intercept) { const hit = intercept(sql); if (hit !== undefined) return hit; }
       if (/FROM equity_snapshots/.test(sql)) return snapshots ? [[{ equity, snapshot_at: snapAt() }]] : [[]];
-      if (/AS stored FROM trades/.test(sql)) return [[{ stored: stored ? 3 : 0 }]];
+      // Answered under the statement's own alias, as the database names it.
+      const count = /^SELECT COUNT\(\*\) AS `?(\w+)`? FROM trades WHERE user_id = \?/.exec(sql);
+      if (count) return [[{ [count[1]]: stored ? 3 : 0 }]];
       if (/FROM scan_cache/.test(sql)) {
         if (typeof scan === 'function') return scan();
         return [scan];
