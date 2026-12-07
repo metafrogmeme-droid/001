@@ -1183,6 +1183,20 @@ class TestTheSignalsSizeFactor:
         engine._drop_pending_idea(idea.id)
         assert idea.id not in engine._signal_size_factor
 
+    def test_the_kill_switch_takes_the_factors_with_the_book(self):
+        # Driven as `tests/test_global_kill_switch.py` drives the halt: a bare
+        # engine with its accounts faked, in paper, so nothing is flattened.
+        from tests.test_global_kill_switch import _cfg, _engine, _FakeExec
+        patcher = _cfg(live=False)
+        try:
+            engine = _engine(_FakeExec())
+            engine._signal_size_factor = {"t1": 0.5}
+            summary = _run(engine.emergency_halt_all("kill"))
+        finally:
+            patcher.stop()
+        assert summary["pending_cleared"] == 2 and engine._pending_ideas == {}
+        assert engine._signal_size_factor == {}
+
 
 # ── the door and the real confirm ───────────────────────────────────────────
 

@@ -31237,6 +31237,7 @@ the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.
 
 ## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO
 
+**AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT.**
 7 December 2026. The owner asked to open v2.1 signals from Telegram. With
 `V21_OPEN_ENABLED` set, an admin in a private chat gets an Open button on each
 `/v21` board row that v2.1 would enter now and that Bitget lists as a USDT-M
@@ -31310,3 +31311,24 @@ With the env allowlist holding the operator alone, the seeded record was not
 allowlisted and the tap was admitted as paper, so the test passed without
 reaching the check it names. It now admits the admin as `/approve` does and
 asserts `_check_auth` and `_is_admin` before it relies on them.
+
+**Mutation round, 7 December 2026, on v2.1 Open.** 68 mutants: 31 on the
+rules (`bot/core/v21_open.py`), 23 on the door, 5 on the engine's mode check
+and size factor, 3 on the ticket's factor, and 6 on the listing, the board's
+footer and the wiring. The first run killed 64. One survivor was real: no
+test reached the kill switch clearing the size factors. It got a test that
+drives `emergency_halt_all` as `tests/test_global_kill_switch.py` does, and
+the mutant was then killed. Three are equivalent and recorded rather than
+counted:
+
+* asking `outcome_unverified` before `placed_nothing` in `outcome_text`. No
+  answer the executor gives is both, which
+  `tests/test_a_refusal_is_never_announced_as_a_trade.py` pins, and the seal
+  note carries no failure token;
+* the door's own neither-mode check at the re-quote. The re-draw it falls
+  through to reads the mode again and answers the same sentence;
+* storing a factor of exactly 1. The engine applies a factor only below 1.
+
+(`tests/test_v21_open_in_telegram.py`,
+`tests/test_every_confirm_trade_door_is_gated.py` and
+`tests/test_a_close_button_needs_a_permission.py`.)
