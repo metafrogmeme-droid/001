@@ -799,4 +799,5 @@ about to change before changing it.
 
 ## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
 
-- L31288: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
+- L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
+- L31330: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
