@@ -289,11 +289,13 @@ async function dbFallback(userId) {
   // gateway never answered — writeThrough only runs on the gateway path — so
   // an empty list here was a count produced by no read of anything, and the
   // hero printed "Open 0" over it. A row ever stored, or a snapshot ever
-  // taken, is the reading; neither is "never synced".
+  // taken, is the reading; neither is "never synced". The alias is not
+  // `stored`: TiDB reserves that word and refused this statement (1064), so on
+  // TiDB every fallback answered 502 (test/helpers/tidb_reserved.js).
   const [ever] = await pool.execute(
-    'SELECT COUNT(*) AS stored FROM trades WHERE user_id = ?', [userId]);
+    'SELECT COUNT(*) AS stored_rows FROM trades WHERE user_id = ?', [userId]);
   const snap = snaps[0] || null;
-  const everSynced = !!snap || Number(ever && ever[0] && ever[0].stored) > 0;
+  const everSynced = !!snap || Number(ever && ever[0] && ever[0].stored_rows) > 0;
   return {
     equity: snap ? parseFloat(snap.equity) : null,
     open_positions: open,

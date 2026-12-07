@@ -100,13 +100,20 @@ function resealRow(stored) {
 /**
  * Rows carrying a secret at all; `absent` is decided in SQL, not by regex.
  *
- * ALIASED TO `stored`, and the name is the point rather than a shortening:
- * everything downstream handles an OPAQUE stored value whose readability is the
- * question, not a secret it may assume it holds. `totp_secret_at_rest.test.js`
- * enforces that every reader of the column hands it to something that opens it,
- * and reading `r.stored` keeps this module honest about which of those it is.
+ * ALIASED TO `stored_value`, and the name is the point rather than a
+ * shortening: everything downstream handles an OPAQUE stored value whose
+ * readability is the question, not a secret it may assume it holds.
+ * `totp_secret_at_rest.test.js` enforces that every reader of the column hands
+ * it to something that opens it, and reading `r.stored_value` keeps this
+ * module honest about which of those it is.
+ *
+ * NOT `stored`, which this alias was until December 2026. TiDB reserves that
+ * word (a generated column ends `AS (expr) STORED`), and its parser refused
+ * this SELECT with ER_PARSE_ERROR (1064) on every boot, through `execute()`
+ * and `query()` alike, so the count below was never taken. The test pools now
+ * parse like TiDB (test/helpers/tidb_reserved.js).
  */
-const ENROLLED_SQL = "SELECT id, totp_secret AS stored FROM users "
+const ENROLLED_SQL = "SELECT id, totp_secret AS stored_value FROM users "
   + "WHERE totp_secret IS NOT NULL AND totp_secret <> ''";
 
 /**
@@ -132,7 +139,7 @@ async function auditSealedSeeds(opts = {}) {
   let counts = null;
   try {
     const [rows] = await pool.execute(ENROLLED_SQL);
-    counts = tally((rows || []).map((r) => r.stored));
+    counts = tally((rows || []).map((r) => r.stored_value));
   } catch (err) {
     // A CODE, never the driver's message: it can carry a connection string.
     const code = (err && typeof err.code === 'string' && err.code) || 'no-code';
