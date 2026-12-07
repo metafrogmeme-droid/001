@@ -31138,20 +31138,29 @@ log. The route caps (Panic, Silent Fee, the firewall, the incident pack)
 answer their own 413 and hand every other parser error to `next(err)`, so
 their parse failures took the same road, and an over-limit body on any
 route without a cap was a 500 as well.
-- **The status is body-parser's reading, not a second one.**
-  `app/lib/body_refusal.js` answers the six refusals the JSON parser can
-  raise with the 4xx status the error already carries and a fixed sentence
-  per refusal type. A refusal type whose status is not a 4xx goes on to the
-  generic 500, as does every other error, stack and all.
-- **The handler never reads where the bytes are.** It reads `type` and
-  `status` and never `message`, `stack` or `body`; the driven test tries five
-  bodies, and a source check holds the rule for the bodies it did not try.
-- **The log line still says what happened.** Refusal type, status, method
-  and path, the path without its query string and through the shared
-  secret-shape table, so an operator can see a client sending bad bodies
-  without seeing the bodies.
+- **Two refusals are answered, and only on body-parser's word.**
+  `app/lib/body_refusal.js` answers a body that is not JSON with 400
+  "Malformed JSON body" and an over-limit body with 413 "Payload too large",
+  each only when body-parser marked the error `expose` and gave it the
+  status that type carries. Every other error goes on to the generic 500,
+  stack and all, including the parser's other refusals (an aborted request,
+  a length mismatch, an encoding or charset it cannot read). Their messages
+  name a header value or nothing, never the body, which is never read.
+- **The handler never reads where the bytes are.** It reads `type`,
+  `expose` and `status` and never `message`, `stack` or `body`; the driven
+  test tries five bodies, and a source check holds the rule for the bodies
+  it did not try.
+- **The log line still says what happened, and nothing more.** The
+  refusal's type, the method and the path, the path without its query
+  string and through the shared secret-shape table, so an operator can see
+  a client sending bad bodies without seeing the bodies.
 - **The over-limit sentence is the one the route caps already send**
   ("Payload too large"), so a client cannot tell which parser refused it.
-Thirteen mutants, all killed.
+The first version answered six refusal types with whatever 4xx the error
+carried, logged the status too, and said "Invalid JSON body". It was
+narrowed the same day to the contract above. Mutation rounds on 7 December:
+13 mutants on the first version, all killed; 14 on the narrowed one, 13
+killed and one equivalent (answering with the error's own status instead of
+the table's, which the handler has just checked are equal).
 (`app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`,
 `app/test/botcheck.test.js`.)
