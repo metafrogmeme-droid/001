@@ -173,7 +173,9 @@ def test_folds_pass_through_and_a_missing_block_is_not_zero(tmp_path, monkeypatc
     path.write_text(json.dumps(card))
     monkeypatch.setattr(sc, "_SCORECARD_DIR", str(directory))
     loaded = sc._load_scorecard("dip-sniper")
-    assert loaded["folds"] == {"requested": 6, "run": 6, "profitable": 0}
+    # A card recorded before the traded count passes its counts through,
+    # and its traded count is None: not recorded, never zero folds traded.
+    assert loaded["folds"] == {"requested": 6, "run": 6, "profitable": 0, "traded": None}
     assert loaded["data_mark"] == "discovery"
     assert loaded["metrics"]["profit_factor"] == 1.2
     card["folds"] = {"run": "6", "profitable": True}

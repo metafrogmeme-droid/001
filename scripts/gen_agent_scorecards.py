@@ -71,6 +71,13 @@ _EXIT_KEYS = ("sl_atr_mult", "tp_atr_mult")
 #: figures (``breaker``), and the Lab's reproduce passes the card's own value.
 CARD_BREAKER_RESET_BARS = 24
 
+#: A card's walk-forward: this many folds tiling the card's own window, each
+#: handed this many earlier bars as fold history. These are the benchmark
+#: method's `--walk-forward 6 --fold-history-bars 4824`. Before them every card
+#: printed "Folds unmeasured". Every card records both values in ``folds``.
+CARD_FOLDS = 6
+CARD_FOLD_HISTORY_BARS = 4824
+
 
 def _slug(key: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(key).lower()).strip("-")
@@ -436,27 +443,88 @@ def breaker_args(reset_bars: int) -> list[str]:
     return ["--breaker-reset-bars", str(n)] if n else []
 
 
+def _count_or_raise(name: str, v) -> int:
+    """A count the runner reported, or ValueError. ``True`` and ``2.0`` are
+    not counts, and a missing one is not zero."""
+    if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+        raise ValueError(f"runner reported no {name} ({v!r})")
+    return v
+
+
 def breaker_block(runner: dict, requested_reset_bars: int) -> dict:
     """The card's ``breaker``: the reset the run modelled and how many times the
     breaker opened, both as the runner reported them. A runner that did not
     report them, or ran a different reset from the one asked for, is refused:
     the portfolio loop once accepted the flag and ignored it."""
-    reset = runner.get("breaker_reset_bars")
-    trips = runner.get("breaker_trips")
-    for name, v in (("breaker_reset_bars", reset), ("breaker_trips", trips)):
-        if not isinstance(v, int) or isinstance(v, bool) or v < 0:
-            raise ValueError(f"runner reported no {name} ({v!r})")
+    reset = _count_or_raise("breaker_reset_bars", runner.get("breaker_reset_bars"))
+    trips = _count_or_raise("breaker_trips", runner.get("breaker_trips"))
     if reset != int(requested_reset_bars):
         raise ValueError(f"runner ran breaker_reset_bars={reset}, "
                          f"the card asked for {requested_reset_bars}")
     return {"reset_bars": reset, "trips": trips}
 
 
+def card_window_start(dataset: str, symbols: list[str], last_bars: int) -> datetime:
+    """The first bar of the card's window: the earliest first bar among the
+    symbols' newest ``last_bars`` bars, cut the way the card's own run cuts
+    them (``runner._tail_bars``)."""
+    from bot.backtest import snapshot as _snap
+    from bot.backtest.runner import _tail_bars
+    man = _snap.load_manifest_multi(dataset)
+    cut = argparse.Namespace(last_bars=last_bars)
+    firsts = []
+    for sym in symbols:
+        window = _tail_bars(_snap.load_symbol_multi(dataset, sym, man), cut)
+        if not window:
+            raise ValueError(f"{sym} has no bars in {dataset}")
+        firsts.append(window[0].timestamp)
+    if not firsts:
+        raise ValueError("a card window needs at least one symbol")
+    return min(firsts)
+
+
+def folds_block(wf: dict, *, requested: int, wf_start: datetime) -> dict:
+    """The card's ``folds``: how many folds of its walk-forward ran, were
+    profitable and took a trade, read off the runner's walk-forward JSON.
+
+    A walk-forward the runner did not run as asked (another fold count,
+    window or fold history) is refused. So is a fold whose trade count cannot
+    be read: an unreadable fold is not one that took no trade."""
+    if wf.get("mode") != "portfolio_walk_forward":
+        raise ValueError(f"not a portfolio walk-forward ({wf.get('mode')!r})")
+    if wf.get("folds_requested") != requested:
+        raise ValueError(f"runner ran {wf.get('folds_requested')!r} folds, "
+                         f"the card asked for {requested}")
+    if wf.get("wf_start") != wf_start.isoformat():
+        raise ValueError(f"runner started the folds at {wf.get('wf_start')!r}, "
+                         f"the card asked for {wf_start.isoformat()}")
+    if wf.get("fold_history_bars") != CARD_FOLD_HISTORY_BARS:
+        raise ValueError(f"runner handed {wf.get('fold_history_bars')!r} bars of fold "
+                         f"history, the card asked for {CARD_FOLD_HISTORY_BARS}")
+    run = _count_or_raise("folds_run", wf.get("folds_run"))
+    profitable = _count_or_raise("profitable_folds", wf.get("profitable_folds"))
+    folds = wf.get("folds")
+    if not isinstance(folds, list) or len(folds) != run:
+        raise ValueError(f"runner listed {len(folds) if isinstance(folds, list) else None} "
+                         f"folds and reported {run} run")
+    traded = 0
+    for f in folds:
+        trades = f.get("trades") if isinstance(f, dict) else None
+        traded += _count_or_raise("fold trade count", trades) > 0
+    if not profitable <= traded:
+        raise ValueError(f"{profitable} profitable folds, but only {traded} traded")
+    return {"requested": requested, "run": run, "profitable": profitable, "traded": traded,
+            "wf_start": wf_start.isoformat(), "fold_history_bars": CARD_FOLD_HISTORY_BARS}
+
+
 def build_card(*, preset_key: str, cfg: dict, runner: dict, dataset_name: str,
                dataset_hash: str, symbols: list[str], last_bars: int,
                code_sha_value: str | None, recorded_at: str,
-               breaker_reset_bars: int = CARD_BREAKER_RESET_BARS) -> dict:
-    """One scorecard. Metrics are ``project_metrics(runner)`` and nothing else."""
+               breaker_reset_bars: int = CARD_BREAKER_RESET_BARS,
+               folds: dict | None = None) -> dict:
+    """One scorecard. Metrics are ``project_metrics(runner)`` and nothing else.
+    ``folds`` is ``folds_block`` of the card's walk-forward. A card built
+    without one carries no ``folds``, and the page says "Folds unmeasured"."""
     rows = _breakdown_rows(runner)
     n = _as_number(runner.get("total_trades"))
     if isinstance(n, int) and len(rows) != n:
@@ -464,7 +532,7 @@ def build_card(*, preset_key: str, cfg: dict, runner: dict, dataset_name: str,
             f"{preset_key}: trade_breakdown has {len(rows)} rows, "
             f"runner total_trades is {n}")
     measured = measured_metrics(runner)
-    return {
+    card = {
         "format": "runeclaw.agent.scorecard.v1",
         "agent_id": _slug(preset_key),
         "preset": preset_key,
@@ -486,19 +554,17 @@ def build_card(*, preset_key: str, cfg: dict, runner: dict, dataset_name: str,
         "code_sha": code_sha_value,
         "note": scorecard_note(cfg),
     }
+    if folds is not None:
+        card["folds"] = folds
+    return card
 
 
-def _run_one(preset_key: str, cfg: dict, dataset: str, symbols: str,
-             last_bars: int, breaker_reset_bars: int = 0) -> dict:
+def _runner_json(preset_key: str, flags: list[str]) -> dict:
+    """Run the backtest runner with ``flags`` and return the JSON it wrote."""
     with tempfile.NamedTemporaryFile("r", suffix=".json", delete=False) as tf:
         out_path = tf.name
-    cmd = [
-        sys.executable, "-m", "bot.backtest.runner",
-        "--dataset", dataset, "--symbols", symbols,
-        "--last-bars", str(last_bars), "--honest", "--strict-data",
-        "-o", out_path,
-    ] + _gate_args(cfg) + breaker_args(breaker_reset_bars)
-    print(f"  [{preset_key}] {' '.join(cmd[4:])}", flush=True)
+    cmd = [sys.executable, "-m", "bot.backtest.runner", *flags, "-o", out_path]
+    print(f"  [{preset_key}] {' '.join(cmd[3:])}", flush=True)
     proc = subprocess.run(cmd, cwd=str(REPO), timeout=1800)
     if proc.returncode != 0:
         raise SystemExit(f"runner failed for {preset_key} (exit {proc.returncode})")
@@ -506,6 +572,27 @@ def _run_one(preset_key: str, cfg: dict, dataset: str, symbols: str,
         res = json.load(fh)
     Path(out_path).unlink(missing_ok=True)
     return res
+
+
+def _run_one(preset_key: str, cfg: dict, dataset: str, symbols: str,
+             last_bars: int, breaker_reset_bars: int = 0) -> dict:
+    return _runner_json(preset_key, [
+        "--dataset", dataset, "--symbols", symbols,
+        "--last-bars", str(last_bars), "--honest", "--strict-data",
+    ] + _gate_args(cfg) + breaker_args(breaker_reset_bars))
+
+
+def _run_folds(preset_key: str, cfg: dict, dataset: str, symbols: str,
+               wf_start: datetime, breaker_reset_bars: int = 0) -> dict:
+    """The card's walk-forward. Its folds tile the card's window by date, so
+    the run reads the whole dataset: cutting it to the window would leave the
+    first fold no history."""
+    return _runner_json(preset_key, [
+        "--dataset", dataset, "--symbols", symbols, "--honest", "--strict-data",
+        "--walk-forward", str(CARD_FOLDS),
+        "--fold-history-bars", str(CARD_FOLD_HISTORY_BARS),
+        "--wf-start", wf_start.isoformat(),
+    ] + _gate_args(cfg) + breaker_args(breaker_reset_bars))
 
 
 def generate(dataset: str, symbols: str, last_bars: int,
@@ -551,12 +638,17 @@ def generate(dataset: str, symbols: str, last_bars: int,
             continue
         res = _run_one(key, cfg, dataset, symbols, last_bars,
                        breaker_reset_bars=breaker_reset_bars)
+        start = card_window_start(dataset, sym_list, last_bars)
+        folds = folds_block(
+            _run_folds(key, cfg, dataset, symbols, start,
+                       breaker_reset_bars=breaker_reset_bars),
+            requested=CARD_FOLDS, wf_start=start)
         card = build_card(
             preset_key=key, cfg=cfg, runner=res,
             dataset_name=dataset_name, dataset_hash=dataset_hash,
             symbols=sym_list, last_bars=last_bars,
             code_sha_value=stamped_sha, recorded_at=stamped_at,
-            breaker_reset_bars=breaker_reset_bars,
+            breaker_reset_bars=breaker_reset_bars, folds=folds,
         )
         path = out_dir / f"{card['agent_id']}.json"
         path.write_text(json.dumps(card, indent=2, sort_keys=True) + "\n")
@@ -564,7 +656,9 @@ def generate(dataset: str, symbols: str, last_bars: int,
         m = card["metrics"]
         print(f"    -> {path.name}: ret {m.get('total_return_pct')}% "
               f"PF {m.get('profit_factor')} trades {m.get('total_trades')} "
-              f"breaker trips {card['breaker']['trips']}",
+              f"breaker trips {card['breaker']['trips']} | folds "
+              f"{folds['profitable']} of {folds['run']} profitable, "
+              f"{folds['traded']} traded",
               flush=True)
     if want and not written:
         if matched:

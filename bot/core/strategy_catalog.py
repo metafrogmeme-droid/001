@@ -482,6 +482,11 @@ def _folds(card: dict) -> Optional[dict]:
 
     Both ``run`` and ``profitable`` have to be integers. A missing block
     is not zero folds. A measured ``profitable`` of 0 is kept.
+
+    ``traded`` is how many folds took a trade. It is None when it is not a
+    count of these folds: above ``run``, or below ``profitable`` (a fold
+    that never traded made nothing). The run and profitable counts still
+    stand. The page reads it by the same rule (``foldReading``).
     """
     raw = card.get("folds")
     if not isinstance(raw, dict):
@@ -490,10 +495,14 @@ def _folds(card: dict) -> Optional[dict]:
     profitable = _count(raw.get("profitable"))
     if run is None or profitable is None:
         return None
+    traded = _count(raw.get("traded"))
+    if traded is not None and not profitable <= traded <= run:
+        traded = None
     return {
         "requested": _count(raw.get("requested")),
         "run": run,
         "profitable": profitable,
+        "traded": traded,
     }
 
 
