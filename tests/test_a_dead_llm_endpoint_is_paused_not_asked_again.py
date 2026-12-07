@@ -55,9 +55,13 @@ from bot.skills.chat_runtime import fallback_door
 from bot.skills.telegram_handler import TelegramHandler as H
 from bot.utils.i18n import _STRINGS, t
 from bot.utils.models import MarketSignal
+from tests.fake_secrets import fake_anthropic_key, join_secret
 
 TUNNEL = "https://tunnel-host-do-not-publish.example/v1"
-OPERATOR_KEY = "sk-ant-api03-OPERATORKEYMATERIAL-do-not-publish"
+#: Assembled at run time (tests/fake_secrets.py): the tree holds no
+#: contiguous key-shaped literal.
+OPERATOR_KEY = fake_anthropic_key()
+SECOND_WORKSPACE_KEY = join_secret(OPERATOR_KEY, "-second-workspace")
 #: Text from inside an error body. None of it may reach a log line, a
 #: counter, /llmstatus's breaker block or /metrics.
 BODY_MARKER = "BODYMARKER-Authorization: Bearer leaked"
@@ -274,6 +278,27 @@ class TestThePauseAndTheProbe:
         assert reg.admit(cfg).retry_in == pytest.approx(30.0), (
             "a new outage starts at the first pause, not where the last one ended")
 
+    def test_a_late_failure_from_before_the_pause_does_not_extend_it(self):
+        """Calls admitted while the endpoint was still in use can fail after
+        it paused. They are counted; they are not a failed probe, so they
+        neither restart the pause nor double it."""
+        reg, clock = _registry()
+        cfg = _tunnel_cfg()
+        early = [reg.admit(cfg) for _ in range(4)]
+        early[0].failed(tunnel_down())
+        early[1].failed(tunnel_down())                 # paused: 30 s
+        clock.advance(20.0)
+        early[2].failed(tunnel_down())                 # late, while paused
+        assert reg.admit(cfg).retry_in == pytest.approx(10.0)
+        clock.advance(10.0)
+        probe = reg.admit(cfg)
+        assert probe.allowed and probe.probe
+        early[3].failed(tunnel_down())                 # late, while probing
+        probe.ok()
+        row = reg.snapshot()[0]
+        assert row["pauses"] == 1 and row["state"] == eh.CLOSED
+        assert row["failed"] == {fc.NETWORK: 4}
+
     def test_the_first_report_of_a_call_is_the_one_that_counts(self):
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
@@ -284,6 +309,41 @@ class TestThePauseAndTheProbe:
         assert reg.admit(cfg).allowed
         row = reg.snapshot()[0]
         assert row["ok"] == 1 and row["failed"] == {}
+
+    def test_a_late_or_repeated_answer_is_not_counted_again(self):
+        """The other order: an answer reported after the failure does not
+        wipe the failure out, and an answer reported twice is one answer."""
+        reg, _clock = _registry()
+        cfg = _tunnel_cfg()
+        gate = reg.admit(cfg)
+        gate.failed(tunnel_down())
+        gate.ok()
+        twice = reg.admit(cfg)
+        twice.ok()
+        twice.ok()
+        row = reg.snapshot()[0]
+        assert row["ok"] == 1 and row["failed"] == {fc.NETWORK: 1}
+        assert row["calls"] == 2
+
+        streak, _c = _registry()
+        first = streak.admit(cfg)
+        first.failed(tunnel_down())
+        first.ok()
+        _fail(streak, cfg, tunnel_down)
+        assert not streak.admit(cfg).allowed, (
+            "the late answer did not break the run of two failures")
+
+    def test_an_answer_reported_on_a_refused_gate_does_not_reopen_the_endpoint(self):
+        reg, _clock = _registry()
+        cfg = _tunnel_cfg()
+        _fail(reg, cfg, tunnel_down, times=2)
+        refused = reg.admit(cfg)
+        assert not refused.allowed
+        refused.ok()
+        again = reg.admit(cfg)
+        assert not again.allowed and again.retry_in == pytest.approx(30.0)
+        row = reg.snapshot()[0]
+        assert row["state"] == eh.OPEN and row["ok"] == 0
 
 
 class TestWhatIsNotHeldAgainstTheEndpoint:
@@ -336,10 +396,15 @@ class TestWhichEndpointIsWhich:
         cfg = _anthropic_cfg()
         _fail(reg, cfg, usage_limit)
         assert not reg.admit(cfg).allowed
-        for other in (replace(cfg, api_key="sk-ant-api03-ANOTHERWORKSPACE"),
+        for other in (replace(cfg, api_key=SECOND_WORKSPACE_KEY),
                       replace(cfg, model="claude-sonnet-5"),
                       replace(cfg, base_url="https://gateway.example/anthropic")):
             assert reg.admit(other).allowed, other
+        # Four endpoints, four labels: a second key or host on the same model
+        # is numbered, never merged into the first one's row.
+        assert [r["endpoint"] for r in reg.snapshot()] == [
+            "anthropic/claude-haiku-5-5", "anthropic/claude-haiku-5-5#2",
+            "anthropic/claude-haiku-5-5#3", "anthropic/claude-sonnet-5"]
 
     def test_the_catalogue_default_host_and_an_empty_one_are_the_same_host(self):
         """The chain builds Anthropic with the catalogue's base URL and the
@@ -603,12 +668,25 @@ class TestTheChatSkipsAPausedEndpoint:
         _out, asked = chat(live)
         assert asked == ["runeclaw"], "the pause is over: the tunnel is probed"
 
+    def test_the_minutes_come_from_the_soonest_endpoint_wherever_it_sits(self, chat):
+        """The other order: the tier, asked first, comes back in 30 s and the
+        tunnel, asked last, in ten minutes. The reply names the 30 s."""
+        live = {"anthropic": tunnel_down, "runeclaw": usage_limit}
+        chat(live)
+        chat(live)
+        out, asked = chat(live)
+        assert asked == []
+        assert out == _paused_reply(1), "not the last one skipped: the soonest"
+
     def test_after_the_pause_the_endpoint_is_asked_and_its_answer_closes_the_breaker(
             self, chat, clock):
         chat({"anthropic": usage_limit, "runeclaw": tunnel_down})
         clock.advance(600.0)
         out, asked = chat({"anthropic": lambda: "Back.", "runeclaw": tunnel_down})
         assert (out, asked) == ("Back.", ["anthropic"])
+        tier = next(r for r in eh.LLM_HEALTH.snapshot() if r["provider"] == "anthropic")
+        assert (tier["state"], tier["ok"]) == (eh.CLOSED, 1), (
+            "the answer closed the breaker; it was not merely let go")
         out, asked = chat({"anthropic": lambda: "Still here.", "runeclaw": tunnel_down})
         assert (out, asked) == ("Still here.", ["anthropic"])
 
@@ -808,6 +886,39 @@ class TestThePrimaryPath:
         _run(a._llm_thesis(_signal(), {}, why={}))
         assert client.calls == 3
         assert a.llm_health()["degraded_streak"] == 0, "the probe answered"
+        (row,) = eh.LLM_HEALTH.snapshot()
+        assert (row["state"], row["ok"]) == (eh.CLOSED, 1), (
+            "the answer closed the breaker; it was not merely let go")
+
+    def test_the_primary_is_keyed_by_the_model_it_calls(
+            self, the_llm_decides, monkeypatch, clock):
+        """The analyzer calls its scan or thesis model on the configured
+        endpoint. A model the endpoint lacks pauses that model, and the label
+        says which one was called."""
+        cfg = _tunnel_cfg(model="configured-but-not-called")
+        a, _client = _to_the_primary(monkeypatch, missing_model, cfg)
+        _run(a._llm_thesis(_signal(), {}, why={}))
+        (row,) = eh.LLM_HEALTH.snapshot()
+        assert row["endpoint"] == f"runeclaw/{a.SCAN_MODEL}"
+        assert a.SCAN_MODEL != cfg.model, "the premise: the two differ"
+        assert not eh.LLM_HEALTH.admit(cfg, model=a.SCAN_MODEL).allowed
+        assert eh.LLM_HEALTH.admit(cfg, model=a.THESIS_MODEL).allowed, (
+            "the thesis model was never called, so it is not paused")
+
+    def test_a_members_own_key_is_never_put_through_the_shared_breaker(
+            self, the_llm_decides, monkeypatch, clock):
+        """The analyzer's per-user route, the same rule as the chat's: the
+        member's key is asked every time they ask, and counted nowhere."""
+        own = LLMConfig(provider=LLMProvider.GEMINI, api_key="member-own-key-0001",
+                        model="gemini-3.5-flash",
+                        base_url=PROVIDER_CATALOG[LLMProvider.GEMINI]["base_url"])
+        a, operator = _to_the_primary(monkeypatch, tunnel_down, _tunnel_cfg())
+        member = _OpenAIShaped(tunnel_down)
+        monkeypatch.setattr(a, "_maybe_user_client", lambda uid: (member, own))
+        for _ in range(3):
+            _run(a._llm_thesis(_signal(), {}, user_id="u1", why={}))
+        assert (member.calls, operator.calls) == (3, 0)
+        assert eh.LLM_HEALTH.snapshot() == []
 
     def test_a_pause_is_not_a_fresh_rejection_of_the_key(
             self, the_llm_decides, monkeypatch, clock):
