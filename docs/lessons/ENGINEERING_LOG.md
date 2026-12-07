@@ -31234,3 +31234,79 @@ which the feature's commit claims and no test reached. It got a test, and
 the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.py`,
 `tests/test_stars_upgrade.py` and, on the website,
 `app/test/the_pricing_page_is_the_bots_price_list.test.js`.)
+
+## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO
+
+7 December 2026. The owner asked to open v2.1 signals from Telegram. With
+`V21_OPEN_ENABLED` set, an admin in a private chat gets an Open button on each
+`/v21` board row that v2.1 would enter now and that Bitget lists as a USDT-M
+perpetual, and `/v21open SYMBOL` does the same. A tap draws a card that lasts
+60 seconds and can be used once. Its Confirm hands one manual idea to
+`engine.confirm_trade`, the call the existing Confirm button makes, so every
+gate on that path decides it. The flag is off by default.
+
+**An idea registered without its ATR is judged on its stop.** The first draft
+registered the card's idea as every ticket is registered
+(`register_manual_idea`) and stored nothing in `_pending_atr`. With no ATR on
+record, the re-check derives one from the distance between the entry and the
+stop. A card's stop is the nearer of 3 ATR and 8% of the entry, so the
+volatility guard read three times the real volatility, and every card whose
+stop is the 8% cap read 8% against a 7% guard and was refused. Each mocked
+test passed, because a mocked `confirm_trade` never runs the re-check. A test
+through the real `confirm_trade`, with only the venue, the compliance mint and
+the sync faked, found it. `stage` now stores the card's 4h ATR beside the idea,
+as the swarm ticket door stores its own, and that test is in the suite. A
+door that hands an idea to the engine needs at least one test where the
+engine's own checks run.
+
+**A second door to `confirm_trade` is a second place to ask H-18.**
+`tests/test_every_confirm_trade_door_is_gated.py` failed the first draft:
+no `_can_trade_live` in the scope chain of its `confirm_trade` call. An admin
+who does not hold the live permission now gets no LIVE card and no button,
+and the board says why. The permission is asked again at the moment of
+placing, so a revoke between the draw and the tap is honoured. That is
+stricter than the regular Confirm for an admin, and deliberately so: the tap
+names a LIVE order. `tests/command_gates.py` reads only the command's own
+body, so `_is_admin` is asked there, not only in a helper.
+
+**The card's mode is the confirm's mode.** `/golive CONFIRM` or `/golive OFF`
+landing between the card and the tap would place an order in a mode nobody
+was shown. The door draws a new card when the mode moved, and the engine
+takes `expect_live` and refuses, at the one reading the placement acts on,
+a confirm that would land in the other mode. A card is refused up front when
+the confirm would be neither live nor paper.
+
+**v2.1's x0.5 is applied after the gates.** Against the 4h trend the size is
+halved: the engine multiplies the size its re-check chose, so every check
+measured the larger size, as the pyramid's x0.5 does. `register_manual_idea`
+takes the factor only in (0, 1], so it can lower a size and never raise one.
+The flat high-conviction margin does not undo it because it applies only to
+a measured confidence, and a card's idea carries a stamp. A test pins both.
+MARGIN_RISK lowers the leverage of a wide stop (10x to 7x for an 8% stop)
+rather than refusing it; the first plan assumed a refusal.
+
+**A tap on a spent card is answered beside it.** The second tap of a double
+tap, another admin's tap and a tap on a card already used are answered as a
+new message. Editing the card would have written "that card is not yours"
+over the first tap's fill.
+
+**The engine's answer is HTML.** The executor's fill card is bold and code,
+and both existing Confirm doors send an answer as HTML. The first draft
+escaped the whole answer, so a real live fill would have shown its tags as
+text. The mocked answers were plain text, so no test saw it. The answer's own
+`<b>`, `<i>` and `<code>` are kept now and the rest is escaped, so a refusal
+reading `5 >= 5` is shown exactly as the gate wrote it.
+
+**A spent card takes its idea back, an unverified order's included.** The
+engine leaves a refused or unverified confirm's idea pending. Left there, it
+would be listed (`/latest_signal`) with the regular Confirm, which asks none
+of the card's re-quote rules. The executor reconciles an unverified order by
+client id from its own record, and refuses a new order on the symbol until
+then, so taking the idea back loses nothing.
+
+**A fixture admitted the second admin by the wrong door.** The test that
+another admin cannot press a card first seeded that admin with `seed_admin`.
+With the env allowlist holding the operator alone, the seeded record was not
+allowlisted and the tap was admitted as paper, so the test passed without
+reaching the check it names. It now admits the admin as `/approve` does and
+asserts `_check_auth` and `_is_admin` before it relies on them.
