@@ -3422,7 +3422,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 # The endpoint answered. An empty answer is an answer too: the
                 # host is up, and the reply below says so.
                 if _gate is not None:
-                    _gate.ok()
+                    _gate.answered()
                 if _tool_events:
                     audit(system_log,
                           "Chat tools ran: " + ", ".join(
@@ -3961,7 +3961,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             _usage: dict = {}
             note = await llm_complete(client, cfg, self._SUMMARY_SYSTEM_PROMPT,
                                       user_prompt, usage_out=_usage)
-            _gate.ok()
+            _gate.answered()
             # Booked as chat, the way the reply is: the measured pair when the
             # response carried one, an estimate labelled by the same rule when
             # not. A fold that was never booked let chat spend past its share

@@ -4770,7 +4770,7 @@ class Analyzer:
                 # The endpoint answered. A refusal below is the model's
                 # answer, not the endpoint failing.
                 if _gate is not None:
-                    _gate.ok()
+                    _gate.answered()
                 # Fable/Mythos-class models can decline with stop_reason=
                 # "refusal" — no usable content. Raise into the except path so
                 # the provider fallback chain / rule engine answers instead of
@@ -4806,7 +4806,7 @@ class Analyzer:
                     timeout=CONFIG.llm.timeout_seconds,
                 )
                 if _gate is not None:
-                    _gate.ok()
+                    _gate.answered()
                 self._llm_calls_today += 1
                 # Record actual token usage for cost accounting
                 usage = getattr(resp, "usage", None)
@@ -5293,7 +5293,7 @@ class Analyzer:
                     _fb_cache = cache_kwargs({})
                 # It answered. Whether the answer parses is a separate fact,
                 # recorded below; the host is up either way.
-                _fb_gate.ok()
+                _fb_gate.answered()
 
                 # Account this billable fallback call against the daily budgets
                 # (deep-audit medium). Done here — after a successful API response,

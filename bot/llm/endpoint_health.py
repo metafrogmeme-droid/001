@@ -157,7 +157,7 @@ class EndpointPaused(Exception):
 
 
 class Gate:
-    """One admission. Report it once: `ok()`, `failed(exc)` or `release()`.
+    """One admission. Report it once: `answered()`, `failed(exc)` or `release()`.
     The first report counts; later ones, and any report on a refused gate,
     do nothing."""
 
@@ -177,7 +177,7 @@ class Gate:
         self.last_error = last_error
         self._done = not allowed
 
-    def ok(self) -> None:
+    def answered(self) -> None:
         """The endpoint answered (whatever the answer was worth)."""
         if self._done:
             return

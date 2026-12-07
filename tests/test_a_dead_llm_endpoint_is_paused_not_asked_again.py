@@ -214,7 +214,7 @@ class TestWhenTheBreakerOpens:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down)
-        reg.gate_for(cfg).ok()
+        reg.gate_for(cfg).answered()
         _fail(reg, cfg, tunnel_down)
         assert reg.gate_for(cfg).allowed, (
             "two 530s with an answer between them are not two in a row")
@@ -270,7 +270,7 @@ class TestThePauseAndTheProbe:
         reg.gate_for(cfg).failed(tunnel_down())          # pause 2: 60 s
         clock.advance(60.0)
         probe = reg.gate_for(cfg)
-        probe.ok()
+        probe.answered()
         after = reg.gate_for(cfg)
         assert after.allowed and not after.probe, "closed again"
         after.failed(tunnel_down())
@@ -294,7 +294,7 @@ class TestThePauseAndTheProbe:
         probe = reg.gate_for(cfg)
         assert probe.allowed and probe.probe
         early[3].failed(tunnel_down())                 # late, while probing
-        probe.ok()
+        probe.answered()
         row = reg.snapshot()[0]
         assert row["pauses"] == 1 and row["state"] == eh.CLOSED
         assert row["failed"] == {fc.NETWORK: 4}
@@ -303,7 +303,7 @@ class TestThePauseAndTheProbe:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         gate = reg.gate_for(cfg)
-        gate.ok()
+        gate.answered()
         gate.failed(tunnel_down())
         gate.failed(tunnel_down())
         assert reg.gate_for(cfg).allowed
@@ -317,10 +317,10 @@ class TestThePauseAndTheProbe:
         cfg = _tunnel_cfg()
         gate = reg.gate_for(cfg)
         gate.failed(tunnel_down())
-        gate.ok()
+        gate.answered()
         twice = reg.gate_for(cfg)
-        twice.ok()
-        twice.ok()
+        twice.answered()
+        twice.answered()
         row = reg.snapshot()[0]
         assert row["ok"] == 1 and row["failed"] == {fc.NETWORK: 1}
         assert row["calls"] == 2
@@ -328,7 +328,7 @@ class TestThePauseAndTheProbe:
         streak, _c = _registry()
         first = streak.gate_for(cfg)
         first.failed(tunnel_down())
-        first.ok()
+        first.answered()
         _fail(streak, cfg, tunnel_down)
         assert not streak.gate_for(cfg).allowed, (
             "the late answer did not break the run of two failures")
@@ -339,7 +339,7 @@ class TestThePauseAndTheProbe:
         _fail(reg, cfg, tunnel_down, times=2)
         refused = reg.gate_for(cfg)
         assert not refused.allowed
-        refused.ok()
+        refused.answered()
         again = reg.gate_for(cfg)
         assert not again.allowed and again.retry_in == pytest.approx(30.0)
         row = reg.snapshot()[0]
@@ -487,7 +487,7 @@ class TestWhatIsLogged:
         for _ in range(5):
             assert not reg.gate_for(cfg).allowed
         clock.advance(30.0)
-        reg.gate_for(cfg).ok()
+        reg.gate_for(cfg).answered()
         rows = _breaker_rows(system_records)
         assert [r.result for r in rows] == ["PAUSED", "RESUMED"], (
             "one line when it pauses and one when it answers again; none per skip")
@@ -1091,7 +1091,7 @@ class TestMetrics:
         tunnel = _tunnel_cfg(api_key="rc-key-do-not-publish")
         _fail(eh.LLM_HEALTH, tunnel, tunnel_down, times=2)
         eh.LLM_HEALTH.gate_for(tunnel)
-        eh.LLM_HEALTH.gate_for(CHAT_TIER).ok()
+        eh.LLM_HEALTH.gate_for(CHAT_TIER).answered()
         text = _render_prometheus(SimpleNamespace())
         lines = set(text.splitlines())
         assert 'runeclaw_llm_calls_total{provider="runeclaw",outcome="network"} 2' in lines
@@ -1153,7 +1153,7 @@ class TestLlmStatus:
     async def test_an_endpoint_answering_again_reads_as_in_use(self, clock):
         _fail(eh.LLM_HEALTH, _tunnel_cfg(), tunnel_down, times=2)
         clock.advance(30.0)
-        eh.LLM_HEALTH.gate_for(_tunnel_cfg()).ok()
+        eh.LLM_HEALTH.gate_for(_tunnel_cfg()).answered()
         out = await _llmstatus()
         tunnel_line = next(ln for ln in out.splitlines() if "runeclaw/runeclaw-v6" in ln)
         assert "in use" in tunnel_line and "paused" not in tunnel_line
