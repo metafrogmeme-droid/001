@@ -56,6 +56,7 @@
     "fullscan": "vollständiger Scan des ganzen Universums",
     "v21": "Live-v2.1-Signale jetzt: die Übersicht, /v21 BTC ein Markt, /v21 recipe die Regeln; ohne Order",
     "v21trade": "Admin-v2.1-Handel mit dem eigenen Bitget-Schlüssel — /v21trade BTC erstellt ein Ticket, dein OK platziert es; standardmäßig aus",
+    "v21open": "ein v2.1-Signal eröffnen — /v21open BTC erstellt eine Karte; Confirm läuft durch die eigene Bestätigung und die Prüfungen des Bots (LIVE solange /golive aktiv ist, PAPER nach /golive OFF); standardmäßig aus",
     "deepscan": "tiefer Scan mit Chart + Kerzenmustern",
     "analyze": "einen Coin im Detail analysieren — /analyze SOL",
     "quant": "statistische Auswertung — Regime, Volatilität, Hurst, Edge-Gate — /quant SOL 4h",
