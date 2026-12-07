@@ -383,7 +383,7 @@ def unstarted_host(engine):
     monitor._enabled_chats, monitor._chart_fn, monitor._admin_fn = set(), None, None
     monitor._record_fn, monitor._dispatch = None, AsyncMock()
     monitor.hydrate = lambda: None
-    for name in ("chart", "admin", "record", "dm", "anomaly_prefs"):
+    for name in ("chart", "admin", "record", "dm", "anomaly_prefs", "delivery"):
         setattr(monitor, f"set_{name}_fn",
                 (lambda held: lambda fn: setattr(monitor, f"_{held}_fn", fn))(name))
     monitor._configured_operator_chats = lambda: {CHAT}

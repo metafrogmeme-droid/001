@@ -103,15 +103,20 @@ def test_only_pro_and_elite_are_sold(store):
 
 # ── what is on sale ────────────────────────────────────────────────────────
 
-def test_payments_are_off_until_the_switch_and_a_price_are_both_set(monkeypatch):
+def test_payments_are_off_until_the_switch_and_a_readable_price_are_both_set(monkeypatch):
+    """An unset price is the placeholder (Pro 750, Elite 2,000 Stars; see
+    tests/test_the_price_list_is_what_upgrade_charges.py), so the price that
+    leaves a tier unpriced is one set to something that is not a price."""
     monkeypatch.delenv("STARS_PAYMENTS_ENABLED", raising=False)
     monkeypatch.setenv("STARS_PRO_PRICE", "250")
     assert stars.payments_on() is False
     monkeypatch.setenv("STARS_PAYMENTS_ENABLED", "true")
     assert stars.payments_on() is True
-    monkeypatch.delenv("STARS_PRO_PRICE")
+    monkeypatch.setenv("STARS_PRO_PRICE", "zero")
     monkeypatch.setenv("STARS_ELITE_PRICE", "zero")
     assert stars.payments_on() is False, "an unparseable price sells nothing"
+    monkeypatch.delenv("STARS_PRO_PRICE")
+    assert stars.payments_on() is True, "an unset price is the placeholder, and it sells"
 
 
 def test_commands_count_as_a_benefit_only_while_tiers_are_enforced():
