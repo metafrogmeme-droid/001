@@ -17,6 +17,10 @@ const router = express.Router();
 
 const BOT_API_URL = (process.env.BOT_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 
+// Markets forwarded per request: a bound against garbage, not a run's cap.
+// The bridge's own `_MAX_SYMBOLS` and `_MAX_SCANNER_SYMBOLS` are the caps.
+const MAX_FORWARDED_SYMBOLS = 64;
+
 router.use(authMiddleware);
 
 // Light per-IP limiter: the Lab is polled every few seconds while a job
@@ -61,7 +65,10 @@ router.post('/run', async (req, res) => {
   // re-validates against the actual snapshot manifests.
   const body = {
     dataset: String(b.dataset || ''),
-    symbols: Array.isArray(b.symbols) ? b.symbols.slice(0, 4).map(String) : [],
+    // The bridge caps a run's markets itself (`bot/api/lab.py`: four, or the
+    // scanner's whole universe). Four here cut the Limit Entry Scanner card
+    // to four of its markets; this bound only keeps garbage out.
+    symbols: Array.isArray(b.symbols) ? b.symbols.slice(0, MAX_FORWARDED_SYMBOLS).map(String) : [],
     last_bars: parseInt(b.last_bars, 10) || 1500,
     confidence_threshold: parseFloat(b.confidence_threshold) || 0,
     balance: parseFloat(b.balance) || 10000,
@@ -102,6 +109,17 @@ router.post('/run', async (req, res) => {
   if (b.breaker_reset_bars != null && b.breaker_reset_bars !== '') {
     const n = Number(b.breaker_reset_bars);
     body.breaker_reset_bars = Number.isFinite(n) ? n : String(b.breaker_reset_bars).slice(0, 16);
+  }
+  // The Limit Entry Scanner's own run: its name, its numbers and its 4h trend
+  // filter, as the card carries them. Each is forwarded as written and
+  // checked by the bot, which refuses a config that is not an object and a
+  // filter that is not a boolean. Dropped here, the first ran the house
+  // pipeline under the scanner card's name, the second the scanner on its
+  // default numbers, and the third a run without the filter.
+  if (b.scanner) body.scanner = String(b.scanner).slice(0, 32);
+  if (b.scanner_config != null) body.scanner_config = b.scanner_config;
+  if (b.trend_4h != null && b.trend_4h !== '') {
+    body.trend_4h = typeof b.trend_4h === 'boolean' ? b.trend_4h : String(b.trend_4h).slice(0, 8);
   }
   const r = await relay('POST', '/lab/run', body);
   res.status(r.status).json(r.data);
