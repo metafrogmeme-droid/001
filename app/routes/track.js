@@ -9,7 +9,9 @@
  * null and the page says "no data", never a made-up figure.
  *
  * Cached in-memory for 5 minutes: the page is public and this keeps a
- * traffic spike from hammering MySQL.
+ * traffic spike from hammering MySQL. A write of the operator's record by the
+ * bot drops the copy (`lib/record_epoch.js`), so a close the bot has just
+ * delivered is on the next read rather than five minutes later.
  */
 
 const express = require('express');
@@ -20,6 +22,8 @@ const { pool } = require('../db');
 // derived from the same list the credential route validates against.
 const { VENUES } = require('../lib/venues');
 const { readLiveMode, modeWord } = require('../lib/live_mode');
+const recordEpoch = require('../lib/record_epoch');
+const { closeAgeDays } = require('../public/js/record-age');
 
 /**
  * Split a column of raw P&L values into the four outcomes a record can hold.
@@ -73,7 +77,14 @@ const router = express.Router();
 
 const OPERATOR_USER_ID = parseInt(process.env.BOT_USER_ID) || 1;
 const CACHE_MS = 5 * 60 * 1000;
-let cache = null;          // { at: ms, payload }
+let cache = null;          // { at: ms, epoch, payload }
+
+// The copy serves while it is under five minutes old AND no write of the
+// operator's record has landed since its read began. `epoch` is read before
+// the queries (lib/record_epoch.js says why).
+function servable(copy, epoch) {
+  return copy !== null && copy.epoch === epoch && Date.now() - copy.at < CACHE_MS;
+}
 
 function round2(v) { return Math.round(v * 100) / 100; }
 
@@ -117,7 +128,8 @@ function downsample(rows, n) {
 
 router.get('/track-record', async (req, res) => {
   try {
-    if (cache && Date.now() - cache.at < CACHE_MS) {
+    const epoch = recordEpoch.current();
+    if (servable(cache, epoch)) {
       res.setHeader('Cache-Control', 'public, max-age=120');
       return res.json(cache.payload);
     }
@@ -233,8 +245,10 @@ router.get('/track-record', async (req, res) => {
       ? downsample(currentSegment, 400).map(p => ({ t: p.t, idx: round2(p.equity / segStart * 100) }))
       : [];
 
+    const generatedAt = new Date();
+    const lastClose = trades.length ? trades[trades.length - 1].closed_at : null;
     const payload = {
-      generated_at: new Date().toISOString(),
+      generated_at: generatedAt.toISOString(),
       mode,                                       // 'LIVE' | 'PAPER' | null
       // THE VENUE OF THIS RECORD — not a statement about the product. The
       // published track record is the operator's own account and it really is
@@ -267,7 +281,13 @@ router.get('/track-record', async (req, res) => {
           ? round2((grossWin / wins.length) / (grossLoss / losses.length)) : null,
         max_drawdown_pct: curve.length >= 2 ? segmentedMaxDrawdownPct(curve, trades) : null,
         first_trade_at: trades.length ? trades[0].closed_at : null,
-        last_trade_at: trades.length ? trades[trades.length - 1].closed_at : null,
+        last_trade_at: lastClose,
+        // HOW OLD THE NEWEST CLOSE IS, in UTC calendar days, as of
+        // generated_at. The hero printed a record whose newest close was 54
+        // days old with nothing saying so. Null when there is no close or
+        // its time cannot be read: an age nobody can read is not "today".
+        // Both pages print it with public/js/record-age.js.
+        last_close_age_days: closeAgeDays(lastClose, generatedAt),
       },
       monthly: monthlyOut,
       equity_curve_idx: curveIdx,
@@ -282,7 +302,7 @@ router.get('/track-record', async (req, res) => {
         result: outcomeOf(t.pnl), closed_at: t.closed_at,
       })),
     };
-    cache = { at: Date.now(), payload };
+    cache = { at: Date.now(), epoch, payload };
     res.setHeader('Cache-Control', 'public, max-age=120');
     res.json(payload);
   } catch (err) {
@@ -296,11 +316,13 @@ router.get('/track-record', async (req, res) => {
 // landing page. Showcase pick: the largest |PnL| close of the last 14 days
 // (win or loss — the theater shows what actually happened), falling back to
 // the most recent close. No trades → { trade: null }, and the landing section
-// stays hidden — never a fabricated story.
+// stays hidden — never a fabricated story. Its copy is dropped by the same
+// writes as the record's, so the theater picks from the newest closes too.
 let replayCache = null;
 router.get('/replay-trade', async (req, res) => {
   try {
-    if (replayCache && Date.now() - replayCache.at < CACHE_MS) {
+    const epoch = recordEpoch.current();
+    if (servable(replayCache, epoch)) {
       res.setHeader('Cache-Control', 'public, max-age=120');
       return res.json(replayCache.payload);
     }
@@ -341,7 +363,7 @@ router.get('/replay-trade', async (req, res) => {
         closed_at: pick.closed_at,
       } : null,
     };
-    replayCache = { at: Date.now(), payload };
+    replayCache = { at: Date.now(), epoch, payload };
     res.setHeader('Cache-Control', 'public, max-age=120');
     res.json(payload);
   } catch (err) {
