@@ -26,6 +26,31 @@ The bot's `/start` and `/app` then carry an "Open the Duel app" button in
 private chats. Setting `/tg` as the bot's Main Mini App in BotFather is
 optional, and is done in BotFather, not here.
 
+**Log in with Telegram** on the website is off until the operator turns it on.
+The one setting to add, by hand, is the switch in
+`~/runeclaw-persist/web.env`:
+
+```text
+TELEGRAM_LOGIN_ENABLED=1
+```
+
+Then run `./deploy.sh` and publish `app/` with `web.env`, as in every deploy.
+`deploy.sh` (`scripts/prepare_web_env.py`) writes `TELEGRAM_LOGIN_KEY` beside
+it: SHA-256 of the bot's `TELEGRAM_BOT_TOKEN`, which is what Telegram's login
+check uses, so the website verifies a login without ever holding the bot
+token. It also removes a bot token copied into `web.env` by hand. Do not type
+the key. Leave the switch unset, or set it to `0`, and the button is hidden
+and `POST /api/auth/telegram` answers 503.
+
+Two things outside the repository must match: BotFather's `/setdomain` names
+the site's domain for the same bot (done for `www.humanoid-traders.com` on
+2026-07-31), and `TELEGRAM_BOT_USERNAME` in `web.env` names that bot if it is
+not `HTRUNECLAW_bot`. To check after the publish:
+`curl -s https://www.humanoid-traders.com/api/auth/config` shows
+`"telegram_bot":"HTRUNECLAW_bot"` when it is on and `null` when it is off. On
+with no key, the web log's boot audit says `TELEGRAM_LOGIN_KEY` and the
+button stays hidden.
+
 1. Fast-forward from the repository URL:
    `git pull --ff-only https://github.com/metafrogmeme-droid/001 main`.
    If the fast-forward fails, stop and ask. Do not reset.
@@ -119,9 +144,10 @@ that.
    ```
 
    `deploy.sh` rebuilds `web.env` from the bot's `.env` on every deploy. It
-   copies only the five `SHARED_KEYS` and derives the two gateway URLs
-   (`scripts/prepare_web_env.py`). Every other key already in `web.env` is
-   kept, so a Memeclaw setting placed
+   copies only the five `SHARED_KEYS` and derives the two gateway URLs and
+   the Telegram login key (`scripts/prepare_web_env.py`). Every other key
+   already in `web.env` is kept, except a copy of the bot token, so a Memeclaw
+   setting placed
    there survives each deploy. One placed in the bot's `.env` never reaches
    the website.
 4. **Publish `app/` with `web.env`**, exactly as in every deploy.

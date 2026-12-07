@@ -44,8 +44,8 @@
     sim_assets_out: 'In the simulation, assets leave your account (listed below).',
     sim_reverted: 'In the simulation it fails: nothing would change, and a sent transaction would still cost gas.',
     sim_unavailable: 'The simulation could not run, so its effects are unchecked.',
-    unknown_function: 'This calls a function this tool does not decode. Unknown is not the same as safe.',
-    unknown_message: 'This is a message type this tool does not decode. Unknown is not the same as safe.',
+    unknown_function: 'This calls a function this tool does not decode. Unknown is not the same as harmless.',
+    unknown_message: 'This is a message type this tool does not decode. Unknown is not the same as harmless.',
     undecoded_witness: 'It also signs an order that the spender’s contract reads, which this tool does not decode.',
     undecodable: 'Part of it could not be read.',
   };
@@ -55,7 +55,7 @@
     stop: 'Stop and read before signing.',
     check: 'Check the details before signing.',
     clear: 'No warning in what could be read. This is not a guarantee.',
-    unknown: 'Not decoded. Unknown is not the same as safe.',
+    unknown: 'Not decoded. Unknown is not the same as harmless.',
     invalid: 'This is not a transaction or a signature this tool reads.',
   };
 

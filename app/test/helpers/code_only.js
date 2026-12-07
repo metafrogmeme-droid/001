@@ -208,4 +208,4 @@ function codeOnly(src) {
   return out;
 }
 
-module.exports = { codeOnly };
+module.exports = { codeOnly, startsRegex };

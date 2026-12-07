@@ -41,7 +41,7 @@ test('clean large-cap: standard tier, zero flags, honest disclaimer', () => {
   assert.equal(r.tier, 'standard');
   assert.equal(r.flags.length, 0);
   assert.match(r.disclaimer, /never a verdict/i);
-  assert.match(r.disclaimer, /not that the token is safe/i);
+  assert.match(r.disclaimer, /not that the token is harmless/i);
 });
 
 test('thin venue volume and extreme moves flag with plain-language reasons', () => {
@@ -120,12 +120,12 @@ test('dossier carries the Safety read section and the structured safety payload'
   try {
     const d = await research.buildDossier('BTC');
     assert.ok(d, 'dossier builds');
-    const sec = d.sections.find(s => s.title === 'Safety read');
+    const sec = d.sections.find(s => s.title === 'Risk read');
     assert.ok(sec, 'safety section present');
     assert.match(sec.html, /no heuristic flags/);
-    assert.match(sec.html, /not a safety guarantee/);
+    assert.match(sec.html, /these checks found nothing; that is not a guarantee/);
     assert.equal(d.safety.tier, 'standard');
-    assert.ok(d.sources.some(s => /token safety heuristics/.test(s)));
+    assert.ok(d.sources.some(s => /token risk heuristics/.test(s)));
   } finally {
     research.setTickerFetcher(null);
     rwa.setTickerFetcher(null);
@@ -145,7 +145,7 @@ test('an unreachable safety scan never blocks the dossier', async () => {
   try {
     const d = await research.buildDossier('ETH');
     assert.ok(d, 'dossier still builds');
-    const sec = d.sections.find(s => s.title === 'Safety read');
+    const sec = d.sections.find(s => s.title === 'Risk read');
     assert.ok(sec, 'safety section present in degraded (CEX-only) form');
     assert.ok(d.safety.notes.some(n => /did not run/.test(n)));
   } finally {

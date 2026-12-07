@@ -1023,7 +1023,7 @@ program):
   confirmed against the Genesis program before mainnet.
 
 Once ratified, mirror the final numbers back into [`ROADMAP.md`](./ROADMAP.md) and the
-condensed [GitBook page](./gitbook/token-roadmap.md) so the repo stays consistent.
+condensed [overview](./TOKEN_ROADMAP_OVERVIEW.md) so the repo stays consistent.
 
 ---
 

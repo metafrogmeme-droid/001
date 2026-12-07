@@ -36,7 +36,7 @@ const DOORS = [
   { key: 'doors.d1_h', href: '/proof', en: 'Evidence' },
   { key: 'doors.d2_h', href: '/arena', en: 'Play' },
   { key: 'doors.d3_h', href: '/dashboard', en: 'Trade' },
-  { key: 'doors.d4_h', href: '/guardian', en: 'Safety' },
+  { key: 'doors.d4_h', href: '/guardian', en: 'Protection' },
   { key: 'doors.d5_h', href: '/letter', en: 'Story' },
 ];
 

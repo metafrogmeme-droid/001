@@ -1533,6 +1533,14 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                         scope=BotCommandScopeChat(chat_id=int(cid)), language_code=code)
                 except Exception as exc:
                     system_log.debug("%s admin menu for %s failed: %s", code, cid, exc)
+        # The About text an empty chat shows above Start, and the profile's
+        # short line, in every dictionary language (bot/skills/bot_profile.py).
+        # Best-effort like the menu: a profile hiccup never blocks startup.
+        try:
+            from bot.skills.bot_profile import register_bot_profile
+            await register_bot_profile(app.bot)
+        except Exception as exc:
+            system_log.warning("Bot profile registration failed: %s", type(exc).__name__)
 
     # ── Centralized send ──────────────────────────────────────
 

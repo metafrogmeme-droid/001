@@ -173,6 +173,7 @@ test('a check returns an unsigned revoke and no verdict', async () => {
     const dumped = JSON.stringify(got.body);
     assert.equal(dumped.includes('ethereum:'), false);
     assert.equal(dumped.includes('not the same as safe'), false);
+    assert.equal(dumped.includes('not the same as harmless'), false);
     assert.equal(dumped.includes('Drain Watch'), false);
   } finally {
     delete process.env.DRAIN_WATCH_ENABLED;

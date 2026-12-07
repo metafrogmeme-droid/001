@@ -517,223 +517,21 @@ _STRINGS: dict[str, dict[str, str]] = {
             "<i>\"掃描 BTC\" \u2014 \"損益如何？\" \u2014 \"什麼在漲？\"</i>"
         ),
     },
-    "help_market": {
-        "en": (
-            "\U0001f50d <b>Market Analysis</b>\n"
-            "/scan \u2014 quick market scan\n"
-            "/deepscan \u2014 deep multi-timeframe scan\n"
-            "/fullscan \u2014 full scan (all pairs)\n"
-            "/analyze <i>BTC</i> \u2014 detailed coin analysis\n"
-            "/macro \u2014 macro outlook"
-        ),
-        "zh": (
-            "\U0001f50d <b>市場分析</b>\n"
-            "/scan \u2014 快速掃描\n"
-            "/deepscan \u2014 多時段深度掃描\n"
-            "/fullscan \u2014 全幣種掃描\n"
-            "/analyze <i>BTC</i> \u2014 詳細分析\n"
-            "/macro \u2014 宏觀展望"
-        ),
+    # /help opens on the ten commands in `command_catalog.TOP_COMMANDS`;
+    # More sends the whole grouped catalogue (`render_help`). The nine
+    # hand-written sections that stood here repeated part of that catalogue
+    # by hand, and a copy kept by hand is the one that drifts.
+    "help_top_title": {
+        "en": "<b>Top commands</b>",
+        "zh": "<b>常用指令</b>",
     },
-    "help_trading": {
-        "en": (
-            "\U0001f4b9 <b>Trading</b>\n"
-            "/trade <i>BTC</i> \u2014 generate trade idea\n"
-            "/latest_signal \u2014 last signal\n"
-            "/signals \u2014 signal history & stats\n"
-            "/proposals \u2014 pending trade proposals"
-        ),
-        "zh": (
-            "\U0001f4b9 <b>交易</b>\n"
-            "/trade <i>BTC</i> \u2014 產生交易建議\n"
-            "/latest_signal \u2014 最新信號\n"
-            "/signals \u2014 信號紀錄\n"
-            "/proposals \u2014 待確認交易"
-        ),
+    "help_top_footer": {
+        "en": "Tap <b>More</b> for every command, or ask for one section: <code>/help trading</code>.",
+        "zh": "點<b>更多</b>查看所有指令，或只看一個分類：<code>/help trading</code>。",
     },
-    "help_portfolio": {
-        "en": (
-            "\U0001f4ca <b>Portfolio & Risk</b>\n"
-            "/portfolio \u2014 holdings & PnL\n"
-            "/open_positions \u2014 current positions\n"
-            "/risk \u2014 risk dashboard\n"
-            "/performance \u2014 performance stats\n"
-            "/daily_report \u2014 daily summary\n"
-            "/journal \u2014 trade journal"
-        ),
-        "zh": (
-            "\U0001f4ca <b>投資組合與風險</b>\n"
-            "/portfolio \u2014 持倉與損益\n"
-            "/open_positions \u2014 目前持倉\n"
-            "/risk \u2014 風險控制面板\n"
-            "/performance \u2014 績效統計\n"
-            "/daily_report \u2014 每日報告\n"
-            "/journal \u2014 交易日誌"
-        ),
-    },
-    "help_strategy": {
-        "en": (
-            "\U0001f3af <b>Strategy Presets</b>\n"
-            "/momentum \u2014 trend following\n"
-            "/swing \u2014 swing trades\n"
-            "/scalp \u2014 quick scalps\n"
-            "/dip \u2014 dip buying\n"
-            "/intraday \u2014 intraday setups\n"
-            "/strategy \u2014 current strategy info\n"
-            "/mode \u2014 switch strategy mode\n"
-            "/playbook \u2014 strategy playbook"
-        ),
-        "zh": (
-            "\U0001f3af <b>策略預設</b>\n"
-            "/momentum \u2014 趨勢跟蹤\n"
-            "/swing \u2014 波段交易\n"
-            "/scalp \u2014 短線搶帽\n"
-            "/dip \u2014 逢低買入\n"
-            "/intraday \u2014 日內交易\n"
-            "/strategy \u2014 目前策略\n"
-            "/mode \u2014 切換策略\n"
-            "/playbook \u2014 策略手冊"
-        ),
-    },
-    "help_tools": {
-        "en": (
-            "\U0001f6e0 <b>Tools</b>\n"
-            "/backtest \u2014 run backtest\n"
-            "/walkforward \u2014 walk-forward test\n"
-            "/optimize \u2014 parameter optimization\n"
-            "/watch <i>BTC 65000</i> \u2014 price alert\n"
-            "/learn \u2014 trading lessons\n"
-            "/montecarlo \u2014 Monte Carlo risk simulation\n"
-            "/attribution \u2014 signal performance attribution\n"
-            "/equitycurve \u2014 equity curve health status\n"
-            "/crossasset \u2014 cross-asset market context\n"
-            "/slippage \u2014 execution slippage report\n"
-            "/sweep \u2014 liquidity sweep detection\n"
-            "/zones \u2014 supply/demand zones\n"
-            "/squeeze \u2014 volatility squeeze detector\n"
-            "/holdtime \u2014 Hold-time vs win-rate analytics\n"
-            "/journal \u2014 weekly trade review\n"
-            "/strategy \u2014 active strategy & regime routing"
-        ),
-        "zh": (
-            "\U0001f6e0 <b>工具</b>\n"
-            "/backtest \u2014 回測\n"
-            "/walkforward \u2014 前推測試\n"
-            "/optimize \u2014 參數優化\n"
-            "/watch <i>BTC 65000</i> \u2014 價格提醒\n"
-            "/learn \u2014 交易課程\n"
-            "/montecarlo \u2014 蒙地卡羅風險模擬\n"
-            "/attribution \u2014 訊號績效歸因\n"
-            "/equitycurve \u2014 權益曲線健康狀態\n"
-            "/crossasset \u2014 跨資產市場背景\n"
-            "/slippage \u2014 執行滑點報告\n"
-            "/sweep \u2014 流動性掃蕩偵測\n"
-            "/zones \u2014 供需區間\n"
-            "/squeeze \u2014 波動性壓縮偵測\n"
-            "/holdtime \u2014 持倉時間與勝率分析\n"
-            "/journal \u2014 每週交易回顧\n"
-            "/strategy \u2014 當前策略與市場狀態路由"
-        ),
-    },
-    "help_controls": {
-        "en": (
-            "\u2699\ufe0f <b>Controls</b>\n"
-            "/dashboard \u2014 overview panel\n"
-            "/status \u2014 engine status\n"
-            "/health \u2014 system health\n"
-            "/pause \u2014 pause trading\n"
-            "/resume \u2014 resume trading\n"
-            "/halt \u2014 halt engine\n"
-            "/emergency_stop \u2014 kill switch\n"
-            "/rejected \u2014 rejected trades\n"
-            "/whynot \u2014 why last trade was rejected\n"
-            "/reset \u2014 reset engine state"
-        ),
-        "zh": (
-            "\u2699\ufe0f <b>控制</b>\n"
-            "/dashboard \u2014 總覽面板\n"
-            "/status \u2014 引擎狀態\n"
-            "/health \u2014 系統健康度\n"
-            "/pause \u2014 暫停交易\n"
-            "/resume \u2014 恢復交易\n"
-            "/halt \u2014 停止引擎\n"
-            "/emergency_stop \u2014 緊急停止\n"
-            "/rejected \u2014 被拒絕的交易\n"
-            "/whynot \u2014 為什麼被拒絕\n"
-            "/reset \u2014 重設引擎"
-        ),
-    },
-    "help_account": {
-        "en": (
-            "\U0001f464 <b>Account</b>\n"
-            "/me \u2014 your profile\n"
-            "/link \u2014 link exchange account\n"
-            "/start \u2014 refresh session\n"
-            "/lang \u2014 switch language"
-        ),
-        "zh": (
-            "\U0001f464 <b>帳號</b>\n"
-            "/me \u2014 你的資料\n"
-            "/link \u2014 連結交易所\n"
-            "/start \u2014 重新整理\n"
-            "/lang \u2014 切換語言"
-        ),
-    },
-    "help_ai": {
-        "en": (
-            "\U0001f916 <b>AI Settings</b>\n"
-            "/llmstatus \u2014 current AI model\n"
-            "/llmtiers \u2014 available models\n"
-            "/setllm \u2014 change AI model\n"
-            "/llmreset \u2014 reset to default"
-        ),
-        "zh": (
-            "\U0001f916 <b>AI 設定</b>\n"
-            "/llmstatus \u2014 目前 AI 模型\n"
-            "/llmtiers \u2014 可用模型\n"
-            "/setllm \u2014 更換 AI 模型\n"
-            "/llmreset \u2014 重設為預設"
-        ),
-    },
-    "help_live": {
-        "en": (
-            "\U0001f525 <b>Live Trading</b>\n"
-            "/golive \u2014 enable live execution\n"
-            "/livebalance \u2014 exchange balance\n"
-            "/livepositions \u2014 exchange positions\n"
-            "/liveclose <i>id</i> \u2014 close position\n"
-            "/buy <i>BTC 5</i> \u2014 spot buy\n"
-            "/sell <i>BTC</i> \u2014 spot sell"
-        ),
-        "zh": (
-            "\U0001f525 <b>實盤交易</b>\n"
-            "/golive \u2014 啟用實盤\n"
-            "/livebalance \u2014 交易所餘額\n"
-            "/livepositions \u2014 交易所持倉\n"
-            "/liveclose <i>id</i> \u2014 平倉\n"
-            "/buy <i>BTC 5</i> \u2014 現貨買入\n"
-            "/sell <i>BTC</i> \u2014 現貨賣出"
-        ),
-    },
-    "help_admin": {
-        "en": (
-            "\U0001f6e1 <b>Admin</b>\n"
-            "/users \u2014 all users\n"
-            "/approve <i>ID</i> \u2014 approve user\n"
-            "/revoke <i>ID</i> \u2014 revoke access\n"
-            "/set_tier <i>ID tier</i> \u2014 change tier\n"
-            "/grant_live <i>ID</i> \u2014 enable live trading\n"
-            "/revoke_live <i>ID</i> \u2014 disable live trading"
-        ),
-        "zh": (
-            "\U0001f6e1 <b>管理員</b>\n"
-            "/users \u2014 所有用戶\n"
-            "/approve <i>ID</i> \u2014 批准用戶\n"
-            "/revoke <i>ID</i> \u2014 撤銷權限\n"
-            "/set_tier <i>ID tier</i> \u2014 更改等級\n"
-            "/grant_live <i>ID</i> \u2014 啟用實盤\n"
-            "/revoke_live <i>ID</i> \u2014 停用實盤"
-        ),
+    "help_more_button": {
+        "en": "\U0001f4da More",
+        "zh": "\U0001f4da 更多",
     },
 
     # ── Trade flow messages ──
@@ -844,6 +642,76 @@ _STRINGS: dict[str, dict[str, str]] = {
     "lang_prompt": {
         "en": "Select language / 選擇語言:",
         "zh": "選擇語言 / Select language:",
+    },
+
+    # ── The first minute (/start): language, today's v2.1 signal, alerts ──
+    # Three taps, `StartCommands._first_minute_*`. Each step names its number
+    # so a newcomer knows how far the end is.
+    "onb_lang_prompt": {
+        "en": (
+            "\U0001f44b Welcome to RUNECLAW, {name}.\n\n"
+            "<b>Step 1 of 3:</b> your language is <b>{language}</b>. Tap \u2705 to keep it, "
+            "or choose another."
+        ),
+        "zh": (
+            "\U0001f44b 歡迎來到 RUNECLAW，{name}。\n\n"
+            "<b>第 1 步，共 3 步：</b>你的語言是<b>{language}</b>。點 \u2705 保留，或選擇其他語言。"
+        ),
+    },
+    "onb_lang_set": {
+        "en": "\u2705 Language: <b>{language}</b>.\n\n<b>Step 2 of 3:</b> see today's v2.1 signal.",
+        "zh": "\u2705 語言：<b>{language}</b>。\n\n<b>第 2 步，共 3 步：</b>查看今天的 v2.1 訊號。",
+    },
+    "onb_v21_button": {
+        "en": "\U0001f4e1 Today's v2.1 signal",
+        "zh": "\U0001f4e1 今天的 v2.1 訊號",
+    },
+    "onb_alerts_prompt": {
+        "en": (
+            "<b>Step 3 of 3:</b> turn on alerts in this chat. <code>/watch off</code> "
+            "turns them off again."
+        ),
+        "zh": "<b>第 3 步，共 3 步：</b>在此聊天開啟提醒。<code>/watch off</code> 可隨時關閉。",
+    },
+    "onb_alerts_button": {
+        "en": "\U0001f514 Turn on alerts",
+        "zh": "\U0001f514 開啟提醒",
+    },
+    "onb_done": {
+        "en": "You're set. /help lists the top commands, and /start shows your status card.",
+        "zh": "設定完成。/help 列出常用指令，/start 顯示你的狀態卡。",
+    },
+
+    # ── The bot's About text (bot/skills/bot_profile.py) ──
+    # Plain text: Telegram parses no HTML there. At most 512 characters for
+    # the description and 120 for the short one, in every language.
+    # {languages} is filled from SUPPORTED_LANGS, never written as a number.
+    "bot_about_description": {
+        "en": (
+            "RUNECLAW is a crypto trading assistant.\n\n"
+            "\u2022 Today's v2.1 signals for crypto, stock and commodity markets, with the "
+            "rules behind them\n"
+            "\u2022 Market scans and one-coin deep dives\n"
+            "\u2022 A paper book to practise with virtual money\n"
+            "\u2022 Alerts in this chat when markets move\n\n"
+            "Tap Start: choose your language, see today's signal, turn on alerts. In "
+            "{languages} languages."
+        ),
+        "zh": (
+            "RUNECLAW 是加密貨幣交易助手。\n\n"
+            "\u2022 今天的 v2.1 訊號，涵蓋加密貨幣、股票與商品市場，並附上背後的規則\n"
+            "\u2022 市場掃描與單一幣種深度分析\n"
+            "\u2022 模擬帳本，用虛擬資金練習\n"
+            "\u2022 市場變動時在此聊天提醒你\n\n"
+            "點「開始」：選擇語言、查看今天的訊號、開啟提醒。支援 {languages} 種語言。"
+        ),
+    },
+    "bot_about_short": {
+        "en": (
+            "Crypto signals with their reasons, a paper book to practise on, and "
+            "alerts in this chat. In {languages} languages."
+        ),
+        "zh": "附理由的加密貨幣訊號、可練習的模擬帳本，以及此聊天中的提醒。支援 {languages} 種語言。",
     },
 
     # ── Status labels ──

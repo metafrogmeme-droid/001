@@ -796,4 +796,7 @@ about to change before changing it.
 
 ## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
 
-- L31238: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
+
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
+
+- L31288: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`

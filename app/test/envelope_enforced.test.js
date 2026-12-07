@@ -104,6 +104,10 @@ test('the armed envelope refuses a violating open, naming the rule', async () =>
   assert.strictEqual(bad.body.code, 'ENVELOPE');
   assert.strictEqual(bad.body.violations[0].id, 'scope_majors');
   assert.match(bad.body.error, /DOGE/);
+  // A check against the person's own rule answers in the order check's block
+  // sentence (bot/claw_guard/verdicts.py), never a word of its own.
+  assert.ok(bad.body.error.startsWith('Blocked by your rule: '), bad.body.error);
+  assert.ok(bad.body.violations[0].en.startsWith('Blocked by your rule: '));
   const short = await req('POST', '/api/arena/open',
     { symbol: 'BTCUSDT', direction: 'SHORT', margin: 100, leverage: 3 });
   assert.strictEqual(short.status, 400);
@@ -142,7 +146,7 @@ test('the UI arms from the intent page and the arena translates refusals', () =>
   }
   // The dictionary's English fallback for a violation is the guard's own
   // template — the refusal text never forks between server and client.
-  assert.ok(i18n.includes('caps a position at {max}%'));
+  assert.ok(i18n.includes('above your cap of {max}% per position'));
 });
 
 /**
@@ -180,6 +184,8 @@ test('an unreadable armed envelope fails CLOSED', async () => {
   assert.match(refused.body.error, /could not be read/i,
     'the refusal must say the envelope was unreadable, not invent another reason');
   assert.match(refused.body.error, /fail closed/i);
+  assert.ok(refused.body.error.startsWith('Blocked by your rule: '),
+    'an unreadable armed rule still refuses in the block sentence');
 });
 
 test('a season read failure does NOT block an open', async () => {

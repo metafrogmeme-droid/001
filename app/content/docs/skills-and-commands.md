@@ -6,7 +6,7 @@ RUNECLAW is built from skills. Most capabilities are registered as skills in `bo
 
 ## Telegram Commands
 
-The table below lists the core commands. The bot has many more: `/help` lists every command by group (the operator groups appear only to admins), and the README's [command list](https://github.com/metafrogmeme-droid/001/blob/main/README.md#telegram-commands) is generated from `bot/skills/command_catalog.py`, which a test holds to the commands the bot registers.
+The table below lists the core commands. The bot has many more: `/help` opens on the ten most-used commands, and its **More** button lists every command by group (the operator groups appear only to admins), and the README's [command list](https://github.com/metafrogmeme-droid/001/blob/main/README.md#telegram-commands) is generated from `bot/skills/command_catalog.py`, which a test holds to the commands the bot registers.
 
 "Viewer+" means viewer, paper, trader and admin; "Paper+" means paper, trader and admin.
 
@@ -14,8 +14,8 @@ The table below lists the core commands. The bot has many more: `/help` lists ev
 
 | Command | Description | Access |
 |---------|-------------|--------|
-| `/start` | Register and see where things stand | Everyone |
-| `/help` | Every command, by group | Everyone |
+| `/start` | Register and see where things stand. The first time, it is three taps: keep or choose your language, see today's v2.1 signal, turn on alerts | Everyone |
+| `/help` | The top ten commands; **More** lists every command, by group | Everyone |
 | `/lang` | Switch the interface language | Everyone |
 | `/status` | Engine status, with the main menu | Viewer+ |
 | `/dashboard` | The Status / Risk / Portfolio / Scan pane card | Viewer+ |
@@ -50,7 +50,7 @@ The table below lists the core commands. The bot has many more: `/help` lists ev
 | `/proposals` | Pending tuning proposals | Paper+ |
 | `/optimize` | LLM token optimizer stats: cache hit rate, tier distribution | Paper+ |
 
-When the operator turns on tier gating (`TIER_GATE_ENABLED`, or the token gate `TOKEN_TIER_GATE_ENABLED` with a mint; both off by default), `/analyze` needs the pro tier and `/backtest`, `/optimize` and `/learn` need elite.
+When the operator turns on tier gating (`TIER_GATE_ENABLED`, or `TOKEN_TIER_GATE_ENABLED` with a mint; both off by default), `/analyze` needs the pro tier and `/backtest`, `/optimize` and `/learn` need elite.
 
 ### Engine controls
 

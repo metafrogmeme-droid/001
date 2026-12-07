@@ -40,9 +40,10 @@ from bot.compat import UTC
 from bot.config import CONFIG
 from bot.core.trade_gate import caller_risk, entry_gate, gate_label, gate_sentence
 from bot.formatters.rich_cards import analyze_budget_line, monitor_checks_line, render_status_card, session_skip_line
+from bot.skills.command_catalog import render_group, render_help, render_top
 from bot.skills.command_guard import guard
 from bot.skills.menu_keyboards import _KB_DASH, _KB_WARROOM, _dashboard_url
-from bot.utils.i18n import SUPPORTED_LANGS, get_user_lang, resolve_lang_choice, set_user_lang, t
+from bot.utils.i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_user_lang, resolve_lang_choice, set_user_lang, t
 from bot.utils.logger import system_log
 
 
@@ -84,6 +85,7 @@ def paper_book_line(state) -> str:
 
 if TYPE_CHECKING:
     from bot.core.engine import RuneClawEngine
+    from bot.core.proactive_monitor import ProactiveMonitor
     from bot.skills.chat_runtime import RateLimiter
     from bot.utils.user_store import UserStore
 
@@ -97,6 +99,7 @@ class StartCommands:
         # what the handler really defines.
         engine: RuneClawEngine
         users: UserStore
+        monitor: ProactiveMonitor
         _limiter: RateLimiter
         _known_commands: list
         _last_pane: dict[int, str]
@@ -250,6 +253,17 @@ class StartCommands:
             await self._send(update, welcome_notice(
                 user_name, tg_id, access="needs_approval",
                 operator_notified=notified, lang=lang))
+            return
+
+        # The first minute is three taps (owner's brief, 2026-12-07): keep or
+        # choose the language, see today's v2.1 signal, turn alerts on. A first
+        # contact gets the language card instead of the status card, and /start
+        # again is the status card. Only once admitted, which the block above
+        # decided: the signal and alert taps need `scan`, and a welcome that
+        # offers what the next tap refuses is the one that block was written
+        # against.
+        if _first_contact:
+            await self._first_minute_language_card(update, tg_id, user_name)
             return
 
         # Authorized user — GetClaw ready
@@ -445,6 +459,64 @@ class StartCommands:
             msg += f"\n\n{_practice_note}"
         await self._send(update, msg, reply_markup=_KB_WARROOM)
 
+    # ── The first minute: language, today's v2.1 signal, alerts ──────────
+    # Three taps from /start (owner's brief, 2026-12-07). Each tap is a door
+    # that already exists, opened from a button: the language is `/lang`'s
+    # store, the signal is `/v21`'s answer and the alerts are `/watch on`'s
+    # change and sentence, so the taps cannot say or do anything the commands
+    # would not. `bot/nlp/button_actions.py` gates the signal and alert taps on
+    # the permission their commands ask.
+
+    async def _first_minute_language_card(self, update: Update, tg_id: str, name: str) -> None:
+        """Tap 1 of 3: the language the bot detected, kept in one tap, and
+        every other language it speaks. ``name`` arrives HTML-escaped."""
+        lang = get_user_lang(self.users, tg_id)
+        if lang not in SUPPORTED_LANGS:
+            lang = DEFAULT_LANG
+        others = [code for code in SUPPORTED_LANGS if code != lang]
+        rows = [[InlineKeyboardButton(f"✅ {SUPPORTED_LANGS[lang]}",
+                                      callback_data=f"onb:lang:{lang}")]]
+        rows += [[InlineKeyboardButton(SUPPORTED_LANGS[code], callback_data=f"onb:lang:{code}")
+                  for code in others[i:i + 2]]
+                 for i in range(0, len(others), 2)]
+        await self._send(update,
+                         t("onb_lang_prompt", lang, name=name, language=SUPPORTED_LANGS[lang]),
+                         reply_markup=InlineKeyboardMarkup(rows))
+
+    async def _first_minute_language_tap(self, update: Update, code: str) -> None:
+        """The language kept or chosen is stored; tap 2 is offered in it. A
+        code the bot does not speak changes nothing and offers nothing."""
+        if code not in SUPPORTED_LANGS:
+            return
+        set_user_lang(self.users, self._get_tg_id(update), code)
+        await self._send(update,
+                         t("onb_lang_set", code, language=SUPPORTED_LANGS[code]),
+                         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                             t("onb_v21_button", code), callback_data="onb:v21")]]),
+                         edit=True)
+
+    async def _first_minute_signal_tap(self, update: Update) -> None:
+        """Tap 2 of 3: the board `/v21` draws, then tap 3's prompt."""
+        from bot.skills.scan_commands import v21_answer
+        lang = get_user_lang(self.users, self._get_tg_id(update))
+        await self._send(update, v21_answer(self.engine, []))
+        await self._send(update, t("onb_alerts_prompt", lang),
+                         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                             t("onb_alerts_button", lang), callback_data="onb:alerts")]]))
+
+    async def _first_minute_alerts_tap(self, update: Update) -> None:
+        """Tap 3 of 3: what `/watch on` does and says, then where to go next.
+
+        The prompt is answered in place and keeps no button, so the change is
+        not offered twice."""
+        from bot.skills.agent_commands import watch_on_text
+        tg_id = self._get_tg_id(update)
+        saved = self.monitor.enable_chat(tg_id)
+        await self._send(update,
+                         watch_on_text(self.monitor, saved) + "\n\n"
+                         + t("onb_done", get_user_lang(self.users, tg_id)),
+                         edit=True)
+
     async def _handle_unknown_command(self, update: Update,
                                       ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """Answer slash commands the bot does not have.
@@ -485,7 +557,6 @@ class StartCommands:
             self._seed_lang_from_telegram(update, tg_id)
         is_auth = self.users.is_authorized(tg_id)
         user = self.users.get(tg_id)
-        role = user.get("role", "pending") if user else "pending"
         lang = get_user_lang(self.users, tg_id)
 
         _sep = "\u2500" * 20
@@ -522,59 +593,49 @@ class StartCommands:
         can_live = self._can_trade_live(tg_id)
         trade_mode = "\U0001f525 Live" if can_live else "\U0001f4dd Paper"
 
-        msg = (
+        # The grouped command reference (bot/skills/command_catalog.py).
+        # /help used to name 5 of 125 commands, so ~110 working features were
+        # discoverable only by word of mouth. Then it named all of them, 116 for
+        # a member, in one wall below nine hand-written sections that repeated
+        # part of it. It opens on ten now (owner's brief, 2026-12-07), each one
+        # a command the caller's role can run, and More sends the whole
+        # reference (`_send_full_help`). Operator-only groups stay hidden from
+        # normal users there: a command you are refused looks exactly like a
+        # command that is broken.
+        _admin = self._is_admin(update)
+        _arg = (ctx.args or [None])[0]
+        # The catalogue localizes per item in every dictionary language
+        # and falls back to English per item, so a coverage gap shows as
+        # one English line rather than an English wall.
+        _hl = lang
+        if _arg:
+            # "/help trading" — one section instead of the whole wall.
+            await self._send(update, render_group(_arg, is_admin=_admin, lang=_hl))
+            return
+        top = render_top(_hl, allowed=lambda perm: self.users.has_permission(tg_id, perm))
+        await self._send(
+            update,
             f"{t('help_title', lang)}\n"
             f"{_sep}\n"
             f"{tier_label} | {trade_mode}\n\n"
-            f"{t('help_tip', lang)}\n\n"
-            f"{t('help_market', lang)}\n\n"
-            f"{t('help_trading', lang)}\n\n"
-            f"{t('help_portfolio', lang)}\n\n"
-            f"{t('help_strategy', lang)}\n\n"
-            f"{t('help_tools', lang)}\n\n"
-            f"{t('help_controls', lang)}\n\n"
-            f"{t('help_account', lang)}\n\n"
-            f"{t('help_ai', lang)}\n"
-        )
+            f"{t('help_top_title', lang)}\n"
+            + "\n".join(top)
+            + f"\n\n{t('help_top_footer', lang)}\n\n"
+            f"{t('help_tip', lang)}",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                t("help_more_button", lang), callback_data="help:more")]]))
 
-        # Live trading (show for users with live access)
-        if can_live or role == "admin":
-            msg += f"\n{t('help_live', lang)}\n"
+    async def _send_full_help(self, update: Update) -> None:
+        """More, under /help: the whole reference, as /help used to send it.
 
-        # Admin section
-        if role == "admin":
-            msg += (
-                f"\n{t('help_admin', lang)}\n"
-                f"/stockscan \u2014 {'股市掃描' if lang == 'zh' else 'stock market scan'}\n"
-                f"/channel \u2014 {'管理自動發佈' if lang == 'zh' else 'manage auto-posting'}\n"
-                f"/broadcast \u2014 {'群組廣播' if lang == 'zh' else 'send message to groups'}\n"
-            )
-
-        await self._send(update, msg)
-
-        # The grouped command reference (bot/skills/command_catalog.py).
-        # /help used to name 5 of 125 commands, so ~110 working features were
-        # discoverable only by word of mouth — the whole of "there are too
-        # many commands and it is not clear what they do". Operator-only
-        # groups are hidden from normal users on purpose: a command you are
-        # refused looks exactly like a command that is broken. Split on GROUP
-        # boundaries so a section is never torn across two messages.
-        try:
-            from bot.skills.command_catalog import render_group, render_help
-            _admin = self._is_admin(update)
-            _arg = (ctx.args or [None])[0]
-            # The catalogue localizes per item in every dictionary language
-            # and falls back to English per item, so a coverage gap shows as
-            # one English line rather than an English wall.
-            _hl = lang
-            if _arg:
-                # "/help trading" — one section instead of the whole wall.
-                await self._send(update, render_group(_arg, is_admin=_admin, lang=_hl))
-            else:
-                for chunk in render_help(is_admin=_admin, lang=_hl):
-                    await self._send(update, chunk)
-        except Exception:
-            system_log.debug("grouped help render failed", exc_info=True)
+        Split on GROUP boundaries so a section is never torn across two
+        messages; operator groups for the operator only; in the caller's
+        language, per item.
+        """
+        _admin = self._is_admin(update)
+        _hl = get_user_lang(self.users, self._get_tg_id(update))
+        for chunk in render_help(is_admin=_admin, lang=_hl):
+            await self._send(update, chunk)
 
     @guard("lang")
     async def _cmd_lang(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
