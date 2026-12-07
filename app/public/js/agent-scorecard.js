@@ -283,6 +283,11 @@
         // the card carries them. Absent on every other card, and left out.
         scanner: g.scanner || '',
         scanner_config: g.scanner_config,
+        // The 4h trend filter, as the card carries it, and left out when it
+        // carries none. The Lab takes a JSON true as the switch and refuses
+        // anything but a boolean, so a corrupt gate is refused rather than
+        // run without the filter under the card's name.
+        trend_4h: g.trend_4h != null ? g.trend_4h : undefined,
         // How the card's run was measured, not a gate: the breaker reset it
         // modelled. Absent on a card recorded before it, and left out then,
         // so the Lab runs its default (0), which is what that card ran.

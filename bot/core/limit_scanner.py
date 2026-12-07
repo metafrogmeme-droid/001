@@ -37,7 +37,7 @@ from __future__ import annotations
 import dataclasses
 import json
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from bot.core.limit_entry import _calculate_vwap
 from bot.core.position_telemetry import atr_reading, price_on_record
@@ -66,6 +66,22 @@ DAY_BARS = 24
 def preset_is_limit_scanner(cfg: Any) -> bool:
     """True when this preset is the Limit Entry Scanner."""
     return isinstance(cfg, dict) and cfg.get("scanner") == SCANNER_NAME
+
+
+#: The preset key for the 4h trend filter: enter only on the side of the
+#: market's own 4h trend, as the v2.1 recipe reads it. The preset revision
+#: of 7 Dec 2026 (`docs/research/prereg/preset_revision_2026-12`) accepted
+#: it for this scanner out of sample under a sealed rule.
+TREND_KEY = "trend_4h"
+
+
+def trend_filter_on(cfg: Any) -> bool:
+    """True when the preset records the 4h trend filter.
+
+    Only a literal True turns it on: a 1, a "yes" or a typo is off, so no
+    surface applies a filter the preset's card does not name.
+    """
+    return isinstance(cfg, dict) and cfg.get(TREND_KEY) is True
 
 
 @dataclass(frozen=True)
@@ -397,7 +413,8 @@ def how_line(cfg: dict) -> str:
         f"than {_pct(p.max_vwap_ext_pct)} past its "
         f"VWAP on the entry side, {floor_words}, against an "
         f"order-book wall, or paying funding of {p.funding_skip_bps:g} bps or more is "
-        f"skipped.{thin_text} Its exits are its own: {p.scale_out_fraction * 100:g}% of the position "
+        f"skipped.{thin_text}{_trend_words(cfg)} Its exits are its own: "
+        f"{p.scale_out_fraction * 100:g}% of the position "
         f"closes at +{_pct(p.scale_out_trigger_pct)}, {p.tp1_fraction * 100:g}% of what is "
         f"left at +{_pct(p.tp1_pct)} and the rest at +{_pct(p.tp2_pct)}; the stop steps up "
         f"to {steps}; after the first close the rest trails {p.trail_atr_mult:g} ATR "
@@ -408,6 +425,19 @@ def how_line(cfg: dict) -> str:
         f"{p.time_stop_hours:g}-hour general stop closes nothing a pullback entry has "
         f"not already closed." + _portfolio_words(p, leaders)
     )
+
+
+def _trend_words(cfg: dict) -> str:
+    """The 4h trend filter's sentence, read off the v2.1 recipe's numbers,
+    or nothing for a preset without the filter."""
+    if not trend_filter_on(cfg):
+        return ""
+    from bot.core.v21 import recipe
+    tf = recipe.TREND_TIMEFRAME
+    return (f" It enters only on the side of its market's own {tf} trend: "
+            f"EMA{recipe.TREND_EMA_FAST} against EMA{recipe.TREND_EMA_SLOW} on closed {tf} "
+            f"bars, as the v2.1 recipe reads it. A market whose trend could not be read "
+            f"or names no side is passed over for the next best.")
 
 
 def _portfolio_words(p: ScannerParams, leaders: set) -> str:
@@ -978,3 +1008,40 @@ def scan_classes(snaps: Sequence[Snapshot], params: ScannerParams,
                 if _base(s.symbol) == cls.leader or _base(s.symbol) in cls.members]
         out.append((cls.name, scan_pass(mine, class_params(params, cls), held)))
     return out
+
+
+#: Why a pass that ran out of reads places nothing: each refusal passes one
+#: more market over, so only a pass that ignored ``held`` reaches it.
+NONE_ADMITTED = "no market the lesson controls admit"
+
+
+def admit_plan(name: str, result: Pass, snaps: Sequence[Snapshot], params: ScannerParams,
+               held: frozenset[str], refusal: Callable[[EntryPlan], Optional[str]], *,
+               final: Optional[Mapping[str, str]] = None,
+               none_left: str = NONE_ADMITTED) -> Pass:
+    """Class ``name``'s pass ``result`` with a plan ``refusal`` admits.
+
+    The one pass-over: the backtest's lesson controls
+    (`PortfolioBacktester._lessons_pass`) and the scan door's 4h trend
+    (`strategy_scan.board_limit_entry`) both run it. ``refusal`` names why a
+    plan may not be placed, or None. A refused market is passed over the way
+    a held one is, and the class's pass is read again over ``snaps`` for its
+    next-best member. A reason ``final`` maps to ends the pass instead: no
+    plan, and that sentence as its reason. Each refusal passes one more
+    market over, so a pass ends within one read per market; the bound holds
+    even against a pass that ignored ``held``, with ``none_left`` as why.
+    """
+    stops = final or {}
+    passed_over = set(held)
+    for _ in range(len(snaps) + 1):
+        plan = result.plan
+        if plan is None:
+            return result
+        why = refusal(plan)
+        if why is None:
+            return result
+        if why in stops:
+            return Pass(result.regime, result.board, None, stops[why])
+        passed_over.add(_base(plan.symbol))
+        result = dict(scan_classes(snaps, params, frozenset(passed_over)))[name]
+    return Pass(result.regime, result.board, None, none_left)

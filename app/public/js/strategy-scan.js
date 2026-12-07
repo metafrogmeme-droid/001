@@ -37,12 +37,22 @@
         + esc(String(r.points)) + '/' + esc(String(r.out_of))
         + (r.skip ? ' <span class="muted">— ' + esc(r.skip) + '</span>' : '') + '</div>';
     }).join('');
+    // The markets its 4h trend filter passed over before the plan, with why.
+    const held = (c.held_back || []).map(function (h) {
+      return '<div class="rec-row muted" style="font-size:12px">Passed over ' + esc(h.symbol)
+        + ': ' + esc(h.why) + '</div>';
+    }).join('');
     const plan = c.plan
       ? '<div style="font-size:12px">Would rest a ' + (c.plan.side === 'LONG' ? 'buy' : 'sell')
         + ' limit on <b>' + esc(c.plan.symbol) + '</b> at ' + esc(String(c.plan.limit))
         + ', stop ' + esc(String(c.plan.stop)) + ', first target ' + esc(String(c.plan.target)) + '</div>'
       : '';
-    return head + top + plan;
+    return head + top + held + plan;
+  }
+
+  // "SOL (TimeoutError), XRP (…)": a market and the reason it was not read.
+  function namedList(list) {
+    return list.map(function (u) { return esc(u.symbol) + ' (' + esc(u.why) + ')'; }).join(', ');
   }
 
   function rowHtml(rule, r) {
@@ -88,10 +98,14 @@
       : (b.rows || []).map(function (r) { return rowHtml(b.rule, r); }).join('');
     const unread = (b.unread || []).length
       ? '<p class="muted" style="font-size:11px">Unread, so not on the board: '
-        + b.unread.map(function (u) { return esc(u.symbol) + ' (' + esc(u.why) + ')'; }).join(', ') + '.</p>'
+        + namedList(b.unread) + '.</p>'
+      : '';
+    const trendUnread = (b.trend_unread || []).length
+      ? '<p class="muted" style="font-size:11px">4h trend unread, so not planned: '
+        + namedList(b.trend_unread) + '.</p>'
       : '';
     return '<p class="prov">At the ' + esc(b.bar_close) + ' close.</p>' + body
-      + '<p style="margin-top:8px"><b>' + esc(b.verdict) + '</b></p>' + unread
+      + '<p style="margin-top:8px"><b>' + esc(b.verdict) + '</b></p>' + unread + trendUnread
       + '<p class="prov">Nothing is placed or queued: the live bot does not run this rule.</p>';
   }
 

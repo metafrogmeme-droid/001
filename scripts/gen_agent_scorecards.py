@@ -177,13 +177,16 @@ def _gate_args(cfg: dict) -> list[str]:
         preset_is_limit_scanner,
         scanner_config,
         scanner_config_arg,
+        trend_filter_on,
     )
     args: list[str] = []
     if preset_is_limit_scanner(cfg):
         # The scanner is the whole entry rule: its own numbers, as one JSON
-        # object, which the runner reads back through `params_from_preset`.
-        return ["--scanner", SCANNER_NAME, "--scanner-config",
-                scanner_config_arg(scanner_config(cfg))]
+        # object, which the runner reads back through `params_from_preset`,
+        # and the 4h trend filter when the preset records it.
+        return (["--scanner", SCANNER_NAME, "--scanner-config",
+                 scanner_config_arg(scanner_config(cfg))]
+                + (["--trend-4h"] if trend_filter_on(cfg) else []))
     if cfg.get("confidence_threshold") is not None:
         args += ["--confidence-threshold", str(cfg["confidence_threshold"])]
     if cfg.get("volume_spike_min") is not None:
@@ -371,10 +374,20 @@ def scorecard_gates(cfg: dict) -> dict:
         gates["leverage"] = cfg.get("leverage")
         gates["signal_confidence"] = cfg.get("signal_confidence")
         gates["schedule_hours"] = cfg.get("schedule_hours")
-    from bot.core.limit_scanner import SCANNER_NAME, preset_is_limit_scanner, scanner_config
+    from bot.core.limit_scanner import (
+        SCANNER_NAME,
+        TREND_KEY,
+        preset_is_limit_scanner,
+        scanner_config,
+        trend_filter_on,
+    )
     if preset_is_limit_scanner(cfg):
         gates["scanner"] = SCANNER_NAME
         gates["scanner_config"] = scanner_config(cfg)
+        # Added only when the run applied it (`_gate_args`), so a card
+        # without the filter keeps the shape it had.
+        if trend_filter_on(cfg):
+            gates[TREND_KEY] = True
     # A knob the runner was not asked to apply is not a gate of the number.
     for key in _unmodeled(cfg):
         gates.pop(key, None)

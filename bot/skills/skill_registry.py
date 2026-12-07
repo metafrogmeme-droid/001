@@ -2643,7 +2643,8 @@ class RunStrategySkill(BaseSkill):
             "label": "Limit Entry Scanner", "icon": "\U0001fa9d",
             "desc": ("27 crypto perpetuals behind BTC and 5 metals behind gold \u2022 "
                      "each leader is a gate, never traded \u2022 scored out of 100, 70 to "
-                     "act \u2022 one pullback limit a pass per class, long or short"),
+                     "act \u2022 one pullback limit a pass per class, long or short, "
+                     "only with its market's own 4h trend"),
             "symbols": [
                 "BTCUSDT", "ETHUSDT", "SOLUSDT", "LABUSDT", "ZECUSDT", "XRPUSDT",
                 "DOGEUSDT", "TAOUSDT", "HYPEUSDT", "BNBUSDT", "SUIUSDT", "ADAUSDT",
@@ -2698,6 +2699,14 @@ class RunStrategySkill(BaseSkill):
             # not on this preset: the gate sizes and refuses every entry.
             "max_concurrent": 5,
             "max_correlated_alts": 2,
+            # Enter only on the side of the market's own 4h trend, as the
+            # v2.1 recipe reads it; a market against it, or whose trend is
+            # unread or names no side, is passed over for the class's next
+            # best (`limit_scanner.admit_plan`). Accepted out of sample on
+            # 7 Dec 2026 under a sealed rule
+            # (`docs/research/prereg/preset_revision_2026-12`). Only a
+            # literal True turns it on (`limit_scanner.trend_filter_on`).
+            "trend_4h": True,
             # Where its card is measured: its own frozen universe, every bar.
             "scorecard_window": {"dataset": "limit_scanner_1h", "last_bars": 6000},
         },

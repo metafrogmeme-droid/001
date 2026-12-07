@@ -383,33 +383,28 @@ class PortfolioBacktester:
 
         A plan one of them refuses is counted on its market's engine, and the
         market is passed over the way a held one is: the class's pass is read
-        again for its next-best member. A day whose stop count is reached
-        places nothing. No control set is ``result`` itself.
+        again for its next-best member (`limit_scanner.admit_plan`, the scan
+        door's pass-over too). A day whose stop count is reached places
+        nothing. No control set is ``result`` itself.
         """
         cfg = self.config
         if not (cfg.trend_4h or int(cfg.pair_trend_days) > 0 or int(cfg.max_stops_per_day) > 0):
             return result
-        from bot.core.limit_scanner import LONG, Pass, scan_classes
-        from bot.core.strategy_gate import _base
+        from bot.core import limit_scanner as ls
 
         params = self._scanner
-        passed_over = set(held)
-        # Each refusal passes one more market over, so a pass ends within one
-        # read per market; the bound holds even against a pass that ignored it.
-        for _ in range(len(snaps) + 1):
-            plan = result.plan
-            if plan is None or params is None:
-                return result
+        if params is None:
+            return result
+
+        def refusal(plan) -> Optional[str]:
             eng = self._engines[plan.symbol]
-            why = eng._lesson_refusal(plan.side == LONG, idx[plan.symbol] - 1)
-            if why is None:
-                return result
-            eng._count_lesson(why)
-            if why == "stops_per_day":
-                return Pass(result.regime, result.board, None, "the day's stop count is reached")
-            passed_over.add(_base(plan.symbol))
-            result = dict(scan_classes(snaps, params, frozenset(passed_over)))[name]
-        return Pass(result.regime, result.board, None, "no market the lesson controls admit")
+            why = eng._lesson_refusal(plan.side == ls.LONG, idx[plan.symbol] - 1)
+            if why is not None:
+                eng._count_lesson(why)
+            return why
+
+        return ls.admit_plan(name, result, snaps, params, held, refusal,
+                             final={"stops_per_day": "the day's stop count is reached"})
 
     def _place_scanner_plan(self, result, snaps: list, streams: dict, idx: dict) -> str:
         """Put one pass's plan through the risk gate and rest it; the outcome."""

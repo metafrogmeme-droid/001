@@ -49,16 +49,41 @@ def _lab_bodies(cards: list[dict]) -> list[dict]:
     return json.loads(res.stdout)
 
 
+def _switches() -> frozenset[str]:
+    """The runner's flags that take no value (`--trend-4h`), read off its own
+    parser rather than listed here."""
+    from bot.backtest.runner import build_parser
+    return frozenset(opt for action in build_parser()._actions if action.nargs == 0
+                     for opt in action.option_strings)
+
+
 def _flags(args: list[str]) -> dict:
-    """``--flag value`` pairs, values compared as numbers where they are."""
+    """``--flag value`` pairs, values compared as numbers where they are; a
+    switch is True."""
+    switches = _switches()
     out = {}
-    for flag, value in zip(args[::2], args[1::2]):
+    rest = list(args)
+    while rest:
+        flag = rest.pop(0)
         assert flag.startswith("--"), args
+        if flag in switches:
+            out[flag] = True
+            continue
+        assert rest, args
+        value = rest.pop(0)
         try:
             out[flag] = float(value)
         except ValueError:
             out[flag] = value
     return out
+
+
+def test_a_switch_is_read_as_a_switch_and_a_value_as_a_value():
+    # Reading flags two at a time took `--trend-4h --breaker-reset-bars 24`
+    # as the switch with the value "--breaker-reset-bars", then 24 as a flag.
+    assert "--trend-4h" in _switches() and "--scanner" not in _switches()
+    assert _flags(["--scanner", "limit_entry", "--trend-4h", "--breaker-reset-bars", "24"]) == {
+        "--scanner": "limit_entry", "--trend-4h": True, "--breaker-reset-bars": 24.0}
 
 
 def _lab_flags(body: dict) -> dict:

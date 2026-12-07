@@ -12,8 +12,8 @@
     "sha": "57210c73a86e7dea"
   },
   "js/agent-scorecard.js": {
-    "v": 9,
-    "sha": "a036e1232945c749"
+    "v": 10,
+    "sha": "79ec9e3c59956a62"
   },
   "js/ambient.js": {
     "v": 3,
@@ -412,8 +412,8 @@
     "sha": "c86b8b376bcf180b"
   },
   "js/strategy-scan.js": {
-    "v": 3,
-    "sha": "35ce25b4c87a3176"
+    "v": 4,
+    "sha": "ed038c4138b36f14"
   },
   "js/strengthmap.js": {
     "v": 10,
