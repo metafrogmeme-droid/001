@@ -1162,10 +1162,11 @@ app.get('/agents/:slug', async (req, res) => {
 // absence, not an unmatched path.
 app.use(require('./lib/not_found').handler);
 
-// A body a parser refused (not JSON, over its limit, an encoding it cannot
-// read) is the caller's mistake: 400/413/415 with a fixed sentence, logged by
-// type and path only. It used to reach the 500 below, which logged the
-// parser's message, and V8 quotes the body's first characters in it
+// A body the JSON parser refused as not JSON, or as over its limit, is the
+// caller's mistake: 400 "Malformed JSON body" or 413, when body-parser marked
+// the error expose, logged by type, method and path only. It used to reach
+// the 500 below, which logged the parser's message, and V8 quotes the body's
+// first characters in it. Every other error still reaches that 500
 // (lib/body_refusal.js).
 app.use(require('./lib/body_refusal').handler);
 
