@@ -801,4 +801,7 @@ about to change before changing it.
 
 - L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
 - L31330: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
-- L31373: THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT — `app/test/the_record_says_how_old_its_last_close_is.test.js`
+
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
+
+- L31431: THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT — `app/test/the_record_says_how_old_its_last_close_is.test.js`

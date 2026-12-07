@@ -200,8 +200,23 @@
     return `\u2248 ${n > 0 ? '+' : n < 0 ? '-' : ''}${a.toLocaleString('en-US', { maximumFractionDigits: digits })} ${esc(sym)}`;
   }
   const ETF_UNREAD = { unavailable: 'the source did not answer', no_rows: 'the source listed no days' };
+  const ETF_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // An ISO time as `7 Dec 10:06 UTC`, or an em dash: `whenUtc` in the lib.
+  function etfWhen(iso) {
+    if (typeof iso !== 'string' || !iso.trim()) return '\u2014';
+    const t = Date.parse(iso);
+    if (!isFinite(t)) return '\u2014';
+    const d = new Date(t);
+    const two = (n) => String(n).padStart(2, '0');
+    return `${d.getUTCDate()} ${ETF_MONTHS[d.getUTCMonth()]} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+  }
   function etfPanelHtml(d) {
     const total = d.total || {};
+    // The last good reading, served while the source does not answer: the
+    // figures are as they were read, and the note says since when.
+    const st = d.stale && typeof d.stale === 'object' ? d.stale : null;
+    const staleNote = st ? `<p class="small"><span class="chip chip--warn">stale</span>
+        The source has not answered since ${esc(etfWhen(st.since))}. These are the last figures it gave, read ${esc(etfWhen(d.fetched_at))}.</p>` : '';
     const inTotal = Array.isArray(total.assets_in_total) ? total.assets_in_total : [];
     const head = `<p class="small">Net flow ${esc(d.window_start || '\u2014')} \u2013 ${esc(d.as_of || '\u2014')}:
         <b class="num ${etfClass(total.net_flow_usd)}">${etfUsd(total.net_flow_usd)}</b>${inTotal.length ? ` across ${inTotal.map(esc).join(', ')}` : ''}.
@@ -249,7 +264,7 @@
     const src = d.source || {};
     const foot = `<p class="muted small" style="margin-top:var(--s2)">Source: ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name || '\u2014')}.
         Coin amounts are estimates at the funds' net-asset-implied price on the latest day. Market data only \u2014 nothing here trades.</p>`;
-    return head + table + prov + take + foot;
+    return staleNote + head + table + prov + take + foot;
   }
   // ── the ETF flows panel: renderer end ─
 
@@ -2238,8 +2253,8 @@
           <thead><tr><th>Coin</th><th class="r">DEX mid</th><th class="r">CEX price</th><th class="r">Basis</th></tr></thead>
           <tbody>${d.rows.map(x => `<tr>
             <td><b>${esc(x.base)}</b></td>
-            <td class="num r">$${fmtPrice(x.dex_mid)}</td>
-            <td class="num r">${x.cex_price != null ? '$' + fmtPrice(x.cex_price) : '—'}</td>
+            <td class="num r">${fmtPrice(x.dex_mid)}</td>
+            <td class="num r">${x.cex_price != null ? fmtPrice(x.cex_price) : '—'}</td>
             <td class="num r ${moveClass(x.delta_bps)}">${x.delta_bps != null ? (x.delta_bps >= 0 ? '+' : '') + fmt(x.delta_bps, 1) + ' bps' : '—'}</td></tr>`).join('')}</tbody>
         </table></div>
         <p class="muted small" style="margin-top:var(--s2)">${esc(d.execution_note)}</p>`;
@@ -2333,7 +2348,7 @@
           <thead><tr><th>Token</th><th class="r">Price</th><th class="r">24h</th><th class="r">Volume</th></tr></thead>
           <tbody>${c.tokens.map(t => `<tr>
             <td><b>${esc(t.base)}</b></td>
-            <td class="num r">$${fmtPrice(t.price)}</td>
+            <td class="num r">${fmtPrice(t.price)}</td>
             <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 2) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
             <td class="num r">$${fmtK(t.volume_24h_usd)}</td></tr>`).join('')}</tbody>
         </table></div>`).join('');
@@ -2393,7 +2408,9 @@
           <p class="small" style="margin-top:var(--s2)"><a href="${esc(c.official_url)}" target="_blank" rel="noopener">Official site ↗</a>
             <span class="muted">— verify everything there before acting.</span></p>
         </details>`).join('');
-      return `<p class="muted small">Curated ${esc(d.curated_at)} — campaigns churn, always confirm on the official link.
+      // The date is the list's own (app/data/airdrop_catalog.json, or the
+      // operator's file); a list that states none is said to be undated.
+      return `<p class="muted small">${d.curated_at ? `Curated ${esc(d.curated_at)}` : 'Curation date not stated'} — campaigns churn, always confirm on the official link.
           ${d.wallet_linked ? 'Readiness hints read from your linked wallet (read-only).' : 'Link a wallet (Sign-In with Ethereum) for readiness hints.'}</p>`
         + cards
         + `<p class="small muted" style="margin-top:var(--s2)"><i>${esc(d.anti_sybil)}</i></p>`;
@@ -2431,7 +2448,7 @@
           Ranked by real volume, never by pump %.</p>`;
       const rows = d.tokens.slice(0, 12).map(t => `<tr>
           <td><b>${esc(t.symbol)}</b> <span class="muted small">${esc(t.chain_label)}</span></td>
-          <td class="num r">$${fmtPrice(t.price_usd)}</td>
+          <td class="num r">${fmtPrice(t.price_usd)}</td>
           <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 1) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
           <td class="num r">${t.volume_24h_usd != null ? '$' + fmtK(t.volume_24h_usd) : '—'}</td>
           <td class="num r">${t.liquidity_usd != null ? '$' + fmtK(t.liquidity_usd) : '—'}</td>
