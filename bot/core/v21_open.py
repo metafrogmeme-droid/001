@@ -101,7 +101,7 @@ def _clock() -> float:
 
 
 def flag_on(env: Optional[Mapping[str, str]] = None) -> bool:
-    """``V21_OPEN_ENABLED``; only ``1`` and ``true`` turn it on."""
+    """``V21_OPEN_ENABLED``; only ``1``, ``true`` and ``True`` turn it on."""
     raw = (os.environ if env is None else env).get(FLAG, "")
     return raw in ("1", "true", "True")
 
