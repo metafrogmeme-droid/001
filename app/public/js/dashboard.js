@@ -2408,7 +2408,9 @@
           <p class="small" style="margin-top:var(--s2)"><a href="${esc(c.official_url)}" target="_blank" rel="noopener">Official site ↗</a>
             <span class="muted">— verify everything there before acting.</span></p>
         </details>`).join('');
-      return `<p class="muted small">Curated ${esc(d.curated_at)} — campaigns churn, always confirm on the official link.
+      // The date is the list's own (app/data/airdrop_catalog.json, or the
+      // operator's file); a list that states none is said to be undated.
+      return `<p class="muted small">${d.curated_at ? `Curated ${esc(d.curated_at)}` : 'Curation date not stated'} — campaigns churn, always confirm on the official link.
           ${d.wallet_linked ? 'Readiness hints read from your linked wallet (read-only).' : 'Link a wallet (Sign-In with Ethereum) for readiness hints.'}</p>`
         + cards
         + `<p class="small muted" style="margin-top:var(--s2)"><i>${esc(d.anti_sybil)}</i></p>`;
