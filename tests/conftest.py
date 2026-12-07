@@ -1554,6 +1554,26 @@ def _contain_the_public_preview_counts():
 
 
 @pytest.fixture(autouse=True)
+def _contain_the_llm_endpoint_breakers():
+    """Forget every LLM endpoint's failures before and after each test.
+
+    `bot/llm/endpoint_health.py` keeps one registry per process, so that an
+    endpoint that failed for one caller is paused for the next. Inside a test
+    process that is a leak: a test that fails an endpoint twice would pause it
+    for every later test that builds the same config, and those would read a
+    skipped provider as their own defect.
+    """
+    import sys as _sys
+    eh = _sys.modules.get("bot.llm.endpoint_health")
+    if eh is not None:
+        eh.LLM_HEALTH._reset()
+    yield
+    eh = _sys.modules.get("bot.llm.endpoint_health")
+    if eh is not None:
+        eh.LLM_HEALTH._reset()
+
+
+@pytest.fixture(autouse=True)
 def _contain_the_shared_balance_reads():
     """Hold no venue balance across tests.
 

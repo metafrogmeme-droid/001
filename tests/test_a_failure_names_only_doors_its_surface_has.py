@@ -40,7 +40,23 @@ READERS = {
     "web operator": ("web", False, True),
     "public visitor": ("telegram", True, False),
 }
-FAILURES = ("budget", "share", "deadline", "empty")
+FAILURES = ("budget", "share", "deadline", "empty", "unavailable", "paused")
+
+#: Each failure's message key. `chat_all_paused` carries a `{minutes}`
+#: placeholder, so a reply is compared with the text before it.
+FAILURE_KEYS = {"budget": "chat_budget_exhausted", "share": "chat_share_exhausted",
+                "deadline": "chat_deadline", "empty": "chat_empty_completions",
+                "unavailable": "chat_unavailable", "paused": "chat_all_paused"}
+
+
+def _rate_limited():
+    """A real 429 from the SDK, the way it reaches the chat's `except`."""
+    import httpx
+    import openai
+    request = httpx.Request("POST", "https://api.example/v1/chat/completions")
+    body = {"error": {"message": "Rate limit reached", "type": "rate_limit_error"}}
+    return openai.RateLimitError("Error code: 429", response=httpx.Response(
+        429, request=request, json=body), body=body)
 
 
 def _slash_commands(text: str) -> list[str]:
@@ -105,6 +121,17 @@ def fail(monkeypatch):
         elif failure == "deadline":
             # No attempt fits in what is left of the deadline.
             monkeypatch.setattr(th_mod, "CHAT_MIN_ATTEMPT_SEC", 10_000.0)
+        elif failure == "unavailable":
+            async def _down(*a, **kw):
+                raise RuntimeError("down")
+
+            monkeypatch.setattr(th_mod, "llm_complete", _down)
+        elif failure == "paused":
+            # The only candidate answered 429 a moment ago, so its breaker
+            # is open and nobody is asked.
+            from bot.llm.endpoint_health import LLM_HEALTH
+            LLM_HEALTH._reset()
+            LLM_HEALTH.admit(th_mod.resolve_tier_config()).failed(_rate_limited())
         out = asyncio.run(H._llm_chat(_stub(cost), "hello there, a question",
                                       user_id="" if public else "u1", public=public,
                                       is_admin=is_admin, surface=surface,
@@ -117,9 +144,9 @@ def fail(monkeypatch):
 
 @pytest.mark.parametrize("failure", FAILURES)
 def test_the_premise_each_failure_is_the_one_driven(fail, failure):
-    key = {"budget": "chat_budget_exhausted", "share": "chat_share_exhausted",
-           "deadline": "chat_deadline", "empty": "chat_empty_completions"}[failure]
-    assert fail(failure, "telegram member").startswith(t(key, "en"))
+    message = t(FAILURE_KEYS[failure], "en").split("{")[0]
+    assert message.strip(), failure
+    assert fail(failure, "telegram member").startswith(message)
 
 
 @pytest.mark.parametrize("failure", FAILURES)
@@ -162,8 +189,9 @@ def test_the_operator_on_telegram_is_told_what_the_answers_say_about_the_keys(fa
     assert "not the fault" not in member and "llmstatus" not in _slash_commands(member)
 
 
-def test_the_operator_note_is_for_the_empty_reply_only(fail):
-    assert "not the fault" not in fail("deadline", "telegram operator")
+@pytest.mark.parametrize("failure", [f for f in FAILURES if f != "empty"])
+def test_the_operator_note_is_for_the_empty_reply_only(fail, failure):
+    assert "not the fault" not in fail(failure, "telegram operator")
 
 
 def test_the_door_speaks_the_readers_language(fail):
