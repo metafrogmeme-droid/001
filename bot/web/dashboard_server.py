@@ -631,6 +631,49 @@ def _label_value(value: object) -> str:
     return str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
+def _llm_endpoint_series() -> list[tuple[str, str, str, list[tuple[dict, int]]]]:
+    """``[(name, help, type, [(labels, value)])]`` from the LLM endpoint
+    breakers (`bot/llm/endpoint_health.py`), summed per provider.
+
+    Only providers asked since start appear: one never asked has measured
+    nothing, and a row of zeros would say it had. No label carries a model,
+    a host or a key, and no value is error text. An outcome is `ok`, the
+    cause a failure read as, or `not_judged` (a call cut short by its
+    caller, or an error of this codebase's own making).
+    """
+    from bot.llm.endpoint_health import LLM_HEALTH
+    totals = LLM_HEALTH.provider_totals()
+    if not totals:
+        return []
+    calls: list[tuple[dict, int]] = []
+    skipped: list[tuple[dict, int]] = []
+    pauses: list[tuple[dict, int]] = []
+    paused: list[tuple[dict, int]] = []
+    for provider in sorted(totals):
+        row = totals[provider]
+        for outcome in sorted(row["outcomes"]):
+            calls.append(({"provider": provider, "outcome": outcome},
+                          row["outcomes"][outcome]))
+        if row["not_judged"]:
+            calls.append(({"provider": provider, "outcome": "not_judged"},
+                          row["not_judged"]))
+        skipped.append(({"provider": provider}, row["skipped"]))
+        pauses.append(({"provider": provider}, row["pauses"]))
+        paused.append(({"provider": provider}, row["paused"]))
+    return [
+        ("runeclaw_llm_calls_total",
+         "LLM calls by provider and outcome: ok, the cause a failure read as, "
+         "or not_judged.", "counter", calls),
+        ("runeclaw_llm_calls_skipped_total",
+         "LLM calls skipped without a request because the endpoint was paused.",
+         "counter", skipped),
+        ("runeclaw_llm_pauses_total",
+         "Times an LLM endpoint was paused after failing.", "counter", pauses),
+        ("runeclaw_llm_endpoints_paused",
+         "LLM endpoints paused right now.", "gauge", paused),
+    ]
+
+
 def _measured(value: object) -> "float | None":
     """``value`` as a finite float, or None. A bool is not a measurement and
     neither is NaN/inf: the exposition has no spelling for "unread", so an
@@ -855,6 +898,16 @@ def _render_prometheus(engine) -> str:
     try:
         for name, value, help_text, mtype in _signal_outcome_series(engine):
             metric(name, repr(round(value, 6)), help_text, mtype)
+    except Exception:
+        pass
+    try:
+        for name, help_text, mtype, samples in _llm_endpoint_series():
+            lines.append(f"# HELP {name} {help_text}")
+            lines.append(f"# TYPE {name} {mtype}")
+            for labels, value in samples:
+                rendered = ",".join(f'{k}="{_label_value(v)}"'
+                                    for k, v in labels.items())
+                lines.append(f"{name}{{{rendered}}} {value}")
     except Exception:
         pass
 
