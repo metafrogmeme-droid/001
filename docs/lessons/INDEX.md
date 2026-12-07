@@ -806,3 +806,7 @@ about to change before changing it.
 
 - L31431: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
 - L31462: THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT — `app/test/the_record_says_how_old_its_last_close_is.test.js`
+
+## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31514)
+
+- L31516: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_no_new_unreachable_functions.py`, `tests/test_v21_open_in_telegram.py`, `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`

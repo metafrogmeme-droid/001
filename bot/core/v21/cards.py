@@ -10,7 +10,9 @@ Three things a card never does:
 * show a side for a row that was not read. The row says why it was not read;
 * offer an entry on a reading that is no longer current;
 * name a size, a margin or an order. These are signals. ``PLACES_NOTHING`` is
-  on every card.
+  on every card, with one exception it does not write itself: the board an
+  admin draws while v2.1 Open is on ends on the line its caller passes as
+  ``footer``, because Open buttons sit under it (``bot/core/v21_open.py``).
 """
 from __future__ import annotations
 
@@ -129,8 +131,12 @@ def _board_line(row: Mapping, now_ms: int, current: bool) -> str:
     return line
 
 
-def render_board(snapshot: Mapping, now_ms: int) -> str:
-    """Every symbol of the recipe, one line each, crypto first."""
+def render_board(snapshot: Mapping, now_ms: int, *, footer: str = PLACES_NOTHING) -> str:
+    """Every symbol of the recipe, one line each, crypto first.
+
+    ``footer`` is the last line: ``PLACES_NOTHING`` unless the caller puts
+    Open buttons under the board (``bot/core/v21_open.py``).
+    """
     labels = snapshot["recipe"]["labels"]
     current = is_current_at(snapshot, now_ms)
     rows = snapshot["rows"]
@@ -153,7 +159,7 @@ def render_board(snapshot: Mapping, now_ms: int) -> str:
     counted = f"Read {len(rows) - len(unread)} of {len(rows)}."
     if unread:
         counted += f" Not read: {html.escape(', '.join(unread))}."
-    lines.extend((counted, DOORS, PLACES_NOTHING))
+    lines.extend((counted, DOORS, footer))
     return "\n".join(lines)
 
 
@@ -273,8 +279,18 @@ def render_recipe() -> str:
     return "\n".join(lines)
 
 
+def _words(arguments: Sequence[str]) -> list[str]:
+    return [word for word in arguments if word.strip()]
+
+
+def asks_for_board(arguments: Sequence[str]) -> bool:
+    """Whether ``/v21`` with ``arguments`` asks for the board: no word at all."""
+    return not _words(arguments)
+
+
 def v21_reply(
     snapshot: Mapping | None, arguments: Sequence[str], now_ms: int, *, running: bool = True,
+    board_footer: str = PLACES_NOTHING,
 ) -> str:
     """What ``/v21`` answers: the board, one market, or the recipe.
 
@@ -282,9 +298,10 @@ def v21_reply(
     ``running`` is whether a feed was started where this is answered: with no
     snapshot, "none yet" and "nothing here is reading" are different replies.
     The recipe needs no reading. A market the recipe does not read is said to
-    be that, with the ones it does read.
+    be that, with the ones it does read. ``board_footer`` is the board's last
+    line (``render_board``'s ``footer``); no other reply takes it.
     """
-    words = [word for word in arguments if word.strip()]
+    words = _words(arguments)
     if len(words) > 1:
         return "Use <code>/v21</code>, <code>/v21 BTC</code> or <code>/v21 recipe</code>."
     if words and words[0].strip().lower() in ("recipe", "rules"):
@@ -307,7 +324,7 @@ def v21_reply(
                 "<code>/v21 recipe</code> shows the rules meanwhile.")
     if symbol is not None:
         return render_symbol_card(snapshot, symbol, now_ms)
-    return render_board(snapshot, now_ms)
+    return render_board(snapshot, now_ms, footer=board_footer)
 
 
 def watch_line() -> str:

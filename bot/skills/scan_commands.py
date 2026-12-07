@@ -41,7 +41,7 @@ from bot.compat import UTC
 from bot.config import CONFIG
 from bot.core.position_telemetry import pct_on_record
 from bot.core.v21 import feed as v21_feed
-from bot.core.v21.cards import v21_reply
+from bot.core.v21.cards import PLACES_NOTHING, asks_for_board, v21_reply
 from bot.formatters.signal_card import breadth_counts
 from bot.skills.command_guard import guard
 from bot.skills.scan_coverage import coverage_note
@@ -67,16 +67,29 @@ _SYMBOL_RE = re.compile(r'^[A-Z0-9]{1,15}(/[A-Z0-9]{1,15})?$')
 _CAPTION_LIMIT = 1024
 
 
-def v21_answer(engine: object, arguments: "list[str]") -> str:
+def v21_reading(engine: object) -> "tuple[dict | None, int]":
+    """The snapshot held on ``engine`` and the clock it is judged at, read once."""
+    return v21_feed.held_snapshot(engine), v21_feed.wall_clock_ms()
+
+
+def v21_answer(engine: object, arguments: "list[str]", *,
+               reading: "tuple[dict | None, int] | None" = None,
+               board_footer: str = PLACES_NOTHING) -> str:
     """What ``/v21`` answers for ``arguments``, read from the feed held on ``engine``.
 
     The one reading for the command and for the first minute's signal tap
     (`StartCommands._first_minute_signal_tap`), so the tap cannot show a board
     the command would not: same snapshot, same clock, same "none yet" versus
     "not running here".
+
+    ``reading`` is a read the caller already took (``v21_reading``), so a
+    board and the Open buttons under it (``_v21_board_extras``) come from one
+    read. ``board_footer`` is the board's last line: ``PLACES_NOTHING``
+    unless the caller puts Open buttons under the board.
     """
-    return v21_reply(v21_feed.held_snapshot(engine), arguments, v21_feed.wall_clock_ms(),
-                     running=v21_feed.feed_started(engine))
+    snapshot, now_ms = reading if reading is not None else v21_reading(engine)
+    return v21_reply(snapshot, arguments, now_ms, running=v21_feed.feed_started(engine),
+                     board_footer=board_footer)
 
 
 def _shadow_note(seen: object) -> str:
@@ -171,6 +184,9 @@ class ScanCommands:
                                  telegram_id: str = "", params: dict | None = None,
                                  unlinked: str | None = None,
                                  keep_markup: bool = False) -> str: ...
+
+        async def _v21_board_extras(self, update: Update, snapshot: dict | None,
+                                    now_ms: int) -> tuple[str, InlineKeyboardMarkup | None]: ...
 
     @guard("research")
     async def _cmd_research(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE,
@@ -1391,8 +1407,20 @@ class ScanCommands:
         Draws what the signal feed already holds. It fetches nothing and
         places nothing. With no reading it says which of two things is true:
         none yet, or no feed runs in this process.
+
+        With v2.1 Open on, an admin in a private chat gets Open buttons under
+        the board (``_v21_board_extras``); a button draws a card and places
+        nothing. Everyone else gets the board as it was.
         """
-        await self._send(update, v21_answer(self.engine, ctx.args or []))
+        args = ctx.args or []
+        # One read of the feed for the board and the buttons under it.
+        reading = v21_reading(self.engine)
+        footer, markup = PLACES_NOTHING, None
+        if asks_for_board(args):
+            snapshot, now_ms = reading
+            footer, markup = await self._v21_board_extras(update, snapshot, now_ms)
+        await self._send(update, v21_answer(self.engine, args, reading=reading,
+                                            board_footer=footer), reply_markup=markup)
 
     @guard("scan")
     async def _cmd_stockscan(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

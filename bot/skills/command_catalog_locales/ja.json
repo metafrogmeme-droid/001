@@ -56,6 +56,7 @@
     "fullscan": "ユニバース全体のフルスキャン",
     "v21": "ライブ v2.1 シグナルの現在：ボード、/v21 BTC で1市場、/v21 recipe でルール（発注なし）",
     "v21trade": "自分の Bitget キーによる管理者向け v2.1 取引 — /v21trade BTC でチケット作成、OK で発注（既定ではオフ）",
+    "v21open": "v2.1 シグナルを建てる — /v21open BTC でカードを作成、Confirm でボット自身の確認とチェックを通す（/golive 有効中は LIVE、/golive OFF 後は PAPER）。既定ではオフ",
     "deepscan": "チャート＋ローソク足パターンの詳細スキャン",
     "analyze": "コインを詳細分析 — /analyze SOL",
     "quant": "統計分析 — レジーム、ボラティリティ、ハースト指数、エッジ判定 — /quant SOL 4h",

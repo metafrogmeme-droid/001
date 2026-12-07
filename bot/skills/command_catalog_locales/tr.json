@@ -56,6 +56,7 @@
     "fullscan": "tüm evrenin tam taraması",
     "v21": "canlı v2.1 sinyalleri şimdi: pano, /v21 BTC tek piyasa, /v21 recipe kurallar; emir vermez",
     "v21trade": "kendi Bitget anahtarınla yönetici v2.1 işlemleri — /v21trade BTC bir fiş çıkarır, senin OK'in emri verir; varsayılan olarak kapalı",
+    "v21open": "bir v2.1 sinyali aç — /v21open BTC bir kart çıkarır; Confirm botun kendi onayından ve kontrollerinden geçer (/golive açıkken LIVE, /golive OFF sonrası PAPER); varsayılan olarak kapalı",
     "deepscan": "grafik + mum formasyonlarıyla derin tarama",
     "analyze": "tek bir coini derinlemesine inceleyin — /analyze SOL",
     "quant": "istatistiksel okuma — rejim, oynaklık, Hurst, avantaj filtresi — /quant SOL 4h",
