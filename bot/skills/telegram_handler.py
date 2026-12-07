@@ -3910,6 +3910,8 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         pending = take(user_id)
         if not pending:
             return False
+        from bot.llm.endpoint_health import LLM_HEALTH
+        _gate = None
         try:
             env_config = LLMConfig(
                 provider=LLMProvider(CONFIG.llm.provider) if CONFIG.llm.provider
@@ -3921,8 +3923,12 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             )
             cfg = resolve_tier_config(LLMTier.CHAT, BYOK.get_active_config(env_config),
                                       is_admin=is_admin)
-            client = create_llm_client(cfg) if cfg.is_configured() else None
-            if client is None:
+            # The reply's own tier, so the reply's breaker: a paused tier is
+            # not asked from here either, and the turns wait on the queue.
+            _gate = LLM_HEALTH.admit(cfg) if cfg.is_configured() else None
+            client = (create_llm_client(cfg)
+                      if _gate is not None and _gate.allowed else None)
+            if _gate is None or client is None:
                 store.push_back_pending(user_id, pending)
                 return False
             # The same bound the reply reads. A fold is a chat call, so a day
@@ -3955,6 +3961,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             _usage: dict = {}
             note = await llm_complete(client, cfg, self._SUMMARY_SYSTEM_PROMPT,
                                       user_prompt, usage_out=_usage)
+            _gate.ok()
             # Booked as chat, the way the reply is: the measured pair when the
             # response carried one, an estimate labelled by the same rule when
             # not. A fold that was never booked let chat spend past its share
@@ -3994,9 +4001,14 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                   data={"turns": len(pending), "chars": len(note)})
             return True
         except Exception as exc:
+            if _gate is not None:
+                _gate.failed(exc)
             store.push_back_pending(user_id, pending)
             system_log.debug("conversation summary skipped: %s", exc)
             return False
+        finally:
+            if _gate is not None:
+                _gate.release()
 
     def _note_chat_llm_failure(self, reason: object = "") -> None:
         """Tell the brain-health signal that a chat call failed.
