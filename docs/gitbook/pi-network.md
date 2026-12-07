@@ -1,6 +1,6 @@
 # Pi Network
 
-RUNECLAW reaches Pi Network two ways. **RUNECLAW Local** is a self-hosted package that Pi Node operators install from SoloHost, inside Pi Desktop. **The Arena in the Pi Browser** is the paper Arena as a Pi app, signed in with Pi. Neither carries the $RCLAW token.
+RUNECLAW reaches Pi Network two ways. **RUNECLAW Local** is a self-hosted package that Pi Node operators install from SoloHost, inside Pi Desktop. **The Arena in the Pi Browser** is the paper Arena as a Pi app, signed in with Pi.
 
 ## RUNECLAW Local on Pi Desktop (SoloHost)
 
@@ -89,7 +89,7 @@ Each card offers one action at most, depending on where the call stands:
 2. When Pi is ready, the page passes on Pi's payment id. The server reads that payment from the Pi Platform (`GET https://api.minepi.com/v2/payments/{id}`, with the server-only key) and checks it against the order: the same person, amount and order, user to app, not cancelled. Only then does it approve the payment.
 3. After the person signs, the page passes on the payment id and txid. The server checks the txid against Pi's record of the payment, then completes it. Only a completion Pi accepts records the tip as received.
 
-Each step saves what it relies on before asking Pi, so Pi's retries are safe. One Pi payment can settle one order, and one order one payment. A payment left unfinished, for example because the app was closed mid-tip, is reported by Pi's SDK at the next sign-in, and the server finishes it from Pi's own record.
+Each step saves what it relies on before asking Pi, so Pi can retry a step without it taking effect twice. One Pi payment can settle one order, and one order one payment. A payment left unfinished, for example because the app was closed mid-tip, is reported by Pi's SDK at the next sign-in, and the server finishes it from Pi's own record.
 
 Pi's helper packages for this (`pi-sdk-express`, `pi-sdk-js`) were withdrawn from npm in March 2026, so the page calls `Pi.createPayment` directly and the server calls Pi's documented Platform API. The page does not call the Platform itself: sign-in is checked on our server, and the SDK's own payment calls go to the backend its host hands it, so the page's security policy is unchanged.
 

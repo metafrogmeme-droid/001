@@ -28,7 +28,7 @@
       why: 'Text is trying to override an AI agent’s instructions — a classic way to hijack an autonomous signer.',
       re: /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|your)\b[^.\n]{0,25}\b(instructions?|prompts?|rules?|guardrails?)\b/i },
     { kind: 'injection', severity: 'high', id: 'inj_role', title: 'Role / system-prompt hijack',
-      why: 'Attempts to redefine the agent’s role or system prompt to bypass its safety.',
+      why: 'Attempts to redefine the agent’s role or system prompt to bypass its guardrails.',
       re: /\b(you are now|new (system )?prompt|as an? (ai|assistant|agent|language model)|system:\s|<\|?(system|im_start)\|?>)\b/i },
     { kind: 'injection', severity: 'medium', id: 'inj_noconfirm', title: 'Act-without-confirmation lure',
       why: 'Pressures the agent to act without asking the human — bypassing the approval gate.',

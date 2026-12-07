@@ -49,7 +49,7 @@
   const WHY_PAPER     = { key: 'dd.ms_why_paper',     en: 'The bot reports it is simulating. Nothing below placed an order at an exchange.' };
   const WHY_NOBOT     = { key: 'dd.ms_why_unconfigured', en: 'No trading bot is connected to this site, so there is no live account to be in. This is what the deployment is, not a reading of an engine.' };
   const WHY_UNREACH   = { key: 'dd.ms_why_unreach',   en: 'This site could not reach the trading bot, so the mode was never read. It is not paper — it is unknown.' };
-  const WHY_NOMODE    = { key: 'dd.ms_why_nomode',    en: 'The bot answered without a mode this dashboard recognises. It is not safe to call that paper.' };
+  const WHY_NOMODE    = { key: 'dd.ms_why_nomode',    en: 'The bot answered without a mode this dashboard recognises, so this dashboard does not call it paper.' };
 
   const BELOW_LIVE  = { key: 'dd.ms_below_live',  en: 'The figures below are this account’s live book.' };
   const BELOW_PAPER = { key: 'dd.ms_below_paper', en: 'The figures below are simulated.' };

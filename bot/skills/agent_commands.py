@@ -60,6 +60,25 @@ def _v21_flips_line(monitor) -> str:
     return watch_line() + "\n"
 
 
+def watch_on_text(monitor, saved) -> str:
+    """What `/watch on` says once the chat is enabled.
+
+    The one sentence for the command and for the first minute's alerts tap
+    (`StartCommands._first_minute_alerts_tap`): both make the same change, so
+    they list the same alerts, and both say so when the change did not save.
+    """
+    return ("\U0001f514 <b>PROACTIVE ALERTS ON</b>\n\n"
+            "I'll push alerts for:\n"
+            "• Volume spikes on scanned assets\n"
+            "• Circuit breaker state changes\n"
+            "• Black-swan anomaly detections\n"
+            "• New trade signals pending confirmation\n"
+            + _v21_flips_line(monitor)
+            + "• Engine state changes (halt/cooldown)\n\n"
+            "Use <code>/watch off</code> to disable."
+            + _watch_not_saved(monitor, saved))
+
+
 class AgentCommands:
     """Posture, notes and watchlists. Host contract below; methods after."""
 
@@ -247,17 +266,7 @@ class AgentCommands:
 
         if action == "on":
             saved = self.monitor.enable_chat(tg_id)
-            await self._send(update,
-                "\U0001f514 <b>PROACTIVE ALERTS ON</b>\n\n"
-                "I'll push alerts for:\n"
-                "\u2022 Volume spikes on scanned assets\n"
-                "\u2022 Circuit breaker state changes\n"
-                "\u2022 Black-swan anomaly detections\n"
-                "\u2022 New trade signals pending confirmation\n"
-                + _v21_flips_line(self.monitor)
-                + "\u2022 Engine state changes (halt/cooldown)\n\n"
-                "Use <code>/watch off</code> to disable."
-                + _watch_not_saved(self.monitor, saved))
+            await self._send(update, watch_on_text(self.monitor, saved))
         elif action == "off":
             saved = self.monitor.disable_chat(tg_id)
             await self._send(update,

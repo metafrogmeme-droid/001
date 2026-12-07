@@ -796,4 +796,7 @@ about to change before changing it.
 
 ## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
 
-- L31238: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
+
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
+
+- L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`

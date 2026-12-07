@@ -352,7 +352,7 @@ function sealDuelSettle(s) {
  * `unknown` IS CARRIED THROUGH FOR THE SAME REASON THE DECODER HAS IT
  *
  * The decoder answers UNKNOWN outside its known selector set and says in its
- * own words that "unknown is not the same as safe". A sealed, anchored,
+ * own words that "unknown is not the same as harmless". A sealed, anchored,
  * official-looking receipt reading "nothing flagged" over calldata nobody
  * decoded is the worst thing this feature could produce, so the flag rides
  * INSIDE the hashed bytes where no renderer can drop it.

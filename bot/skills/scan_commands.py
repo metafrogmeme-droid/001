@@ -67,6 +67,18 @@ _SYMBOL_RE = re.compile(r'^[A-Z0-9]{1,15}(/[A-Z0-9]{1,15})?$')
 _CAPTION_LIMIT = 1024
 
 
+def v21_answer(engine: object, arguments: "list[str]") -> str:
+    """What ``/v21`` answers for ``arguments``, read from the feed held on ``engine``.
+
+    The one reading for the command and for the first minute's signal tap
+    (`StartCommands._first_minute_signal_tap`), so the tap cannot show a board
+    the command would not: same snapshot, same clock, same "none yet" versus
+    "not running here".
+    """
+    return v21_reply(v21_feed.held_snapshot(engine), arguments, v21_feed.wall_clock_ms(),
+                     running=v21_feed.feed_started(engine))
+
+
 def _shadow_note(seen: object) -> str:
     """One line about what the read did to the shadow record, or nothing.
 
@@ -1380,9 +1392,7 @@ class ScanCommands:
         places nothing. With no reading it says which of two things is true:
         none yet, or no feed runs in this process.
         """
-        await self._send(update, v21_reply(
-            v21_feed.held_snapshot(self.engine), ctx.args or [], v21_feed.wall_clock_ms(),
-            running=v21_feed.feed_started(self.engine)))
+        await self._send(update, v21_answer(self.engine, ctx.args or []))
 
     @guard("scan")
     async def _cmd_stockscan(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

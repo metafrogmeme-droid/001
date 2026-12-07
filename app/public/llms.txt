@@ -10,7 +10,7 @@
 
 - No fabricated numbers: unreadable data is omitted, never invented, and an
   unknown state is stated as unknown — never as a verdict.
-- Safety reads are heuristic flags with reasons, never verdicts. A clean
+- Risk reads are heuristic flags with reasons, never verdicts. A clean
   result is not a guarantee.
 - No trading advice, price predictions or buy/sell recommendations anywhere.
 - Public surfaces show percent, ratio and count — never account amounts.
@@ -77,7 +77,7 @@ https://www.humanoid-traders.com/provable
   one per wallet, never sellable — a badge, not an investment)
 - /gas — live per-chain gas with literal floor transfer costs
 - /escape, /stress, /firewall, /intent, /guardian, /approvals — the
-  agent-safety suite
+  agent-protection suite
 
 ## What no endpoint here will ever do
 
