@@ -90,3 +90,47 @@ def test_every_bot_deploy_regenerates_the_persistent_web_environment():
     deploy = (SCRIPT.parents[1] / "deploy.sh").read_text(encoding="utf-8")
     assert "scripts/prepare_web_env.py" in deploy
     assert '"$PERSIST_DIR/web.env"' in deploy
+
+
+# ── Log in with Telegram: the key, never the token ─────────────────────────
+# The website verifies the Login Widget's signature with SHA-256 of the bot
+# token (app/lib/telegram_login.js). This build derives that key from the
+# bot's .env, so the internet-facing web container holds a key that can check
+# a login and cannot run the bot. The switch, TELEGRAM_LOGIN_ENABLED, is the
+# operator's own line in web.env and survives every rebuild.
+
+# Not a real token, and not the shape of one (bot/utils/secret_shapes.py).
+_TOKEN = "4242:not-a-real-bot-token"
+
+
+def test_the_login_key_is_derived_from_the_bot_token():
+    import hashlib
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=_TOKEN), {})
+    assert out["TELEGRAM_LOGIN_KEY"] == hashlib.sha256(_TOKEN.encode()).hexdigest()
+    assert len(out["TELEGRAM_LOGIN_KEY"]) == 64
+
+
+def test_the_bot_token_itself_never_reaches_the_web_env():
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=_TOKEN),
+                            {"TELEGRAM_BOT_TOKEN": _TOKEN, "BOT_TOKEN": _TOKEN})
+    assert "TELEGRAM_BOT_TOKEN" not in out and "BOT_TOKEN" not in out, (
+        "a copy left in web.env by hand is removed: the web needs the key only")
+    assert _TOKEN not in "\n".join(out.values())
+
+
+def test_the_operators_switch_survives_regeneration():
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=_TOKEN),
+                            {"TELEGRAM_LOGIN_ENABLED": "1", "TELEGRAM_BOT_USERNAME": "ForkBot"})
+    assert out["TELEGRAM_LOGIN_ENABLED"] == "1"
+    assert out["TELEGRAM_BOT_USERNAME"] == "ForkBot"
+
+
+def test_the_switch_is_never_turned_on_by_the_build():
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=_TOKEN), {})
+    assert "TELEGRAM_LOGIN_ENABLED" not in out, "off is the default; only the operator turns it on"
+
+
+def test_no_bot_token_leaves_no_stale_key():
+    out = mod.build_web_env(_bot_env(), {"TELEGRAM_LOGIN_KEY": "a" * 64})
+    assert "TELEGRAM_LOGIN_KEY" not in out, (
+        "a key for a token the bot no longer holds verifies a login the bot cannot back")
