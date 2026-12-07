@@ -200,8 +200,23 @@
     return `\u2248 ${n > 0 ? '+' : n < 0 ? '-' : ''}${a.toLocaleString('en-US', { maximumFractionDigits: digits })} ${esc(sym)}`;
   }
   const ETF_UNREAD = { unavailable: 'the source did not answer', no_rows: 'the source listed no days' };
+  const ETF_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // An ISO time as `7 Dec 10:06 UTC`, or an em dash: `whenUtc` in the lib.
+  function etfWhen(iso) {
+    if (typeof iso !== 'string' || !iso.trim()) return '\u2014';
+    const t = Date.parse(iso);
+    if (!isFinite(t)) return '\u2014';
+    const d = new Date(t);
+    const two = (n) => String(n).padStart(2, '0');
+    return `${d.getUTCDate()} ${ETF_MONTHS[d.getUTCMonth()]} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+  }
   function etfPanelHtml(d) {
     const total = d.total || {};
+    // The last good reading, served while the source does not answer: the
+    // figures are as they were read, and the note says since when.
+    const st = d.stale && typeof d.stale === 'object' ? d.stale : null;
+    const staleNote = st ? `<p class="small"><span class="chip chip--warn">stale</span>
+        The source has not answered since ${esc(etfWhen(st.since))}. These are the last figures it gave, read ${esc(etfWhen(d.fetched_at))}.</p>` : '';
     const inTotal = Array.isArray(total.assets_in_total) ? total.assets_in_total : [];
     const head = `<p class="small">Net flow ${esc(d.window_start || '\u2014')} \u2013 ${esc(d.as_of || '\u2014')}:
         <b class="num ${etfClass(total.net_flow_usd)}">${etfUsd(total.net_flow_usd)}</b>${inTotal.length ? ` across ${inTotal.map(esc).join(', ')}` : ''}.
@@ -249,7 +264,7 @@
     const src = d.source || {};
     const foot = `<p class="muted small" style="margin-top:var(--s2)">Source: ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name || '\u2014')}.
         Coin amounts are estimates at the funds' net-asset-implied price on the latest day. Market data only \u2014 nothing here trades.</p>`;
-    return head + table + prov + take + foot;
+    return staleNote + head + table + prov + take + foot;
   }
   // ── the ETF flows panel: renderer end ─
 
