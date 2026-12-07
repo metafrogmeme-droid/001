@@ -618,16 +618,18 @@ T-bill/RWA stable yield, no Curve/Convex stable pools.
 
 **Airdrop farming** — partial
 
-A real, reachable READ-ONLY radar. Five hand-curated campaigns (curated_at
-'2026-01') each with project type, chains, status, cost, effort, requirements,
-a human checklist and the official link. Logged in, GET /api/airdrops/me adds
+A real, reachable READ-ONLY radar. A hand-curated list of campaigns, kept with
+the day it was checked (`curated_at`) in one file, `app/data/airdrop_catalog.json`,
+each with project type, chains, status, cost, effort, requirements, a human
+checklist and the official link. Logged in, GET /api/airdrops/me adds
 eligibility HINTS computed from the caller's own SIWE-linked wallet — per
 chain, 'already holds funds, gas is covered' vs 'no readable funds, you would
 need to bridge first' (`app/lib/airdrops.js::eligibilityHints`) — and the module's own
 docstring is explicit that a hint is a fact about the wallet, never a claim of
 qualification. Operators can swap the catalog without a deploy via
-AIRDROP_CATALOG_PATH, and a broken file falls through to the seed rather than
-blanking the radar (`app/lib/airdrops.js::loadCatalog`). Five doors render it.
+AIRDROP_CATALOG_PATH, with its own date or none (shown as undated), and an
+empty or broken file falls through to the shipped list rather than blanking
+the radar (`app/lib/airdrops.js::loadSource`). Five doors render it.
 Asking from chat is the shared `airdrops` door on both surfaces
 (`bot/web/user_gateway.py::_WEB_SEAM#"airdrops"`,
 `bot/skills/market_commands.py::MarketCommands.airdrops_card_text`), not a
@@ -651,39 +653,46 @@ anybody else the public radar — never a guessed wallet.
 
 **Testnet/mainnet grinding** — partial
 
-The same radar carries both halves. Two testnet campaigns — monad-testnet
-(`app/lib/airdrops.js::SEED_CATALOG#"key: 'monad-testnet'"`) and megaeth-testnet (`::SEED_CATALOG#"key: 'megaeth-testnet'"`) — with checklists that say to verify the URL
-on verified socials, claim from the OFFICIAL faucet ('never pay for testnet
-tokens'), use the network genuinely and keep to one wallet. Two mainnet-
-activity entries — base-onchain (`::SEED_CATALOG#"key: 'base-onchain'"`, 'gas-only') and arbitrum-open (`::SEED_CATALOG#"key: 'arbitrum-open'"`) —
-whose steps point at the governance forum and say to use protocols you'd use
-anyway. A 'testnet' chain key short-circuits the wallet hint to 'free faucet
-funds; your linked wallet works as-is' (`::eligibilityHints#"if (chainKey === 'testnet')"`), and the panel has a
+The same radar carries both halves. One testnet entry — ethereum-hoodi
+(`app/data/airdrop_catalog.json::#'"key": "ethereum-hoodi"'`), the Ethereum Foundation's developer testnet ahead of its Glamsterdam upgrade —
+whose checklist says to read the Foundation's announcement, take Hoodi test
+ETH from a faucet ethereum.org lists ('never pay for test ETH') and try your
+own contracts and tools. Two mainnet entries — base-onchain (`::#'"key": "base-onchain"'`, 'gas-only'),
+whose steps say to use apps you would use anyway, on your one wallet, and
+arbitrum-open, now the Arbitrum DAO's DRIP Season 2 (`::#'"key": "arbitrum-open"'`, 'capital'),
+whose steps say to supply only to a vault the season's forum post names and to
+claim only through the links it names. A 'testnet' chain key short-circuits the wallet hint to 'free faucet
+funds; your linked wallet works as-is' (`app/lib/airdrops.js::eligibilityHints#"if (chainKey === 'testnet')"`), and the panel has a
 dedicated 'testnet' status chip (`app/public/js/dashboard.js::renderMarkets#"testnet:   ['chip--info'"`).
 
 *Gap.* Informational only, and deliberately. Nothing calls a faucet, submits a
 transaction, or measures on-chain activity on any testnet; the wallet hint
 reads BALANCES on mainnet chains and nothing at all on testnets. No record of
 which steps a user performed, no streak/progress over a campaign, no re-check.
-Every entry's notes line says an airdrop is not promised (`app/lib/airdrops.js::SEED_CATALOG#"notes: 'No airdrop is promised. Genuine"`, `::SEED_CATALOG#"notes: 'No airdrop is promised.',"`, `::SEED_CATALOG#"notes: 'Base has never promised"`). Same
-absence of any Telegram or bot-side door.
+None of the three entries promises an airdrop: the testnet's note says it has no token and no airdrop (`app/data/airdrop_catalog.json::#"no token and no airdrop"`),
+Base's that no Base token is announced (`::#"No Base token is announced"`), and DRIP's that it pays for
+capital supplied, not as a chain airdrop (`::#"not a chain airdrop"`). On Telegram, /airdrops is
+the same read-only card as the web's.
 
 *The verifier refused part of this row.* partial stands on the catalog content, but one cited door is a DEAD BRANCH. No
-shipped campaign has status 'testnet'. SEED_CATALOG's five statuses are live,
-live, expected, points, live (the `status` of each entry in `app/lib/airdrops.js::SEED_CATALOG`); both
-testnet campaigns (monad-testnet `::SEED_CATALOG#"key: 'monad-testnet'"`, megaeth-testnet `::SEED_CATALOG#"key: 'megaeth-testnet'"`) carry status 'live'
-and express testnet-ness through chains:['testnet'], not status. So
+shipped campaign has status 'testnet'. The shipped list's four statuses are live,
+expected, points, live (the `status` of each entry in `app/data/airdrop_catalog.json`, which `app/lib/airdrops.js::SEED_CATALOG` holds); the one
+testnet entry (ethereum-hoodi `app/data/airdrop_catalog.json::#'"key": "ethereum-hoodi"'`) carries status 'live'
+and expresses testnet-ness through chains:['testnet'], not status. So
 statusChip's 'testnet' row — along with 'active', 'claim', 'confirmed',
 'snapshot' …
 
 **Points programs** — nothing serves this ⟲ — the verifier overturned *partial*
 
-One curated entry: hyperliquid-ecosystem (`app/lib/airdrops.js::SEED_CATALOG#"key: 'hyperliquid-ecosystem'"`), status 'points', costs
+One curated entry: hyperliquid-ecosystem, shown as 'HyperEVM ecosystem' (`app/data/airdrop_catalog.json::#'"key": "hyperliquid-ecosystem"'`), status 'points', costs
 'capital', effort 'medium', whose steps are 'research each HyperEVM app's
 points program on its official docs', 'deploy only capital whose loss you can
 absorb — points never justify bad risk' and 'track your positions in the
-Portfolio view like any other exposure', with a note that the base HYPE
-airdrop already happened. The dashboard renders a distinct blue 'points' chip
+Portfolio view like any other exposure', with a note that Hyperliquid's own
+points program ended in November 2024 and that the programs left are
+individual apps' own (`::#"own points program ended in November 2024"`). Its chain list is empty: the wallet
+reader holds no HyperEVM chain (`app/lib/wallet.js::CHAINS`), so a linked wallet
+gets no hint for this entry rather than one about Ethereum. The dashboard renders a distinct blue 'points' chip
 for that status (`app/public/js/dashboard.js::renderMarkets#"points:    ['chip--info'"`), so a points-farming campaign is visually
 separated from a live claim and from a taken snapshot.
 
@@ -700,10 +709,11 @@ on.
 
 *The verifier refused part of this row.* none (an advisory mention, not a points capability). The door is real and the
 chip does render, but the product measures, tracks and stores ZERO points of
-any kind. A whole-tree grep across app/lib, app/routes and bot/ for points
-state returns exactly two hits, both the same literal: the docstring listing
+any kind. A whole-tree grep across app/lib, app/data, app/routes and bot/ for points
+state returns exactly two hits, both the same word: the docstring listing
 the allowed status vocabulary (`app/lib/airdrops.js::#"status ('live'"`) and the one entry that uses it
-(`::SEED_CATALOG#"status: 'points'"`). There is no points balance, no per-program tracker, no po…
+(`app/data/airdrop_catalog.json::#'"status": "points"'`); bot/'s other "points" keys are score and chart
+series, not a program's. There is no points balance, no per-program tracker, no po…
 
 **Referral loops** — partial
 

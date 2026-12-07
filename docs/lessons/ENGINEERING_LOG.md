@@ -31370,6 +31370,64 @@ all killed, each by the test its name points at; the four that change the
 saved body are run against the venue tests alone, because any edit to
 dashboard.js also trips the cache-buster ratchet.
 
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT
+
+7 December 2026. The owner sent a phone screenshot of the live Markets tab.
+Token prices read "$$0.9858", the US spot crypto ETF flows panel said
+"Couldn't load this panel", and the airdrop radar said "Curated 2026-01" over
+two testnets that had become mainnets.
+
+**A formatter that adds the unit owns the unit.** `fmtPrice` in
+`app/public/js/app.js` returns a price with its "$" already on it, and four
+cells in the DEX, RWA and meme panels of `app/public/js/dashboard.js` put a
+second "$" before it in the template. Each cell now prints what the formatter
+returns. `app/test/a_price_cell_carries_one_dollar_sign.test.js` renders a
+price through the real formatter and the real template and counts one "$".
+
+**A source that moved is not a route that crashed.** SoSoValue retired the
+keyless API the ETF panel read. Production's /api/market/etf-flows answered
+502 in about 0.6 s, the new host answers 401 without a key, the old host a
+Cloudflare 403, and the published spec has no v2 paths left. Nothing in the
+logs said which, because the lib logged no cause. `app/lib/etf_flows.js` now
+reads the keyed v1 API (`SOSOVALUE_API_KEY`, a website setting for
+`~/runeclaw-persist/web.env`). It names each failure by kind (`no_key`,
+`unauthorized`, `rate_limited`, `timeout`, `unreadable`, …) in one log line
+per change of cause, never the key, the body or the host, and serves the last
+good reading with a `stale` mark and the time the source stopped answering.
+The mark travels with the figures: the panel prints it above them, the chat
+card's first line says it, and the route caches a stale reading for 60 s
+rather than 300. With no good reading yet, as after a restart with no key,
+the panel still shows its failure state: there is nothing to fall back to,
+and an absent reading is never a figure. The last good reading lives in
+memory, so a restart forgets it.
+(`app/test/etf_flows_serve_the_last_good_reading_when_the_source_stops.test.js`.)
+
+**A date kept apart from the list it dates goes stale on its own.** The
+radar's date was a constant in `app/lib/airdrops.js`, beside the list it
+dated, and a list an operator loaded from `AIRDROP_CATALOG_PATH` was shown
+under the shipped list's date. Both now live in one file,
+`app/data/airdrop_catalog.json` (`curated_at` and `campaigns`). An override
+states its own date or is said to be undated. Each entry was checked against
+its official link on 7 December 2026: Monad's and MegaETH's testnets left the
+list, both now mainnets; Ethereum's Hoodi testnet came in; the Arbitrum entry
+is now the DAO's DRIP Season 2; and the HyperEVM entry's chain list is empty,
+because the wallet reader holds no HyperEVM chain and a hint about Ethereum
+answered a question the campaign does not ask.
+(`app/test/the_airdrop_radar_says_when_its_list_was_curated.test.js`.)
+
+**Moving copy into a data file moved it out of the wording scan.**
+`app/test/public_copy_wording.test.js` read the server's strings in `app/lib`
+and `app/routes`, and JSON only under `app/public` and `app/i18n`. The radar's
+campaigns left its reach when they left `app/lib/airdrops.js`, and the /tools
+cards in `app/data/tools.json` had never been in it. It now reads every JSON
+file in `app/data`, and its coverage test names both files. Ask the same of
+any copy that moves: which scan read it where it was.
+
+**What it does not cover.** The ETF panel's provider chips, coin estimate and
+takeaway stay absent until a per-fund read is built on v1's `market-snapshot`
+path; v1 states no coin holdings. The Telegram picture of the ETF card does
+not draw the stale mark; its caption's first line carries it.
+
 **THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS.**
 7 December 2026. The owner reported that the public v2.1 board said a flip
 is an entry for 30 minutes while live uses 90, and that live's real-size tier
