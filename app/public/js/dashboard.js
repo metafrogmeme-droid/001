@@ -2238,8 +2238,8 @@
           <thead><tr><th>Coin</th><th class="r">DEX mid</th><th class="r">CEX price</th><th class="r">Basis</th></tr></thead>
           <tbody>${d.rows.map(x => `<tr>
             <td><b>${esc(x.base)}</b></td>
-            <td class="num r">$${fmtPrice(x.dex_mid)}</td>
-            <td class="num r">${x.cex_price != null ? '$' + fmtPrice(x.cex_price) : '—'}</td>
+            <td class="num r">${fmtPrice(x.dex_mid)}</td>
+            <td class="num r">${x.cex_price != null ? fmtPrice(x.cex_price) : '—'}</td>
             <td class="num r ${moveClass(x.delta_bps)}">${x.delta_bps != null ? (x.delta_bps >= 0 ? '+' : '') + fmt(x.delta_bps, 1) + ' bps' : '—'}</td></tr>`).join('')}</tbody>
         </table></div>
         <p class="muted small" style="margin-top:var(--s2)">${esc(d.execution_note)}</p>`;
@@ -2333,7 +2333,7 @@
           <thead><tr><th>Token</th><th class="r">Price</th><th class="r">24h</th><th class="r">Volume</th></tr></thead>
           <tbody>${c.tokens.map(t => `<tr>
             <td><b>${esc(t.base)}</b></td>
-            <td class="num r">$${fmtPrice(t.price)}</td>
+            <td class="num r">${fmtPrice(t.price)}</td>
             <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 2) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
             <td class="num r">$${fmtK(t.volume_24h_usd)}</td></tr>`).join('')}</tbody>
         </table></div>`).join('');
@@ -2431,7 +2431,7 @@
           Ranked by real volume, never by pump %.</p>`;
       const rows = d.tokens.slice(0, 12).map(t => `<tr>
           <td><b>${esc(t.symbol)}</b> <span class="muted small">${esc(t.chain_label)}</span></td>
-          <td class="num r">$${fmtPrice(t.price_usd)}</td>
+          <td class="num r">${fmtPrice(t.price_usd)}</td>
           <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 1) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
           <td class="num r">${t.volume_24h_usd != null ? '$' + fmtK(t.volume_24h_usd) : '—'}</td>
           <td class="num r">${t.liquidity_usd != null ? '$' + fmtK(t.liquidity_usd) : '—'}</td>
