@@ -316,6 +316,8 @@ class CallbackHandler:
 
         async def _v21trade_tap(self, update: Update, data: str) -> None: ...
 
+        async def _v21open_tap(self, update: Update, data: str) -> None: ...
+
         async def _request_operator_admission(self, tg_id: str, name: str, ctx) -> bool: ...
 
         async def _render_pane(self, pane: str, user_id: Optional[str] = None) -> str: ...
@@ -904,6 +906,14 @@ class CallbackHandler:
             # above (`admin`); the branch asks admin and private chat again,
             # and the desk finds a ticket only under the presser's own id.
             await self._v21trade_tap(update, data)
+            return
+
+        if data.startswith("v21o:"):
+            # v2.1 Open: a board's Open button, or a card's Confirm or Cancel.
+            # Role-gated above (`admin`); the branch asks the flag, a private
+            # chat and `_is_admin` again, and finds a card only under the
+            # presser's own id. Confirm is `engine.confirm_trade`.
+            await self._v21open_tap(update, data)
             return
 
         if data.startswith("dupstrike:"):

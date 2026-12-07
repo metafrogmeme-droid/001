@@ -739,6 +739,7 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/leverage` | the standard leverage |
 | `/venue` | show or switch the trading venue |
 | `/v21trade` | admin v2.1 trading on your own Bitget key — /v21trade BTC draws a ticket, your OK places it; off by default |
+| `/v21open` | open a v2.1 signal — /v21open BTC draws a card; Confirm runs the bot's own confirm and checks (LIVE while /golive is armed, PAPER after /golive OFF); off by default |
 
 ### 👥 Users & access (operator) — *operator only*
 

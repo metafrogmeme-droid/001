@@ -56,6 +56,7 @@
     "fullscan": "volledige scan van het hele universum",
     "v21": "live v2.1-signalen nu: het bord, /v21 BTC één markt, /v21 recipe de regels; zonder order",
     "v21trade": "admin-v2.1-handel met je eigen Bitget-sleutel — /v21trade BTC maakt een ticket, jouw OK plaatst het; standaard uit",
+    "v21open": "een v2.1-signaal openen — /v21open BTC maakt een kaart; Confirm gaat door de eigen bevestiging en controles van de bot (LIVE zolang /golive actief is, PAPER na /golive OFF); standaard uit",
     "deepscan": "diepe scan met grafiek + candlepatronen",
     "analyze": "diepgaande analyse van één coin — /analyze SOL",
     "quant": "statistische lezing — regime, volatiliteit, Hurst, edge-gate — /quant SOL 4h",
