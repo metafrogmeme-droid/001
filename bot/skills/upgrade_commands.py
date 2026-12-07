@@ -55,8 +55,7 @@ def upgrade_card(ladder: dict, offers: list[dict], paid: bool) -> str:
         lines.append("Payment problems or a refund: reply here with /upgrade help.")
     else:
         lines.append("Plans are granted by the operator. I've passed your request on.")
-    lines.append("<i>Never sold: the kill switch, your own positions and risk, why a "
-                 "trade was refused, and live trading.</i>")
+    lines.append(f"<i>Never sold: {html.escape(stars.never_sold_text())}.</i>")
     return "\n".join(lines)
 
 

@@ -1,0 +1,144 @@
+{
+  "adds_nothing": {
+    "currency": "XTR",
+    "never_sold": [
+      "the kill switch",
+      "your own positions and risk",
+      "why a trade was refused",
+      "live trading"
+    ],
+    "payments_on": true,
+    "period_days": 30,
+    "tiers": [
+      {
+        "benefits": [],
+        "name": "Pro",
+        "not_on_sale": "adds_nothing",
+        "on_sale": false,
+        "price_source": "placeholder",
+        "stars": 750,
+        "tier": "pro"
+      },
+      {
+        "benefits": [],
+        "name": "Elite",
+        "not_on_sale": "adds_nothing",
+        "on_sale": false,
+        "price_source": "placeholder",
+        "stars": 2000,
+        "tier": "elite"
+      }
+    ]
+  },
+  "open": {
+    "currency": "XTR",
+    "never_sold": [
+      "the kill switch",
+      "your own positions and risk",
+      "why a trade was refused",
+      "live trading"
+    ],
+    "payments_on": true,
+    "period_days": 30,
+    "tiers": [
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/deepscan"
+        ],
+        "name": "Pro",
+        "not_on_sale": null,
+        "on_sale": true,
+        "price_source": "placeholder",
+        "stars": 750,
+        "tier": "pro"
+      },
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/backtest /deepscan"
+        ],
+        "name": "Elite",
+        "not_on_sale": null,
+        "on_sale": true,
+        "price_source": "set",
+        "stars": 2500,
+        "tier": "elite"
+      }
+    ]
+  },
+  "payments_off": {
+    "currency": "XTR",
+    "never_sold": [
+      "the kill switch",
+      "your own positions and risk",
+      "why a trade was refused",
+      "live trading"
+    ],
+    "payments_on": false,
+    "period_days": 30,
+    "tiers": [
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/deepscan"
+        ],
+        "name": "Pro",
+        "not_on_sale": "payments_off",
+        "on_sale": false,
+        "price_source": "placeholder",
+        "stars": 750,
+        "tier": "pro"
+      },
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/backtest /deepscan"
+        ],
+        "name": "Elite",
+        "not_on_sale": "payments_off",
+        "on_sale": false,
+        "price_source": "placeholder",
+        "stars": 2000,
+        "tier": "elite"
+      }
+    ]
+  },
+  "price_unreadable": {
+    "currency": "XTR",
+    "never_sold": [
+      "the kill switch",
+      "your own positions and risk",
+      "why a trade was refused",
+      "live trading"
+    ],
+    "payments_on": true,
+    "period_days": 30,
+    "tiers": [
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/deepscan"
+        ],
+        "name": "Pro",
+        "not_on_sale": "price_unreadable",
+        "on_sale": false,
+        "price_source": "unreadable",
+        "stars": null,
+        "tier": "pro"
+      },
+      {
+        "benefits": [
+          "no daily cap on AI questions (Basic: 5 a day)",
+          "/backtest /deepscan"
+        ],
+        "name": "Elite",
+        "not_on_sale": null,
+        "on_sale": true,
+        "price_source": "placeholder",
+        "stars": 2000,
+        "tier": "elite"
+      }
+    ]
+  }
+}
