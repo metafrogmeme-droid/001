@@ -125,7 +125,7 @@ module.exports = [
   ['/api/market/etf-flows', (() => {
     const f = (v) => ({ value: String(v), lastUpdateDate: '2026-09-28', status: '1' });
     const days = ['2026-09-28', '2026-09-25', '2026-09-24', '2026-09-23', '2026-09-22', '2026-09-19'];
-    const hist = (flow) => days.map((date) => ({ date, totalNetInflow: flow, totalValueTraded: 1e9 }));
+    const hist = (flow) => days.map((date) => ({ date, total_net_inflow: flow, total_value_traded: 1e9 }));
     return require('../../lib/etf_flows').buildEtfFlows({
       btc: { hist: hist(1.2e8), metrics: { totalNetAssets: f(1e11), totalTokenHoldings: f(1e6),
         list: [{ ticker: 'IBIT', institute: 'BlackRock', dailyNetInflow: f(9e7) },

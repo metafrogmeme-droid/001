@@ -1,0 +1,73 @@
+{
+  "curated_at": "2026-12-07",
+  "about": "The Airdrop & Testnet Radar's list, read by app/lib/airdrops.js. curated_at is the day every entry was checked against its official link. Per entry: key, name, project_type, chains (lib/wallet chain keys, or 'testnet'), status (live | points | expected), costs (free | gas-only | capital), effort (low | medium | high), requirements, steps (the guided checklist: what the person does), official_url, notes.",
+  "campaigns": [
+    {
+      "key": "ethereum-hoodi",
+      "name": "Ethereum Hoodi testnet: Glamsterdam upgrade",
+      "project_type": "Ethereum L1 public testnet",
+      "chains": ["testnet"],
+      "status": "live",
+      "costs": "free",
+      "effort": "medium",
+      "requirements": ["An EVM wallet you own", "Hoodi test ETH from a faucet ethereum.org lists"],
+      "steps": [
+        "Read the Ethereum Foundation's announcement for the activation time and what changes",
+        "Get Hoodi test ETH from a faucet listed on ethereum.org's networks page (never pay for test ETH)",
+        "Try your own contracts and tools on Hoodi before and after the upgrade"
+      ],
+      "official_url": "https://blog.ethereum.org/2026/12/01/glamsterdam-hoodi-reschedule",
+      "notes": "A developer testnet: no token and no airdrop. The Ethereum Foundation schedules the Glamsterdam upgrade on Hoodi for 15 December 2026, 19:12 UTC; the mainnet date is not decided."
+    },
+    {
+      "key": "base-onchain",
+      "name": "Base onchain activity",
+      "project_type": "Ethereum L2 (Coinbase)",
+      "chains": ["base"],
+      "status": "expected",
+      "costs": "gas-only",
+      "effort": "low",
+      "requirements": ["A funded wallet on Base (gas)"],
+      "steps": [
+        "Bridge a small amount you actually intend to use to Base via the official bridge",
+        "Use apps you genuinely want — swaps, mints, names — as yourself, on your one wallet"
+      ],
+      "official_url": "https://www.base.org",
+      "notes": "No Base token is announced. On 15 September 2025 Base said it was beginning to explore a network token, with no definitive plans to share. Treat any activity as its own reward, not a farm."
+    },
+    {
+      "key": "hyperliquid-ecosystem",
+      "name": "HyperEVM ecosystem",
+      "project_type": "DEX L1 ecosystem",
+      "chains": [],
+      "status": "points",
+      "costs": "capital",
+      "effort": "medium",
+      "requirements": ["Capital you can afford to deploy", "Understanding of each app's risk"],
+      "steps": [
+        "Research each HyperEVM app's points program on its official docs",
+        "Deploy only capital whose loss you can absorb — points never justify bad risk",
+        "Track your positions in the Portfolio view like any other exposure"
+      ],
+      "official_url": "https://hyperliquid.xyz",
+      "notes": "Hyperliquid's own points program ended in November 2024, as its docs say. The points programs here are individual apps' own, each with its own terms."
+    },
+    {
+      "key": "arbitrum-open",
+      "name": "Arbitrum DRIP, Season 2",
+      "project_type": "Ethereum L2 (DAO incentive program)",
+      "chains": ["arbitrum"],
+      "status": "live",
+      "costs": "capital",
+      "effort": "medium",
+      "requirements": ["USDG you can afford to deploy (USDC converts to USDG in the GMX app)", "A funded wallet on Arbitrum (gas)"],
+      "steps": [
+        "Read the season's post on the official Arbitrum forum: the eligible vaults change as the season adds them",
+        "Supply only capital whose loss you can absorb, and only to a vault the post names (at launch: GMX's USDG vault and Morpho's Gauntlet USDG Premium vault)",
+        "Claim rewards only through the links the post names (arbitrumdrip.com or the Merkl app)"
+      ],
+      "official_url": "https://forum.arbitrum.foundation/t/drip-season-2-is-live/31549",
+      "notes": "DRIP is the Arbitrum DAO's DeFi incentive program, run by Entropy Advisors. Season 2 began on 6 October 2026 and pays ARB, through Merkl, for supplying USDG: a reward for capital supplied, not a chain airdrop."
+    }
+  ]
+}
