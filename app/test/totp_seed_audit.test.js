@@ -27,6 +27,22 @@ const path = require('node:path');
 
 const totp = require('../lib/totp');
 const seeds = require('../lib/totp_seed_audit');
+const tidb = require('./helpers/tidb_reserved');
+
+/**
+ * The name the audit's SELECT gives the stored column, read from that SELECT.
+ *
+ * Fixture rows are keyed by it rather than by a name typed here, so they come
+ * back the way the database hands them over. A reader that drifts from the
+ * alias gets `undefined` for every row in production, which `classify` calls
+ * absent and the audit reports as nothing to say: a clean bill from no
+ * reading. Keyed by the alias, that drift fails the tests below.
+ */
+const STORED = (() => {
+  const m = /\btotp_secret AS `?(\w+)`?/.exec(seeds.ENROLLED_SQL);
+  assert.ok(m, `ENROLLED_SQL no longer aliases totp_secret: ${seeds.ENROLLED_SQL}`);
+  return m[1];
+})();
 
 const KEY_A = Buffer.alloc(32, 7).toString('base64');
 const KEY_B = Buffer.alloc(32, 9).toString('base64');
@@ -64,9 +80,14 @@ async function withKeyAsync(key, fn) {
 const PLAIN = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 const SEALED_A = withKey(KEY_A, () => totp.sealSecret(PLAIN));
 
-/** A pool whose one query answers with these rows. */
+/**
+ * A pool whose one query answers with these rows, once TiDB would parse it.
+ *
+ * It used to answer whatever it was sent, which is how a SELECT production
+ * refused on every boot was green here (helpers/tidb_reserved.js).
+ */
 function poolOf(rows) {
-  return { execute: async () => [rows] };
+  return { execute: async (sql) => { tidb.parseLikeTidb(sql); return [rows]; } };
 }
 
 /** A pool whose query fails the way a dead database does. */
@@ -197,7 +218,7 @@ test('the backfill is idempotent — a second pass has nothing to do', () => {
 test('plaintext rows are named and counted after the key is set', async () => {
   const log = capture();
   const findings = await withKeyAsync(KEY_A, () => seeds.auditSealedSeeds({
-    pool: poolOf([{ stored: PLAIN }, { stored: PLAIN }, { stored: SEALED_A }]),
+    pool: poolOf([{ [STORED]: PLAIN }, { [STORED]: PLAIN }, { [STORED]: SEALED_A }]),
     log,
   }));
   assert.strictEqual(findings.length, 1, JSON.stringify(findings));
@@ -210,7 +231,7 @@ test('plaintext rows are named and counted after the key is set', async () => {
 
 test('with no key the warning says nothing can seal them', async () => {
   const findings = await withKeyAsync(null, () => seeds.auditSealedSeeds({
-    pool: poolOf([{ stored: PLAIN }]), log: capture(),
+    pool: poolOf([{ [STORED]: PLAIN }]), log: capture(),
   }));
   assert.strictEqual(findings.length, 1);
   assert.match(findings[0].msg, /WEB_CREDS_KEY is not usable/,
@@ -220,7 +241,7 @@ test('with no key the warning says nothing can seal them', async () => {
 
 test('rows sealed to a key this deployment lost get their own finding', async () => {
   const findings = await withKeyAsync(KEY_B, () => seeds.auditSealedSeeds({
-    pool: poolOf([{ stored: SEALED_A }, { stored: SEALED_A }]), log: capture(),
+    pool: poolOf([{ [STORED]: SEALED_A }, { [STORED]: SEALED_A }]), log: capture(),
   }));
   assert.strictEqual(findings.length, 1, JSON.stringify(findings));
   assert.match(findings[0].msg, /2 sealed 2FA seed\(s\) will not open/);
@@ -231,10 +252,28 @@ test('rows sealed to a key this deployment lost get their own finding', async ()
 test('an all-sealed tree says nothing at all', async () => {
   const log = capture();
   const findings = await withKeyAsync(KEY_A, () => seeds.auditSealedSeeds({
-    pool: poolOf([{ stored: SEALED_A }]), log,
+    pool: poolOf([{ [STORED]: SEALED_A }]), log,
   }));
   assert.deepStrictEqual(findings, []);
   assert.deepStrictEqual(log.lines, [], 'a clean boot must stay quiet or the next one is skimmed');
+});
+
+test('the enrolled-seed SELECT parses on TiDB, so the audit takes its count', async () => {
+  // Production, every boot: "TOTP_AT_REST: could not be checked
+  // (ER_PARSE_ERROR)". The SELECT aliased the column to `stored`, a word TiDB
+  // reserves, and the parser refuses that on query() and execute() alike.
+  // This file stayed green the whole time, because `poolOf` answered whatever
+  // it was sent. It now parses like TiDB first, and so does `fakeDb` below,
+  // since the backfill that warning names sends the same SELECT.
+  assert.deepStrictEqual(tidb.reservedAliases(seeds.ENROLLED_SQL), [],
+    'TiDB answers ENROLLED_SQL with ER_PARSE_ERROR (1064)');
+  const log = capture();
+  const findings = await withKeyAsync(KEY_A, () => seeds.auditSealedSeeds({
+    pool: poolOf([{ id: 1, [STORED]: PLAIN }]), log,
+  }));
+  assert.ok(!log.lines.some((l) => l.includes('could not be checked')), log.lines.join('\n'));
+  assert.deepStrictEqual(findings.map((f) => f.msg.split('. ')[0]),
+    ['1 enrolled 2FA seed(s) are stored in the clear']);
 });
 
 test('an unreachable database is UNKNOWN, never zero plaintext seeds', async () => {
@@ -307,6 +346,7 @@ function fakeDb(rows, { backend = 'mysql', affected = 1, selectThrows = null } =
     backend: () => backend,
     pool: {
       execute: async (sql, params) => {
+        tidb.parseLikeTidb(sql);
         if (/^SELECT/i.test(sql)) {
           if (selectThrows) throw selectThrows;
           return [rows];
@@ -321,7 +361,7 @@ function fakeDb(rows, { backend = 'mysql', affected = 1, selectThrows = null } =
 const quiet = () => {};
 
 test('a dry run counts the plaintext rows, writes nothing, and exits 1', async () => {
-  const db = fakeDb([{ id: 1, stored: PLAIN }, { id: 2, stored: SEALED_A }]);
+  const db = fakeDb([{ id: 1, [STORED]: PLAIN }, { id: 2, [STORED]: SEALED_A }]);
   const said = [];
   const code = await withKeyAsync(KEY_A, () => backfill.main(
     { db, apply: false, out: (s) => said.push(s) }));
@@ -334,7 +374,7 @@ test('a dry run counts the plaintext rows, writes nothing, and exits 1', async (
 });
 
 test('--apply seals the plaintext row, matching the OLD value in the WHERE', async () => {
-  const db = fakeDb([{ id: 7, stored: PLAIN }]);
+  const db = fakeDb([{ id: 7, [STORED]: PLAIN }]);
   const code = await withKeyAsync(KEY_A, () => backfill.main(
     { db, apply: true, out: quiet }));
   assert.strictEqual(code, 0);
@@ -351,7 +391,7 @@ test('--apply seals the plaintext row, matching the OLD value in the WHERE', asy
 });
 
 test('a row that changed under the run is counted, not overwritten twice', async () => {
-  const db = fakeDb([{ id: 7, stored: PLAIN }], { affected: 0 });
+  const db = fakeDb([{ id: 7, [STORED]: PLAIN }], { affected: 0 });
   const said = [];
   const code = await withKeyAsync(KEY_A, () => backfill.main(
     { db, apply: true, out: (s) => said.push(s) }));
@@ -360,7 +400,7 @@ test('a row that changed under the run is counted, not overwritten twice', async
 });
 
 test('an all-sealed table is exit 0 with nothing written', async () => {
-  const db = fakeDb([{ id: 1, stored: SEALED_A }]);
+  const db = fakeDb([{ id: 1, [STORED]: SEALED_A }]);
   const code = await withKeyAsync(KEY_A, () => backfill.main({ db, apply: true, out: quiet }));
   assert.strictEqual(code, 0);
   assert.deepStrictEqual(db.writes, []);
@@ -371,7 +411,7 @@ test('it refuses a store that does not persist, and refuses without a key', asyn
   // verify_deploy.sh has one: an UPDATE against the in-memory store vanishes at
   // exit and would still print a clean sweep, which is a deploy reporting
   // success onto a stale tree with a different noun.
-  const mem = fakeDb([{ id: 1, stored: PLAIN }], { backend: 'memory' });
+  const mem = fakeDb([{ id: 1, [STORED]: PLAIN }], { backend: 'memory' });
   const said = [];
   assert.strictEqual(
     await withKeyAsync(KEY_A, () => backfill.main({ db: mem, apply: true, out: (s) => said.push(s) })),
@@ -381,7 +421,7 @@ test('it refuses a store that does not persist, and refuses without a key', asyn
 
   // No key: sealSecret passes plaintext through, so a run would UPDATE every
   // row to the value it already held and report success having done nothing.
-  const db = fakeDb([{ id: 1, stored: PLAIN }]);
+  const db = fakeDb([{ id: 1, [STORED]: PLAIN }]);
   assert.strictEqual(
     await withKeyAsync(null, () => backfill.main({ db, apply: true, out: quiet })), 2);
   assert.deepStrictEqual(db.writes, []);
@@ -403,7 +443,7 @@ test('a failed SELECT is exit 2 — unknown, not "nothing to do"', async () => {
 test('the default is the run that changes nothing', async () => {
   // `--apply` is a sentence you have to mean. Driving `main` with no `apply`
   // key at all takes the same path the command line does.
-  const db = fakeDb([{ id: 1, stored: PLAIN }]);
+  const db = fakeDb([{ id: 1, [STORED]: PLAIN }]);
   await withKeyAsync(KEY_A, () => backfill.main({ db, out: quiet }));
   assert.deepStrictEqual(db.writes, [],
     'running the script with no arguments wrote to the users table');

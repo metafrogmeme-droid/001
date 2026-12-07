@@ -81,7 +81,7 @@ async function main(deps = {}) {
   const stuck = [];
 
   for (const row of rows) {
-    const { action, next } = seeds.resealRow(row.stored);
+    const { action, next } = seeds.resealRow(row.stored_value);
     if (action === 'skip') { counts.sealed += 1; continue; }
     if (action !== 'seal') {
       // 'unreadable' or 'unsealable'. Both are LEFT ALONE: one cannot be read
@@ -100,7 +100,7 @@ async function main(deps = {}) {
       // old value in the WHERE clause makes that a no-op instead.
       const [res] = await db.pool.execute(
         'UPDATE users SET totp_secret = ? WHERE id = ? AND totp_secret = ?',
-        [next, row.id, row.stored]);
+        [next, row.id, row.stored_value]);
       if (res && res.affectedRows === 1) counts.seal += 1;
       else { counts.raced += 1; stuck.push(`${row.id} (changed under the run)`); }
     } catch (err) {
