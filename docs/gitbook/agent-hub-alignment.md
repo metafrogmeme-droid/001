@@ -23,13 +23,13 @@ RUNECLAW began as an entry to the Bitget AI Base Camp · Hackathon S1 (Strategy 
 
 ### MCP
 
-RUNECLAW serves MCP at `POST /mcp` (`app/routes/mcp.js`, at `https://www.humanoid-traders.com/mcp`): read-only and Guardian safety tools, plus paper-only Arena tools behind an Arena key. Ask it `tools/list` for the current catalogue; see [MCP Integration](mcp-integration.md).
+RUNECLAW serves MCP at `POST /mcp` (`app/routes/mcp.js`, at `https://www.humanoid-traders.com/mcp`): read-only and Guardian protection tools, plus paper-only Arena tools behind an Arena key. Ask it `tools/list` for the current catalogue; see [MCP Integration](mcp-integration.md).
 
 | Area | Tools on `POST /mcp` (a sample) |
 |---|---|
 | Market | `get_signals`, `get_systemic_risk`, `get_dex_compare` |
 | Track record | `get_track_record`, `get_proof_of_pnl`, `verify_call` |
-| Safety (Guardian) | `scan_transaction`, `xray_transaction`, `stress_portfolio`, `plan_escape` |
+| Protection (Guardian) | `scan_transaction`, `xray_transaction`, `stress_portfolio`, `plan_escape` |
 | Execution | `arena_open` / `arena_close`, paper only. No tool places a live order. |
 
 ### Exchange and HTTP APIs
@@ -45,7 +45,7 @@ RUNECLAW serves MCP at `POST /mcp` (`app/routes/mcp.js`, at `https://www.humanoi
 | Interface | Details |
 |---|---|
 | Skill registry | Skills registered in `build_default_registry()` (`bot/skills/skill_registry.py`); a new skill is a `BaseSkill` subclass |
-| Telegram bot | Slash commands with inline-keyboard confirmation; `/help` lists them by group |
+| Telegram bot | Slash commands with inline-keyboard confirmation; `/help` shows the top ten, and its More button lists them all by group |
 | Website | https://www.humanoid-traders.com/ — signed-in members propose and confirm trades through the bot's gateway |
 | CLI mode | `python3 -m bot.main --mode cli` |
 | Scan mode | One-shot market scan: `python3 -m bot.main --mode scan` |

@@ -31235,6 +31235,56 @@ the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.
 `tests/test_stars_upgrade.py` and, on the website,
 `app/test/the_pricing_page_is_the_bots_price_list.test.js`.)
 
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE
+
+7 December 2026. The owner set three rules for public site copy. It never
+says "safe" or "safety", nor a word built on them ("unsafe", "safely",
+"safer", "fail-safe", "safeguard"): a check reads, it does not vouch, and the
+landing page's "Safety" door is now "Protection". It names no token of ours:
+the /token page is still served to anyone with its address, but no nav,
+footer, sitemap or served doc offers it, and the token roadmap left the served
+docs for `docs/TOKEN_ROADMAP_OVERVIEW.md`. A check that compares an order with
+the person's own rule answers in one of three sentences, the ones
+`bot/claw_guard/verdicts.py` builds: "Blocked by your rule: …", "Allowed:
+within your limits", "Needs your OK: …".
+
+**One test holds all three.** `app/test/public_copy_wording.test.js` reads
+the dictionary in all fourteen languages, every page in `app/public/` (visible
+text, titles, alt, aria and placeholder text, meta descriptions and inline
+scripts), every page script's string literals, the server's own strings in
+`app/lib/` and `app/routes/` (the MCP tool list /developers prints and the
+emails among them), the served docs and Study Room lessons, the terms page,
+the install manifest and llms.txt. A lower-case string with no space is read
+as an identifier, not copy ('safe' as a stored answer, `scan_token_safety` as
+a tool name), and code in a doc is not prose. Every exception carries a
+reason and is two-way: one that matches nothing fails, which is how
+`app/lib/scam_or_safe.js` came off the list. The Scam or Safe game keeps its
+name behind `SCAM_OR_SAFE_V0`, off by default, until the owner renames it.
+
+**The pattern reads English in every language; the native word it cannot
+judge.** The dictionary check catches "safe" left untranslated in any
+language, not "seguridad" or "Sicherheit". The rewrite replaced the native
+word by hand in all fourteen languages, following the English: "safety layer"
+became "protection layer", "unknown is not the same as safe" became "… the
+same as harmless", "a safety aid" became "a decision aid". A later translation
+can bring the native word back and no gate will notice, so read the
+translations when you change the English. German "Sicherheiten" is collateral
+and stays.
+
+**The Arena's envelope refusal is the first sentence.**
+`app/lib/envelope_guard.js` exports `BLOCK_PREFIX` and opens every refusal
+with it, the fail-closed 503 for an armed rule that cannot be read included.
+The test asserts it equals the bot's opener and that each `ev.*` translation
+opens with one fixed phrase per language. Claw Guard v0 (/guard) was not
+converted: it reads a transaction with no rule of the person's to cite, so its
+stop, check, clear and unknown readings stay heuristic readings.
+
+**What it does not cover.** Text the bot writes and the website relays (a
+chat reply, a card the gateway forwards) is the bot's copy and is not scanned
+here. A hidden search keyword reads as copy, because the scan cannot tell it
+from a label: the command palette's Guardian keywords were changed rather than
+excused.
+
 **THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT.**
 7 December 2026. The landing page's proof strip reads
 `/api/public/track-record` and printed the record's counts and rates beside

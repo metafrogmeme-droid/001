@@ -45,7 +45,7 @@ test('every Guardian description states its limit, not just its power', () => {
   // authoritative would be used as one.
   const limits = {
     scan_transaction: /not a guarantee|not a verdict/i,
-    xray_transaction: /never verdicts|unknown is not the same as safe/i,
+    xray_transaction: /never verdicts|unknown is not the same as harmless/i,
     compile_intent: /binds nothing|preview/i,
     stress_portfolio: /not a prediction|hypothetical/i,
     plan_escape: /never executes|planning only/i,

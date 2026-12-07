@@ -145,15 +145,15 @@
   <p class="disc" data-i18n-html="sx.disc">This is a <b>digital twin</b>: a deterministic simulation of a hypothetical portfolio under
   price shocks. Liquidation is modelled per isolated-margin leg (a leg is liquidated when its loss reaches
   its margin). It is <b>not</b> a prediction, not your real account, and not investment advice — real
-  liquidations depend on your venue's exact maintenance margin, funding and slippage. Build your real
-  safety envelope in the <a href="/dashboard#agents">app</a>.</p>
+  liquidations depend on your venue's exact maintenance margin, funding and slippage. Set your real
+  limits in the <a href="/dashboard#agents">app</a>.</p>
 </div>
 
 <!-- Ahead of the page script: renderRows()/recompute() run at parse time,
      so an i18n.js loaded at the bottom arrives after every T() has already
      fallen back to English. Same boot-order bug the escape page had. -->
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/i18n-core.js?v=216"></script>
+<script src="/js/i18n-core.js?v=217"></script>
 <script src="/js/reveal.js?v=1" defer></script>
 <script src="/js/stress-model.js?v=2"></script>
 <script>
@@ -413,6 +413,6 @@
 })();
 </script>
 <script src="/js/ambient.js?v=3" defer></script>
-<script src="/js/palette.js?v=2" defer></script>
+<script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

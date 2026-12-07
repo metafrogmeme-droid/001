@@ -156,12 +156,12 @@ The learning modules in `bot/learning/` record outcomes and propose changes:
 | **Pattern Learner** | Groups recorded closes by condition (regime, macro state, low volatility) with win rates and their 95% intervals (runs on request, `/patterns`) |
 | **Macro Learner** | A memory of how markets reacted to macro events; context only, never an order (built; nothing feeds it yet) |
 | **Model Comparer** | Compares the rule engine's, the LLM's and the macro-aware call on the same decisions (built; nothing records comparisons yet) |
-| **Prompt Optimizer** | Versions prompts, scores them and proposes changes that keep the safety wording (built; no prompt is registered yet) |
+| **Prompt Optimizer** | Versions prompts, scores them and proposes changes that keep the risk and fail-closed wording (built; no prompt is registered yet) |
 | **Feedback Collector** | Records operator feedback on decisions and explanations (built; no command feeds it yet) |
 
 See [AI Learning System](ai-learning-system.md) for each module.
 
-### Safety Policy
+### Change Policy
 
 `bot/learning/safety_policy.py` blocks the learning system from, among other things:
 

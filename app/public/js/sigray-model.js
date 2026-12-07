@@ -290,7 +290,7 @@
     if (!known) {
       out.unknown = true;
       out.actions = [act('sgr.a_unknown',
-        'Signs a {type} message for {contract} — not a standard this decodes, so what it grants is UNDECODED here. Unknown is not the same as safe.',
+        'Signs a {type} message for {contract} — not a standard this decodes, so what it grants is UNDECODED here. Unknown is not the same as harmless.',
         { type: String(td.primaryType).slice(0, 80), contract: out.verifying_contract || '—' })];
       out.flags = out.flags.filter(function (f) { return f.id === 'no_chain' || f.id === 'chain_mismatch' || f.id === 'undecodable'; });
       out.flags.push(flag('unknown_message', 'info'));

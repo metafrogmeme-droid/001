@@ -104,7 +104,7 @@
     escape: 'plan my emergency exit',
   };
   function helpView() {
-    return '<div class="gc-card"><div class="gc-sum">Ask a safety question and I route it to the right Guardian tool — try one:</div>'
+    return '<div class="gc-card"><div class="gc-sum">Ask about a transaction, your limits, the market, a crash or your exit, and I route it to the right Guardian tool — try one:</div>'
       + '<div class="gc-eg">'
       + '<button class="gc-chip" data-eg="scan" type="button">🛡️ Scan a transaction</button>'
       + '<button class="gc-chip" data-eg="intent" type="button">🧭 Compile my limits</button>'
@@ -131,7 +131,7 @@
       catch (e) { out.innerHTML = sentinelView(null); }
       return;
     }
-    if (kind === 'escape') { out.innerHTML = card('🪂 Universal Escape Agent', 'Plan a dependency-aware emergency exit — the safe order to unwind perps, loans, collateral, LPs and staking.', '/escape', 'Open the Escape planner →'); return; }
+    if (kind === 'escape') { out.innerHTML = card('🪂 Universal Escape Agent', 'Plan a dependency-aware emergency exit — the order in which to unwind perps, loans, collateral, LPs and staking.', '/escape', 'Open the Escape planner →'); return; }
     if (kind === 'stress') { out.innerHTML = card('🌀 Portfolio Stress Lab', 'Build your book and see what breaks it — drawdown and liquidations across a −30% drop, an alt crash or a black swan.', '/stress', 'Open the Stress Lab →'); return; }
     if (kind === 'flight') { out.innerHTML = card('🛰️ Flight Recorder', 'Every decision is sealed into a verifiable, tamper-evident ledger — read the decision behind any trade.', '/flight', 'Open the Flight Recorder →'); return; }
     out.innerHTML = helpView(); wireChips();

@@ -121,8 +121,8 @@ test('a fully unreadable status is not an all-clear', () => {
     + 'the count is null precisely when nobody could count');
   assert.match(html, /could not be read/,
     'the card must say why it is empty rather than just being empty');
-  assert.ok(!/Live-book safety read/.test(html),
-    'the card must not describe itself as a safety read it did not perform');
+  assert.ok(!/Live-book risk read/.test(html),
+    'the card must not describe itself as a risk read it did not perform');
 });
 
 test('a real posture still renders as one', () => {
@@ -134,7 +134,7 @@ test('a real posture still renders as one', () => {
   });
   assert.match(html, /MEDIUM/);
   assert.match(html, /3 open positions/);
-  assert.match(html, /Live-book safety read/);
+  assert.match(html, /Live-book risk read/);
   assert.ok(!/UNKNOWN/.test(html));
 });
 

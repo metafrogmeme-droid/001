@@ -128,7 +128,7 @@ test('the UI wires the gallery and renders the computed profile', () => {
     const s = fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
     assert.match(s, /risk_profile/, `${f} renders the profile`);
     assert.match(s, /sp\.tier_/, `${f} translates the tier`);
-    assert.match(s, /not a safety verdict/, `${f} carries the caveat`);
+    assert.match(s, /a shape read of the config — not a verdict/, `${f} carries the caveat`);
   }
   const i18n = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'i18n.js'), 'utf8');
   for (const k of ['sp.h', 'sp.cv', 'sp.tier_tight', 'sp.tier_capped', 'sp.tier_light',

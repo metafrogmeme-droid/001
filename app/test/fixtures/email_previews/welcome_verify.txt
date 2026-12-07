@@ -13,7 +13,7 @@ A few things that are true from the first day:
 - The server never holds mainnet keys or signs for users. You hold the keys. One caveat: an exchange API key you choose to add for live trading is kept on the server, encrypted, and places orders on your own exchange account. It must be trade-only with withdrawals off, and it is never a wallet key.
 - Live trading, if you want it later, runs on your own withdrawal-disabled exchange keys and needs operator approval. Paper works without any of that. You can link Telegram from your account when you want exchange-key management, live-trading controls and alerts. We never message you first, and we never ask for your keys.
 
-Guardian checks, when you use them, give public signals with reasons. They are not a safe or scam verdict.
+Guardian checks, when you use them, give public signals with reasons. They are not a verdict either way.
 
 Whenever you are ready, step into the Arena.
 

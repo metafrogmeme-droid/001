@@ -7,9 +7,9 @@ Your RUNECLAW plan is now Basic.
 
 Here’s what it includes now:
 
-- Example: Paper trading and the dashboard, the site chat, and the safety tools — including halt, risk, portfolio, and why a trade was refused.
+- Example: Paper trading and the dashboard, the site chat, and the protection tools — including halt, risk, portfolio, and why a trade was refused.
 
-Paper trading and the safety tools stay with you. Your dashboard shows the current plan if you want to look it over.
+Paper trading and the protection tools stay with you. Your dashboard shows the current plan if you want to look it over.
 
 See your plan
 https://www.humanoid-traders.com/dashboard

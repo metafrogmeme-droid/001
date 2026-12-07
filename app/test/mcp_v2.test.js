@@ -94,7 +94,7 @@ test('server identifies as v2; reads are read-only and writes say so', async () 
 test('research_token: dossier with safety read for listed, honest refusal for unlisted', async () => {
   const btc = await callTool('research_token', { symbol: 'btc' });
   assert.equal(btc.data.listed, true);
-  assert.ok(btc.data.sections.some(s => s.title === 'Safety read'));
+  assert.ok(btc.data.sections.some(s => s.title === 'Risk read'));
   assert.ok(btc.data.safety, 'structured safety payload rides along');
 
   const nope = await callTool('research_token', { symbol: 'NOPE99' });

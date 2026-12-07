@@ -11,8 +11,19 @@
  *   must never claim more protection than it delivers.
  * - Every refusal names its rule with a whole-line tid (`ev.<id>`) and the
  *   numbers that tripped it — recomputable from the order itself.
+ * - Every refusal is the order check's block sentence: BLOCK_PREFIX, then
+ *   the reason. It is the same opening the bot's order check uses
+ *   (bot/claw_guard/verdicts.py), so a person reads one sentence for "your
+ *   rule stopped this" on every surface (app/test/public_copy_wording.test.js).
  * - No rules → ok (an unarmed account trades exactly as before).
  */
+
+/** The block sentence's opening words; verdicts.py's BLOCK_PREFIX. */
+const BLOCK_PREFIX = 'Blocked by your rule: ';
+
+/** The refusal when an armed envelope cannot be read: it fails closed. */
+const UNREADABLE = BLOCK_PREFIX
+  + 'your armed rule could not be read, so opens are refused until it can be (fail closed).';
 
 // Rule ids this surface enforces on an open. Confidence/approval/liquidity
 // tiers need signals or human flows that a manual paper open doesn't carry.
@@ -35,33 +46,33 @@ function checkOpen(rules, ctx) {
       const pct = ctx.balance > 0 ? (Number(ctx.margin) / Number(ctx.balance)) * 100 : 100;
       if (pct > Number(r.value) + 1e-9) {
         violations.push({ id: 'size_max',
-          en: 'Envelope: this open is {pct}% of the book — your rule caps a position at {max}%.',
+          en: BLOCK_PREFIX + 'this open is {pct}% of the book, above your cap of {max}% per position.',
           params: { pct: Math.round(pct * 10) / 10, max: r.value } });
       }
     } else if (r.id === 'dir_long') {
       if (String(ctx.direction).toUpperCase() === 'SHORT') {
         violations.push({ id: 'dir_long',
-          en: 'Envelope: your rule is long-only — shorts are refused.', params: {} });
+          en: BLOCK_PREFIX + 'long only, so shorts are refused.', params: {} });
       }
     } else if (r.id === 'loss_dd') {
       const dd = ctx.startBalance > 0
         ? ((ctx.startBalance - ctx.balance) / ctx.startBalance) * 100 : 0;
       if (dd >= Number(r.value)) {
         violations.push({ id: 'loss_dd',
-          en: 'Envelope: the book is down {dd}% — your rule halts new opens at {max}% drawdown.',
+          en: BLOCK_PREFIX + 'the book is down {dd}%, and new opens stop at {max}% drawdown.',
           params: { dd: Math.round(dd * 10) / 10, max: r.value } });
       }
     } else if (r.id === 'scope_majors') {
       const allowed = Array.isArray(r.value) ? r.value.map((s) => String(s).toUpperCase()) : [];
       if (allowed.length && !allowed.includes(base)) {
         violations.push({ id: 'scope_majors',
-          en: 'Envelope: {sym} is outside your majors-only scope ({list}).',
+          en: BLOCK_PREFIX + '{sym} is outside your majors-only list ({list}).',
           params: { sym: base, list: allowed.join(', ') } });
       }
     } else if (r.id === 'lev_max') {
       if (Number(ctx.leverage) > Number(r.value)) {
         violations.push({ id: 'lev_max',
-          en: 'Envelope: {lev}× exceeds your leverage cap of {max}×.',
+          en: BLOCK_PREFIX + '{lev}× is above your leverage cap of {max}×.',
           params: { lev: ctx.leverage, max: r.value } });
       }
     }
@@ -69,4 +80,4 @@ function checkOpen(rules, ctx) {
   return { ok: violations.length === 0, violations, unenforced };
 }
 
-module.exports = { checkOpen, ENFORCEABLE };
+module.exports = { checkOpen, ENFORCEABLE, BLOCK_PREFIX, UNREADABLE };

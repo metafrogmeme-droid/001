@@ -138,15 +138,15 @@ async function buildDossier(base) {
       extreme: '🔴 extreme',
     };
     sections.push({
-      title: 'Safety read',
+      title: 'Risk read',
       html: `<b>${TIER_LABEL[safety.tier] || esc(safety.tier)}</b>`
         + (safety.flags.length
           ? '<br>' + safety.flags.map(f => `• ${esc(f.text)}`).join('<br>')
-          : ' — these checks found nothing; that is not a safety guarantee.')
+          : ' — these checks found nothing; that is not a guarantee.')
         + (safety.notes.length ? '<br><i>' + safety.notes.map(esc).join(' ') + '</i>' : ''),
       source: 'deterministic heuristics over live venue tickers + DEXScreener public data',
     });
-    sources.add('RUNECLAW token safety heuristics (live)');
+    sources.add('RUNECLAW token risk heuristics (live)');
     safetyRead = safety;   // rides the payload below
   } catch (e) { /* safety section degrades to absent, never blocks the dossier */ }
 
