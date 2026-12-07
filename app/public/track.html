@@ -104,6 +104,7 @@
 
 <script src="/js/api-retry.js?v=3"></script>
 <script src="/js/icons.js?v=6"></script>
+<script src="/js/record-age.js?v=1"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -128,7 +129,13 @@
   const badge = $('modeBadge');
   badge.textContent = d.mode || 'MODE UNKNOWN';
   if (d.mode === 'LIVE') badge.classList.add('live');
-  $('genAt').textContent = 'updated ' + new Date(d.generated_at).toLocaleString();
+  // "updated" is when this copy of the record was made and says nothing about
+  // the trades in it, so the newest close's age goes beside it, worded as the
+  // landing page words it (record-age.js). No age prints nothing.
+  const RA = window.RecordAge;
+  const age = RA ? RA.lastCloseText(s.last_close_age_days) : '';
+  $('genAt').textContent = 'updated ' + new Date(d.generated_at).toLocaleString()
+    + (age ? ' · ' + age : '');
   if (d.venue) $('venue').textContent = d.venue;
 
   // §4: percent / ratio / count only on this PUBLIC page — the same privacy

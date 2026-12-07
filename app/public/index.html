@@ -1077,6 +1077,9 @@
 <!-- Before the inline script below: its catalogue fetch can answer before the
      parser reaches a later tag, and the cards then painted with no painter. -->
 <script src="/js/agent-scorecard.js?v=9"></script>
+<!-- Undeferred, for the same reason: the hero strip below prints the record's
+     age with it, and the record can answer before a deferred tag has run. -->
+<script src="/js/record-age.js?v=1"></script>
 <script>
 // Hero email-capture: the primary conversion action lives above the fold. It
 // does NOT duplicate any auth logic — it prefills the real register form's email,
@@ -1364,6 +1367,13 @@
     var windowText = fromDay && toDay
       ? (fromDay === toDay ? fromDay + ' UTC' : fromDay + ' – ' + toDay + ' UTC')
       : (fromDay || toDay ? (fromDay || toDay) + ' UTC' : '');
+    // How old the newest close is, from the server's one reading
+    // (stats.last_close_age_days), in the sentence /track prints too. The
+    // strip used to show a record 54 days old with nothing saying so. No age,
+    // or no script to word it, prints nothing rather than a guess, and it is
+    // muted like the window it follows: an age is a fact, not a verdict.
+    var RA = window.RecordAge;
+    var ageText = RA ? RA.lastCloseText(s.last_close_age_days) : '';
     // The numbers stay, including a profit factor below 1. The chip is not
     // green: a recorded sample is not a verdict that the record won. The
     // window is the readable UTC span when the dates parse. The wording next
@@ -1373,6 +1383,7 @@
       + rows.join('<span aria-hidden="true">·</span>')
       + '<span class="muted small" title="Public track record only. The engine card is a different book.">all recorded closes'
       + (windowText ? ' · ' + RC.esc(windowText) : '')
+      + (ageText ? ' · ' + RC.esc(ageText) : '')
       + ' · win rate over priced closes</span>'
       + '<a class="small" href="/track">' + RC.esc(T('hero.measured', 'how this is measured')) + '</a>';
     host.hidden = false;
