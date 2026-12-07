@@ -1,0 +1,34 @@
+{
+  "delivery_report": {
+    "delivered_s": [
+      1701494130
+    ],
+    "failed": 1,
+    "keys": [
+      "v21:abababababababababababababababababababababababababababababababab"
+    ],
+    "recipients": 3,
+    "unclocked": 1
+  },
+  "no_call_opens_after_ms": 3600000,
+  "no_call_request": {
+    "closes_read": 96,
+    "day": "2023-12-01"
+  },
+  "seal_request": {
+    "flips": [
+      {
+        "as_of_ms": 1701494100000,
+        "bar_ts": 1701489600000,
+        "base": "BTC",
+        "close": "140.5",
+        "from_side": "long",
+        "side": "short",
+        "stop_ref": "142.342846259",
+        "symbol": "BTCUSDT",
+        "take_profit_ref": "137.428589569",
+        "tier": "crypto"
+      }
+    ]
+  }
+}

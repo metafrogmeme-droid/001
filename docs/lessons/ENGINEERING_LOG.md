@@ -31123,6 +31123,118 @@ the portfolio suites driven through `app/test/helpers/portfolio_route.js`.
 Six mutations, each killed by a named test; the backquoted form, an
 equivalent mutant, survives.
 
+## A QUIET DAY IS A CLAIM TOO: SEAL IT ONLY ONCE NO CALL OF THE DAY CAN STILL BE SEALED, AND NEVER ON THE ABSENCE OF A FLIP
+
+7 December 2026. v2.1 flips gained receipts (Provable Calls v12) and v2.1
+days without a flip gained their own (v13), both behind
+`V21_RECEIPTS_ENABLED`, off by default on the bot and on the website.
+
+**A seal needs a moment that comes before what it vouches for.** v2.1 had no
+seal to measure "delivered N s after the seal" from. The bot now asks the
+website for each flip's seal after the flip is on its flip record and before
+the flip is held for the announcer, so the message is built from a seal that
+already exists, and it prints the seal. N is Telegram's own timestamp on the
+message minus the seal's whole second. Two clocks, so a negative N is said to
+be the clocks disagreeing, never the message coming first.
+
+**The alert sender swallowed every failed send.** The sender `start_monitor`
+builds caught every exception and returned nothing, so `_dispatch`'s transport
+retry and its LOST audit never ran for any alert, and a send Telegram refused
+read as delivered. It now returns what Telegram answered and raises what it
+refused. That was a defect in every alert, not only v2.1's.
+
+**A root claim is exact only when the seal's lag is bounded.** A flip is
+sealed within an hour of its close or not at all (`late`), and a close ahead
+of the site's clock is refused. That is what makes "every flip of a day is a
+leaf of that day's root or the next one's" true rather than usual.
+
+**A no-call sealed while a flip of the day can still be sealed is a race, not
+a record.** The day's last close is the 00:00 that ends it, and its flip may
+be sealed until 01:00. So the website opens a day's no-call claim only when
+the whole second the seal would carry is more than an hour past the day's
+end, and closes it a day after the day ended. The same whole second is judged
+at the claim and on every later reading of the receipt. A test seals the
+day's last flip and claims the day at the same instants around the boundary,
+and at none of them are both sealed. The list's "pending" first read the
+window's close on the raw millisecond, so for up to a second after it the
+list said "no record" for a day a claim would still seal. Both now ask
+`claimLate`, and a test reads the list and claims the day at the same
+instants around the close.
+
+**The absence of a flip on a tally is not a measurement of no flip.** The
+first draft counted the flips each reading announced and claimed a day with
+a count of zero and every close read. A flip whose tally write failed, found
+again by nobody after a restart inside its close (the flip record already
+held it), with its seal request lost as well, left a day with zero flips on
+the tally and none on the website. The tally now also keeps, per close read
+in full, a print of the sides the flip record holds for every market a
+message announces. A flip changes its market's side on the record, so a day is
+claimed only when all 96 closes were read in full and every one of them, and
+the close before the day, holds the same sides. A lost flip shows as a side
+that changed with nothing on the tally to account for it. A close read in
+full twice on two sets of sides is held as `mixed`, and a market no message
+announces (close-only) neither blocks a day nor counts in it.
+
+**A day has five answers.** Calls; no call; pending (over, nothing sealed
+yet, and a no-call can still be); no record (that time has passed with
+nothing sealed); and contradicted, for a day whose records disagree: a no-call
+beside a flip, or a no-call sealed outside its window. A contradicted day lists
+everything it holds and takes neither as its answer. No record is not "no
+call": a day the bot did not read in full, or read with receipts off, has
+none.
+
+**Mutation round, 7 December 2026, on the no-call path.** 30 mutants across
+the bot's tally and claims, the website's claim and day view, and the page
+model. The first run killed 28. The two survivors were a close read in full
+twice on different sides, and a second answer for a day already settled; no
+test reached either. Each got a test, and both were then killed. The window's
+close as the list reads it was mutated once more after the fix above
+(`>` to `>=` in `claimLate`), and the list-and-claim test killed it. The
+same day, the flip path (v12) was mutated in 27 places: 21 on the bot (the
+record hook's order, bound and fault, the switch, the seal's shape, the
+delivery report and the sync client) and 6 on the website (the hour's
+bound, its edge, and a close ahead of the clock). All 27 were killed.
+(`tests/test_a_v21_day_without_a_call_is_sealed.py`,
+`tests/test_a_v21_flip_is_sealed_before_it_is_sent.py`, and on the website
+`app/test/a_v21_day_without_a_call_is_sealed.test.js`,
+`app/test/a_v21_flip_is_sealed_before_it_is_sent.test.js` and
+`app/test/provable_calls_spec.test.js`. The bot's requests are in
+`app/test/fixtures/v21_receipts_wire.json`, written by the bot's own code.)
+
+## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING
+
+7 December 2026. `GET /api/pricing` relays the bot's price list
+(`GET /gateway/public/pricing`), and on any answer but a 200 it put the
+bot's `detail` into its public 503. The handler behind that path sends only
+`type(exc).__name__`, and the first draft trusted that. But a request meets
+the gateway's `secret_middleware` before any handler, `/public/` paths
+included, and while the bot's gateway secret is unset or short it answers
+every request with a sentence naming that setting and its length rule. So
+the first draft would have shown that sentence to any visitor who asked. A
+route reads the gateway's answer, not one handler's, so it has to treat the
+detail as text from anywhere on the gateway.
+
+**`/api/pricing` now passes on a detail only when it is an exception class
+name** as Python writes one (CapWords, at most 64 characters), and
+otherwise passes on nothing. `reason` still says which status came back. The
+test drives both arms: three class names pass, and the middleware's own
+sentence, a bare setting name, a connection error with an address and an
+overlong name do not.
+
+**The same relay stands in three older routes, not changed here.**
+`app/routes/insight.js` and `app/routes/patterns.js` return the gateway's
+`detail` as their `error`, and `app/routes/public_strategies.js` as its
+`detail`. With the gateway's secret unset, each would show that sentence.
+
+**Mutation round, 7 December 2026, on the pricing path.** 18 mutants across
+the placeholder prices, the price list's reasons, and the route's switch,
+preview, operator-only mark, 503s and the detail filter. The first run killed
+17. The survivor dropped the once-per-value guard on a bad price's warning,
+which the feature's commit claims and no test reached. It got a test, and
+the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.py`,
+`tests/test_stars_upgrade.py` and, on the website,
+`app/test/the_pricing_page_is_the_bots_price_list.test.js`.)
+
 ## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE
 
 7 December 2026. The owner set three rules for public site copy. It never
