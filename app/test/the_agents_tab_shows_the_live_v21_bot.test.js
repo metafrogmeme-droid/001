@@ -213,7 +213,8 @@ test('the live card is drawn in the lineup\'s format, with v2.1\'s data and no i
     const p = page({ loggedIn });
     const html = p.agentCardHtml(Lineup.liveV21Agent(boardAnswer(loggedIn ? 'member' : 'visitor')));
     const label = loggedIn ? 'member' : 'visitor';
-    assert.match(html, /^<article class="panel" data-agent="v2\.1-live"/);
+    // No risk level is claimed, so no risk colour: the border is neutral.
+    assert.match(html, /^<article class="panel" data-agent="v2\.1-live" style="border-top:3px solid var\(--text-3\);/);
     assert.match(html, /<b style="font-size:var\(--fs-lg\)">v2\.1<\/b>/);
     // Labelled live, with its venue and the markets its recipe reads.
     assert.match(html, /<span class="chip" data-live="v2\.1"[^>]*>● Live<\/span>/);
@@ -225,7 +226,8 @@ test('the live card is drawn in the lineup\'s format, with v2.1\'s data and no i
       .map((k) => ({ label: k, value: 'not measured' })));
     assert.match(html, /data-record="not-measured"[^>]*>No trade record on this website is tied to v2\.1/);
     assert.doesNotMatch(html, /Frozen backtest|No track record published|—/, `${label}: no backtest line, no dash`);
-    // Its links: the board and the leaderboard.
+    // Its links: the board (also its public page, the card's ↗) and the leaderboard.
+    assert.match(html, /<a href="#signals\/v21" title="Public shareable page"[^>]*aria-label="Public page for v2\.1">↗<\/a>/);
     assert.match(html, /href="#signals\/v21"[^>]*data-live-link="board"/);
     assert.match(html, /href="#leaderboard"[^>]*data-live-link="leaderboard"/);
     // The follow rule's chip, and none of the doors a catalogue card opens.

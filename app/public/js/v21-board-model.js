@@ -603,8 +603,8 @@
     // text, as the Telegram cards print it
     priceText, percentText, clockText, dayClockText, trendWord, unreadReason, entryLine,
     notCurrentText, PLACES_NOTHING, REFERENCE_LEVELS, CONFLUENCE_LABEL,
-    // the board
-    boardHtml, panelLoader, ABSENT_TEXT,
+    // the board, and the door's answer checked (the Agents tab's live card reads it)
+    boardHtml, panelLoader, readingOf, ABSENT_TEXT,
     // one market
     cardHtml, cardPage, cardFault, askedFrom, href, apiHref,
   };

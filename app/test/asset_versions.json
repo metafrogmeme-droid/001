@@ -7,13 +7,17 @@
     "v": 3,
     "sha": "f68d9fa4aa93124e"
   },
+  "js/agent-lineup.js": {
+    "v": 1,
+    "sha": "7fa7f11b4879f9a5"
+  },
   "js/agent-page.js": {
     "v": 2,
     "sha": "57210c73a86e7dea"
   },
   "js/agent-scorecard.js": {
-    "v": 9,
-    "sha": "a036e1232945c749"
+    "v": 10,
+    "sha": "683bc9f2fa62cd20"
   },
   "js/ambient.js": {
     "v": 3,
@@ -112,8 +116,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 259,
-    "sha": "b67603b629c92922"
+    "v": 260,
+    "sha": "63be5db16c2ffca6"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -476,8 +480,8 @@
     "sha": "3e1511caf11b13ff"
   },
   "js/v21-board-model.js": {
-    "v": 1,
-    "sha": "6f2e907286a317e6"
+    "v": 2,
+    "sha": "a1dad0e6f77a115f"
   },
   "js/v21-receipts-model.js": {
     "v": 2,

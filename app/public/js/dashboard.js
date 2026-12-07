@@ -8214,6 +8214,10 @@
   // construction: design + regime + qualitative risk only — never a dollar
   // figure, never a fabricated return. Verified performance lives on the honest
   // Strategy Lab (frozen-data backtests) and the verifiable leaderboard.
+  //
+  // The lineup also holds the live v2.1 card, made by agent-lineup.js from
+  // the v2.1 board's own answer, and one order for every card (see there).
+  // ── agent card: start
   const _riskBorder = { tight: 'var(--up)', balanced: 'var(--gold-bright)', aggressive: 'var(--warn, #e0913a)' };
   // The Lab request for a card is AgentScorecard.labBody: one reading of the
   // card's gate names, shared with the test that holds it to the generator.
@@ -8232,6 +8236,55 @@
       + `<a href="#leaderboard">${esc(word)}</a>`
       + `${esc(note.slice(at + word.length))}</p>`;
   }
+
+  // One card of the lineup. A catalogue agent's record is its frozen
+  // backtest (scoreBlock). The live v2.1 card has no record on this website:
+  // its readings say "not measured" and why, it links to the v2.1 board and
+  // the leaderboard, and it opens no Lab (no frozen run), no "Run on my bot"
+  // (not a preset) and no ask (the chat has nothing of v2.1's to ground an
+  // answer in). Its follow chip is the follow rule's own.
+  function agentCardHtml(a) {
+    const L = window.AgentLineup;
+    const live = !!(L && L.isLive(a));
+    // The border is a risk colour, and no risk level is claimed for the live
+    // card, so its border is the neutral text colour.
+    const border = live ? 'var(--text-3)' : (_riskBorder[a.risk] || 'var(--gold-bright)');
+    const chips = (live ? L.liveChipsHtml(a) : '') + [
+      a.risk_label ? `<span class="chip" style="font-size:11px">${esc(a.risk_label)}</span>` : '',
+      a.regime ? `<span class="chip" style="font-size:11px">${esc(a.regime)}</span>` : '',
+      a.horizon ? `<span class="chip" style="font-size:11px">${esc(a.horizon)}</span>` : '',
+    ].filter(Boolean).join('');
+    const hasSc = !!(a.scorecard && a.scorecard.metrics);
+    // A frozen run is the only thing Reproduce can re-run. A card with
+    // no measured universe does not get a Lab button.
+    const labButton = hasSc
+      ? `<button class="btn btn--primary btn--sm" data-agentlab="${esc(a.id)}" type="button">Reproduce in Lab</button>`
+      : '';
+    // The ↗ is the agent's public page; the live card's is the v2.1 board.
+    const pageAttrs = `title="Public shareable page" style="margin-left:6px;font-size:var(--fs-sm);color:var(--text-3)" aria-label="${esc(TF('aria.public_page_for', 'Public page for {name}', { name: a.name }))}"`;
+    const pageLink = live
+      ? `<a href="${esc(L.BOARD_HREF)}" ${pageAttrs}>↗</a>`
+      : `<a href="/agents/${esc(a.id)}" ${pageAttrs}>↗</a>`;
+    return `<article class="panel" data-agent="${esc(a.id)}" style="border-top:3px solid ${border};display:flex;flex-direction:column;gap:var(--s2)">
+          <div class="row" style="gap:var(--s2);align-items:center">
+            <span style="font-size:26px;line-height:1">${esc(a.icon || '🤖')}</span>
+            <div style="min-width:0"><b style="font-size:var(--fs-lg)">${esc(a.name)}</b>
+              ${pageLink}</div>
+          </div>
+          ${a.tagline ? `<p class="small" style="color:var(--text-2)">${esc(a.tagline)}</p>` : ''}
+          <p class="small muted" style="margin:0"><b>How it trades:</b> ${esc(a.how)}</p>
+          <div class="row" style="gap:6px;flex-wrap:wrap">${chips}</div>
+          ${a.followers ? `<div class="small" style="color:var(--text-3)">👥 ${esc(String(a.followers))} ${esc(T('mk.following_w', 'following'))}</div>` : ''}
+          <div style="border-top:1px solid rgba(128,128,128,.15);padding-top:var(--s2)">${live ? L.liveRecordHtml(a) : scoreBlock(a.scorecard)}</div>
+          <div class="row mt-2" style="gap:var(--s2);flex-wrap:wrap;margin-top:auto">
+            ${labButton}
+            ${window.AgentScorecard ? window.AgentScorecard.followButtonHtml(a, LOGGED_IN, _agentFollows.has(a.id)) : ''}
+            ${LOGGED_IN && a.live_runs !== false ? `<button class="btn btn--ghost btn--sm" data-botstrat="${esc(a.id)}" type="button">${_botStrat.slug === a.id ? '🤖 ✓ ' + esc(T('bs.on_bot', 'On your bot')) : '🤖 ' + esc(T('bs.run_b', 'Run on my bot'))}</button>` : ''}
+            ${live ? L.liveLinksHtml() : `<button class="btn btn--ghost btn--sm" data-agentask="${esc(a.name)}" type="button">Ask the agent</button>`}
+          </div>
+        </article>`;
+  }
+  // ── agent card: end
 
   async function renderAgents() {
     const $ = id => document.getElementById(id);
@@ -8261,6 +8314,13 @@
       </section>`);
 
     await renderPanel(C('agents'), async () => {
+      // The live v2.1 card reads the board's own door, beside the catalogue
+      // and never in its place: a board that cannot be read leaves the card
+      // saying so, and the catalogue's cards still render. Asked first, so
+      // the two reads overlap.
+      const v21Read = fetchJSON('/api/signals/v21', { timeoutMs: 7000 })
+        .then((res) => (res && res.ok && !res.unreadable ? res.data : null))
+        .catch(() => null);
       const r = await fetchJSON('/api/public/strategies', { timeoutMs: 16000, auth: false });
       if (r.status === 503) {
         return `<div class="state-block"><svg class="icon"><use href="#icon-offline"></use></svg>
@@ -8268,7 +8328,6 @@
       }
       mustRead(r);
       const agents = (r.data && r.data.agents) || [];
-      if (!agents.length) return null;
       agentCards = agents;
       // Which agents does this user follow? (logged-in only; drives the button
       // state + the live-picks panel below.)
@@ -8285,39 +8344,14 @@
         } catch (_) { /* keep the last known list */ }
       }
       const note = (r.data && r.data.note) || '';
-      const cards = agents.map(a => {
-        const border = _riskBorder[a.risk] || 'var(--gold-bright)';
-        const chips = [
-          a.risk_label ? `<span class="chip" style="font-size:11px">${esc(a.risk_label)}</span>` : '',
-          a.regime ? `<span class="chip" style="font-size:11px">${esc(a.regime)}</span>` : '',
-          a.horizon ? `<span class="chip" style="font-size:11px">${esc(a.horizon)}</span>` : '',
-        ].filter(Boolean).join('');
-        const hasSc = !!(a.scorecard && a.scorecard.metrics);
-        // A frozen run is the only thing Reproduce can re-run. A card with
-        // no measured universe does not get a Lab button.
-        const labButton = hasSc
-          ? `<button class="btn btn--primary btn--sm" data-agentlab="${esc(a.id)}" type="button">Reproduce in Lab</button>`
-          : '';
-        return `<article class="panel" style="border-top:3px solid ${border};display:flex;flex-direction:column;gap:var(--s2)">
-          <div class="row" style="gap:var(--s2);align-items:center">
-            <span style="font-size:26px;line-height:1">${esc(a.icon || '🤖')}</span>
-            <div style="min-width:0"><b style="font-size:var(--fs-lg)">${esc(a.name)}</b>
-              <a href="/agents/${esc(a.id)}" title="Public shareable page" style="margin-left:6px;font-size:var(--fs-sm);color:var(--text-3)" aria-label="${esc(TF('aria.public_page_for', 'Public page for {name}', { name: a.name }))}">↗</a></div>
-          </div>
-          ${a.tagline ? `<p class="small" style="color:var(--text-2)">${esc(a.tagline)}</p>` : ''}
-          <p class="small muted" style="margin:0"><b>How it trades:</b> ${esc(a.how)}</p>
-          <div class="row" style="gap:6px;flex-wrap:wrap">${chips}</div>
-          ${a.followers ? `<div class="small" style="color:var(--text-3)">👥 ${esc(String(a.followers))} ${esc(T('mk.following_w', 'following'))}</div>` : ''}
-          <div style="border-top:1px solid rgba(128,128,128,.15);padding-top:var(--s2)">${scoreBlock(a.scorecard)}</div>
-          <div class="row mt-2" style="gap:var(--s2);flex-wrap:wrap;margin-top:auto">
-            ${labButton}
-            ${window.AgentScorecard ? window.AgentScorecard.followButtonHtml(a, LOGGED_IN, _agentFollows.has(a.id)) : ''}
-            ${LOGGED_IN && a.live_runs !== false ? `<button class="btn btn--ghost btn--sm" data-botstrat="${esc(a.id)}" type="button">${_botStrat.slug === a.id ? '🤖 ✓ ' + esc(T('bs.on_bot', 'On your bot')) : '🤖 ' + esc(T('bs.run_b', 'Run on my bot'))}</button>` : ''}
-            <button class="btn btn--ghost btn--sm" data-agentask="${esc(a.name)}" type="button">Ask the agent</button>
-          </div>
-        </article>`;
-      }).join('');
-      return `<div class="grid-cards" style="display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${cards}</div>
+      // One order for the lineup (agent-lineup.js): v2.1, the agents offered
+      // for follow, the rest; each group by the profit factor its cards print.
+      // Without the card's reading there is no order to make and no live
+      // card to build, so the catalogue is drawn as it arrived.
+      const L = window.AgentScorecard ? window.AgentLineup : null;
+      const lineup = L ? L.orderLineup([L.liveV21Agent(await v21Read)].concat(agents)) : agents;
+      if (!lineup.length) return null;
+      return `<div class="grid-cards" style="display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${lineup.map(agentCardHtml).join('')}</div>
         ${catalogueFoot(note)}`;
     }, { timeoutMs: 18000, errorText: T('dd.err_agents', 'The agent catalogue could not be read from the bot. Retry — the lineup stays empty until the catalogue answers.') });
 
