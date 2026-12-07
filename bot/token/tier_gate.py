@@ -268,7 +268,14 @@ def _role_allows(users, uid, permission: str) -> bool:
         return False
 
 
-def plan_ladder(users=None, uid=None) -> dict:
+def _role_holds(role: str, permission: str) -> bool:
+    """Does ``role`` carry ``permission``? An unknown role carries nothing."""
+    from bot.utils.user_store import ROLE_PERMISSIONS
+    perms = ROLE_PERMISSIONS.get(role, set())
+    return "*" in perms or permission in perms
+
+
+def plan_ladder(users=None, uid=None, *, role: Optional[str] = None) -> dict:
     """What each tier buys on THIS deployment, read from what enforces it.
 
     Every card that names a tier renders this, so none of them can list a
@@ -281,7 +288,13 @@ def plan_ladder(users=None, uid=None) -> dict:
 
     With a caller (``users``, ``uid``) a command is listed only if the
     caller's role may run it: the tier is not the only gate in front of it.
+    With a ``role`` instead, the same question is asked of that role, for a
+    reader who has no account yet (the website's price list asks it for the
+    role a newcomer is admitted with). A caller and a role together are
+    refused: two answers to one question.
     """
+    if role is not None and users is not None:
+        raise TypeError("plan_ladder takes a caller or a role, not both")
     from bot.web import chat_quota
     try:
         from bot.config import CONFIG
@@ -306,8 +319,12 @@ def plan_ladder(users=None, uid=None) -> dict:
                 # (RCLAW_TIER_FEATURES): named as the operator wrote it.
                 unlocks.append({"feature": f, "commands": []})
                 continue
-            commands = [c for c, perm in pairs
-                        if users is None or _role_allows(users, uid, perm)]
+            if users is not None:
+                commands = [c for c, perm in pairs if _role_allows(users, uid, perm)]
+            elif role is not None:
+                commands = [c for c, perm in pairs if _role_holds(role, perm)]
+            else:
+                commands = [c for c, _perm in pairs]
             if commands:
                 unlocks.append({"feature": f, "commands": commands})
         tiers.append({

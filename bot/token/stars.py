@@ -5,14 +5,23 @@ R-3). What is sold is compute: the tiers of ``tier_gate.plan_ladder``, for a
 fixed number of days, never calls, live access or limits (``NEVER_GATED``).
 
     STARS_PAYMENTS_ENABLED=false   # master switch, off by default
-    STARS_PRO_PRICE=               # whole Stars for one period of Pro; empty => not sold
-    STARS_ELITE_PRICE=             # the same for Elite
+    STARS_PRO_PRICE=750            # whole Stars for one period of Pro
+    STARS_ELITE_PRICE=2000         # the same for Elite
     STARS_PERIOD_DAYS=30           # length of one period
+
+The prices are placeholders (``PLACEHOLDER_STARS``) until the operator sets
+the real ones. An unset or empty price is the placeholder; a price set to
+anything but a whole number above zero sells nothing, and is never read as
+the placeholder, because a typo is not a request for it. ``price_source``
+says which of the three a price is, for the operator's own view.
 
 A tier is offered only while it adds something on THIS deployment
 (`benefits`): selling a period that changes nothing is the defect the revenue
 review found in every upgrade prompt. Digital goods in a Telegram bot are paid
 in Stars (currency ``XTR``) with an empty provider token.
+
+``price_list`` is what the website's /pricing page renders: the same prices,
+the same benefits and the same on-sale answer /upgrade issues invoices from.
 """
 
 from __future__ import annotations
@@ -27,9 +36,35 @@ SOLD = ("pro", "elite")
 _PAYLOAD_TAG = "rc1"
 _DEFAULT_DAYS = 30
 
+#: Config placeholders, in whole Stars for one period, until the operator
+#: sets the real prices with STARS_PRO_PRICE and STARS_ELITE_PRICE.
+PLACEHOLDER_STARS: dict[str, int] = {"pro": 750, "elite": 2000}
+
+#: Never sold, whatever the tier (docs/TIER_MODEL.md §6, ``NEVER_GATED``).
+#: The /upgrade card and the website's price list both print this list.
+NEVER_SOLD = ("the kill switch", "your own positions and risk",
+              "why a trade was refused", "live trading")
+
+#: Why a tier is not on sale, in the order they are asked.
+NOT_ON_SALE_PAYMENTS_OFF = "payments_off"
+NOT_ON_SALE_PRICE_UNREADABLE = "price_unreadable"
+NOT_ON_SALE_ADDS_NOTHING = "adds_nothing"
+
 
 def _env(name: str) -> str:
     return (os.environ.get(name) or "").strip()
+
+
+#: (name, value) pairs already warned about. The price list is read on every
+#: /pricing request, so a bad value is logged once, not once per visitor.
+_WARNED: set[tuple[str, str]] = set()
+
+
+def _warn_once(name: str, raw: str, why: str) -> None:
+    if (name, raw) in _WARNED:
+        return
+    _WARNED.add((name, raw))
+    system_log.warning("stars: %s=%r %s; that tier is not sold", name, raw, why)
 
 
 def _positive_int(name: str) -> Optional[int]:
@@ -39,10 +74,10 @@ def _positive_int(name: str) -> Optional[int]:
     try:
         value = int(raw)
     except ValueError:
-        system_log.warning("stars: %s=%r is not a whole number; that tier is not sold", name, raw)
+        _warn_once(name, raw, "is not a whole number")
         return None
     if value <= 0:
-        system_log.warning("stars: %s=%r is not above zero; that tier is not sold", name, raw)
+        _warn_once(name, raw, "is not above zero")
         return None
     return value
 
@@ -51,11 +86,37 @@ def period_days() -> int:
     return _positive_int("STARS_PERIOD_DAYS") or _DEFAULT_DAYS
 
 
-def price(tier: str) -> Optional[int]:
-    """Stars for one period of ``tier``, or None when it is not for sale."""
+def _read_price(tier: str) -> tuple[Optional[str], Optional[int]]:
+    """``(source, stars)`` for ``tier``, the environment read once."""
     if tier not in SOLD:
-        return None
-    return _positive_int(f"STARS_{tier.upper()}_PRICE")
+        return None, None
+    name = f"STARS_{tier.upper()}_PRICE"
+    if not _env(name):
+        return "placeholder", PLACEHOLDER_STARS[tier]
+    value = _positive_int(name)
+    return ("set", value) if value is not None else ("unreadable", None)
+
+
+def price_source(tier: str) -> Optional[str]:
+    """Where the price of ``tier`` comes from: ``"set"`` (a whole number above
+    zero), ``"placeholder"`` (unset or empty) or ``"unreadable"`` (anything
+    else, which sells nothing). None for a tier that is never sold."""
+    return _read_price(tier)[0]
+
+
+def price(tier: str) -> Optional[int]:
+    """Stars for one period of ``tier``, or None when it is not for sale.
+
+    The operator's price when one is set, the placeholder while none is, and
+    None for a price that is not a whole number above zero.
+    """
+    return _read_price(tier)[1]
+
+
+def never_sold_text() -> str:
+    """``NEVER_SOLD`` as one phrase: "a, b, c, and d"."""
+    head, last = NEVER_SOLD[:-1], NEVER_SOLD[-1]
+    return f"{', '.join(head)}, and {last}"
 
 
 def payments_on() -> bool:
@@ -103,6 +164,49 @@ def offers(ladder: dict) -> list[dict]:
             out.append({"tier": tier, "stars": stars, "days": period_days(),
                         "benefits": adds})
     return out
+
+
+def price_list(ladder: dict) -> dict:
+    """The price list the website's /pricing page renders.
+
+    For each tier sold: its price in Stars for one period (None when the
+    price set is unreadable, never a zero), where that price comes from, what
+    it adds here (``benefits``), and whether /upgrade would issue an invoice
+    for it now, which is ``offers`` asked once, not a second reading. A tier
+    not on sale says why. Nothing about stakes is copied out of the ladder:
+    this list sells Stars periods and nothing else.
+    """
+    live = {o["tier"]: o for o in offers(ladder)}
+    on = payments_on()
+    tiers = []
+    for tier in SOLD:
+        stars = price(tier)
+        adds = benefits(ladder, tier)
+        why: Optional[str]
+        if tier in live:
+            why = None
+        elif not on:
+            why = NOT_ON_SALE_PAYMENTS_OFF
+        elif stars is None:
+            why = NOT_ON_SALE_PRICE_UNREADABLE
+        else:
+            why = NOT_ON_SALE_ADDS_NOTHING
+        tiers.append({
+            "tier": tier,
+            "name": tier.capitalize(),
+            "stars": stars,
+            "price_source": price_source(tier),
+            "benefits": adds,
+            "on_sale": tier in live,
+            "not_on_sale": why,
+        })
+    return {
+        "currency": CURRENCY,
+        "period_days": period_days(),
+        "payments_on": on,
+        "tiers": tiers,
+        "never_sold": list(NEVER_SOLD),
+    }
 
 
 def payload(uid: str, tier: str, days: int, stars: int) -> str:

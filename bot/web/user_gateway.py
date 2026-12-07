@@ -3722,6 +3722,27 @@ async def handle_user_strategy_set(request: web.Request) -> web.Response:
                               "selected_label": cfg.get("label", stored)})
 
 
+async def handle_pricing_public(request: web.Request) -> web.Response:
+    """GET /gateway/public/pricing — the price list the website's /pricing
+    page renders (``stars.price_list``): Pro and Elite in Telegram Stars for
+    one period, what each adds here, and whether /upgrade sells it now.
+
+    Public-safe by construction: no account and no user store is in scope.
+    The ladder is read for the role a newcomer is admitted with
+    (``SELF_ADMISSION_ROLE``), because the page speaks to people with no
+    account yet. A list that cannot be read is a 503 naming the exception
+    class, never an empty list and never a default price.
+    """
+    from bot.token import stars, tier_gate
+    from bot.utils.user_store import SELF_ADMISSION_ROLE
+    try:
+        body = stars.price_list(tier_gate.plan_ladder(role=SELF_ADMISSION_ROLE))
+    except Exception as exc:  # noqa: BLE001
+        return web.json_response({"error": "unreadable", "detail": type(exc).__name__},
+                                 status=503)
+    return web.json_response(body)
+
+
 async def handle_strategies_public(request: web.Request) -> web.Response:
     """GET /gateway/public/strategies — the Strategy-Agent marketplace catalogue,
     no auth. Public-safe by construction: each card is one of the real engine
@@ -6019,6 +6040,7 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app.router.add_get("/public/leaderboard", handle_leaderboard_public)
     # Strategy-Agent marketplace catalogue (public, read-only, §4-safe).
     app.router.add_get("/public/strategies", handle_strategies_public)
+    app.router.add_get("/public/pricing", handle_pricing_public)
     app.router.add_get("/public/strategy-scan", handle_strategy_scan_public)
     # Per-user bot strategy — the web mirror of /mystrategy (user-authed).
     app.router.add_get("/user/strategy", handle_user_strategy_get)
