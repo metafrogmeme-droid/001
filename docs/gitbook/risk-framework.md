@@ -334,7 +334,7 @@ unmapped bucket.
 
 RUNECLAW defaults to paper trading:
 
-1. **Safety.** Anyone can run the full system without risking money.
+1. **No capital at risk.** Anyone can run the full system without risking money.
 2. **Iterative development.** A strategy can be tested and refined before capital is at risk.
 3. **Regulatory caution.** Automated trading with real funds may have legal implications
    depending on jurisdiction.

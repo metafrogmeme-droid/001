@@ -152,11 +152,13 @@ router.get('/rwa', async (req, res) => {
 });
 
 // GET /api/market/etf-flows — US spot crypto ETF net flows (SoSoValue, daily;
-// public market facts). A read that reached no asset is a 502, never "no flows".
+// public market facts). A read that reached no asset is a 502, never "no flows",
+// unless an earlier reading is served marked `stale`. A stale reading is cached
+// a minute rather than five, so the fresh one shows sooner.
 router.get('/etf-flows', async (req, res) => {
   try {
     const flows = await require('../lib/etf_flows').getEtfFlows();
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', `public, max-age=${flows.stale ? 60 : 300}`);
     res.json(flows);
   } catch (err) {
     res.status(502).json({ error: 'ETF flows unavailable' });

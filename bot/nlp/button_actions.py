@@ -53,10 +53,14 @@ BUTTON_ACTIONS: tuple[str, ...] = (
     "dupstrike:",
     "emergency_cancel",
     "emergency_confirm",
+    "help:more",
     "lang:",
     "latest_signal",
     "mode_",
     "nav:",
+    "onb:alerts",
+    "onb:lang:",
+    "onb:v21",
     "open_warroom",
     "orders",
     "pane:",
@@ -208,6 +212,11 @@ CALLBACK_PERMISSION: dict[str, str] = {
     # flag, a private chat and `_is_admin` again, and finds a card only under
     # the presser's own id.
     "v21o:": "admin",
+    # The first minute's signal and alert taps (`StartCommands`): `scan` is
+    # what `/v21` and `/watch` each ask at their `@guard`, so a role that
+    # cannot run the command cannot press the button that stands for it.
+    "onb:v21": "scan",
+    "onb:alerts": "scan",
 }
 
 #: Every other row, with the reason it needs no gate HERE. A reason rather than
@@ -223,10 +232,13 @@ CALLBACK_NO_PERMISSION: dict[str, str] = {
     "dupstrike:": "admin-gated in the branch (`_is_admin`); the strike re-reads "
                   "the books first, keeps the row it takes out, and is audited",
     "emergency_cancel": "a cancellation: it changes nothing",
+    "help:more": "the rest of `/help`, which needs no permission: the reference "
+                 "`render_help` draws for the presser's own role",
     "lang:": "the caller's own display language",
     "latest_signal": "delegates to `_cmd_latest_signal`, which carries its own "
                      "`@guard`",
     "nav:": "navigation between panes; each pane re-runs its own guarded read",
+    "onb:lang:": "the caller's own display language, as `lang:` sets it",
     "open_warroom": "navigation: opens the war-room pane, reads nothing new",
     "orders": "delegates to `_cmd_orders`, which carries its own `@guard`",
     "pane:": "navigation between panes; each pane re-runs its own guarded read",

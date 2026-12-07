@@ -15,119 +15,72 @@
  * both against most programs' terms and the fastest way to burn users' gas
  * for nothing. The radar informs; the human participates.
  *
- * Freshness: campaigns churn. The built-in seed is a hand-curated snapshot
- * (see CURATED_AT) and every entry carries its official link — verify there
- * before acting. Operators can replace the catalog without a deploy via
- * AIRDROP_CATALOG_PATH (a JSON file with the same shape).
+ * Freshness: campaigns churn. The list ships in app/data/airdrop_catalog.json
+ * with `curated_at`, the day every entry was checked against its official
+ * link: one file, so the date cannot drift from the list it dates. Every
+ * entry carries its official link; verify there before acting. Operators can
+ * replace the list without a deploy via AIRDROP_CATALOG_PATH: a JSON file of
+ * the same shape, `{curated_at, campaigns}`. A bare list of campaigns (the
+ * older shape) states no date and is shown as undated, never under the
+ * shipped list's date.
  */
 
 const fs = require('fs');
+const path = require('path');
 const { getWalletPortfolio, walletAddressOf } = require('./wallet');
 
-const CURATED_AT = '2026-01';
+/** The shipped list and the day it was curated. Shape per entry: key, name,
+ *  project_type, chains[] (keys matching lib/wallet CHAINS where applicable,
+ *  or 'testnet'), status ('live'|'expected'|'points'),
+ *  costs ('free'|'gas-only'|'capital'), effort ('low'|'medium'|'high'),
+ *  requirements[], steps[] (the guided checklist — human actions),
+ *  official_url, notes. */
+const CATALOG_FILE = path.join(__dirname, '..', 'data', 'airdrop_catalog.json');
 
-// Built-in seed catalog. Shape per entry:
-//   key, name, project_type, chains[] (keys matching lib/wallet CHAINS where
-//   applicable, or 'testnet'), status ('live'|'expected'|'points'),
-//   costs ('free'|'gas-only'|'capital'), effort ('low'|'medium'|'high'),
-//   requirements[], steps[] (the guided checklist — human actions),
-//   official_url, notes.
-const SEED_CATALOG = [
-  {
-    key: 'monad-testnet',
-    name: 'Monad testnet',
-    project_type: 'L1 (parallel EVM)',
-    chains: ['testnet'],
-    status: 'live',
-    costs: 'free',
-    effort: 'low',
-    requirements: ['An EVM wallet you own', 'Testnet tokens from the official faucet'],
-    steps: [
-      'Open the official site and confirm the URL from the project\'s verified socials',
-      'Request testnet funds from the official faucet (never pay for testnet tokens)',
-      'Use the network genuinely: deploy, swap, or try the dApps you actually find interesting',
-      'Keep using the SAME wallet you\'d want any future recognition on',
-    ],
-    official_url: 'https://testnet.monad.xyz',
-    notes: 'No airdrop is promised. Genuine testnet feedback is the activity that matters.',
-  },
-  {
-    key: 'megaeth-testnet',
-    name: 'MegaETH testnet',
-    project_type: 'Ethereum L2 (real-time)',
-    chains: ['testnet'],
-    status: 'live',
-    costs: 'free',
-    effort: 'low',
-    requirements: ['An EVM wallet you own', 'Faucet testnet ETH'],
-    steps: [
-      'Verify the official testnet URL via the project\'s verified channels',
-      'Claim faucet funds and try the ecosystem apps yourself',
-      'Report real bugs/feedback through official channels — that is what testnets reward, when they reward anything',
-    ],
-    official_url: 'https://testnet.megaeth.com',
-    notes: 'No airdrop is promised.',
-  },
-  {
-    key: 'base-onchain',
-    name: 'Base onchain activity',
-    project_type: 'Ethereum L2 (Coinbase)',
-    chains: ['base'],
-    status: 'expected',
-    costs: 'gas-only',
-    effort: 'low',
-    requirements: ['A funded wallet on Base (gas)'],
-    steps: [
-      'Bridge a small amount you actually intend to use to Base via the official bridge',
-      'Use apps you genuinely want — swaps, mints, names — as yourself, on your one wallet',
-    ],
-    official_url: 'https://base.org',
-    notes: 'Base has never promised a token. Treat any activity as its own reward, not a farm.',
-  },
-  {
-    key: 'hyperliquid-ecosystem',
-    name: 'HyperEVM ecosystem',
-    project_type: 'DEX L1 ecosystem',
-    chains: ['ethereum'],
-    status: 'points',
-    costs: 'capital',
-    effort: 'medium',
-    requirements: ['Capital you can afford to deploy', 'Understanding of each app\'s risk'],
-    steps: [
-      'Research each HyperEVM app\'s points program on its official docs',
-      'Deploy only capital whose loss you can absorb — points never justify bad risk',
-      'Track your positions in the Portfolio view like any other exposure',
-    ],
-    official_url: 'https://hyperliquid.xyz',
-    notes: 'Ecosystem apps run points programs; the base HYPE airdrop already happened (Nov 2024).',
-  },
-  {
-    key: 'arbitrum-open',
-    name: 'Arbitrum ecosystem incentives',
-    project_type: 'Ethereum L2',
-    chains: ['arbitrum'],
-    status: 'live',
-    costs: 'gas-only',
-    effort: 'medium',
-    requirements: ['A funded wallet on Arbitrum'],
-    steps: [
-      'Check current STIP/incentive rounds on the official Arbitrum governance forum',
-      'Use incentivized protocols you\'d use anyway — incentives change weekly, verify before acting',
-    ],
-    official_url: 'https://arbitrum.foundation',
-    notes: 'Protocol-level incentive rounds, not a chain airdrop.',
-  },
-];
+/** A stated curation date, `YYYY-MM-DD` or `YYYY-MM`, that the calendar
+ *  accepts; null for anything else. */
+function curatedDate(v) {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s);
+  if (!m) return null;
+  const day = `${m[1]}-${m[2]}-${m[3] || '01'}`;
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day ? s : null;
+}
 
-function loadCatalog() {
+/** A catalog file's parsed JSON as `{curated_at, campaigns}`: the dated
+ *  object, or a bare list whose date is not stated. Null when it holds no
+ *  campaign. */
+function catalogOf(parsed) {
+  if (Array.isArray(parsed)) return parsed.length ? { curated_at: null, campaigns: parsed } : null;
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.campaigns) || !parsed.campaigns.length) {
+    return null;
+  }
+  return { curated_at: curatedDate(parsed.curated_at), campaigns: parsed.campaigns };
+}
+
+const SEED = catalogOf(JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8')));
+if (!SEED) throw new Error('the shipped airdrop catalog holds no campaign');
+const SEED_CATALOG = SEED.campaigns;
+const CURATED_AT = SEED.curated_at;
+
+/** The list in use, with its own date: the operator's file when
+ *  AIRDROP_CATALOG_PATH names one that holds a campaign, else the shipped
+ *  one. A broken or empty file never blanks the radar. */
+function loadSource() {
   const p = process.env.AIRDROP_CATALOG_PATH;
   if (p) {
     try {
-      const rows = JSON.parse(fs.readFileSync(p, 'utf8'));
-      if (Array.isArray(rows) && rows.length) return rows;
-    } catch (e) { /* fall through to seed — a broken file never blanks the radar */ }
+      const c = catalogOf(JSON.parse(fs.readFileSync(p, 'utf8')));
+      if (c) return c;
+    } catch (e) { /* fall through to the shipped list — a broken file never blanks the radar */ }
   }
-  return SEED_CATALOG;
+  return SEED;
+}
+
+function loadCatalog() {
+  return loadSource().campaigns;
 }
 
 // ── Eligibility mirror (read-only, honest) ───────────────────────────────────
@@ -163,10 +116,12 @@ const ANTI_SYBIL_NOTE =
   + 'programs\' terms, is actively hunted by sybil filters, and gets activity '
   + 'retroactively disqualified — RUNECLAW will never do it.';
 
-function buildAirdropRadar(catalog, walletCtx) {
+/** The radar over `catalog`, dated by `curatedAt` (null: the list states no
+ *  date). */
+function buildAirdropRadar(catalog, walletCtx, curatedAt = null) {
   return {
     generated_at: new Date().toISOString(),
-    curated_at: CURATED_AT,
+    curated_at: curatedAt,
     read_only: true,
     participation: PARTICIPATION_NOTE,
     anti_sybil: ANTI_SYBIL_NOTE,
@@ -195,11 +150,13 @@ function setWalletReader(fn) { readWalletPortfolio = fn || getWalletPortfolio; }
 
 /** Radar for an anonymous visitor (no wallet context). */
 function getPublicAirdropRadar() {
-  return buildAirdropRadar(loadCatalog(), null);
+  const src = loadSource();
+  return buildAirdropRadar(src.campaigns, null, src.curated_at);
 }
 
 /** Radar for a logged-in user — adds hints from their own linked wallet. */
 async function getUserAirdropRadar(userId) {
+  const src = loadSource();
   let walletCtx = null;
   try {
     const address = await walletAddressOf(userId);
@@ -213,7 +170,7 @@ async function getUserAirdropRadar(userId) {
       };
     }
   } catch (e) { /* hints degrade to null — the radar itself never fails on RPC weather */ }
-  return buildAirdropRadar(loadCatalog(), walletCtx);
+  return buildAirdropRadar(src.campaigns, walletCtx, src.curated_at);
 }
 
 // ── The one card ─────────────────────────────────────────────────────────────
@@ -239,7 +196,8 @@ async function airdropChatCard(userId) {
       + (c.hints && c.hints.some(h => h.kind === 'ready') ? ' — ✅ your wallet is ready' : ''));
     return {
       reply_html:
-        `🪂 <b>Airdrop &amp; testnet radar</b> — curated ${r.curated_at}, guided-only<br><br>`
+        `🪂 <b>Airdrop &amp; testnet radar</b> — `
+        + `${r.curated_at ? `curated ${r.curated_at}` : 'curation date not stated'}, guided-only<br><br>`
         + `${r.campaigns.length} tracked campaigns, ${live.length} live.<br>`
         + lines.join('<br>')
         + `<br><br><i>${ANTI_SYBIL_NOTE}</i>`

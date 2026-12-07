@@ -99,7 +99,7 @@ Try /analyze BTC to see RSI in action with full
 confluence scoring.
 ```
 
-### Safety
+### Limits
 
 - Chat cannot place, change or close a trade, halt or resume the engine, or move funds. Asked to, it says so and names the command or button that can.
 - Chat spend counts against the daily LLM budget, and chat stops at its share of it (`LLM_CHAT_BUDGET_SHARE`, default 0.5). The spend is a line on the operator's `/costs` card.

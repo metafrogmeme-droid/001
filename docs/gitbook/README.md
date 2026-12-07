@@ -9,7 +9,7 @@ Welcome to the official RUNECLAW documentation. It is on the website at
 
 RUNECLAW is a risk-first AI trading assistant. It scans Bitget markets for opportunities, builds trade ideas from technical indicators with a rule engine (a configured LLM's read rides along and decides nothing unless `LLM_DECIDES` is on), applies macro and volatility context, enforces strict risk controls, and requires human confirmation before any trade can proceed unless the operator enables auto-confirm (`AUTO_CONFIRM_LIVE_ENABLED` with `AUTO_CONFIRM_THRESHOLD`) — the live flag off in the code and in the shipped `.env.example`, the threshold `0.85` in the code and `1.0` in the example. Even then, a live order nobody confirmed is placed only when a committed eligibility record exists for the running strategy, and none ships.
 
-Out of the box it places no real order: live trading stays off until the operator arms it (see [Enabling Live Trading](live-trading.md)). It is built around safety, transparency, explainability, and disciplined execution.
+Out of the box it places no real order: live trading stays off until the operator arms it (see [Enabling Live Trading](live-trading.md)). It is built around risk control, transparency, explainability, and disciplined execution.
 
 > **RUNECLAW is not another hype bot. It is a survival-first AI trading agent.**
 
@@ -55,9 +55,8 @@ Structured Audit Log
 - [Telegram Dashboard & AI Chat](v5-dashboard.md) -- The Telegram dashboard cards and the built-in AI chat
 - [Skills & Commands](skills-and-commands.md) -- Telegram commands and the skill system
 - [Telegram Confirmation Flow](telegram-confirmation.md) -- How a trade idea is confirmed, re-checked and executed
-- [AI Learning System](ai-learning-system.md) -- The learning modules and the safety policy that governs them
+- [AI Learning System](ai-learning-system.md) -- The learning modules and the change policy that governs them
 - [Solana Ecosystem Mode](solana-ecosystem.md) -- The scanner's Solana focus
-- [$RCLAW Token Roadmap](token-roadmap.md) -- The token: utility, tiers, locks and treasury
 - [Pre-Trade Risk Checks](risk-checks-18.md) -- Every check a trade idea must pass
 - [Risk Framework](risk-framework.md) -- How risk is managed and enforced
 - [Agent Hub Alignment](agent-hub-alignment.md) -- How RUNECLAW maps to the Bitget Agent Hub
@@ -77,7 +76,6 @@ Structured Audit Log
 ## Quick Links
 
 - **Website:** [humanoid-traders.com](https://www.humanoid-traders.com/)
-- **$RCLAW token:** [humanoid-traders.com/token](https://www.humanoid-traders.com/token) -- the official mint, the locks and the treasury multisig
 - **Try the Bot:** [@HTRUNECLAW_bot](https://t.me/HTRUNECLAW_bot) -- live on Telegram, try it now
 - **GitHub:** [RUNECLAW](https://github.com/metafrogmeme-droid/001)
 - **Telegram:** [Join Community](https://t.me/+VRNgsmkR5pszZTdk)

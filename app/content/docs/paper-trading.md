@@ -119,7 +119,7 @@ Each person's practice book is saved to `data/portfolio_<user_id>.json` after ev
 - **Atomic writes:** State is written to a temp file, flushed to disk and renamed. A `.json.bak` copy holding the same state is written after it.
 - **Recovery:** A missing file starts a fresh book at `PAPER_BALANCE_USD`. A file that will not load is recovered from its `.json.bak` backup; only if that fails too does the book start fresh, and the failure is logged at CRITICAL level.
 - **No stale overwrite:** A save from a process holding an older copy of the file is refused and kept aside as a `.conflict-<pid>.json` file, rather than written over the newer book.
-- **Thread-safe:** Every read and write of a book runs under that book's lock.
+- **Concurrent access:** Every read and write of a book runs under that book's lock.
 
 The engine's own paper book and the risk state are saved together in `combined_state.json` (`RuneClawEngine._save_combined_state`). If that file exists but cannot be read, it is moved aside to `combined_state.json.corrupt` and the risk engine starts with its breaker tripped until `/reset` (fail-closed).
 

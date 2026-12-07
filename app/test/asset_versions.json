@@ -112,8 +112,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 257,
-    "sha": "b5099ae392159efd"
+    "v": 260,
+    "sha": "b9a9ab46aa06ecd0"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -180,8 +180,8 @@
     "sha": "b174310ee033ad0d"
   },
   "js/escape-model.js": {
-    "v": 2,
-    "sha": "5de9d612a36e126a"
+    "v": 3,
+    "sha": "c18e34a9ef47c505"
   },
   "js/evm-wallet.js": {
     "v": 1,
@@ -192,8 +192,8 @@
     "sha": "698644e78976a6da"
   },
   "js/firewall-model.js": {
-    "v": 1,
-    "sha": "be8d68160630f13d"
+    "v": 2,
+    "sha": "d5ea890fd08470c8"
   },
   "js/fvb-page.js": {
     "v": 2,
@@ -204,8 +204,8 @@
     "sha": "1e0e9008126d5ab4"
   },
   "js/guardian-console.js": {
-    "v": 4,
-    "sha": "6df23a41831248fd"
+    "v": 5,
+    "sha": "ca18636751c9ff5b"
   },
   "js/guardian-orbit.js": {
     "v": 1,
@@ -216,8 +216,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 216,
-    "sha": "5adee8c05e76d556"
+    "v": 217,
+    "sha": "89269d03380c4157"
   },
   "js/icons.js": {
     "v": 6,
@@ -260,12 +260,12 @@
     "sha": "40eac5f4bab10931"
   },
   "js/mode-strip-model.js": {
-    "v": 1,
-    "sha": "8523737307e06ee9"
+    "v": 2,
+    "sha": "c9591d433f71268f"
   },
   "js/palette.js": {
-    "v": 2,
-    "sha": "26d0e008b20caf3f"
+    "v": 3,
+    "sha": "0504d9344a95e6f0"
   },
   "js/panel-error-model.js": {
     "v": 7,
@@ -472,8 +472,8 @@
     "sha": "35084df81d560864"
   },
   "js/txray-model.js": {
-    "v": 2,
-    "sha": "af95f319de3a95b8"
+    "v": 3,
+    "sha": "3e1511caf11b13ff"
   },
   "js/v21-board-model.js": {
     "v": 1,

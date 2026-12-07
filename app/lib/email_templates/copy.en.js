@@ -42,7 +42,7 @@ const FEATURES_UNREADABLE = 'Your dashboard shows what it includes.';
 // notice with something in it. Live mail lists what the bot's plan ladder
 // says at send time (lib/plan_features.js), never these.
 const PREVIEW_FEATURES = {
-  basic: ['Example: Paper trading and the dashboard, the site chat, and the safety tools — including halt, risk, portfolio, and why a trade was refused.'],
+  basic: ['Example: Paper trading and the dashboard, the site chat, and the protection tools — including halt, risk, portfolio, and why a trade was refused.'],
   pro: ['Example: Everything in Basic, plus deeper scans and per-call analysis.'],
   elite: ['Example: Everything in Pro, plus longer research runs such as backtests, walk-forwards, optimization, and the learning tools.'],
 };
@@ -67,7 +67,7 @@ const TEMPLATES = {
         'The server never holds mainnet keys or signs for users. You hold the keys. One caveat: an exchange API key you choose to add for live trading is kept on the server, encrypted, and places orders on your own exchange account. It must be trade-only with withdrawals off, and it is never a wallet key.',
         'Live trading, if you want it later, runs on your own withdrawal-disabled exchange keys and needs operator approval. Paper works without any of that. You can link Telegram from your account when you want exchange-key management, live-trading controls and alerts. We never message you first, and we never ask for your keys.',
       ] },
-      { p: 'Guardian checks, when you use them, give public signals with reasons. They are not a safe or scam verdict.' },
+      { p: 'Guardian checks, when you use them, give public signals with reasons. They are not a verdict either way.' },
       { p: 'Whenever you are ready, step into the Arena.' },
       { cta: { label: 'Open the Arena', url: '{{arena_url}}' } },
       { p: 'Please confirm this email address for your RUNECLAW account.' },
@@ -199,7 +199,7 @@ const TEMPLATES = {
       { p: 'Your RUNECLAW plan is now {{tier_name}}.' },
       { p: 'Here’s what it includes:' },
       { features: true },
-      { p: 'Your dashboard always shows the current plan. Paper trading and the safety tools stay with you on every plan.' },
+      { p: 'Your dashboard always shows the current plan. Paper trading and the protection tools stay with you on every plan.' },
       { cta: { label: 'See your plan', url: '{{dashboard_url}}', primary: true } },
     ],
   },
@@ -214,7 +214,7 @@ const TEMPLATES = {
       { p: 'Your RUNECLAW plan is now {{tier_name}}.' },
       { p: 'Here’s what it includes now:' },
       { features: true },
-      { p: 'Paper trading and the safety tools stay with you. Your dashboard shows the current plan if you want to look it over.' },
+      { p: 'Paper trading and the protection tools stay with you. Your dashboard shows the current plan if you want to look it over.' },
       { cta: { label: 'See your plan', url: '{{dashboard_url}}', primary: true } },
     ],
   },

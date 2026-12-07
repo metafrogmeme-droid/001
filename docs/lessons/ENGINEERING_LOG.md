@@ -31235,6 +31235,199 @@ the mutant was then killed. (`tests/test_the_price_list_is_what_upgrade_charges.
 `tests/test_stars_upgrade.py` and, on the website,
 `app/test/the_pricing_page_is_the_bots_price_list.test.js`.)
 
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE
+
+7 December 2026. The owner set three rules for public site copy. It never
+says "safe" or "safety", nor a word built on them ("unsafe", "safely",
+"safer", "fail-safe", "safeguard"): a check reads, it does not vouch, and the
+landing page's "Safety" door is now "Protection". It names no token of ours:
+the /token page is still served to anyone with its address, but no nav,
+footer, sitemap or served doc offers it, and the token roadmap left the served
+docs for `docs/TOKEN_ROADMAP_OVERVIEW.md`. A check that compares an order with
+the person's own rule answers in one of three sentences, the ones
+`bot/claw_guard/verdicts.py` builds: "Blocked by your rule: …", "Allowed:
+within your limits", "Needs your OK: …".
+
+**One test holds all three.** `app/test/public_copy_wording.test.js` reads
+the dictionary in all fourteen languages, every page in `app/public/` (visible
+text, titles, alt, aria and placeholder text, meta descriptions and inline
+scripts), every page script's string literals, the server's own strings in
+`app/lib/` and `app/routes/` (the MCP tool list /developers prints and the
+emails among them), the served docs and Study Room lessons, the terms page,
+the install manifest and llms.txt. A lower-case string with no space is read
+as an identifier, not copy ('safe' as a stored answer, `scan_token_safety` as
+a tool name), and code in a doc is not prose. Every exception carries a
+reason and is two-way: one that matches nothing fails, which is how
+`app/lib/scam_or_safe.js` came off the list. The Scam or Safe game keeps its
+name behind `SCAM_OR_SAFE_V0`, off by default, until the owner renames it.
+
+**The pattern reads English in every language; the native word it cannot
+judge.** The dictionary check catches "safe" left untranslated in any
+language, not "seguridad" or "Sicherheit". The rewrite replaced the native
+word by hand in all fourteen languages, following the English: "safety layer"
+became "protection layer", "unknown is not the same as safe" became "… the
+same as harmless", "a safety aid" became "a decision aid". A later translation
+can bring the native word back and no gate will notice, so read the
+translations when you change the English. German "Sicherheiten" is collateral
+and stays.
+
+**The Arena's envelope refusal is the first sentence.**
+`app/lib/envelope_guard.js` exports `BLOCK_PREFIX` and opens every refusal
+with it, the fail-closed 503 for an armed rule that cannot be read included.
+The test asserts it equals the bot's opener and that each `ev.*` translation
+opens with one fixed phrase per language. Claw Guard v0 (/guard) was not
+converted: it reads a transaction with no rule of the person's to cite, so its
+stop, check, clear and unknown readings stay heuristic readings.
+
+**What it does not cover.** Text the bot writes and the website relays (a
+chat reply, a card the gateway forwards) is the bot's copy and is not scanned
+here. A hidden search keyword reads as copy, because the scan cannot tell it
+from a label: the command palette's Guardian keywords were changed rather than
+excused.
+
+**A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG.**
+7 December 2026. A `POST /api/auth/login` whose body was not JSON was
+answered 500 "Internal server error". body-parser had already called it a
+client error: the error it hands on carries `status: 400`, `expose: true`
+and `type: 'entity.parse.failed'`. Nothing between the parser and the
+generic handler at the end of `app/server.js` took it, and that handler
+logged `err.stack || err.message`. From Node 20 on, V8 quotes the start of
+the input in a JSON.parse message (`Unexpected token 'A', "Authorizat"...
+is not valid JSON`), and body-parser's strict-mode error rebuilds the same
+quote from the original text, so a client that pasted a header block or a
+cookie into a request body had its first characters written to the server
+log. The route caps (Panic, Silent Fee, the firewall, the incident pack)
+answer their own 413 and hand every other parser error to `next(err)`, so
+their parse failures took the same road, and an over-limit body on any
+route without a cap was a 500 as well.
+- **Two refusals are answered, and only on body-parser's word.**
+  `app/lib/body_refusal.js` answers a body that is not JSON with 400
+  "Malformed JSON body" and an over-limit body with 413 "Payload too large",
+  each only when body-parser marked the error `expose` and gave it the
+  status that type carries. Every other error goes on to the generic 500,
+  stack and all, including the parser's other refusals (an aborted request,
+  a length mismatch, an encoding or charset it cannot read). Their messages
+  name a header value or nothing, never the body, which is never read.
+- **The handler never reads where the bytes are.** It reads `type`,
+  `expose` and `status` and never `message`, `stack` or `body`; the driven
+  test tries five bodies, and a source check holds the rule for the bodies
+  it did not try.
+- **The log line still says what happened, and nothing more.** The
+  refusal's type, the method and the path, the path without its query
+  string and through the shared secret-shape table, so an operator can see
+  a client sending bad bodies without seeing the bodies.
+- **The over-limit sentence is the one the route caps already send**
+  ("Payload too large"), so a client cannot tell which parser refused it.
+The first version answered six refusal types with whatever 4xx the error
+carried, logged the status too, and said "Invalid JSON body". It was
+narrowed the same day to the contract above. Mutation rounds on 7 December:
+13 mutants on the first version, all killed; 14 on the narrowed one, 13
+killed and one equivalent (answering with the error's own status instead of
+the table's, which the handler has just checked are equal).
+(`app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`,
+`app/test/botcheck.test.js`.)
+
+**THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED.**
+7 December 2026. Account > Live Controls > "Apply" on the venue picker
+always failed with a 500. The click handler in `app/public/js/dashboard.js`
+handed fetchJSON `body: JSON.stringify({ venues })`, and fetchJSON
+(`app/public/js/app.js`) runs `JSON.stringify(body)` on whatever it is
+given. The request carried a JSON string, `"{\"venues\":[\"bitget\"]}"`.
+express.json() in its default strict mode takes only an object or an array,
+refused it as `entity.parse.failed`, and nothing took that error before the
+generic handler at the end of `app/server.js`, which answered 500. No
+selection could ever be saved from the website.
+
+**A path in the file is not a request that works.** The picker's wiring
+test (`app/test/venue_picker_model.test.js`) asserted that
+`'/api/controls/venues'` appeared in dashboard.js. It did, the whole time
+the save was broken. The new test presses the real Apply branch, cut out of
+dashboard.js by its own `if`, over the real fetchJSON and authHeaders cut
+out of app.js, with a real HTTP request to the real controls router behind
+the server's JSON parser. It checks what fetchJSON is handed, the bytes on
+the wire, the route's answer, what the route asks the database to store,
+and a refusal that depends on what was sent.
+
+**The in-memory database could not hold the state the test names.** Its
+`INSERT INTO pending_controls` handler knows the controls form's columns
+only: a venues upsert lands its selection in `live_enabled` and has no
+`venues` column, and every upsert replaces the whole row where MySQL's
+`ON DUPLICATE KEY UPDATE` touches only the columns it names. The test reads
+the statement the route hands the database instead of a row read back.
+Recorded, not changed here.
+
+**Same shape elsewhere: none.** Every fetchJSON and postWithStepUp call in
+the public scripts was read with a parser on 7 December, 71 calls with a
+body, and the venue save was the only one handed a string. The raw
+`fetch(..., { body: JSON.stringify(x) })` calls were checked as well; each
+`x` is an object. A scan now fails, in any public script, on a fetchJSON
+call written with `body: JSON.stringify(` and on a postWithStepUp call
+handed `JSON.stringify(` as its body.
+
+Guarded by `app/test/the_venue_save_sends_an_object_not_a_string.test.js`.
+dashboard.js moves to `?v=258`. Mutation round on 7 December: 9 mutants,
+all killed, each by the test its name points at; the four that change the
+saved body are run against the venue tests alone, because any edit to
+dashboard.js also trips the cache-buster ratchet.
+
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT
+
+7 December 2026. The owner sent a phone screenshot of the live Markets tab.
+Token prices read "$$0.9858", the US spot crypto ETF flows panel said
+"Couldn't load this panel", and the airdrop radar said "Curated 2026-01" over
+two testnets that had become mainnets.
+
+**A formatter that adds the unit owns the unit.** `fmtPrice` in
+`app/public/js/app.js` returns a price with its "$" already on it, and four
+cells in the DEX, RWA and meme panels of `app/public/js/dashboard.js` put a
+second "$" before it in the template. Each cell now prints what the formatter
+returns. `app/test/a_price_cell_carries_one_dollar_sign.test.js` renders a
+price through the real formatter and the real template and counts one "$".
+
+**A source that moved is not a route that crashed.** SoSoValue retired the
+keyless API the ETF panel read. Production's /api/market/etf-flows answered
+502 in about 0.6 s, the new host answers 401 without a key, the old host a
+Cloudflare 403, and the published spec has no v2 paths left. Nothing in the
+logs said which, because the lib logged no cause. `app/lib/etf_flows.js` now
+reads the keyed v1 API (`SOSOVALUE_API_KEY`, a website setting for
+`~/runeclaw-persist/web.env`). It names each failure by kind (`no_key`,
+`unauthorized`, `rate_limited`, `timeout`, `unreadable`, …) in one log line
+per change of cause, never the key, the body or the host, and serves the last
+good reading with a `stale` mark and the time the source stopped answering.
+The mark travels with the figures: the panel prints it above them, the chat
+card's first line says it, and the route caches a stale reading for 60 s
+rather than 300. With no good reading yet, as after a restart with no key,
+the panel still shows its failure state: there is nothing to fall back to,
+and an absent reading is never a figure. The last good reading lives in
+memory, so a restart forgets it.
+(`app/test/etf_flows_serve_the_last_good_reading_when_the_source_stops.test.js`.)
+
+**A date kept apart from the list it dates goes stale on its own.** The
+radar's date was a constant in `app/lib/airdrops.js`, beside the list it
+dated, and a list an operator loaded from `AIRDROP_CATALOG_PATH` was shown
+under the shipped list's date. Both now live in one file,
+`app/data/airdrop_catalog.json` (`curated_at` and `campaigns`). An override
+states its own date or is said to be undated. Each entry was checked against
+its official link on 7 December 2026: Monad's and MegaETH's testnets left the
+list, both now mainnets; Ethereum's Hoodi testnet came in; the Arbitrum entry
+is now the DAO's DRIP Season 2; and the HyperEVM entry's chain list is empty,
+because the wallet reader holds no HyperEVM chain and a hint about Ethereum
+answered a question the campaign does not ask.
+(`app/test/the_airdrop_radar_says_when_its_list_was_curated.test.js`.)
+
+**Moving copy into a data file moved it out of the wording scan.**
+`app/test/public_copy_wording.test.js` read the server's strings in `app/lib`
+and `app/routes`, and JSON only under `app/public` and `app/i18n`. The radar's
+campaigns left its reach when they left `app/lib/airdrops.js`, and the /tools
+cards in `app/data/tools.json` had never been in it. It now reads every JSON
+file in `app/data`, and its coverage test names both files. Ask the same of
+any copy that moves: which scan read it where it was.
+
+**What it does not cover.** The ETF panel's provider chips, coin estimate and
+takeaway stay absent until a per-fund read is built on v1's `market-snapshot`
+path; v1 states no coin holdings. The Telegram picture of the ETF card does
+not draw the stale mark; its caption's first line carries it.
+
 ## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO
 
 **AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT.**

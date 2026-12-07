@@ -94,7 +94,7 @@ async function lookupCall(key, viewer = {}) {
             : 'what this scan SAID at this time. It is a heuristic, so it does not prove the verdict was right.',
         does_not_prove: p && p.kind === 'rwa_precheck'
           ? 'that the asset is sound or suitable. This is an automated pre-check. It does not issue, rate, recommend or promote any asset.'
-          : 'that the transaction was ever signed, or that acting on this was safe. A flag is not a verdict and a clean result is not a guarantee.',
+          : 'that the transaction was ever signed, or that acting on this was without risk. A flag is not a verdict and a clean result is not a guarantee.',
         // The input was never stored. Said here rather than left to be noticed.
         input_note: 'The scanned bytes were never stored — the payload commits to their sha256. Whoever holds the original can prove this receipt is about it; nobody else can learn what it was.',
         verify: 'sha256 over the UTF-8 bytes of seal_payload, verbatim, is `seal`. The seal is a leaf in that day\'s Merkle root — see /api/roots.',

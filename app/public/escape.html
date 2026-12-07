@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RUNECLAW — Universal Escape Agent</title>
 <link rel="canonical" href="https://www.humanoid-traders.com/escape">
-<meta name="description" content="A dependency-aware emergency exit planner for complex crypto portfolios. Add your perps, loans, collateral, LPs, staking, spot and bridged assets and the Escape Agent sequences a safe unwind — close leverage first, repay debt to unlock collateral, exit LPs and staking, convert and bridge home — and flags what's locked. Planning only, no execution.">
+<meta name="description" content="A dependency-aware emergency exit planner for complex crypto portfolios. Add your perps, loans, collateral, LPs, staking, spot and bridged assets and the Escape Agent sequences the unwind in dependency order — close leverage first, repay debt to unlock collateral, exit LPs and staking, convert and bridge home — and flags what's locked. Planning only, no execution.">
 <meta property="og:title" content="RUNECLAW — Universal Escape Agent">
 <meta property="og:site_name" content="Humanoid Traders">
 <meta property="og:description" content="Plan the way out before you need it: a dependency-aware emergency unwind for perps, loans, collateral, LPs, staking and bridged assets. Ordered steps, dependencies and locked-asset flags. Planning only, not advice.">
@@ -105,18 +105,16 @@
   <section class="panel reveal-on-scroll"><h2 data-i18n="es.plan_h">Escape plan — in order</h2><div id="steps"></div></section>
   <section class="panel reveal-on-scroll" id="blkPanel" hidden><h2 data-i18n="es.locked_h">Locked — can't exit yet</h2><div id="blockers"></div></section>
 
-  <p class="disc" data-i18n-html="es.disc">This is a <b>planner</b>: it sequences an unwind and explains the dependencies, but it does not
-  move funds, place orders or sign anything — you execute each step yourself. Cooldowns, exit fees, slippage,
-  gas and bridge risk are real and not modelled here. A safety aid, not investment advice.</p>
+  <p class="disc" data-i18n-html="es.disc">This is a <b>planner</b>: it sequences an unwind and explains the dependencies, but it does not move funds, place orders or sign anything — you execute each step yourself. Cooldowns, exit fees, slippage, gas and bridge risk are real and not modelled here. A decision aid, not investment advice.</p>
 </div>
 
 <!-- Ahead of the page script, not after it. The plan renders synchronously at
      parse time, so an i18n.js loaded below would arrive after every T() call
      had already fallen back to English on a page nobody re-renders. -->
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/i18n-core.js?v=216"></script>
+<script src="/js/i18n-core.js?v=217"></script>
 <script src="/js/reveal.js?v=1" defer></script>
-<script src="/js/escape-model.js?v=2"></script>
+<script src="/js/escape-model.js?v=3"></script>
 <script>
 (function () {
   var E = window.EscapeModel;
@@ -384,6 +382,6 @@
 })();
 </script>
 <script src="/js/ambient.js?v=3" defer></script>
-<script src="/js/palette.js?v=2" defer></script>
+<script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

@@ -797,6 +797,14 @@ about to change before changing it.
 ## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
 
 
-## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31238)
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
 
-- L31240: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_v21_open_in_telegram.py`
+- L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
+- L31330: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
+
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
+
+
+## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31431)
+
+- L31433: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_v21_open_in_telegram.py`

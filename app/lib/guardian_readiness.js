@@ -38,9 +38,9 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const r0 = (n) => Math.round(n);
 
 const CAVEAT =
-  'A heuristic safety read composed from RUNECLAW’s own live signals — '
+  'A heuristic risk read composed from RUNECLAW’s own live signals — '
   + 'a set of flags, never a verdict or guarantee. A high score is not a promise '
-  + 'of safety; a missing signal is shown as "not yet observed", never as a pass.';
+  + 'that nothing can go wrong; a missing signal is shown as "not yet observed", never as a pass.';
 
 // ── Per-axis scorers: each returns { score: 0-100 | null, note } ──────────────
 

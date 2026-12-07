@@ -67,6 +67,31 @@ _SYMBOL_RE = re.compile(r'^[A-Z0-9]{1,15}(/[A-Z0-9]{1,15})?$')
 _CAPTION_LIMIT = 1024
 
 
+def v21_reading(engine: object) -> "tuple[dict | None, int]":
+    """The snapshot held on ``engine`` and the clock it is judged at, read once."""
+    return v21_feed.held_snapshot(engine), v21_feed.wall_clock_ms()
+
+
+def v21_answer(engine: object, arguments: "list[str]", *,
+               reading: "tuple[dict | None, int] | None" = None,
+               board_footer: str = PLACES_NOTHING) -> str:
+    """What ``/v21`` answers for ``arguments``, read from the feed held on ``engine``.
+
+    The one reading for the command and for the first minute's signal tap
+    (`StartCommands._first_minute_signal_tap`), so the tap cannot show a board
+    the command would not: same snapshot, same clock, same "none yet" versus
+    "not running here".
+
+    ``reading`` is a read the caller already took (``v21_reading``), so a
+    board and the Open buttons under it (``_v21_board_extras``) come from one
+    read. ``board_footer`` is the board's last line: ``PLACES_NOTHING``
+    unless the caller puts Open buttons under the board.
+    """
+    snapshot, now_ms = reading if reading is not None else v21_reading(engine)
+    return v21_reply(snapshot, arguments, now_ms, running=v21_feed.feed_started(engine),
+                     board_footer=board_footer)
+
+
 def _shadow_note(seen: object) -> str:
     """One line about what the read did to the shadow record, or nothing.
 
@@ -1388,14 +1413,14 @@ class ScanCommands:
         nothing. Everyone else gets the board as it was.
         """
         args = ctx.args or []
-        snapshot = v21_feed.held_snapshot(self.engine)
-        now_ms = v21_feed.wall_clock_ms()
+        # One read of the feed for the board and the buttons under it.
+        reading = v21_reading(self.engine)
         footer, markup = PLACES_NOTHING, None
         if asks_for_board(args):
+            snapshot, now_ms = reading
             footer, markup = await self._v21_board_extras(update, snapshot, now_ms)
-        await self._send(update, v21_reply(
-            snapshot, args, now_ms, running=v21_feed.feed_started(self.engine),
-            board_footer=footer), reply_markup=markup)
+        await self._send(update, v21_answer(self.engine, args, reading=reading,
+                                            board_footer=footer), reply_markup=markup)
 
     @guard("scan")
     async def _cmd_stockscan(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

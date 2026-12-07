@@ -7,6 +7,7 @@ const mailer = require('./lib/mailer');
 const accountMail = require('./lib/account_mail');
 const emailTemplates = require('./lib/email_templates');
 const oauth2 = require('./lib/oauth2');
+const { telegramLogin, verifyLogin: verifyTelegramLogin } = require('./lib/telegram_login');
 const piSignin = require('./lib/pi_signin');
 // Every OAuth hop is a page that navigates, never a 3xx: the live host follows
 // redirects itself (lib/navigate.js).
@@ -68,31 +69,10 @@ const JWT_VERIFY_OPTS = { algorithms: ['HS256'] };
 
 // OAuth providers (optional; each endpoint 503s cleanly when its secret is
 // unset, so the site runs fine with only email/password until configured).
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || '';
+// Log in with Telegram is read per request from lib/telegram_login.js: off
+// unless TELEGRAM_LOGIN_ENABLED is set, and verified with TELEGRAM_LOGIN_KEY
+// (SHA-256 of the bot token), so the web never needs the bot token itself.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
-const TELEGRAM_AUTH_MAX_AGE_S = 86400; // reject widget payloads older than 24h
-
-// Verify a Telegram Login Widget payload (pure; exported for tests).
-// Per core.telegram.org/widgets/login#checking-authorization:
-//   secret = SHA256(bot_token);  hash = HMAC_SHA256(data_check_string, secret)
-// where data_check_string is the sorted "key=value" lines (excluding hash).
-function verifyTelegramAuth(data, botToken, nowSec) {
-  if (!data || !data.hash || !botToken) return false;
-  const now = nowSec || Math.floor(Date.now() / 1000);
-  const authDate = parseInt(data.auth_date, 10);
-  if (!Number.isFinite(authDate) || now - authDate > TELEGRAM_AUTH_MAX_AGE_S) return false;
-  const checkString = Object.keys(data)
-    .filter((k) => k !== 'hash')
-    .sort()
-    .map((k) => `${k}=${data[k]}`)
-    .join('\n');
-  const secret = crypto.createHash('sha256').update(botToken).digest();
-  const hmac = crypto.createHmac('sha256', secret).update(checkString).digest('hex');
-  // Constant-time compare to avoid timing leaks.
-  const a = Buffer.from(hmac, 'hex');
-  const b = Buffer.from(String(data.hash), 'hex');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
 
 // Rate limiting: per-IP. 10 failures per 15 minutes, then 5 minutes refused.
 //
@@ -430,12 +410,12 @@ const REFERRAL_TIERS = [
       + 'referrals today, so this is an intention rather than a benefit.' },
   { at: 10, name: 'Ambassador', state: 'planned',
     perk: 'Fee credits.',
-    requires: 'Would ride on the $RCLAW token, which is minted but not launched '
-      + 'yet — no sale has run and nothing in the product uses it.' },
+    requires: 'Not in force yet — the system it would run on does not exist in the '
+      + 'product today, so this is an intention rather than a benefit.' },
   { at: 25, name: 'Legend', state: 'planned',
     perk: 'A share of protocol revenue.',
-    requires: 'Would ride on the $RCLAW token, which is minted but not launched '
-      + 'yet — no sale has run and nothing in the product uses it. Not an offer.' },
+    requires: 'Not in force yet — the system it would run on does not exist in the '
+      + 'product today, so this is an intention rather than a benefit. Not an offer.' },
 ];
 
 // The tier for a referral count, or NULL when the count is not a measurement.
@@ -1099,20 +1079,21 @@ async function findOrCreateOAuthUser({ provider, providerId, email, avatarUrl })
 
 // -- Public provider config (no secrets) so the login page knows what to show --
 router.get('/config', (_req, res) => {
+  const tgLogin = telegramLogin();
   res.json({
     google_client_id: GOOGLE_CLIENT_ID || null,
     // Telegram widget needs the bot USERNAME (public — it is already printed
     // verbatim on the landing page, in every i18n locale and in the dashboard;
-    // the SECRET is TELEGRAM_BOT_TOKEN, which never leaves the server).
+    // the SECRET is the verification key, which never leaves the server).
     // Requiring an env var for a value the site already publishes meant the
     // login button silently rendered nothing: on 2026-07-31 the operator
     // registered the domain with BotFather and the widget still would not
-    // have appeared, with no error anywhere to say why. Default to the
-    // published username; TELEGRAM_BOT_USERNAME still overrides for forks.
-    // The token gate stays: without it no login can be VERIFIED, and
-    // advertising a button that cannot complete is worse than hiding it.
-    telegram_bot: (TELEGRAM_BOT_TOKEN
-      && (process.env.TELEGRAM_BOT_USERNAME || 'HTRUNECLAW_bot')) || null,
+    // have appeared, with no error anywhere to say why. The username defaults
+    // to the published one; TELEGRAM_BOT_USERNAME still overrides for forks.
+    // Named only when the operator switched the login on
+    // (TELEGRAM_LOGIN_ENABLED) AND a key can verify it: advertising a button
+    // that cannot complete is worse than hiding it (lib/telegram_login.js).
+    telegram_bot: tgLogin.enabled ? tgLogin.username : null,
     // Redirect-based providers (Discord, X, and Pi's implicit flow) — advertised
     // only when configured.
     oauth_providers: [...oauth2.configuredProviders(), ...(piSignin.configured() ? ['pi'] : [])],
@@ -1395,9 +1376,12 @@ router.post('/wallet/solana/unlink', authMiddleware, async (req, res) => {
 // -- Login / register with Telegram (Login Widget) --
 router.post('/telegram', async (req, res) => {
   try {
-    if (!TELEGRAM_BOT_TOKEN) return res.status(503).json({ error: 'Telegram login not configured' });
+    // Off unless the operator switched it on and a key can verify it; the
+    // same reading /config advertises the button from.
+    const tgLogin = telegramLogin();
+    if (!tgLogin.enabled) return res.status(503).json({ error: 'Telegram login not configured' });
     const data = req.body || {};
-    if (!verifyTelegramAuth(data, TELEGRAM_BOT_TOKEN)) {
+    if (!verifyTelegramLogin(data, tgLogin.key)) {
       return res.status(401).json({ error: 'Telegram verification failed' });
     }
     const user = await findOrCreateOAuthUser({
@@ -2015,7 +1999,7 @@ router.delete('/account', authMiddleware, async (req, res) => {
 });
 
 module.exports = {
-  router, authMiddleware, optionalAuth, verifyTelegramAuth, findOrCreateOAuthUser,
+  router, authMiddleware, optionalAuth, findOrCreateOAuthUser,
   revokeUserTokens, tokenIsCurrent, signToken,
   sendVerificationEmail, sessionResponse,
   // Exported so app/test/referral_tier_honesty.test.js can read the table
