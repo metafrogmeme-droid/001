@@ -31266,9 +31266,20 @@ doubles it. A member's own key, which is asked on every message they send
 and never pauses an endpoint for anybody else.
 
 **Each admission is reported once.** `gate_for()` returns a gate, and the first
-of `ok()`, `failed()` or `release()` is the one that counts. The first
-mutation round found `ok()` could report twice, or reopen a paused endpoint
-from a refused gate, with no test failing. Both are tested now.
+of `answered()`, `failed()` or `release()` is the one that counts. The first
+mutation round found `answered()` (then named `ok()`) could report twice, or
+reopen a paused endpoint from a refused gate, with no test failing. Both are
+tested now.
+
+**A name that is unique on each branch can collide on the merge.** The gate's
+report was first called `ok()`. The unreachable-methods sweep counted 53
+ambiguous method names on this branch and 53 on `main`. PR 811 had added an
+`ok()` to `bot/utils/website_sync.py`, so on the merged tree there were two,
+the sweep could no longer tell which one a call meant, and the count went to
+54 (`tests/test_no_new_unreachable_functions.py`). The report is now
+`answered()`, which nothing else defines, just as `admit` became `gate_for`
+on meeting `admit` in `bot/duel_bot.py`. Run the full gate on the merge, not
+only on the branch.
 
 **Where it sits.** The chat loop skips a paused tier without spending the
 reply's time on it, tries Groq and DeepSeek after the existing steps when
