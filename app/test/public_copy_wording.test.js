@@ -20,8 +20,9 @@
  * (visible text, titles, alt, aria and placeholder text, meta descriptions,
  * and the strings of its inline scripts), every page script's strings, the
  * server's own strings (the pages and panels it renders, the MCP tool list
- * /developers prints live, its emails), the served docs and lessons, the
- * legal pages, the install manifest and llms.txt.
+ * /developers prints live, its emails), the lists it reads from data/ (the
+ * airdrop radar's campaigns, the /tools cards), the served docs and lessons,
+ * the legal pages, the install manifest and llms.txt.
  *
  * WHAT IT IS NOT, stated so the coverage is not read as wider than it is:
  *
@@ -215,6 +216,7 @@ function sources() {
   for (const f of server) out.push({ file: rel(f), kind: 'server', raw: read(f), copy: literals(read(f)).filter((l) => isCopy(l.text)) });
   for (const f of walk(PUBLIC, /\.(?:json|webmanifest)$/)) out.push({ file: rel(f), kind: 'data', raw: read(f), copy: jsonStrings(read(f)) });
   for (const f of walk(path.join(APP, 'i18n'), /\.json$/)) out.push({ file: rel(f), kind: 'data', raw: read(f), copy: jsonStrings(read(f)) });
+  for (const f of walk(path.join(APP, 'data'), /\.json$/)) out.push({ file: rel(f), kind: 'data', raw: read(f), copy: jsonStrings(read(f)) });
   for (const f of walk(PUBLIC, /\.txt$/)) out.push({ file: rel(f), kind: 'text', raw: read(f), copy: read(f).split('\n').map((text, i) => ({ text, line: i + 1 })) });
   for (const f of walk(CONTENT, /\.md$/)) out.push({ file: rel(f), kind: 'doc', raw: read(f), copy: prose(read(f)), linked: prose(read(f), { keepUrls: true }) });
   for (const f of walk(CONTENT, /\.html$/)) out.push({ file: rel(f), kind: 'page', raw: read(f), copy: htmlCopy(read(f)) });
@@ -329,6 +331,9 @@ test('the scan reads every kind of public copy, not a corner of it', () => {
   assert.ok(SOURCES.some((s) => s.file === 'app/public/llms.txt'), 'llms.txt');
   assert.ok(SOURCES.some((s) => s.file === 'app/content/site/terms/index.html'), 'the terms page');
   assert.ok(SOURCES.some((s) => s.file === 'app/routes/mcp.js'), 'the MCP tool list /developers prints');
+  // Copy the server reads from a data file rather than writes in its code.
+  assert.ok(SOURCES.some((s) => s.file === 'app/data/airdrop_catalog.json'), 'the airdrop radar\'s campaigns');
+  assert.ok(SOURCES.some((s) => s.file === 'app/data/tools.json'), 'the /tools cards');
 });
 
 // ── Rule 1: no "safe", no "safety" ──────────────────────────────────────────
