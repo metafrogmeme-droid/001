@@ -74,6 +74,11 @@ _STATE_FILES = (
     # turn the next test's first sight of a market into a flip. Listed in the
     # pull request that adds the feature, for the reason the glob block records.
     "data/v21_flip_state.json",
+    # The v2.1 receipts tally (bot/core/v21_receipts.py): per day, the closes
+    # read in full, the sides after each and the flips announced, from which a
+    # day without a call is claimed. One left behind would hand the next test
+    # a day it never read. Listed in the commit that adds it.
+    "data/v21_receipts.json",
     # The admin v2.1 trading path's book (journal, positions, the day's
     # ledger) and its kill file (bot/core/v21_trade). A kill file left behind
     # would refuse every later test's ticket, and a record left behind would

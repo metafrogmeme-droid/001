@@ -386,6 +386,10 @@ RULES: list[Rule] = [
             "handle_proofofpnl_public",   # the sealed statement; open verification is the point
             "handle_leaderboard_public",  # anonymous, independently re-verifiable rows
             "handle_strategies_public",   # preset catalogue: design + regime, no numbers
+            # The price list /pricing renders (stars.price_list): Stars per
+            # period, what each tier adds for the role a newcomer is admitted
+            # with, and whether /upgrade sells it. No account, no user store.
+            "handle_pricing_public",
             # One preset's rule on public market bars: prices, sides, scores and
             # unread markets; no account, user store or position in scope, and
             # nothing placed. One venue read per preset per closed hour.

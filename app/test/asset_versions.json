@@ -315,6 +315,14 @@
     "v": 3,
     "sha": "7504f0f0ce953fe0"
   },
+  "js/pricing-model.js": {
+    "v": 1,
+    "sha": "92a87e15e69a5a3c"
+  },
+  "js/pricing-page.js": {
+    "v": 1,
+    "sha": "ff64a12c92327b5a"
+  },
   "js/qch.js": {
     "v": 1,
     "sha": "d1fb7e8b16371d4a"
@@ -470,6 +478,14 @@
   "js/v21-board-model.js": {
     "v": 1,
     "sha": "6f2e907286a317e6"
+  },
+  "js/v21-receipts-model.js": {
+    "v": 2,
+    "sha": "c4bbdacfb2adb6d7"
+  },
+  "js/v21-receipts-page.js": {
+    "v": 1,
+    "sha": "01d848efc1d682f8"
   },
   "js/v21trade.js": {
     "v": 1,
