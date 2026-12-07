@@ -11,6 +11,12 @@
  * Three answers about delivery, never two. "Not reported" is not "not
  * delivered", and neither is a zero.
  *
+ * A day without a call has a receipt of its own (Provable Calls v13): the
+ * bot's claim, sealed the next day, that it read every market at all 96
+ * closes and announced no flip. A day with neither is "no record", which is
+ * not "no call", and a day over too recently for its "no call" to be sealed
+ * yet is "pending", which is neither. A day whose records disagree says so.
+ *
  * `readView` throws on an answer it cannot read, so the page shows an error
  * state instead of a day with no receipts. A visitor sees the market, the
  * close, the seal and the delivery; a signed-in member also gets the sealed
@@ -26,7 +32,10 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const DAY_STATES = ['open', 'calls', 'no_record'];
+  const DAY_STATES = ['open', 'calls', 'no_call', 'pending', 'no_record', 'contradicted'];
+  /** The states a day holding a "no call" receipt is in, and the only ones. */
+  const WITH_NO_CALL = ['no_call', 'contradicted'];
+  const CLOSES_PER_DAY = 96;
   const DELIVERY_STATES = ['delivered', 'not_delivered', 'not_reported', 'unreadable'];
   const NOT_DELIVERED = ['no_recipients', 'send_failed'];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,6 +85,17 @@
     return r;
   }
 
+  /** A day's "no call" receipt as the server writes it, or a throw. Everyone gets its payload. */
+  function readNoCall(n, day, where) {
+    if (!n || typeof n !== 'object' || n.kind !== 'v21_no_call') fail(where + ' kind');
+    if (n.day !== day || n.key !== 'nocall:' + day) fail(where + ' day');
+    if (!SEAL_RE.test(String(n.seal))) fail(where + ' seal');
+    if (n.closes_read !== CLOSES_PER_DAY) fail(where + ' closes');
+    if (!isTime(n.sealed_at)) fail(where + ' time');
+    if (n.locked !== false || typeof n.seal_payload !== 'string') fail(where + ' payload');
+    return n;
+  }
+
   /** The list the server sent, read strictly: a throw for anything else. */
   function readView(doc) {
     if (!doc || typeof doc !== 'object') fail('not an object');
@@ -86,8 +106,14 @@
       if (!day || !DAY_RE.test(String(day.day)) || DAY_STATES.indexOf(day.state) < 0) fail('day ' + i);
       if (!Array.isArray(day.receipts) || day.calls !== day.receipts.length) fail(day.day + ' receipts');
       if (day.state === 'calls' && day.receipts.length < 1) fail(day.day + ' calls without a receipt');
-      if (day.state === 'no_record' && day.receipts.length > 0) fail(day.day + ' receipts on a day with no record');
-      if ((day.state === 'open') !== (day.day === doc.today)) fail(day.day + ' open');
+      if (['no_call', 'pending', 'no_record'].indexOf(day.state) >= 0 && day.receipts.length > 0) {
+        fail(day.day + ' receipts on a day that has none');
+      }
+      if (day.state === 'open' && day.day !== doc.today) fail(day.day + ' open');
+      if (day.day === doc.today && day.state !== 'open' && day.state !== 'contradicted') fail(day.day + ' today');
+      if (day.no_call === undefined) fail(day.day + ' no_call');
+      if ((day.no_call !== null) !== (WITH_NO_CALL.indexOf(day.state) >= 0)) fail(day.day + ' no_call state');
+      if (day.no_call !== null) readNoCall(day.no_call, day.day, day.day + ' no call');
       day.receipts.forEach(function (r, j) { readReceipt(r, day.day + ' receipt ' + j); });
     });
     return doc;
@@ -164,7 +190,27 @@
         : 'Today, still open: no call yet.';
     }
     if (day.state === 'calls') return day.calls + ' call' + (day.calls === 1 ? '' : 's') + '.';
-    return 'No record: no call was sealed for this day. That is not a claim that there was none.';
+    if (day.state === 'no_call') {
+      return 'No call. v2.1 read every market it announces at all 96 of the day’s closes and announced no flip, '
+        + 'and that claim is sealed.';
+    }
+    if (day.state === 'pending') {
+      return 'Over, and nothing is sealed for it yet. A day without a call is sealed the next day, '
+        + 'from an hour after it ends, once no flip of it can still be sealed.';
+    }
+    if (day.state === 'contradicted') {
+      return day.calls
+        ? 'The records disagree: a “no call” is sealed for this day, and so are the calls below. '
+          + 'Neither is taken as the day’s answer.'
+        : 'The records disagree: this day’s “no call” was sealed outside the hours one is sealed in, '
+          + 'so it is not taken as the day’s answer.';
+    }
+    return 'No record: neither a call nor a “no call” was sealed for this day, so nothing is claimed about it.';
+  }
+
+  function noCallHtml(n) {
+    return '<p class="rc-seal">“No call” sealed ' + esc(n.sealed_at) + ' · <a href="/call/'
+      + encodeURIComponent(n.key) + '"><code>' + esc(n.seal.slice(0, 16)) + '…</code></a></p>';
   }
 
   /** The page body for a view `readView` accepted. */
@@ -174,10 +220,13 @@
       : '<p class="disc">The side and the levels of each flip are shown to signed-in members. '
         + 'Everyone sees the seal, so anyone can check later that it was not changed.</p>';
     return lock + view.days.map(function (day) {
-      const muted = day.state === 'no_record' ? ' tone-muted' : '';
-      return '<section class="rc-day' + muted + '" data-day="' + esc(day.day) + '" data-state="' + esc(day.state) + '">'
+      let tone = '';
+      if (day.state === 'no_record' || day.state === 'pending') tone = ' tone-muted';
+      else if (day.state === 'contradicted') tone = ' tone-warn';
+      return '<section class="rc-day' + tone + '" data-day="' + esc(day.day) + '" data-state="' + esc(day.state) + '">'
         + '<h2>' + esc(day.day) + '</h2>'
         + '<p class="rc-day-line">' + esc(dayLine(day)) + '</p>'
+        + (day.no_call ? noCallHtml(day.no_call) : '')
         + (day.receipts.length ? '<ul class="rc-list">' + day.receipts.map(receiptHtml).join('') + '</ul>' : '')
         + '</section>';
     }).join('');

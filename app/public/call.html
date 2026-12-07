@@ -103,7 +103,7 @@ function sameAfterStorage(key, sealed, live) {
 <script src="/js/anchor_cell.js?v=6"></script>
 <script src="/js/duel.js?v=11"></script>
 <script src="/js/receipt-card.js?v=2"></script>
-<script src="/js/v21-receipts-model.js?v=1"></script>
+<script src="/js/v21-receipts-model.js?v=2"></script>
 <script>
 (function () {
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -400,6 +400,24 @@ function sameAfterStorage(key, sealed, live) {
             + '<span class="k">Sealed at</span><span>' + esc(p.sealed_at) + '</span>'
             + '<span class="k">Delivery</span><span>' + esc(v21Delivery(d.delivery)) + '</span>'
             + '</div>';
+          html += '<div style="margin-top:var(--s3)"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Seal (SHA-256)</div><div class="hash">' + esc(d.seal) + '</div></div>';
+          html += '<div style="margin-top:8px"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Sealed payload (hash this yourself)</div><div class="hash">' + esc(d.seal_payload) + '</div></div>';
+          out.innerHTML = html;
+          appendAnchor(d);
+          return;
+        }
+        if (p && p.kind === 'v21_no_call') {
+          // A v2.1 day without a call (Provable Calls v13): the bot's claim,
+          // sealed the next day, that it read every market at all 96 closes
+          // and announced no flip. Nothing in it is a member's.
+          html += '<div class="kv">'
+            + '<span class="k">v2.1 day</span><span>' + esc(p.day) + ' · <b>no call</b></span>'
+            + '<span class="k">15m closes read</span><span>' + esc(String(p.closes_read)) + ' of 96, every market it announces</span>'
+            + '<span class="k">Sealed at</span><span>' + esc(p.sealed_at) + '</span>'
+            + '</div>';
+          if (typeof d.does_not_prove === 'string') {
+            html += '<p class="muted" style="margin-top:var(--s3)">It does not prove ' + esc(d.does_not_prove) + '</p>';
+          }
           html += '<div style="margin-top:var(--s3)"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Seal (SHA-256)</div><div class="hash">' + esc(d.seal) + '</div></div>';
           html += '<div style="margin-top:8px"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Sealed payload (hash this yourself)</div><div class="hash">' + esc(d.seal_payload) + '</div></div>';
           out.innerHTML = html;

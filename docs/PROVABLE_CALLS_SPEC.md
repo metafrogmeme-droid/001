@@ -443,6 +443,41 @@ and that it was sealed before anyone was sent it, not how it did. A flip
 that could not be sealed is still announced, and its message says it was not
 sealed.
 
+### 2.13 · `v: 13` — a v2.1 day without a call
+
+A track record that keeps only the days with a call can drop a bad one and
+nobody could tell the gap from a quiet day. So a quiet day is sealed too.
+Once a UTC day is over, the bot claims it when it read every market it
+announces at all 96 of the day's 15m closes, found each on the side it held
+at the close before the day at every one of them, and announced no flip. The
+website seals the claim:
+
+```json
+{"v":13,"kind":"v21_no_call","day":"2026-12-05","closes_read":96,"calls":0,
+ "sealed_at":"2026-12-06T01:00:21.000Z"}
+```
+
+- `day` is the UTC day the claim names. Its 96 closes run from 00:15 to the
+  00:00 that ends it, the same days a flip is listed under (§2.12).
+- `closes_read` is 96: the bot claims a day only when it read all of them.
+- The website seals a claim once no flip of the day can still be sealed
+  (more than an hour after the day's last close, `sealed_at − end > 1 h`)
+  and no later than a day after the day ended, and refuses it for a day that
+  holds a flip receipt. A day has one no-call receipt; a second claim gets
+  the first receipt back.
+- There is no nonce: nothing in it is a member's, and the payload is served
+  to everyone.
+
+A day then reads as calls, no call, pending (over, nothing sealed yet, and a
+no-call can still be), or no record. No record is not "no call": a day the
+bot did not read in full, or read with receipts off, has none. A day whose
+records disagree (a no-call beside a flip, or a no-call sealed outside its
+window) is shown as contradicted, with everything it holds.
+
+A no-call receipt is the bot's claim about its own announcements, sealed so
+it cannot be changed or dropped later. It does not prove that no market
+moved.
+
 ---
 
 ## 3 · Addressing
@@ -461,6 +496,8 @@ Receipts are served by an opaque key. Two forms are in use:
   so this key is a convenience, not a capability.
 - `v21:<seal>` — a v2.1 flip (§2.12). The receipt names the market and the
   close and carries its delivery; the payload is a member's.
+- `nocall:<day>` — a v2.1 day without a call (§2.13). A day has one, and
+  nothing in it is a member's, so the key is a convenience, not a capability.
 
 A key is a capability, not a secret: knowing it lets you *verify* a receipt, not
 alter one. Implementations MUST NOT make a key guessable from public data if
@@ -635,6 +672,7 @@ float as a percent and how many calls carried chips, and no count of chips.
 | 10 | A Claw Guard verdict: the level, each reason with its severity, and the block its simulation read |
 | 11 | An RWA pre-check: flag id and state, the checks that could not be read, and the block that was read |
 | 12 | A v2.1 flip, sealed before it is sent: the market, both sides, the bar and close, the reference levels and a nonce |
+| 13 | A v2.1 day without a call: the day, the closes read, and no call |
 
 A future version MUST NOT change an existing version's field order — receipts
 already sealed must stay verifiable forever. New facts get a new `v`.

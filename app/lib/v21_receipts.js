@@ -25,6 +25,16 @@
  * Three answers about delivery, never two: reported (delivered, or not
  * delivered and why), and not reported. The first report is the one kept.
  *
+ * A day on which v2.1 announced nothing gets a receipt too (Provable Calls
+ * v13, POST /api/bot/sync/v21/no-call). The bot claims it once the day is
+ * over and only when it read every market it announces at all 96 of the
+ * day's closes and found each on one side throughout. The website seals the
+ * claim once no flip of the day can still be sealed (an hour after the day's
+ * last close) and before the next day ends, or not at all, and refuses it
+ * for a day that holds a flip receipt. A day then reads as calls, no call,
+ * pending (over, nothing sealed yet, a no-call can still be), or no record,
+ * and a day whose records disagree says so rather than showing either alone.
+ *
  * The side, the levels and the nonce are a member's (lib/signal_access.js):
  * a visitor gets the market, the close, the seal and the delivery. Nothing
  * here carries an amount, a size or a chat.
@@ -32,7 +42,7 @@
 
 const crypto = require('crypto');
 const { pool } = require('../db');
-const { canonicalV21FlipPayload, sealV21Flip } = require('./callseal');
+const { canonicalV21FlipPayload, sealV21Flip, sealV21NoCall } = require('./callseal');
 
 const MINUTE_MS = 60 * 1000;
 const CHECK_MS = 15 * MINUTE_MS;
@@ -49,6 +59,14 @@ const MAX_DAYS = 31;
 const MAX_SEAL_LAG_MS = 60 * MINUTE_MS;
 /** How far past this site's clock a close may lie: two clocks differ by seconds, never by a close. */
 const MAX_CLOCK_AHEAD_MS = 2 * MINUTE_MS;
+/** Every 15m close of a UTC day: the close at 00:00 ends the day before. */
+const CLOSES_PER_DAY = DAY_MS / CHECK_MS;
+/**
+ * A no-call is sealed after the day's last flip could still be sealed
+ * (MAX_SEAL_LAG_MS past the day's last close) and no later than a day after
+ * the day ended, or not at all.
+ */
+const MAX_CLAIM_LAG_MS = DAY_MS;
 
 const SIDES = new Set(['long', 'short']);
 const TIERS = new Set(['crypto', 'non_crypto']);
@@ -56,6 +74,8 @@ const SYMBOL_RE = /^[A-Z0-9]{1,24}USDT$/;
 const BASE_RE = /^[A-Z0-9]{1,24}$/;
 const PRICE_RE = /^-?\d{1,30}(\.\d{1,30})?$/;
 const FLIP_KEY_RE = /^v21:[0-9a-f]{64}$/;
+const NO_CALL_KEY_RE = /^nocall:\d{4}-\d{2}-\d{2}$/;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const COLUMNS = 'receipt_key, kind, day, symbol, base, tier, bar_ts, close_ms, seal, seal_payload, sealed_at, '
   + 'delivery_reported_at, recipients, delivered, unclocked, failed, first_delivered_s, last_delivered_s';
@@ -64,6 +84,7 @@ const SQL = Object.freeze({
   byKey: `SELECT ${COLUMNS} FROM v21_receipts WHERE receipt_key = ?`,
   byFlip: `SELECT ${COLUMNS} FROM v21_receipts WHERE kind = 'flip' AND symbol = ? AND bar_ts = ?`,
   byDays: `SELECT ${COLUMNS} FROM v21_receipts WHERE day >= ? AND day <= ?`,
+  flipsOnDay: "SELECT COUNT(*) AS n FROM v21_receipts WHERE kind = 'flip' AND day = ?",
   delivered: 'UPDATE v21_receipts SET delivery_reported_at = ?, recipients = ?, delivered = ?, unclocked = ?, '
     + 'failed = ?, first_delivered_s = ?, last_delivered_s = ? '
     + "WHERE receipt_key = ? AND kind = 'flip' AND delivery_reported_at IS NULL",
@@ -296,6 +317,113 @@ function deliveryOf(row) {
   };
 }
 
+/** A UTC day written as YYYY-MM-DD that names a real date, or null. */
+function readDay(raw) {
+  if (typeof raw !== 'string' || !DAY_RE.test(raw)) return null;
+  const t = Date.parse(raw + 'T00:00:00.000Z');
+  return Number.isFinite(t) && dayOf(t) === raw ? raw : null;
+}
+
+async function heldNoCall(key) {
+  const [rows] = await pool.execute(SQL.byKey, [key]);
+  const row = rows[0];
+  return row && row.kind === 'no_call' ? row : null;
+}
+
+function noCallAnswer(row) {
+  return { day: row.day, key: row.receipt_key, seal: row.seal, sealed_at: iso(row.sealed_at), existing: true };
+}
+
+/** The instant a UTC day ends: its last close, the 00:00 that starts the next day. */
+function endOfDay(day) {
+  return Date.parse(day + 'T00:00:00.000Z') + DAY_MS;
+}
+
+/**
+ * Whether a no-call sealed at `atMs` was sealed in its day's window: after
+ * the last flip of the day could still be sealed, and before a day had
+ * passed. `atMs` is the whole second the seal carries, so the claim and
+ * every later reading of it judge the same instant.
+ */
+function inClaimWindow(atMs, day) {
+  const after = atMs - endOfDay(day);
+  return Number.isFinite(after) && after > MAX_SEAL_LAG_MS && after <= MAX_CLAIM_LAG_MS;
+}
+
+/**
+ * Whether a no-call for `day` asked for at `nowMs` is too late to be sealed.
+ * Judged on the whole second the seal would carry: the claim and the list
+ * both ask this, so a day listed as pending is one a claim would still seal.
+ */
+function claimLate(nowMs, day) {
+  return wholeSecond(nowMs).getTime() - endOfDay(day) > MAX_CLAIM_LAG_MS;
+}
+
+/**
+ * Seal "no call" for one UTC day, `{day, closes_read}` as the bot sends it.
+ * The bot claims a day only when it read every market it announces at all
+ * of the day's closes, so `closes_read` is 96 or the request is read wrong.
+ * The claim must come once no flip of the day can still be sealed (a flip is
+ * sealed within MAX_SEAL_LAG_MS of its close, and the day's last close is
+ * its end) and before a day has passed, and no flip receipt may be held for
+ * the day. The answer is the receipt `{day, key, seal, sealed_at, existing}`
+ * (the same one again for a day already sealed) or `{day, error}`:
+ * `too_early`, `late`, or `day_has_calls` with `calls`, the flips the day
+ * holds.
+ */
+async function claimNoCall(raw, { now = Date.now() } = {}) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ReceiptInputError('claim');
+  const day = readDay(raw.day);
+  if (day === null) throw new ReceiptInputError('day');
+  if (raw.closes_read !== CLOSES_PER_DAY) throw new ReceiptInputError('closes_read');
+  const key = 'nocall:' + day;
+  const held = await heldNoCall(key);
+  if (held) return noCallAnswer(held);
+  const sealedAt = wholeSecond(now);
+  if (!inClaimWindow(sealedAt.getTime(), day)) {
+    return { day, error: claimLate(now, day) ? 'late' : 'too_early' };
+  }
+  const [counted] = await pool.execute(SQL.flipsOnDay, [day]);
+  const calls = Number(counted[0] && counted[0].n);
+  if (!Number.isSafeInteger(calls) || calls < 0) {
+    // A count that cannot be read is not zero: nothing is sealed on it.
+    throw Object.assign(new Error('flip count unreadable'), { name: 'UnreadableCount' });
+  }
+  if (calls > 0) return { day, error: 'day_has_calls', calls };
+  const { seal, seal_payload: payload } = sealV21NoCall({ day, closes_read: CLOSES_PER_DAY, sealed_at: sealedAt });
+  try {
+    await pool.execute("INSERT INTO v21_receipts (receipt_key, kind, day, seal, seal_payload, sealed_at) "
+      + "VALUES (?, 'no_call', ?, ?, ?, ?)", [key, day, seal, payload, sealedAt]);
+  } catch (err) {
+    // Two claims for one day at once: the index kept one, and that one is the receipt.
+    if (err && err.code === 'ER_DUP_ENTRY') {
+      const again = await heldNoCall(key);
+      if (again) return noCallAnswer(again);
+    }
+    throw err;
+  }
+  return { day, key, seal, sealed_at: sealedAt.toISOString(), existing: false };
+}
+
+/**
+ * One no-call receipt. Nothing in it is a member's, so everyone gets the
+ * payload. `closes_read` is read from the payload, null when it cannot be.
+ */
+function noCallReceiptOf(row) {
+  let closesRead = null;
+  try { closesRead = JSON.parse(row.seal_payload).closes_read; } catch (e) { closesRead = null; }
+  return {
+    key: row.receipt_key,
+    kind: 'v21_no_call',
+    day: row.day,
+    closes_read: Number.isSafeInteger(closesRead) ? closesRead : null,
+    seal: row.seal,
+    seal_payload: row.seal_payload,
+    sealed_at: iso(row.sealed_at),
+    locked: false,
+  };
+}
+
 /** One flip receipt as `member` (signed in) or a visitor sees it. */
 function flipReceiptOf(row, member) {
   return {
@@ -331,9 +459,13 @@ function readDays(raw) {
  *
  * A day is `open` while it runs (its receipts are listed all the same:
  * each was sealed when it was announced), `calls` once it is over with at
- * least one flip sealed, and `no_record` when nothing was sealed for it.
- * `no_record` is not "no call": a day the bot did not read, or read with
- * receipts off, has no record either.
+ * least one flip sealed, `no_call` when a no-call was sealed for it,
+ * `pending` while it is over with nothing sealed and a no-call can still be,
+ * and `no_record` once that time has passed with nothing sealed. `no_record`
+ * is not "no call": a day the bot did not read in full, or read with
+ * receipts off, has no record either. A day holding a no-call and a flip, or
+ * a no-call sealed outside its window, is `contradicted`, and everything it
+ * holds is listed.
  */
 async function daysView({ days = DEFAULT_DAYS, member = false, now = Date.now() } = {}) {
   const today = dayOf(now);
@@ -341,8 +473,11 @@ async function daysView({ days = DEFAULT_DAYS, member = false, now = Date.now() 
   for (let i = 0; i < days; i += 1) list.push(dayOf(now - i * DAY_MS));
   const [rows] = await pool.execute(SQL.byDays, [list[list.length - 1], today]);
   const flipsByDay = new Map(list.map((d) => [d, []]));
+  const noCallByDay = new Map();
   for (const row of rows) {
-    if (row.kind === 'flip' && flipsByDay.has(row.day)) flipsByDay.get(row.day).push(row);
+    if (!flipsByDay.has(row.day)) continue;
+    if (row.kind === 'flip') flipsByDay.get(row.day).push(row);
+    else if (row.kind === 'no_call') noCallByDay.set(row.day, row);
   }
   return {
     as_of: new Date(now).toISOString(),
@@ -350,24 +485,33 @@ async function daysView({ days = DEFAULT_DAYS, member = false, now = Date.now() 
     member: member === true,
     days: list.map((day) => {
       const flips = flipsByDay.get(day).sort(byCloseThenSymbol).map((row) => flipReceiptOf(row, member));
+      const noCall = noCallByDay.has(day) ? noCallReceiptOf(noCallByDay.get(day)) : null;
       let state = 'no_record';
-      if (day === today) state = 'open';
+      if (noCall && (flips.length > 0 || !inClaimWindow(Date.parse(noCall.sealed_at), day))) state = 'contradicted';
+      else if (day === today) state = 'open';
+      else if (noCall) state = 'no_call';
       else if (flips.length) state = 'calls';
-      return { day, state, calls: flips.length, receipts: flips };
+      else if (!claimLate(now, day)) state = 'pending';
+      return { day, state, calls: flips.length, receipts: flips, no_call: noCall };
     }),
   };
 }
 
+const VERIFY = 'sha256 over the UTF-8 bytes of seal_payload, verbatim, is `seal`. The seal is a leaf in the '
+  + 'Merkle root of the UTC day of `sealed_at` (see /api/roots).';
+
 /**
- * GET /api/call/v21:<seal> (routes/call.js lookupCall): one receipt, shaped
- * for the viewer, with its place in its day's root.
+ * GET /api/call/v21:<seal> and /api/call/nocall:<day> (routes/call.js
+ * lookupCall): one receipt, shaped for the viewer, with its place in its
+ * day's root.
  */
 async function lookupReceipt(key, { member = false } = {}) {
-  if (!FLIP_KEY_RE.test(key)) return { code: 400, body: { error: 'Invalid v2.1 receipt id' } };
+  const noCall = NO_CALL_KEY_RE.test(key);
+  if (!noCall && !FLIP_KEY_RE.test(key)) return { code: 400, body: { error: 'Invalid v2.1 receipt id' } };
   const [rows] = await pool.execute(SQL.byKey, [key]);
   const row = rows[0];
-  if (!row || row.kind !== 'flip') {
-    return { code: 404, body: { error: 'No sealed v2.1 flip with that id.' } };
+  if (!row || row.kind !== (noCall ? 'no_call' : 'flip')) {
+    return { code: 404, body: { error: noCall ? 'No sealed v2.1 no-call for that day.' : 'No sealed v2.1 flip with that id.' } };
   }
   let anchor = null;
   try {
@@ -375,18 +519,32 @@ async function lookupReceipt(key, { member = false } = {}) {
   } catch (e) {
     anchor = null;
   }
+  if (noCall) {
+    return { code: 200, body: {
+      ...noCallReceiptOf(row),
+      anchor,
+      proves: 'that once the day was over the bot claimed v2.1 announced no flip that day: it read every market it '
+        + 'announces at all 96 of the day\'s 15m closes and found each on the side it held at the close before the '
+        + 'day. And that this site held no flip receipt for the day when it sealed the claim, after the last flip of '
+        + 'the day could have been sealed.',
+      does_not_prove: 'that no market moved. It is the bot\'s claim about its own announcements, sealed so it '
+        + 'cannot be changed or dropped later.',
+      verify: VERIFY,
+    } };
+  }
   return { code: 200, body: {
     ...flipReceiptOf(row, member),
     anchor,
     ...(member === true ? {} : { note: 'The side and the levels of a v2.1 flip are shown to signed-in members.' }),
     proves: 'what v2.1 announced, and that it was sealed before the bot sent it to anyone: the message carried the seal.',
     does_not_prove: 'how the flip did, or that acting on it was right. A flip is information; it places no order.',
-    verify: 'sha256 over the UTF-8 bytes of seal_payload, verbatim, is `seal`. The seal is a leaf in the Merkle root of the UTC day of `sealed_at` (see /api/roots).',
+    verify: VERIFY,
   } };
 }
 
 module.exports = {
-  CHECK_MS, MAX_FLIPS, MAX_KEYS, DEFAULT_DAYS, MAX_DAYS, MAX_SEAL_LAG_MS, SQL, FLIP_KEY_RE,
-  ReceiptInputError, dayOfClose, wholeSecond, readFlip, readDays,
-  sealFlips, recordDelivery, deliveryOf, daysView, lookupReceipt,
+  CHECK_MS, MAX_FLIPS, MAX_KEYS, DEFAULT_DAYS, MAX_DAYS, MAX_SEAL_LAG_MS, CLOSES_PER_DAY, MAX_CLAIM_LAG_MS,
+  SQL, FLIP_KEY_RE, NO_CALL_KEY_RE,
+  ReceiptInputError, dayOfClose, wholeSecond, readFlip, readDay, readDays,
+  sealFlips, recordDelivery, deliveryOf, claimNoCall, daysView, lookupReceipt,
 };

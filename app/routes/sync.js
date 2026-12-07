@@ -1279,7 +1279,14 @@ router.post('/scan', async (req, res) => {
  * unclocked, failed }: how one message's delivery went. The first report for
  * a receipt is the one kept.
  *
- * Both answer 404 while the website's V21_RECEIPTS_ENABLED is off, the same
+ * POST /api/bot/sync/v21/no-call — Body: { day, closes_read }: the bot's
+ * claim, once a UTC day is over, that v2.1 announced no flip that day after
+ * reading every market at all 96 of its closes. Sealed (Provable Calls v13)
+ * once no flip of the day can still be sealed and before the next day ends
+ * (`too_early`, `late`), refused with `day_has_calls` for a day holding a
+ * flip receipt, and the same receipt again for a day already sealed.
+ *
+ * All three answer 404 while the website's V21_RECEIPTS_ENABLED is off, the same
  * as a path this server does not have. A request read wrong is 400 and
  * changes nothing; a store that did not answer is 503 naming the class.
  */
@@ -1301,6 +1308,7 @@ function v21ReceiptRoute(work) {
 
 router.post('/v21/seal', v21ReceiptRoute(async (R, body) => ({ receipts: await R.sealFlips(body.flips) })));
 router.post('/v21/delivered', v21ReceiptRoute(async (R, body) => R.recordDelivery(body)));
+router.post('/v21/no-call', v21ReceiptRoute(async (R, body) => ({ claim: await R.claimNoCall(body) })));
 
 /**
  * POST /api/bot/sync/flight

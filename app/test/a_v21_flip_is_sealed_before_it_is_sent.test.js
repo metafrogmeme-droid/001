@@ -452,7 +452,7 @@ test('a signed-in member gets the payload that was hashed, and the side the page
 
 // ── the days ─────────────────────────────────────────────────────────────────
 
-test('today is open, a past day with a flip has calls, and a day with nothing sealed has no record', async () => {
+test('today is open, a past day with a flip has calls, and a day with nothing sealed is pending, then has no record', async () => {
   on();
   const yesterdayClose = closeAgo(96 + 4);
   // Sealed when it was announced, 20 s after its close: a seal asked for now would be late.
@@ -470,9 +470,15 @@ test('today is open, a past day with a flip has calls, and a day with nothing se
   assert.equal(byDay[flipDay].state, 'calls');
   assert.equal(byDay[flipDay].calls, 1);
   const quiet = view.days.find((d) => d.day !== today && d.day !== flipDay);
-  assert.equal(quiet.state, 'no_record');
+  // Over with nothing sealed: pending while its no-call could still be sealed
+  // (until a day after it ended), no record after that (Provable Calls v13).
+  const sinceEnd = Date.parse(view.as_of) - (Date.parse(quiet.day + 'T00:00:00.000Z') + 86400000);
+  assert.equal(quiet.state, sinceEnd <= 86400000 ? 'pending' : 'no_record');
   assert.equal(quiet.calls, 0);
-  assert.match(model.viewHtml(view), /No record: no call was sealed for this day\. That is not a claim that there was none\./);
+  assert.equal(quiet.no_call, null);
+  assert.match(model.viewHtml(view), quiet.state === 'pending'
+    ? /Over, and nothing is sealed for it yet\./
+    : /No record: neither a call nor a “no call” was sealed for this day, so nothing is claimed about it\./);
 });
 
 test('days is a whole number from 1 to 31, 7 when not given', async () => {
@@ -501,7 +507,7 @@ test('a store that does not answer is 503, never days with no receipts', async (
 });
 
 test('the page model refuses an answer it cannot read rather than draw an empty day', () => {
-  const day = (over) => ({ day: '2026-12-05', state: 'calls', calls: 0, receipts: [], ...over });
+  const day = (over) => ({ day: '2026-12-05', state: 'calls', calls: 0, receipts: [], no_call: null, ...over });
   const doc = (days) => ({ as_of: new Date().toISOString(), today: '2026-12-06', member: false, days });
   for (const bad of [
     null,

@@ -10,6 +10,11 @@
     "recipients": 3,
     "unclocked": 1
   },
+  "no_call_opens_after_ms": 3600000,
+  "no_call_request": {
+    "closes_read": 96,
+    "day": "2023-12-01"
+  },
   "seal_request": {
     "flips": [
       {

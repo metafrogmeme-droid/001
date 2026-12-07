@@ -443,7 +443,7 @@ class MemoryDB {
     this._nextAgentId = 1;
     this.scanSeals = [];      // { id, scan_key, user_id, agent_slug, tool, seal, seal_payload, sealed_at }
     this._nextScanSealId = 1;
-    this.v21Receipts = [];    // lib/v21_receipts.js: one row per sealed v2.1 flip
+    this.v21Receipts = [];    // lib/v21_receipts.js: one row per sealed v2.1 flip or day without a call
     this._nextV21ReceiptId = 1;
   }
 
@@ -482,6 +482,23 @@ class MemoryDB {
         R.push({
           id: this._nextV21ReceiptId++, receipt_key: key, kind: 'flip', day, symbol, base, tier,
           bar_ts: Number(barTs), close_ms: Number(closeMs), seal, seal_payload: payload, sealed_at: sealedAt,
+          delivery_reported_at: null, recipients: null, delivered: null, unclocked: null, failed: null,
+          first_delivered_s: null, last_delivered_s: null,
+        });
+        return [{ affectedRows: 1, insertId: this._nextV21ReceiptId - 1 }, []];
+      }
+      case "SELECT COUNT(*) AS N FROM V21_RECEIPTS WHERE KIND = 'FLIP' AND DAY = ?":
+        return [[{ n: R.filter((r) => r.kind === 'flip' && r.day === params[0]).length }], []];
+      case "INSERT INTO V21_RECEIPTS (RECEIPT_KEY, KIND, DAY, SEAL, SEAL_PAYLOAD, SEALED_AT) VALUES (?, 'NO_CALL', ?, ?, ?, ?)": {
+        const [key, day, seal, payload, sealedAt] = params;
+        if (R.some((r) => r.receipt_key === key)) {
+          const err = new Error("Duplicate entry for key 'uniq_v21_receipt_key'");
+          err.code = 'ER_DUP_ENTRY';
+          throw err;
+        }
+        R.push({
+          id: this._nextV21ReceiptId++, receipt_key: key, kind: 'no_call', day, symbol: null, base: null, tier: null,
+          bar_ts: null, close_ms: null, seal, seal_payload: payload, sealed_at: sealedAt,
           delivery_reported_at: null, recipients: null, delivered: null, unclocked: null, failed: null,
           first_delivered_s: null, last_delivered_s: null,
         });
@@ -4652,7 +4669,9 @@ async function migrate() {
     // bot announces, sealed before it is sent, with how its delivery went.
     // One receipt per market and signal bar (uniq_v21_flip), so a second
     // request for the same flip cannot mint a second seal. `day` is the UTC
-    // day of the 15m close the flip was read at. The TIMESTAMP columns are
+    // day of the 15m close the flip was read at. A day without a call is a
+    // row too (kind 'no_call', v13, keyed nocall:<day>, so one per day); it
+    // names no market, so its market columns are NULL. The TIMESTAMP columns are
     // NULL-able on purpose: a NOT NULL first TIMESTAMP can be set to the
     // current time by the delivery UPDATE on a server without
     // explicit_defaults_for_timestamp, which would move a seal to another day.

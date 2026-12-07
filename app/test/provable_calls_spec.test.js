@@ -432,6 +432,27 @@ test('the v2.1 flip (v12 v21_flip) is written as the spec writes it, and its non
   assert.match(SPEC, /\| 12 \| A v2\.1 flip, sealed before it is sent/, 'the version history lists it');
 });
 
+test('the v2.1 day without a call (v13 v21_no_call) is written as the spec writes it', () => {
+  const at = SPEC.indexOf('### 2.13');
+  assert.ok(at > 0, 'the spec has a §2.13');
+  const block = SPEC.slice(at, SPEC.indexOf('\n#', at + 1));
+  const examples = [...block.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(examples.map((e) => e.kind), ['v21_no_call']);
+  const sealed = seal.sealV21NoCall({ day: '2026-12-05', closes_read: 96, sealed_at: new Date('2026-12-06T01:00:21.000Z') });
+  assert.deepEqual(JSON.parse(sealed.seal_payload), examples[0], 'the example is a payload the reference seals, byte for byte');
+  assert.deepEqual(Object.keys(examples[0]), keysOf(sealed.seal_payload), 'the spec names the sealed fields, in order');
+  assert.equal(sealed.seal, crypto.createHash('sha256').update(sealed.seal_payload, 'utf8').digest('hex'));
+  const p = JSON.parse(sealed.seal_payload);
+  assert.equal(p.v, 13);
+  assert.strictEqual(p.calls, 0, 'a no-call says so as a count, sealed');
+  assert.ok(!('nonce' in p), 'nothing in it is a member\'s, so nothing needs hiding');
+  assert.notEqual(seal.sealV21NoCall({ day: '2026-12-04', closes_read: 96, sealed_at: new Date('2026-12-06T01:00:21.000Z') }).seal,
+    sealed.seal, 'the day is inside the hash');
+  assert.match(block, /does not prove that no market\s+moved/, 'the spec says what it does not prove');
+  assert.match(SPEC, /`nocall:<day>`/, 'the spec addresses it');
+  assert.match(SPEC, /\| 13 \| A v2\.1 day without a call/, 'the version history lists it');
+});
+
 test('the proof bundle (§4.3): every field the spec names is one the bundle carries, and the verifier\'s exits are the spec\'s', async () => {
   const block = SPEC.slice(SPEC.indexOf('### 4.3'), SPEC.indexOf('## 5 · Conformance'));
   assert.ok(block.length > 100, 'the spec has a bundle section');

@@ -53,14 +53,18 @@ KEY = "v21:" + SEAL
 
 
 def wire_fixture() -> dict:
-    """The seal request and a delivery report, as the bot makes them."""
+    """The seal request, a delivery report and a no-call claim, as the bot
+    makes them, and how long after a day ends the bot first claims it (the
+    website's suite checks that against the hour it opens the claim at)."""
     row = row_at("BTCUSDT", CRASH, T_CRASH + 15_000)
     flip = {"symbol": "BTCUSDT", "base": "BTC", "tier": "crypto", "from_side": "long",
             "side": row["side"], "bar_ts": row["bar_ts"], "as_of_ms": T_CRASH, "row": row}
     landed = NS(date=datetime.fromtimestamp(T_CRASH // 1000 + 30, UTC))
     report = v21_receipts.delivery_report(
         (KEY,), [(True, landed), (True, NS(date=None)), (False, None)])
-    return {"seal_request": {"flips": [v21_receipts.wire_flip(flip)]}, "delivery_report": report}
+    return {"seal_request": {"flips": [v21_receipts.wire_flip(flip)]}, "delivery_report": report,
+            "no_call_request": v21_receipts.no_call_request("2023-12-01"),
+            "no_call_opens_after_ms": v21_receipts.CLAIM_AFTER_MS}
 
 
 def test_the_website_fixture_is_what_the_bot_sends():
@@ -118,6 +122,8 @@ def market(monkeypatch, tmp_path):
 
     monkeypatch.setattr(recipe, "CRYPTO_SYMBOLS", ("BTCUSDT", "ETHUSDT"))
     monkeypatch.setattr(recipe, "NON_CRYPTO_SYMBOLS", ("XAUUSDT",))
+    # The no-call tally the hook keeps (tests/test_a_v21_day_without_a_call_is_sealed.py).
+    monkeypatch.setattr(v21_receipts, "tally_path", lambda: tmp_path / "v21_receipts.json")
     exchange = CandleOnlyExchange(shaped_paths(("BTCUSDT", "ETHUSDT", "XAUUSDT")), T_UP + 15_000)
     return NS(exchange=exchange, record=tmp_path / "flips.json")
 

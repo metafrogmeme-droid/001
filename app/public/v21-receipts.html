@@ -35,6 +35,7 @@
   .rc-delivery { color: var(--text-2); }
   .rc-seal { color: var(--text-3); font-size: var(--fs-sm); }
   .tone-muted, .tone-muted .rc-day-line { color: var(--text-3); }
+  .tone-warn .rc-day-line { color: var(--warn); }
   .receipts-err { color: var(--text-1); }
   .disc { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; }
   a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
@@ -48,12 +49,12 @@
   </nav>
   <!--V21_RECEIPTS_BANNER-->
   <h1>v2.1 receipts</h1>
-  <p class="lede">Each v2.1 flip the bot announces is sealed first: its SHA-256 seal is minted on this site before the message goes to anyone, and the message carries it. After the send, the bot reports when Telegram took the message into each chat. "Delivered N s after the seal" is Telegram's own timestamp on the message minus the seal's time. A flip is sealed within an hour of its close or not at all, and each seal is a leaf of the Merkle root of the UTC day it was sealed, so every flip of a day is in that day's root or the next one's. Once the next day's root is mirrored, no seal can be changed, and a flip added to the day afterwards would carry a seal time more than an hour after its close.</p>
+  <p class="lede">Each v2.1 flip the bot announces is sealed first: its SHA-256 seal is minted on this site before the message goes to anyone, and the message carries it. After the send, the bot reports when Telegram took the message into each chat. "Delivered N s after the seal" is Telegram's own timestamp on the message minus the seal's time. A flip is sealed within an hour of its close or not at all, and each seal is a leaf of the Merkle root of the UTC day it was sealed, so every flip of a day is in that day's root or the next one's. Once the next day's root is mirrored, no seal can be changed, and a flip added to the day afterwards would carry a seal time more than an hour after its close. A day without a call is sealed too: the next day, from an hour after it ends, the bot's claim that it read every market at all 96 of the day's closes and announced no flip is sealed here, and refused for a day that holds a flip. A day with neither has no record, which is not a claim that there was no call.</p>
   <div id="receipts-out" aria-live="polite"><p class="disc">Reading the receipts…</p></div>
   <p class="disc">A flip is information about a market. It has no size and places no order, and a seal proves what was announced and when, not how it did.</p>
 </div>
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/v21-receipts-model.js?v=1"></script>
+<script src="/js/v21-receipts-model.js?v=2"></script>
 <script src="/js/v21-receipts-page.js?v=1"></script>
 </body>
 </html>

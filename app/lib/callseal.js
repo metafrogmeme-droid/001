@@ -617,6 +617,31 @@ function sealV21Flip(f) {
   return { seal_payload, seal: sealOf(seal_payload) };
 }
 
+/**
+ * v13 `v21_no_call` — a UTC day on which v2.1 announced no flip. The bot
+ * claims it once the day is over, and only when it read every market it
+ * announces at all 96 of the day's 15m closes; the website refuses it for a
+ * day that holds a flip receipt (lib/v21_receipts.js). Sealed so a day
+ * without a call is a leaf of a root like a day with one: a track record
+ * that dropped a day would show the gap. Nothing in it is a member's, so
+ * there is no nonce.
+ */
+function canonicalV21NoCallPayload(d) {
+  return JSON.stringify({
+    v: 13,
+    kind: 'v21_no_call',
+    day: String(d.day),
+    closes_read: Number(d.closes_read),
+    calls: 0,
+    sealed_at: new Date(d.sealed_at || Date.now()).toISOString(),
+  });
+}
+
+function sealV21NoCall(d) {
+  const seal_payload = canonicalV21NoCallPayload(d);
+  return { seal_payload, seal: sealOf(seal_payload) };
+}
+
 function inputDigest(text) {
   const buf = Buffer.from(String(text == null ? '' : text), 'utf8');
   return { sha256: crypto.createHash('sha256').update(buf).digest('hex'),
@@ -632,7 +657,7 @@ module.exports = {
   canonicalScanPayload, sealScan, inputDigest,
   canonicalGuardPayload, sealGuard,
   canonicalRwaPayload, sealRwa,
-  canonicalV21FlipPayload, sealV21Flip,
+  canonicalV21FlipPayload, sealV21Flip, canonicalV21NoCallPayload, sealV21NoCall,
   canonicalMemeclawLaunchPayload, sealMemeclawLaunch,
   sealDuelRoundChips, sealDuelPickChips, sealDuelSettleChips,
   canonicalDuelReviewPayload, sealDuelReview,
