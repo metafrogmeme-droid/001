@@ -29,6 +29,7 @@ const {
   signedIn, signalResolved, LOCK_NOTE, V21_LOCK_NOTE, JOIN_HREF, viewerCacheControl,
 } = require('../lib/signal_access');
 const V21 = require('../lib/v21_signals');
+const { withLiveExecution } = require('../lib/v21_live_note');
 
 // Identifies, never refuses. Lazy, as routes/sync.js requires it.
 const optionalAuth = (req, res, next) => require('../auth').optionalAuth(req, res, next);
@@ -134,7 +135,9 @@ router.get('/v21', optionalAuth, async (req, res) => {
         join: JOIN_HREF,
       });
     }
-    res.json({
+    // The card draws the recipe block too, so it carries the same note
+    // beside the recipe (lib/v21_live_note.js). A locked answer draws none.
+    res.json(withLiveExecution({
       state: board.state,
       symbol,
       as_of_ms: board.as_of_ms,
@@ -142,7 +145,7 @@ router.get('/v21', optionalAuth, async (req, res) => {
       served_at_ms: board.served_at_ms,
       row,
       recipe: board.recipe,
-    });
+    }));
   } catch (err) {
     console.error('v2.1 signal page error:', err && err.name ? err.name : 'Error');
     res.status(503).json({ error: 'v21_unavailable' });
