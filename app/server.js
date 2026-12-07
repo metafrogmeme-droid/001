@@ -1162,6 +1162,13 @@ app.get('/agents/:slug', async (req, res) => {
 // absence, not an unmatched path.
 app.use(require('./lib/not_found').handler);
 
+// A body a parser refused (not JSON, over its limit, an encoding it cannot
+// read) is the caller's mistake: 400/413/415 with a fixed sentence, logged by
+// type and path only. It used to reach the 500 below, which logged the
+// parser's message, and V8 quotes the body's first characters in it
+// (lib/body_refusal.js).
+app.use(require('./lib/body_refusal').handler);
+
 // Error handler
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err.stack || err.message);
