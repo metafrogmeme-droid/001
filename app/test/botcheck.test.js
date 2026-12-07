@@ -101,7 +101,8 @@ function listen(flag, opts) {
   const route = require('../routes/botcheck');
   const submit = require('../routes/botcheck_submit');
   // Same order as server.js: the 1kb parser and its 413 answer run before
-  // the global parser, and a parser error this answer does not take falls
+  // the global parser, a parser refusal this answer does not take goes to
+  // the shared refusal handler (lib/body_refusal.js), and anything else falls
   // through to a generic 500, which is what server.js does.
   app.use('/api/botcheck/submit', express.json({ limit: '1kb' }));
   app.use('/api/botcheck/submit', submit.rejectOversized);
@@ -109,6 +110,7 @@ function listen(flag, opts) {
   app.get('/botcheck', route.page);
   app.use('/api/botcheck/submit', submit);
   app.use('/api/botcheck', route);
+  app.use(require('../lib/body_refusal').handler);
   app.use((err, req, res, next) => {
     res.status(500).json({ error: 'Internal server error' });
   });
