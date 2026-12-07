@@ -31327,6 +31327,49 @@ the table's, which the handler has just checked are equal).
 (`app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`,
 `app/test/botcheck.test.js`.)
 
+**THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED.**
+7 December 2026. Account > Live Controls > "Apply" on the venue picker
+always failed with a 500. The click handler in `app/public/js/dashboard.js`
+handed fetchJSON `body: JSON.stringify({ venues })`, and fetchJSON
+(`app/public/js/app.js`) runs `JSON.stringify(body)` on whatever it is
+given. The request carried a JSON string, `"{\"venues\":[\"bitget\"]}"`.
+express.json() in its default strict mode takes only an object or an array,
+refused it as `entity.parse.failed`, and nothing took that error before the
+generic handler at the end of `app/server.js`, which answered 500. No
+selection could ever be saved from the website.
+
+**A path in the file is not a request that works.** The picker's wiring
+test (`app/test/venue_picker_model.test.js`) asserted that
+`'/api/controls/venues'` appeared in dashboard.js. It did, the whole time
+the save was broken. The new test presses the real Apply branch, cut out of
+dashboard.js by its own `if`, over the real fetchJSON and authHeaders cut
+out of app.js, with a real HTTP request to the real controls router behind
+the server's JSON parser. It checks what fetchJSON is handed, the bytes on
+the wire, the route's answer, what the route asks the database to store,
+and a refusal that depends on what was sent.
+
+**The in-memory database could not hold the state the test names.** Its
+`INSERT INTO pending_controls` handler knows the controls form's columns
+only: a venues upsert lands its selection in `live_enabled` and has no
+`venues` column, and every upsert replaces the whole row where MySQL's
+`ON DUPLICATE KEY UPDATE` touches only the columns it names. The test reads
+the statement the route hands the database instead of a row read back.
+Recorded, not changed here.
+
+**Same shape elsewhere: none.** Every fetchJSON and postWithStepUp call in
+the public scripts was read with a parser on 7 December, 71 calls with a
+body, and the venue save was the only one handed a string. The raw
+`fetch(..., { body: JSON.stringify(x) })` calls were checked as well; each
+`x` is an object. A scan now fails, in any public script, on a fetchJSON
+call written with `body: JSON.stringify(` and on a postWithStepUp call
+handed `JSON.stringify(` as its body.
+
+Guarded by `app/test/the_venue_save_sends_an_object_not_a_string.test.js`.
+dashboard.js moves to `?v=258`. Mutation round on 7 December: 9 mutants,
+all killed, each by the test its name points at; the four that change the
+saved body are run against the venue tests alone, because any edit to
+dashboard.js also trips the cache-buster ratchet.
+
 **A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN.**
 7 December 2026. The owner reported, for the week to that date, about 6,000
 Cloudflare 530 failures from the self-hosted endpoint (error 1033: the
