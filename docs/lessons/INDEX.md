@@ -800,4 +800,5 @@ about to change before changing it.
 ## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
 
 - L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
-- L31330: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
+- L31330: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
+- L31373: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
