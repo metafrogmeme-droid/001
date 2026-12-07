@@ -1066,8 +1066,12 @@ class BacktestEngine:
         raw = getattr(self, "_all_raw", None)
         if not raw or bar_index < 0:
             return
+        # The fold's history first, as every other reading takes it: a
+        # walk-forward fold shorter than the slow window never formed an
+        # average from its own bars alone. A single run has no history, and
+        # reads exactly its own bars.
         rows = closed_ohlcv(
-            raw[:bar_index + 1], self.config.timeframe, self.config.ma_timeframe)
+            self._history_upto(bar_index), self.config.timeframe, self.config.ma_timeframe)
         if rows is None:
             return
         stamp = last_closed_open_ms(rows)
