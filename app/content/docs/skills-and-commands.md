@@ -50,7 +50,7 @@ The table below lists the core commands. The bot has many more: `/help` opens on
 | `/proposals` | Pending tuning proposals | Paper+ |
 | `/optimize` | LLM token optimizer stats: cache hit rate, tier distribution | Paper+ |
 
-When the operator turns on tier gating (`TIER_GATE_ENABLED`, or the token gate `TOKEN_TIER_GATE_ENABLED` with a mint; both off by default), `/analyze` needs the pro tier and `/backtest`, `/optimize` and `/learn` need elite.
+When the operator turns on tier gating (`TIER_GATE_ENABLED`, or `TOKEN_TIER_GATE_ENABLED` with a mint; both off by default), `/analyze` needs the pro tier and `/backtest`, `/optimize` and `/learn` need elite.
 
 ### Engine controls
 

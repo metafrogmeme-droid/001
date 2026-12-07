@@ -220,12 +220,18 @@ test('no page loads the sale bar, and the bar is gone', () => {
   assert.ok(!('js/presale.js' in manifest), 'the manifest still versions the bar');
 });
 
-test('the landing page carries no token strip, and the token is still one menu link away', () => {
+// The owner's public wording rule (7 December 2026) took the token page out of
+// the menu: the landing page links it nowhere. It was unlinked, not deleted, so
+// anyone holding its address still gets the page.
+test('the landing page carries no token strip and no token link, and the page is still served', () => {
   const landing = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   assert.ok(!landing.includes('hero-token'), 'the hero still carries the token strip');
   assert.ok(!landing.includes('token-page.js'), 'the landing page loads the token page\'s script for nothing');
   assert.ok(!SALE_WORDS.test(landing), 'the landing page names a sale');
-  assert.match(landing, /<a href="\/token" data-i18n="nav.token">/);
+  assert.match(landing, /<a href="\/docs" data-i18n="nav\.docs">/, 'the scan did not read the menu');
+  assert.ok(!/href=["'](?:https?:\/\/(?:www\.)?humanoid-traders\.com)?\/token(?![\w-])/i.test(landing),
+    'the landing page links the token page');
+  assert.ok(!/data-i18n="nav\.token"/.test(landing), 'the menu still carries the token entry');
   assert.match(fs.readFileSync(path.join(APP, 'server.js'), 'utf8'),
     /app\.get\('\/token', [^\n]*'token\.html'\)/);
 });
@@ -265,7 +271,7 @@ test('no string in any language names a sale', () => {
 test('the docs the site serves name no sale', () => {
   const dir = path.join(APP, 'content', 'docs');
   const docs = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
-  assert.ok(docs.includes('token-roadmap.md') && docs.length > 5, 'the scan read the docs');
+  assert.ok(docs.includes('faq.md') && docs.length > 5, 'the scan read the docs');
   for (const f of docs) {
     assert.ok(!SALE_WORDS.test(fs.readFileSync(path.join(dir, f), 'utf8')), `/docs/${f} names a sale`);
   }

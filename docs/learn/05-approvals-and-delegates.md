@@ -81,6 +81,6 @@ vary, and a revoked approval cannot undo a drain that already happened.*
 - [ ] It only works on testnets
 
 3. A "clean" result from a bounded approval checker means:
-- [ ] The wallet is safe
+- [ ] The wallet is in the clear
 - [x] Nothing was found where the tool looked — and nowhere else
 - [ ] All approvals are revoked

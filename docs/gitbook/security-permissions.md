@@ -12,7 +12,7 @@ CI runs a gitleaks secret scan (`.github/workflows/ci.yml`). Credentials load fr
 
 ```text
 .env              ← Your credentials (never committed)
-.env.example      ← Template with safe defaults (committed)
+.env.example      ← Template with off-by-default flags (committed)
 .gitignore        ← Lists .env to prevent accidental commit
 ```
 
@@ -85,7 +85,7 @@ Authorization applies to slash commands and to inline-keyboard callbacks (confir
 
 ### MCP
 
-The public `POST /mcp` serves its read-only and Guardian safety tools without authentication, and its paper-only `arena_*` tools only with an Arena key (`Authorization: Bearer rcarena_…`). No tool can place a live order, read an exchange credential or read another account's private data. See [MCP Integration](mcp-integration.md).
+The public `POST /mcp` serves its read-only and Guardian protection tools without authentication, and its paper-only `arena_*` tools only with an Arena key (`Authorization: Bearer rcarena_…`). No tool can place a live order, read an exchange credential or read another account's private data. See [MCP Integration](mcp-integration.md).
 
 ### Model Provider Data
 
@@ -126,7 +126,7 @@ The public `POST /mcp` serves its read-only and Guardian safety tools without au
 
 ---
 
-## Thread Safety
+## Concurrency
 
 These components lock their shared state:
 
@@ -223,7 +223,7 @@ Fixes from an internal, AI-assisted review (v3.0). No independent third-party au
 
 | ID | Issue | Fix |
 |----|-------|-----|
-| C1 | Frozen dataclass mutation via `object.__setattr__` | Created thread-safe `RuntimeState` class; `/mode` command and scanner read from `RUNTIME` instead of mutating frozen CONFIG |
+| C1 | Frozen dataclass mutation via `object.__setattr__` | Created a lock-guarded `RuntimeState` class; `/mode` command and scanner read from `RUNTIME` instead of mutating frozen CONFIG |
 | C3 | No log redaction — API keys could appear in logs/tracebacks | Added `_redact_dict()` and `_redact_string()` in logger.py; regex scrubs sensitive keys and inline secrets before write |
 | C5 | MCP adapter exposed tools without authentication | `bot/mcp/server.py` refuses to start without `MCP_AUTH_TOKEN` and checks it on every call (`hmac.compare_digest`). This in-process adapter has no HTTP door; the public `POST /mcp` is `app/routes/mcp.js` |
 
@@ -250,7 +250,7 @@ Fixes from an internal, AI-assisted review (v3.0). No independent third-party au
 `tests/test_security.py` covers:
 - Log redaction (dict scrubbing, inline secrets, nested values, depth limits)
 - MCP adapter auth (no token, wrong token, refusing to start without `MCP_AUTH_TOKEN`)
-- RuntimeState (valid and invalid modes, thread safety)
+- RuntimeState (valid and invalid modes, concurrent access)
 - Cache key collision prevention (full SHA-256 length)
 - CostTracker daily reset and lifetime accumulation
 - Portfolio corruption handling and public API

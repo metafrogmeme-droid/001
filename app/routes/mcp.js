@@ -127,7 +127,7 @@ const TOOLS = {
     // site publishes. The ERC-8257 manifest derives its tool-family split
     // from this marker, so the on-chain record cannot claim otherwise.
     computesOnInput: true,
-    description: 'Pre-signature safety scan for an autonomous agent. Paste '
+    description: 'Pre-signature scan for an autonomous agent. Paste '
       + 'anything the agent is about to act on — a message, a token name or '
       + 'metadata, a URL, an address, a signing request — and get back flagged '
       + 'attack patterns with reasons: prompt-injection instructions, '
@@ -188,7 +188,7 @@ const TOOLS = {
       + 'with heuristic flags, never verdicts. Amounts are RAW token units '
       + '(decimals are a chain read this tool deliberately does not do). '
       + 'Anything outside the known set answers UNKNOWN — unknown is not the '
-      + 'same as safe. Pure decode: your calldata is never stored, no chain is '
+      + 'same as harmless. Pure decode: your calldata is never stored, no chain is '
       + 'read, no account is seen. Call it with an Arena key and the decode is '
       + 'sealed against a sha256 of that calldata and anchored on Base with '
       + 'the day\'s root — a decode is reproducible, so the receipt proves '
@@ -220,7 +220,7 @@ const TOOLS = {
               verify: '/call/' + rc.scan_key }
           : null,
         note: 'Heuristic decode of the known selector set. A flag is not a '
-          + 'verdict and unknown is not safe. '
+          + 'verdict and unknown is not harmless. '
           // The old text said "nothing sent here is stored" unconditionally,
           // and for a keyed caller that is now false. What is kept is a HASH
           // of the calldata, never the calldata — say which.
@@ -543,7 +543,7 @@ const TOOLS = {
 
   get_proof_of_pnl: {
     description: "RUNECLAW's continuously-published Proof-of-PnL: the sealed, "
-      + 'public-safe track-record statement with a SHA-256 publish_hash over the '
+      + 'public track-record statement, carrying no private exchange internals, with a SHA-256 publish_hash over the '
       + 'canonical bundle, its freshness, the trust tier and reconciliation '
       + 'status, and the ERC-8004 identity anchor (honestly UNVERIFIED until a '
       + 'real tx confirms it). Machine counterpart of the /proof page: an agent '
@@ -690,7 +690,7 @@ const TOOLS = {
   get_meme_radar: {
     description: 'Read-only meme & AI-agent token radar from live DEXScreener '
       + 'DEX pairs: trending on-chain tokens ranked by real 24h volume, each '
-      + 'with an explicit SAFETY read (liquidity depth, pair age, buy/sell '
+      + 'with an explicit RISK read (liquidity depth, pair age, buy/sell '
       + 'balance, risk tier). Intelligence only — never trades, never launches '
       + 'tokens. Memecoins are extremely high risk; most go to zero.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -791,7 +791,7 @@ const TOOLS = {
 
   research_token: {
     description: 'Evidence dossier for a listed coin — live market read, '
-      + 'sector membership, DEX presence, the deterministic SAFETY read '
+      + 'sector membership, DEX presence, the deterministic RISK read '
       + '(heuristic red flags, never a verdict), engine signal history and '
       + "the agent's own recorded track record on the coin. Composed only "
       + 'from trusted live sources and recorded platform history; a coin the '
@@ -814,12 +814,12 @@ const TOOLS = {
   },
 
   scan_token_safety: {
-    description: 'Deterministic token safety heuristics for a coin: thin '
+    description: 'Deterministic token risk heuristics for a coin: thin '
       + 'venue volume, extreme/parabolic 24h moves, on-chain liquidity depth, '
       + 'pair age, honeypot pattern (buys but no sells), one-sided flow, and '
       + 'CEX↔DEX price gap — tiered standard/elevated/high/extreme. Flags '
       + 'are heuristics with reasons, NEVER a verdict: "no flags" means the '
-      + 'checks found nothing, not that the token is safe.',
+      + 'checks found nothing, not that the token is harmless.',
     inputSchema: {
       type: 'object',
       properties: { symbol: { type: 'string', maxLength: 12 } },
@@ -946,7 +946,7 @@ const TOOLS = {
   get_arena_trader: {
     description: 'One public paper-arena trader record by opt-in handle: '
       + 'settled percent return, close/seal counts, streak, badges and the '
-      + 'recent closes with their receipt keys — the same §4-safe card the '
+      + 'recent closes with their receipt keys — the same §4-compliant card the '
       + 'website serves (percent and counts only, never an account amount, '
       + 'not even a virtual one). Unknown handles return found:false — '
       + 'handles are opt-in and absence is not a verdict.',

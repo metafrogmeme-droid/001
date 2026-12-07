@@ -58,7 +58,9 @@ const DOCS = path.resolve(HERE, '..', '..', 'docs');
 
 const genesis = read('metaplex-genesis.config.json');
 const smithii = read('smithii.config.json');
-const gitbook = fs.readFileSync(path.join(DOCS, 'gitbook', 'token-roadmap.md'), 'utf8');
+// The condensed roadmap. It left docs/gitbook/ (which the website serves at /docs) on 2026-12-07:
+// the website names no token of ours (app/test/public_copy_wording.test.js).
+const gitbook = fs.readFileSync(path.join(DOCS, 'TOKEN_ROADMAP_OVERVIEW.md'), 'utf8');
 const roadmap = fs.readFileSync(path.join(DOCS, 'TOKEN_ROADMAP.md'), 'utf8');
 const sale = deriveSmithiiSale(smithii);
 
