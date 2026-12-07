@@ -21,6 +21,7 @@ import asyncio
 import functools
 import html
 import logging
+import math
 import re
 import time
 from contextvars import ContextVar
@@ -3293,6 +3294,8 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # chat-shaped deadline would be a regression rather than a fix. Nothing
         # here touches provider.py or CONFIG.llm.timeout_seconds.
         from dataclasses import replace as _dc_replace
+
+        from bot.llm.endpoint_health import LLM_HEALTH
         _deadline = time.monotonic() + float(CONFIG.llm.chat_deadline_seconds)
         _tried = 0
         # Providers that answered HTTP-fine and returned nothing, as
@@ -3300,11 +3303,29 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # below says which, because "temporarily unavailable" sent an
         # operator to check a tunnel and a key that were both fine.
         _empty_completions = 0
+        # Endpoints that failed recently and are paused, skipped without a
+        # call (`bot/llm/endpoint_health.py`), and when the soonest is tried
+        # again. Before the breaker, the week the tunnel answered 530 and the
+        # Anthropic key hit its usage limit, every message asked both again.
+        _paused = 0
+        _soonest = math.inf
+        # The deadline, not the providers, ended the walk. Its own flag:
+        # with paused endpoints skipped, "fewer tried than listed" no longer
+        # means the time ran out.
+        _stopped_early = False
         last_error = ""
         for source, cfg in configs_to_try:
             _left = _deadline - time.monotonic()
             if _left < CHAT_MIN_ATTEMPT_SEC:
+                _stopped_early = True
                 break
+            # A member's own key is theirs: never paused for them by somebody
+            # else's failures, never counted where /metrics can publish it.
+            _gate = None if source == "own_key" else LLM_HEALTH.admit(cfg)
+            if _gate is not None and not _gate.allowed:
+                _paused += 1
+                _soonest = min(_soonest, _gate.retry_in)
+                continue
             # A tool turn is model -> tool -> model, so it may run past the
             # per-call timeout, up to CHAT_TOOL_ATTEMPT_SEC — and never past
             # what is left of the deadline, which is the property the chain
@@ -3312,6 +3333,9 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             _attempt = float(cfg.timeout_seconds)
             if _tool_specs:
                 _attempt = max(_attempt, CHAT_TOOL_ATTEMPT_SEC)
+            # When the deadline clamps this attempt below the endpoint's own
+            # limit, a timeout is the chat giving up, not the endpoint failing.
+            _cut = _left < _attempt
             cfg = _dc_replace(cfg, timeout_seconds=min(_attempt, _left))
             _tried += 1
             try:
@@ -3395,6 +3419,10 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                         images=images if _vision_ok else None,
                         usage_out=_usage,
                         on_delta=_on_delta if _stream_ok else None)
+                # The endpoint answered. An empty answer is an answer too: the
+                # host is up, and the reply below says so.
+                if _gate is not None:
+                    _gate.ok()
                 if _tool_events:
                     audit(system_log,
                           "Chat tools ran: " + ", ".join(
@@ -3501,17 +3529,30 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                                      *(m.get("content") for m in history
                                        if isinstance(m, dict))))
 
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError as e:
+                if _gate is not None:
+                    if _cut:
+                        _gate.release()
+                    else:
+                        _gate.failed(e)
                 last_error = f"timeout ({cfg.provider.value})"
                 audit(system_log, f"Chat timeout on {cfg.provider.value}",
                       action="chat_timeout", result="FALLBACK")
                 continue
             except Exception as e:
+                # Judged only when the endpoint raised it; an error of our own
+                # making is released (`endpoint_health.is_endpoint_error`).
+                if _gate is not None:
+                    _gate.failed(e)
                 error_str = str(e)
                 last_error = f"{cfg.provider.value}: {error_str[:100]}"
                 audit(system_log, f"Chat LLM error ({cfg.provider.value}): {e}",
                       action="chat_error", result="FALLBACK")
                 continue
+            finally:
+                # No client, a cancelled turn: no verdict on the endpoint.
+                if _gate is not None:
+                    _gate.release()
 
         # Nothing answered — and there are TWO different reasons, which must not
         # be told as one. Either every candidate was tried and every one failed,
@@ -3528,7 +3569,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # a credential-bearing URL or an upstream 4xx body echoing a key. It
         # goes to the audit log ONLY, never into the user-facing reply, and
         # provider names stay in the log too.
-        if _tried < len(configs_to_try):
+        if _stopped_early:
             audit(system_log,
                   f"Chat deadline hit after {_tried}/{len(configs_to_try)} "
                   f"providers ({CONFIG.llm.chat_deadline_seconds:.0f}s budget). "
@@ -3541,6 +3582,26 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 "I stopped waiting before any model answered — that's a "
                 "timeout on my side, not an answer, and nothing was analyzed. "
                 "Try again in a moment.") + _what_works,
+                None, return_meta)
+        if not _tried and _paused:
+            # NOBODY WAS ASKED, and not for want of time: every candidate
+            # failed recently and is paused. "Temporarily unavailable, try
+            # again in a minute" would be a guess; the pause says when the
+            # soonest one is tried again, so the reply says that. Every paused
+            # skip set `_soonest`, so it is finite here.
+            _wait_s = float(_soonest)
+            audit(system_log,
+                  f"Chat asked nobody: {_paused} paused "
+                  f"provider{'s' if _paused != 1 else ''}",
+                  action="chat_paused", result="ALL_PAUSED",
+                  data={"paused": _paused, "retry_in_s": int(math.ceil(_wait_s))})
+            self._note_chat_llm_failure(f"every chat provider paused ({_paused})")
+            return _chat_ret(_say(
+                _ui, "chat_all_paused",
+                "No model can answer right now: every model this chat uses "
+                "failed recently, so I've paused them and will try again in "
+                "about {minutes} min. Nothing was analyzed.").format(
+                    minutes=max(1, math.ceil(_wait_s / 60.0))) + _what_works,
                 None, return_meta)
         audit(system_log, f"All chat LLM providers failed. Last: {last_error}",
               action="chat_error", result="ALL_FAILED")
@@ -3571,10 +3632,11 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 "than a connection one.") + " " + fallback_door(
                     _door_surface, _ui, operator=is_admin),
                 None, return_meta)
+        # And what still works without a model, as every other failure says.
         return _chat_ret(_say(
             _ui, "chat_unavailable",
             "I'm having trouble thinking right now — the AI is temporarily "
-            "unavailable. Try again in a minute."),
+            "unavailable. Try again in a minute.") + _what_works,
             None, return_meta)
 
     # The instruction to the note-writer. Facts only, nothing current: a

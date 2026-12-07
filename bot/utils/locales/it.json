@@ -55,6 +55,7 @@
   "chat_thinking_7": "<i>Controllo i livelli di rischio...</i>",
   "chat_thinking_8": "⚔️ <i>Analizzo momentum e zone...</i>",
   "chat_unavailable": "In questo momento faccio fatica a ragionare: l'IA è temporaneamente non disponibile. Riprova tra un minuto.",
+  "chat_all_paused": "Al momento nessun modello può rispondere: ogni modello usato da questa chat ha fallito di recente, quindi li ho messi in pausa e riproverò tra circa {minutes} min. Non è stato analizzato nulla.",
   "confidence": "Confidenza",
   "confirm": "Conferma",
   "confirmed_executing": "<b>Confermato — in esecuzione...</b>",

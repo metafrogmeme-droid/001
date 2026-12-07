@@ -603,12 +603,19 @@ FALLBACK_CHAINS: dict[str, tuple[tuple[LLMProvider, Optional[str], bool], ...]] 
     # when it fails — the prepaid credit runs out, the key is condemned —
     # Grok, the model chat ran on before, answers first, then the free and
     # cheap tiers. The admin-only Haiku 4.5 step stays for an admin whose
-    # chat tier is pinned elsewhere.
+    # chat tier is pinned elsewhere. Groq and DeepSeek close the chain (7 Dec
+    # 2026): the analysis chain could already use their keys, and the week
+    # the tunnel answered 530 and the Anthropic key hit its usage limit, such
+    # a key could not answer one chat message. Every provider the analysis
+    # chain can ask is a chat step too
+    # (tests/test_llm_fallback_chains.py).
     "chat": (
         (LLMProvider.GROK, None, False),
         (LLMProvider.GEMINI, None, False),
         (LLMProvider.ANTHROPIC, "claude-haiku-4-5-20251001", True),
         (LLMProvider.ALIBABA, None, False),
+        (LLMProvider.GROQ, None, False),
+        (LLMProvider.DEEPSEEK, None, False),
     ),
     # Analysis (the trade thesis): the cheap chain, the paid key for the
     # operator's own engine, then DeepSeek as the last inexpensive reasoner.

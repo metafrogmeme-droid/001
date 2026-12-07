@@ -276,6 +276,16 @@ _STRINGS: dict[str, dict[str, str]] = {
                "unavailable. Try again in a minute."),
         "zh": "我現在有點想不清楚 — AI 暫時無法使用。請一分鐘後再試。",
     },
+    # Nobody was asked: every chat endpoint failed recently and is paused
+    # (`bot/llm/endpoint_health.py`). `{minutes}` is the soonest retry,
+    # rounded up, so the reader is told when, not "in a minute".
+    "chat_all_paused": {
+        "en": ("No model can answer right now: every model this chat uses "
+               "failed recently, so I've paused them and will try again in "
+               "about {minutes} min. Nothing was analyzed."),
+        "zh": ("目前沒有模型能回答：這個聊天使用的每個模型最近都失敗了，"
+               "所以我已暫停它們，約 {minutes} 分鐘後會再試。沒有分析任何內容。"),
+    },
     # The VISITOR's half of the "no model is reachable" branch. Its admin
     # sibling (`chat_no_model_admin`, above) is localized and says plainly that
     # the model is not connected; this one was an English literal in

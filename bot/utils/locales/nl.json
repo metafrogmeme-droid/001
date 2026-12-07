@@ -55,6 +55,7 @@
   "chat_thinking_7": "<i>De risiconiveaus controleren...</i>",
   "chat_thinking_8": "⚔️ <i>Momentum en zones analyseren...</i>",
   "chat_unavailable": "Ik heb op dit moment moeite met nadenken: de AI is tijdelijk niet beschikbaar. Probeer het over een minuut opnieuw.",
+  "chat_all_paused": "Er kan nu geen model antwoorden: elk model dat deze chat gebruikt, is onlangs mislukt, dus ik heb ze gepauzeerd en probeer het over ongeveer {minutes} min. opnieuw. Er is niets geanalyseerd.",
   "confidence": "Vertrouwen",
   "confirm": "Bevestigen",
   "confirmed_executing": "<b>Bevestigd — wordt uitgevoerd...</b>",

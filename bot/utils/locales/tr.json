@@ -55,6 +55,7 @@
   "chat_thinking_7": "<i>Risk seviyelerini kontrol ediyorum...</i>",
   "chat_thinking_8": "⚔️ <i>Momentum ve bölgeleri analiz ediyorum...</i>",
   "chat_unavailable": "Şu anda düşünmekte zorlanıyorum: yapay zekâ geçici olarak kullanılamıyor. Bir dakika sonra tekrar deneyin.",
+  "chat_all_paused": "Şu anda yanıt verebilecek bir model yok: bu sohbetin kullandığı her model yakın zamanda başarısız oldu, bu yüzden onları duraklattım ve yaklaşık {minutes} dk sonra yeniden deneyeceğim. Hiçbir şey analiz edilmedi.",
   "confidence": "Güven",
   "confirm": "Onayla",
   "confirmed_executing": "<b>Onaylandı — yürütülüyor...</b>",
