@@ -53,6 +53,9 @@ STATEFUL_RISK_GATES = frozenset({
     "DAILY_LOSS", "DRAWDOWN", "WARNING_RATE_BREAKER",
 })
 
+# A UTC day in milliseconds: `max_stops_per_day` keys its book by day number.
+_DAY_MS = 86_400_000
+
 
 def _gate_token(check_str: str) -> str:
     """Extract the gate name from a checks_failed entry like
@@ -333,6 +336,13 @@ class BacktestEngine:
             and CONFIG.risk.symbol_loss_streak_enabled)
         self._symbol_loss_streaks: dict[str, int] = {}
         self._symbol_cooldown_until: dict[str, object] = {}
+        # Preset-revision lesson controls (BacktestConfig, all off by default):
+        # what each one held back or capped, by name; the 4h trend, read once
+        # per closed 4h candle; and the original-stop closes by UTC day number,
+        # one book a portfolio run shares across its engines.
+        self._lesson_counts: dict[str, int] = {}
+        self._trend_4h_cache: dict[int, Optional[str]] = {}
+        self._stop_day_book: dict[int, int] = {}
         # Last closed target-bar open time the moving-average book acted on.
         # One decision per closed bar. None until the first readable stamp.
         self._last_ma_stamp: int | None = None
@@ -553,7 +563,135 @@ class BacktestEngine:
                     "take_profit": entry + sign * st.swing_tp_atr_mult * atr})
             except Exception:
                 return None
+        why = self._lesson_refusal(idea.direction == Direction.LONG, bar_index)
+        if why is not None:
+            self._count_lesson(why)
+            return None
         return idea
+
+    # ── preset-revision lesson controls (docs/research/prereg/preset_revision_2026-12) ──
+
+    def _count_lesson(self, name: str) -> None:
+        self._lesson_counts[name] = self._lesson_counts.get(name, 0) + 1
+
+    def _decided_at_ms(self, bar_index: int) -> Optional[int]:
+        """When this bar's entry decision is taken: at its close, its open time
+        plus one bar. None when the bar is not in this run's rows."""
+        from bot.utils.candles import timeframe_to_ms
+        raw = getattr(self, "_all_raw", None)
+        if not raw or not 0 <= bar_index < len(raw):
+            return None
+        try:
+            return int(raw[bar_index][0]) + timeframe_to_ms(self.config.timeframe)
+        except (TypeError, ValueError, IndexError):
+            return None
+
+    def _lesson_refusal(self, is_long: bool, bar_index: int) -> Optional[str]:
+        """The first lesson control that refuses an entry on this side at this
+        bar's close, by its count name; None when every one that is set admits
+        it. Each control that is not set admits everything."""
+        cfg = self.config
+        n_stops = int(cfg.max_stops_per_day)
+        if n_stops > 0:
+            decided = self._decided_at_ms(bar_index)
+            if decided is None or self._stop_day_book.get(decided // _DAY_MS, 0) >= n_stops:
+                return "stops_per_day"
+        if cfg.trend_4h:
+            from bot.core.v21 import recipe
+            if self._trend_4h_side(bar_index) != (recipe.LONG if is_long else recipe.SHORT):
+                return "trend_4h"
+        if int(cfg.pair_trend_days) > 0 and not self._pair_trend_admits(bar_index):
+            return "pair_trend_days"
+        return None
+
+    def _trend_4h_side(self, bar_index: int) -> Optional[str]:
+        """The v2.1 recipe's 4h trend for this symbol at this bar's close:
+        ``recipe.LONG``, ``recipe.SHORT`` or None (unknown).
+
+        The 4h candles are this run's own bars in the UTC-aligned buckets the
+        venue serves, and the series read is the one the v2.1 feed keeps: the
+        newest ``TREND_CANDLE_LIMIT - 1`` closed candles (`feed.read_series`).
+        The answer is `trend_side`'s own, so too little history, a missing
+        last bucket or two equal averages are unknown, never a side.
+        """
+        from bot.core.v21 import recipe
+        from bot.core.v21.bars import aggregate_bars, candles_from_rows
+        from bot.core.v21.indicators import trend_side
+        from bot.utils.candles import timeframe_to_ms
+        four = recipe.FOUR_HOUR_MS
+        base_ms = timeframe_to_ms(self.config.timeframe)
+        now_ms = self._decided_at_ms(bar_index)
+        if now_ms is None or base_ms <= 0 or four % base_ms:
+            return None
+        key = now_ms // four
+        if key in self._trend_4h_cache:
+            return self._trend_4h_cache[key]
+        keep = recipe.TREND_CANDLE_LIMIT - 1
+        # One bucket's rows more than kept, as the newest bucket may still be
+        # forming. An oldest bucket that began before the first row read still
+        # ends on its own last hour, so its close is the venue's.
+        rows = self._history_upto(bar_index)[-(keep + 1) * (four // base_ms):]
+        try:
+            fours = aggregate_bars(candles_from_rows(rows), four)
+        except ValueError:
+            fours = []
+        closed = [c for c in fours if c.ts + four <= now_ms][-keep:]
+        side = trend_side(closed, now_ms, fast=recipe.TREND_EMA_FAST,
+                          slow=recipe.TREND_EMA_SLOW, min_bars=recipe.TREND_MIN_BARS)
+        self._trend_4h_cache[key] = side
+        return side
+
+    def _pair_trend_admits(self, bar_index: int) -> bool:
+        """``pair_trend_days``: the symbol's last closed daily close is above
+        its close N days before. Fewer than N + 1 closed days admits nothing."""
+        n = int(self.config.pair_trend_days)
+        days = self._closed_groups(bar_index, "1d", n + 1)
+        if len(days) < n + 1:
+            return False
+        try:
+            return float(days[-1][4]) > float(days[0][4])
+        except (TypeError, ValueError):
+            return False
+
+    def _apply_stop_cap(self, idea, atr_value):
+        """``stop_cap_atr`` / ``stop_cap_pct``: a stop no farther from the
+        entry than K ATRs or P percent of the entry, whichever is nearer.
+
+        Neither set, or a stop already nearer, is the idea itself. None is a
+        rejection: K is set and the ATR cannot be read, or the entry or stop
+        cannot. The target stays where it was, and the risk gate sizes from
+        the nearer stop as it sizes every stop.
+        """
+        k = getattr(self.config, "stop_cap_atr", None)
+        p = getattr(self.config, "stop_cap_pct", None)
+        if k is None and p is None:
+            return idea
+        try:
+            entry, stop = float(idea.entry_price), float(idea.stop_loss)
+        except (TypeError, ValueError):
+            return None
+        if not (entry > 0 and entry < float("inf") and stop == stop and abs(stop) < float("inf")):
+            return None
+        caps: list[float] = []
+        if k is not None:
+            if isinstance(atr_value, bool) or not isinstance(atr_value, (int, float)):
+                return None
+            atr = float(atr_value)
+            if not (0 < atr < float("inf")):
+                return None
+            caps.append(float(k) * atr)
+        if p is not None:
+            caps.append(entry * float(p) / 100.0)
+        cap = min(caps)
+        long = idea.direction == Direction.LONG
+        if (entry - stop if long else stop - entry) <= cap:
+            return idea
+        try:
+            capped = idea.model_copy(update={"stop_loss": entry - cap if long else entry + cap})
+        except Exception:
+            return None
+        self._count_lesson("stop_capped")
+        return capped
 
     def _apply_preset_exits(self, idea, atr_value):
         """Replace stop and target with the preset's ATR multiples.
@@ -975,7 +1113,10 @@ class BacktestEngine:
         if self._pending_entry is not None:
             _p_idea, _p_risk = self._pending_entry
             self._pending_entry = None
-            self._execute_fill(_p_idea, _p_risk, bar.open, bar)
+            # `maker_at_open`: the post-only entry, priced as if it filled at
+            # the open. An upper bound on what a maker entry saves.
+            self._execute_fill(_p_idea, _p_risk, bar.open, bar,
+                               maker=bool(getattr(self.config, "maker_at_open", False)))
         if self._pending_ma is not None:
             _m_action, _m_side = self._pending_ma
             self._pending_ma = None
@@ -1112,6 +1253,11 @@ class BacktestEngine:
             return
         # Timeframe-variant controls (BacktestConfig fields a run names; unset, a no-op).
         idea = self._apply_timeframe_variants(idea, bar_index)
+        if idea is None:
+            self._ideas_rejected_preset += 1
+            return
+        # The lesson stop cap, on the stop the gate will size from (unset, a no-op).
+        idea = self._apply_stop_cap(idea, atr_value)
         if idea is None:
             self._ideas_rejected_preset += 1
             return
@@ -1918,6 +2064,11 @@ class BacktestEngine:
             voter_votes=entry_votes(idea),
         )
         self._trades.append(bt_trade)
+        # `max_stops_per_day`: a close at the position's original stop, by the
+        # UTC day of the bar it happened in. Trailing and locked stops are not it.
+        if reason == "SL" and int(getattr(self.config, "max_stops_per_day", 0)) > 0:
+            day = int(bar.timestamp.timestamp() * 1000) // _DAY_MS
+            self._stop_day_book[day] = self._stop_day_book.get(day, 0) + 1
 
         # Record realized R:R using actual entry/SL risk distance
         # Signed: positive when trade moved in the right direction. Kept per
@@ -2472,6 +2623,7 @@ class BacktestEngine:
             total_limits_expired=self._limits_expired,
             total_limits_cancelled_drift=self._limits_cancelled_drift,
             total_entries_skipped_random=self._entries_skipped_random,
+            lesson_controls=dict(self._lesson_counts),
             # The portfolio loop compiles through its first engine, whose
             # risk engine is the one every symbol shares, so this is the
             # whole run's count on both loops.

@@ -384,6 +384,12 @@ def _preset_gate_kwargs(args: argparse.Namespace) -> dict:
         "target_r_after_gate": getattr(args, "target_r_after_gate", None),
         "mtf_scaled_history": bool(getattr(args, "mtf_scaled_history", False)),
         "fold_history_bars": int(getattr(args, "fold_history_bars", 0)),
+        "trend_4h": bool(getattr(args, "trend_4h", False)),
+        "pair_trend_days": int(getattr(args, "pair_trend_days", 0)),
+        "stop_cap_atr": getattr(args, "stop_cap_atr", None),
+        "stop_cap_pct": getattr(args, "stop_cap_pct", None),
+        "max_stops_per_day": int(getattr(args, "max_stops_per_day", 0)),
+        "maker_at_open": bool(getattr(args, "maker_at_open", False)),
         "ma_fast": getattr(args, "ma_fast", None),
         "ma_slow": getattr(args, "ma_slow", None),
         "ma_timeframe": getattr(args, "ma_timeframe", "") or "",
@@ -706,6 +712,28 @@ async def _run_backtest(args: argparse.Namespace) -> None:
         print(f"  Results saved to {args.output}")
 
 
+def _positive_arg(text: str) -> float:
+    """A finite number above zero, or argparse refuses the run."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number") from None
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a finite number above zero")
+    return value
+
+
+def _count_arg(text: str) -> int:
+    """A whole number at or above zero, or argparse refuses the run."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a whole number") from None
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"{text!r} is below zero")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="RUNECLAW Backtest Runner",
@@ -834,6 +862,29 @@ Examples:
     trade_group.add_argument("--mtf-scaled-history", action="store_true",
                              help="Measurement control: build the 15m/1h/4h/1d context from as "
                                   "many base bars as 200 groups need (sub-hour runs).")
+    # Preset-revision lesson controls (docs/research/prereg/preset_revision_2026-12).
+    # All off unless set; see BacktestConfig.
+    trade_group.add_argument("--trend-4h", action="store_true",
+                             help="Measurement control: an entry only on the side of the "
+                                  "symbol's own 4h trend, the v2.1 recipe's EMA20/EMA50 reading. "
+                                  "An unknown trend is no entry.")
+    trade_group.add_argument("--pair-trend-days", type=_count_arg, default=0, metavar="N",
+                             help="Measurement control: an entry, either side, only while the "
+                                  "symbol's last closed daily close is above its close N days "
+                                  "before. 0 is off.")
+    trade_group.add_argument("--stop-cap-atr", type=_positive_arg, default=None, metavar="K",
+                             help="Measurement control: no stop farther than K ATRs from entry "
+                                  "(with --stop-cap-pct, the nearer of the two).")
+    trade_group.add_argument("--stop-cap-pct", type=_positive_arg, default=None, metavar="P",
+                             help="Measurement control: no stop farther than P%% of the entry.")
+    trade_group.add_argument("--max-stops-per-day", type=_count_arg, default=0, metavar="N",
+                             help="Measurement control: after N of the book's positions close at "
+                                  "their original stop in one UTC day, no entry for the rest of "
+                                  "that day. 0 is off.")
+    trade_group.add_argument("--maker-at-open", action="store_true",
+                             help="Measurement control: an entry queued for the next open fills "
+                                  "there as a maker (no slippage, the maker rate). An upper bound "
+                                  "on a post-only entry's saving: a bar cannot say it would fill.")
     trade_group.add_argument("--ma-fast", type=int, default=None,
                              help="Closed-bar fast simple-moving-average period. "
                                   "With --ma-slow, direction is that relationship.")
