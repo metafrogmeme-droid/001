@@ -108,10 +108,16 @@ CAUSE_TEXT: dict[str, tuple[str, str, str]] = {
 #: over an auto-healer that had just marked the key invalid. So this module
 #: agrees with the condemning path by construction, and the looseness is filed
 #: as its own question rather than forked into a second opinion.
+#:
+#: "usage limit" is Anthropic's 400 `invalid_request_error` ("You have reached
+#: your specified API usage limits. You will regain access on ..."): no 429
+#: and no quota word, so until 7 Dec 2026 that week's 1,500 failures read as
+#: UNKNOWN. A 400 that is the request's own fault does not match it. The
+#: workspace spend cap arrives as a 429, which the first sign reads.
 _QUOTA_SIGNS = (
     "429", "resource_exhausted", "rate limit", "rate_limit", "ratelimit",
     "quota", "insufficient_quota", "billing", "credit balance",
-    "too many requests",
+    "too many requests", "usage limit",
 )
 _NETWORK_SIGNS = (
     "530", "1033", "cloudflare", "502", "503", "504", "521", "522", "523",
@@ -176,12 +182,18 @@ UNPARSEABLE = "unparseable"        # asked, it ANSWERED, the reply did not parse
 NO_KEY = "no_key"                  # not asked: no key in the environment
 NO_CLIENT = "no_client"            # not asked: the client would not build
 SKIPPED_PRIMARY = "skipped_primary"  # not re-asked: it is the one that just failed
+PAUSED = "paused"                  # not asked: it failed recently and is paused
+                                   # (`bot/llm/endpoint_health.py`)
 
 #: Which outcomes mean the provider was actually contacted. `SKIPPED_PRIMARY`
 #: is deliberately NOT here and is not `not_asked` either — it is the provider
 #: that failed on the primary path, so it was asked once, by somebody else.
 #: Counting it as a fresh attempt would double-count it; counting it as never
 #: asked would erase the failure the whole alert is about.
+#:
+#: `PAUSED` is in neither set and has its own count. It was not asked, so it
+#: is not an attempt; and it HAS a key and a client, so "no usable key" would
+#: send the operator to the one thing that is fine.
 _CONTACTED = frozenset({FAILED, UNPARSEABLE})
 _NOT_CONTACTED = frozenset({NO_KEY, NO_CLIENT})
 
@@ -200,6 +212,7 @@ def attempt_summary(walk: Optional[list]) -> dict:
     contacted = 0
     not_contacted = 0
     primary = 0
+    paused = 0
     unclassified = 0
     for step in walk:
         if not isinstance(step, dict):
@@ -212,6 +225,8 @@ def attempt_summary(walk: Optional[list]) -> dict:
             not_contacted += 1
         elif outcome == SKIPPED_PRIMARY:
             primary += 1
+        elif outcome == PAUSED:
+            paused += 1
         else:
             unclassified += 1
     return {
@@ -220,6 +235,7 @@ def attempt_summary(walk: Optional[list]) -> dict:
         "contacted": contacted,
         "not_contacted": not_contacted,
         "skipped_primary": primary,
+        "paused": paused,
         "unclassified": unclassified,
         # ONE NUMBER FOR "was anybody asked", because two readers need it and
         # `contacted + skipped_primary` computed twice is two answers waiting
@@ -259,6 +275,13 @@ def chain_coverage_sentence(walk: Optional[list], streak: int,
                 "Which providers were tried was not recorded.")
     not_contacted = summary["not_contacted"]
     asked = summary["asked"]
+    paused = summary.get("paused", 0)
+    if paused:
+        # A paused provider was not asked, and it is not keyless either: it
+        # failed recently (`bot/llm/endpoint_health.py`) and waits out its
+        # pause. Said apart, because the two send the operator to different
+        # places: a key to set, or an outage to look at.
+        return _coverage_with_paused(asked, paused, not_contacted, tail)
     if asked == 0:
         # The expensive case, and the old card's words were furthest from it:
         # nothing was contacted at all, so nothing "failed".
@@ -283,3 +306,32 @@ def chain_coverage_sentence(walk: Optional[list], streak: int,
             f"The other {not_contacted} have no usable key and were never "
             "contacted.")
     return f"{tried} {rest}"
+
+
+def _coverage_with_paused(asked: int, paused: int, not_contacted: int,
+                          tail: str) -> str:
+    """`chain_coverage_sentence` for a walk with at least one paused step."""
+    if asked == 0:
+        held = ("1 is paused after failing recently" if paused == 1 else
+                f"{paused} are paused after failing recently")
+        if not_contacted:
+            held += (" and 1 has no usable key" if not_contacted == 1 else
+                     f" and {not_contacted} have no usable key")
+        return (f"<b>No LLM provider was asked</b> — {held}. "
+                f"The analyzer fell back to the rule engine {tail}.")
+    total = asked + paused + not_contacted
+    tried = (f"1 of {total} providers was tried, and it failed {tail}."
+             if asked == 1 else
+             f"{asked} of {total} providers were tried, and all of them "
+             f"failed {tail}.")
+    held = ("1 more is paused after failing recently and was not asked."
+            if paused == 1 else
+            f"{paused} more are paused after failing recently and were not "
+            "asked.")
+    out = f"{tried} {held}"
+    if not_contacted:
+        out += (" The other has no usable key and was never contacted."
+                if not_contacted == 1 else
+                f" The other {not_contacted} have no usable key and were "
+                "never contacted.")
+    return out
