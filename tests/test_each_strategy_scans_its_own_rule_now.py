@@ -351,7 +351,9 @@ def test_each_card_names_its_scan_door_and_the_new_preset_says_what_it_is():
     mt = cards["multi-trend"]
     assert mt["scan"] == "/multitrend" and mt["how"].startswith(sc.NOT_RUN_LIVE)
     assert "No frozen backtest evaluates it yet." in mt["how"]
-    assert "9 is a reading" in mt["how"] and "20× leverage is recorded and not applied" in mt["how"]
+    assert "9 is a reading" in mt["how"]
+    assert ("10× leverage is recorded and not applied; its source page set 20×"
+            in mt["how"])
     assert mt["scorecard"] == {
         "omitted": "No track record published: no frozen backtest runs this rule yet."}
     assert mt["copy_follow"] is False
