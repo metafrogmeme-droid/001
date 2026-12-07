@@ -31369,3 +31369,63 @@ dashboard.js moves to `?v=258`. Mutation round on 7 December: 9 mutants,
 all killed, each by the test its name points at; the four that change the
 saved body are run against the venue tests alone, because any edit to
 dashboard.js also trips the cache-buster ratchet.
+
+**THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER.**
+7 December 2026. The owner asked for the live Bitget v2.1 bot as an agent
+card in the same format as the others, its return, profit factor, win rate,
+max DD and trades from its real record and "not measured" where a metric is
+not available; and for one order: v2.1, then the agents offered for follow,
+then the rest, each group by profit factor, cards with no track record last,
+ties by name.
+
+**The board's answer holds no record.** The card may use only the data the
+v2.1 board already reads, GET /api/signals/v21: the reading, the recipe and
+the counts. No fill, closed trade or return on the website is tied to v2.1.
+The one live record the site shows is the operator track record
+(`app/routes/track.js`), the operator's closed trades on Bitget, and nothing
+in it is tied to v2.1. So all six readings
+say "not measured", and the card says why. A dash would read as a zero, and
+the operator's figures belong to another book. The card does read what the
+board has: the recipe's first line as "How it trades", the markets its
+recipe reads, and which 15m close the board last read, or that it has no
+reading, or that it could not be read. The board is read beside the
+catalogue, never in its place: a failed read leaves the card saying so and
+every catalogue card standing.
+
+**"Not offered" is the door's, not the chip's.** The card carries
+`copy_follow: false`, so the follow rule's own chip says "Not offered for
+follow." Its id, `v2.1-live`, is not a slug the follow door accepts
+(`/^[a-z0-9][a-z0-9-]{0,63}$/` in `app/routes/copy.js`), so no follow can be
+stored against it, no community slug can share it, and no card can show
+"Following" on it. A copy.test.js case posts the id and gets a 400.
+
+**The order reads what the card prints.** The profit factor is
+`AgentScorecard.profitFactor`, which `readings` now uses for the card's own
+figure: a flat book or a non-finite ratio sorts as missing because the card
+prints a dash for it, and a measured 0 sorts as the loss it is. "No track
+record" is the score block's own test (a reason in `omitted`, or no
+metrics), held to the score block by a driven test over ten scorecard
+shapes. Ties go by name case folded, then as written (code points, not the
+browser's locale), then by id, and seventy-five arrival orders give one lineup.
+
+**A guard that said "one reader" now names two.** `v21_board_model.test.js`
+asserted that no second panel reads the board door, written when the board
+was its only reader. The Agents panel now reads it for the card, by design.
+The assertion names both readers (the v2.1 panel draws the board, the Agents
+panel draws no board), and still fails on a third, or on a named one that
+stops reading.
+
+**Same shape elsewhere: two lists, left as they are.** `/agents` has its own
+sort control (return, win rate, profit factor, name), and the landing page
+shows the first six agents in the catalogue's order. Neither is the Agents
+tab. Found on the way, not changed: the long withheld chip ("Not offered for
+follow. Profit factor is below 1, …") does not wrap, and at desktop width it
+runs past its catalogue card.
+
+Guarded by `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`,
+`app/test/the_agent_lineup_has_one_order.test.js` and `app/test/copy.test.js`.
+dashboard.js moves to `?v=260`, agent-scorecard.js to `?v=10` and
+v21-board-model.js to `?v=2`; agent-lineup.js is new at `?v=1`. Mutation
+round on 7 December: 17 mutants, all killed, each by a test its name points
+at; one equivalent, not counted (putting back `readings`' own inline
+profit-factor read, which prints the same figure).
