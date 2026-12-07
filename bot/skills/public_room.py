@@ -56,8 +56,10 @@ ROOM_COMMANDS = frozenset({
 
 
 #: The buttons a public room may tap, by `button_actions.action_label`: the
-#: language picker `/lang` draws. Every other button opens in a private chat.
-ROOM_BUTTONS = frozenset({"lang"})
+#: language picker `/lang` draws, and More under `/help`, which a room may
+#: run (a card that names a door claims it opens). Every other button opens
+#: in a private chat.
+ROOM_BUTTONS = frozenset({"lang", "help:more"})
 
 
 def chat_type(update: Any) -> str:
