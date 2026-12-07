@@ -7090,8 +7090,12 @@
         msg.textContent = T('ctl.applying', 'applying…');
         const venues = [...document.querySelectorAll('.venuePick:checked')]
           .map((el) => el.value);
+        // The object, not JSON.stringify of it: fetchJSON encodes its body
+        // itself. Stringified here too, the request carried a JSON string,
+        // express.json() refused it in strict mode, and Apply failed with a
+        // 500 every time (test/the_venue_save_sends_an_object_not_a_string).
         const r = await fetchJSON('/api/controls/venues', {
-          method: 'POST', body: JSON.stringify({ venues }),
+          method: 'POST', body: { venues },
         });
         // The route answers `pending`, never `live`, and so does this.
         msg.textContent = r.ok
