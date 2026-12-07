@@ -232,6 +232,10 @@ class Alert:
     # particular" and "the operator" is the two-meanings-under-one-name defect
     # `position_size_basis` was written to end.
     user_id: Optional[str] = None
+    # The v2.1 receipts this message carries (bot/core/v21_receipts.py): when
+    # there are any, `_dispatch` hands what each send returned to the
+    # delivery hook, so the website can say when Telegram took the message.
+    receipt_keys: tuple = ()
 
 
 # ── Alert severity icons ──────────────────────────────────────────────
@@ -618,6 +622,16 @@ class ProactiveMonitor:
         # question only the handler can answer. Unset, nothing is recorded,
         # which is exactly what every build before this one did.
         self._record_fn: Optional[Callable] = None
+        # Tells the website how a message that carries v2.1 receipts went:
+        # callback(receipt_keys, [(landed, what Telegram answered), ...]),
+        # one pair per chat it was sent to. Unset, nothing is reported.
+        self._delivery_fn: Optional[Callable] = None
+
+    def set_delivery_fn(self, delivery_fn) -> None:
+        """Register the delivery hook for messages that carry v2.1 receipts
+        (``bot/core/v21_receipts.py`` ``report_delivery``). It must not block:
+        it is called after the sends, inside the monitor's pass."""
+        self._delivery_fn = delivery_fn
 
     def set_record_fn(self, record_fn) -> None:
         """Register a callback(chat_id, kind, text) that records one DELIVERED
@@ -638,9 +652,9 @@ class ProactiveMonitor:
 
     def set_dm_fn(self, dm_fn) -> None:
         """Register an async callback(chat_id, text) that sends ONE message to
-        ONE chat and RAISES when it could not — unlike the alert sender, which
-        swallows, because here the answer is acked back to the website and
-        "sent" has to mean sent. Unset, the delivery stage reads nothing."""
+        ONE chat and RAISES when it could not, as the alert sender does,
+        because here the answer is acked back to the website and "sent" has
+        to mean sent. Unset, the delivery stage reads nothing."""
         self._dm_fn = dm_fn
 
     TRIP_POLL_INTERVAL = 60.0
@@ -4049,11 +4063,19 @@ class ProactiveMonitor:
         fault = v21_feed.feed_fault(state, now_ms)
         if fault is not None:
             raise RuntimeError(fault)
-        card = v21_cards.flip_alert(v21_feed.take_flips(state), now_ms)
+        from bot.core import v21_receipts
+
+        flips = v21_feed.take_flips(state)
+        card = v21_cards.flip_alert(flips, now_ms)
         if card is None:
             return []
+        # Each flip's seal, minted on the website before this message was
+        # built, or why it has none. Nothing while receipts are off.
+        lines = v21_receipts.receipt_lines(flips)
+        body = card["body"] + ("\n" + "\n".join(lines) if lines else "")
         return [Alert(alert_type="V21_FLIP", severity="INFO", title=card["title"],
-                      body=card["body"], dedup_key=card["key"])]
+                      body=body, dedup_key=card["key"],
+                      receipt_keys=v21_receipts.receipt_keys(flips))]
 
     def _check_sl_tp_proximity(self) -> list[Alert]:
         """Alert when open positions approach their SL or TP levels.
@@ -4427,7 +4449,7 @@ class ProactiveMonitor:
             except Exception as _feed_exc:
                 logger.debug("Agent feed alert event skipped: %s", _feed_exc)
 
-        async def _send_to_chat(chat_id: str) -> None:
+        async def _send_to_chat(chat_id: str) -> tuple[bool, Any]:
             # Transport retry around the alert itself. Incident 2026-09-20
             # ~03:11 UTC: `telegram.error.NetworkError: Bad Gateway` — one
             # transient 502 — killed a nightly alert, and the except below
@@ -4440,11 +4462,11 @@ class ProactiveMonitor:
                 if alert.buttons:
                     # 3-arg form only when needed, so existing 2-arg send_fns
                     # (tests, custom integrations) keep working untouched.
-                    await send_with_retry(
+                    sent = await send_with_retry(
                         lambda: send_fn(chat_id, full_msg, alert.buttons),
                         logger=logger, what=f"alert {alert.alert_type}")
                 else:
-                    await send_with_retry(
+                    sent = await send_with_retry(
                         lambda: send_fn(chat_id, full_msg),
                         logger=logger, what=f"alert {alert.alert_type}")
                 if alert.idea is not None and self._chart_fn is not None:
@@ -4479,6 +4501,7 @@ class ProactiveMonitor:
                     except Exception as rexc:  # noqa: BLE001 - best-effort
                         logger.debug("alert transcript record skipped for "
                                      "%s: %s", chat_id, rexc)
+                return True, sent
             except Exception as exc:
                 # Warning, not debug: this is the line that swallowed the
                 # 03:11 loss. And the CLASS NAME, not str(exc) — `logger`
@@ -4494,9 +4517,20 @@ class ProactiveMonitor:
                       data={"type": alert.alert_type, "chat_id": chat_id,
                             "severity": alert.severity,
                             "error": type(exc).__name__})
+                return False, None
 
         recipients = self._recipients_for(alert)
-        await asyncio.gather(*[_send_to_chat(cid) for cid in recipients])
+        results = await asyncio.gather(*[_send_to_chat(cid) for cid in recipients])
+        # A message that carries receipts says how it went: per chat, whether
+        # the send landed and what Telegram answered. Never the chat itself.
+        # `getattr`, as for `_record_fn`: monitors built with `__new__` have
+        # no hook, and an alert without keys has nothing to report.
+        _delivery = getattr(self, "_delivery_fn", None)
+        if alert.receipt_keys and _delivery is not None:
+            try:
+                _delivery(alert.receipt_keys, list(results))
+            except Exception as dexc:  # noqa: BLE001 - a report is not the message
+                logger.warning("v2.1 delivery report skipped: %s", type(dexc).__name__)
 
     # ── Time Stops (Rules 6/17) ──────────────────────────────────
 

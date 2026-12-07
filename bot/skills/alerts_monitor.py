@@ -179,20 +179,26 @@ class AlertsMonitor:
             pass
         # Wire up channel forwarder
         self.forwarder.set_bot(bot)
-        async def _send_fn(chat_id: str, text: str, buttons=None) -> None:
+        async def _send_fn(chat_id: str, text: str, buttons=None):
             # `buttons` = optional (label, callback_data) pairs from proposal
             # alerts; the callbacks route to already-guarded handlers.
-            try:
-                markup = None
-                if buttons:
-                    markup = InlineKeyboardMarkup(
-                        [[InlineKeyboardButton(lbl, callback_data=cb)]
-                         for lbl, cb in buttons])
-                await bot.send_message(
-                    chat_id=int(chat_id), text=text, parse_mode="HTML",
-                    reply_markup=markup)
-            except Exception:
-                pass
+            #
+            # RETURNS WHAT TELEGRAM ANSWERED AND RAISES WHAT IT REFUSED. This
+            # sender swallowed every exception, so the one caller,
+            # `ProactiveMonitor._dispatch`, could not see a failure: its
+            # transport retry never retried, its "LOST after retries" audit
+            # never ran, and a send that failed was recorded as sent. A v2.1
+            # receipt reads Telegram's timestamp from the returned message,
+            # and a receipt that said "delivered" for a send that failed
+            # would be the worst kind of wrong.
+            markup = None
+            if buttons:
+                markup = InlineKeyboardMarkup(
+                    [[InlineKeyboardButton(lbl, callback_data=cb)]
+                     for lbl, cb in buttons])
+            return await bot.send_message(
+                chat_id=int(chat_id), text=text, parse_mode="HTML",
+                reply_markup=markup)
 
         async def _notify_chats(chat_ids, kind: str, text: str, *,
                                 photo=None, reply_markup=None) -> list[str]:
@@ -349,9 +355,9 @@ class AlertsMonitor:
 
         async def _dm_fn(chat_id: str, text: str) -> None:
             # The website's tripped price alerts are acked back as sent or
-            # failed, so this one RAISES where `_send_fn` swallows — and it
-            # goes through the outbound scrub, because it is a reply to a
-            # person that `_send` never sees.
+            # failed, so this one RAISES (as `_send_fn` above now does too) —
+            # and it goes through the outbound scrub, because it is a reply to
+            # a person that `_send` never sees.
             from bot.utils.outbound import reply_safe
             await bot.send_message(chat_id=int(chat_id), text=reply_safe(text),
                                    parse_mode="HTML")
@@ -803,8 +809,16 @@ class AlertsMonitor:
                 # cycle; the board should not.
                 sync_v21_in_background(snapshot)
 
+            from bot.core import v21_receipts
+
+            # Each flip is sealed on the website before it is held for the
+            # monitor (bot/core/v21_receipts.py, off unless
+            # V21_RECEIPTS_ENABLED is set), and the monitor reports how its
+            # message went.
+            self.monitor.set_delivery_fn(v21_receipts.report_delivery)
             self._v21_feed_task = asyncio.create_task(run_feed(
-                feed_state(self.engine), get_exchange, on_reading=_reading_to_website))
+                feed_state(self.engine), get_exchange, on_reading=_reading_to_website,
+                on_record=v21_receipts.on_record))
         except Exception as exc:
             system_log.warning("v2.1 signal feed did not start: %s", type(exc).__name__)
         # The keeper of the admin v2.1 trading path. With the path off (the
