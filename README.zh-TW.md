@@ -671,6 +671,7 @@ python -m bot.main --mode scan
 | `/leverage` | 標準槓桿 |
 | `/venue` | 顯示或切換交易場所 |
 | `/v21trade` | 管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉 |
+| `/v21open` | 開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 走機器人自己的確認與檢查（/golive 啟用時為 LIVE，/golive OFF 後為 PAPER）；預設關閉 |
 
 ### 👥 使用者與權限（操作員） — *僅限操作員*
 

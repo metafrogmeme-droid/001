@@ -239,6 +239,11 @@ GROUPS: List[Group] = [
         # switch says otherwise (`bot/core/v21_trade/flags.py`).
         ("v21trade", "admin v2.1 trading on your own Bitget key — /v21trade BTC draws a "
                      "ticket, your OK places it; off by default"),
+        # The engine's own confirm and checks, from a card the admin confirms.
+        # Off unless V21_OPEN_ENABLED is set (`bot/core/v21_open.py`).
+        ("v21open", "open a v2.1 signal — /v21open BTC draws a card; Confirm runs the bot's "
+                    "own confirm and checks (LIVE while /golive is armed, PAPER after "
+                    "/golive OFF); off by default"),
     ]),
     ("👥 Users & access (operator)", "admin", [
         ("users", "list registered users"),
@@ -458,6 +463,8 @@ DESC_ZH: Dict[str, str] = {
     "fullscan": "完整掃描整個交易宇宙", "deepscan": "含形態的深度掃描",
     "v21": "實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單）",
     "v21trade": "管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉",
+    "v21open": ("開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 走機器人自己的確認與檢查"
+                "（/golive 啟用時為 LIVE，/golive OFF 後為 PAPER）；預設關閉"),
     "quant": "統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h",
     "forcescan": "立即掃描，略過冷卻", "analyze": "深入分析單一幣種 — /analyze SOL",
     "alpha": "每日 alpha 洞察卡", "research": "附出處的研究報告", "whynot": "為何某筆交易被拒",

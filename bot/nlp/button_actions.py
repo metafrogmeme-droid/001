@@ -80,6 +80,7 @@ BUTTON_ACTIONS: tuple[str, ...] = (
     "stance_keep",
     "stg:",
     "strategy_mode",
+    "v21o:",
     "v21t:",
     "yld:",
     "yldf:",
@@ -201,6 +202,12 @@ CALLBACK_PERMISSION: dict[str, str] = {
     # again, and the desk asks the ADMIN_TELEGRAM_IDS allowlist and finds a
     # ticket only under the presser's own id.
     "v21t:": "admin",
+    # v2.1 Open: a board's Open button and a card's Confirm and Cancel. Confirm
+    # hands an idea to `engine.confirm_trade`, so the tap places an order.
+    # `admin` is the permission `/v21open` itself asks; the branch asks the
+    # flag, a private chat and `_is_admin` again, and finds a card only under
+    # the presser's own id.
+    "v21o:": "admin",
 }
 
 #: Every other row, with the reason it needs no gate HERE. A reason rather than
