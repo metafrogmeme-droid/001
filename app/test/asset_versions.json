@@ -315,6 +315,14 @@
     "v": 3,
     "sha": "7504f0f0ce953fe0"
   },
+  "js/pricing-model.js": {
+    "v": 1,
+    "sha": "92a87e15e69a5a3c"
+  },
+  "js/pricing-page.js": {
+    "v": 1,
+    "sha": "ff64a12c92327b5a"
+  },
   "js/qch.js": {
     "v": 1,
     "sha": "d1fb7e8b16371d4a"

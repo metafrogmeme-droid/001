@@ -215,3 +215,10 @@ READERS.COACH_AI_DISCLOSURE_ENABLED = function (env) {
   return require('./coach_ai_disclosure').publicOn(env) === true;
 };
 // --- Coach AI disclosure end ---
+// --- Pricing page begin ---
+// Lazy: pricing_flag requires this module. The website's own
+// STARS_PAYMENTS_ENABLED; the bot's switch of the same name is separate.
+READERS.STARS_PAYMENTS_ENABLED = function (env) {
+  return require('./pricing_flag').flagOn(env) === true;
+};
+// --- Pricing page end ---

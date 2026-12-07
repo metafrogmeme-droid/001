@@ -374,6 +374,11 @@ app.use(require('./lib/t2c_flag').pageGate);
 // An operator still receives the page. Ahead of express.static so
 // public/fvb.html is not a file a crawler can open while the flag is off.
 app.use(require('./lib/fvb_flag').pageGate);
+// /pricing stays 404 for the public until the website's own
+// STARS_PAYMENTS_ENABLED is set; an operator gets the page with the preview
+// banner. Ahead of express.static so public/pricing.html and its scripts are
+// not files a crawler can open while the flag is off.
+app.use(require('./lib/pricing_flag').pageGate);
 // Kink Cap stays 404 for anyone who is not the operator, flag on or off.
 // Ahead of express.static so public/hrc.html is not a public file.
 app.use(require('./lib/hrc_flag').pageGate);
@@ -610,6 +615,9 @@ app.use('/api/nav/tools', require('./routes/nav_tools'));
 // off, the public gets 404 and an operator can still read. routes/rxb.js.
 app.use('/v1/node', require('./routes/rxb'));
 app.use('/api/fvb', require('./routes/fvb'));
+// The bot's price list for /pricing (bot/token/stars.py price_list). Same
+// flag as the page; 503 when it cannot be read, never a default price.
+app.use('/api/pricing', require('./routes/pricing'));
 // Conservation brake: admin-only status. 404 for everyone else, flag on or off.
 app.use('/api/cgc', require('./routes/cgc'));
 // QCH — admin-only custody reading. 404 for everyone else, flag on or off.
@@ -758,6 +766,9 @@ app.get('/rxb', (req, res) => { require('./lib/rxb_page').sendRxb(req, res); });
 // /fvb — session-aware risk price. 404 to the public while FVB_ENABLED is
 // off; an operator gets the page with the preview banner.
 app.get('/fvb', (req, res) => { require('./lib/fvb_flag').sendPage(req, res); });
+// /pricing — Pro and Elite in Telegram Stars, read from the bot. 404 to the
+// public while the website's STARS_PAYMENTS_ENABLED is off.
+app.get('/pricing', (req, res) => { require('./lib/pricing_flag').sendPage(req, res); });
 app.get('/hrc', (req, res) => { require('./lib/hrc_flag').sendPage(req, res); });
 // /cgc — conservation-brake status. Admin only. pageGate, ahead of static,
 // keeps /cgc.html and the page script from being files a non-admin can open.

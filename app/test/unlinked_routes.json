@@ -26,6 +26,7 @@
     "/rwa": "behind the RWA flag, off. It answers 404.",
     "/rxb": "Behind RXB_ENABLED. While the flag is off the public gets 404, so the landing page must not advertise it.",
     "/fvb": "behind FVB_ENABLED, off by default. The public gets 404. An operator gets an admin preview.",
+    "/pricing": "Behind the website's STARS_PAYMENTS_ENABLED, off by default. The public gets 404 and an operator gets an admin preview, so the landing page does not advertise a closed door.",
     "/hrc": "Operator preview of the Hyperliquid borrow-rate cap. The public gets 404, including while HRC_ENABLED is on, so the landing page does not advertise it.",
     "/cgc": "Conservation-brake status behind CGC_ENABLED, off by default. Admin-only: a non-admin gets 404 even when the flag is on. It is not a public dashboard, so the landing page does not link it.",
     "/srb": "404 for the public while SRB_ENABLED is off. There is no public dashboard, so the landing page does not advertise it.",
