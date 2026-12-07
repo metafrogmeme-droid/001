@@ -31285,6 +31285,48 @@ here. A hidden search keyword reads as copy, because the scan cannot tell it
 from a label: the command palette's Guardian keywords were changed rather than
 excused.
 
+**A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG.**
+7 December 2026. A `POST /api/auth/login` whose body was not JSON was
+answered 500 "Internal server error". body-parser had already called it a
+client error: the error it hands on carries `status: 400`, `expose: true`
+and `type: 'entity.parse.failed'`. Nothing between the parser and the
+generic handler at the end of `app/server.js` took it, and that handler
+logged `err.stack || err.message`. From Node 20 on, V8 quotes the start of
+the input in a JSON.parse message (`Unexpected token 'A', "Authorizat"...
+is not valid JSON`), and body-parser's strict-mode error rebuilds the same
+quote from the original text, so a client that pasted a header block or a
+cookie into a request body had its first characters written to the server
+log. The route caps (Panic, Silent Fee, the firewall, the incident pack)
+answer their own 413 and hand every other parser error to `next(err)`, so
+their parse failures took the same road, and an over-limit body on any
+route without a cap was a 500 as well.
+- **Two refusals are answered, and only on body-parser's word.**
+  `app/lib/body_refusal.js` answers a body that is not JSON with 400
+  "Malformed JSON body" and an over-limit body with 413 "Payload too large",
+  each only when body-parser marked the error `expose` and gave it the
+  status that type carries. Every other error goes on to the generic 500,
+  stack and all, including the parser's other refusals (an aborted request,
+  a length mismatch, an encoding or charset it cannot read). Their messages
+  name a header value or nothing, never the body, which is never read.
+- **The handler never reads where the bytes are.** It reads `type`,
+  `expose` and `status` and never `message`, `stack` or `body`; the driven
+  test tries five bodies, and a source check holds the rule for the bodies
+  it did not try.
+- **The log line still says what happened, and nothing more.** The
+  refusal's type, the method and the path, the path without its query
+  string and through the shared secret-shape table, so an operator can see
+  a client sending bad bodies without seeing the bodies.
+- **The over-limit sentence is the one the route caps already send**
+  ("Payload too large"), so a client cannot tell which parser refused it.
+The first version answered six refusal types with whatever 4xx the error
+carried, logged the status too, and said "Invalid JSON body". It was
+narrowed the same day to the contract above. Mutation rounds on 7 December:
+13 mutants on the first version, all killed; 14 on the narrowed one, 13
+killed and one equivalent (answering with the error's own status instead of
+the table's, which the handler has just checked are equal).
+(`app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`,
+`app/test/botcheck.test.js`.)
+
 ## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT
 
 7 December 2026. The owner sent a phone screenshot of the live Markets tab.
