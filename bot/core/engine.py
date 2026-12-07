@@ -1060,6 +1060,13 @@ class RuneClawEngine:
         # A hand-typed ticket's margin, keyed by its idea id, for as long as
         # the idea is pending (`_drop_pending_idea` takes both off together).
         self._manual_margin_override: dict[str, float] = {}
+        # A reduction the idea's own signal carries, keyed by its idea id, for
+        # as long as the idea is pending: v2.1's trend multiplier (x0.5 against
+        # the 4h trend) on an idea opened from the v2.1 board
+        # (`bot/core/v21_open.py`). It multiplies the size the re-check
+        # chose, in (0, 1], so it can lower a size and never raise one
+        # (`register_manual_idea` refuses anything else).
+        self._signal_size_factor: dict[str, float] = {}
         # The ids in `_pending_ideas` the ENGINE's own scan put there. The dict
         # is shared with every person's ticket, card and analysis, and nothing
         # said whose an entry was: so one stranger's pending ticket paused the
@@ -4047,6 +4054,8 @@ class RuneClawEngine:
         self._pending_ideas.clear()
         if isinstance(getattr(self, "_manual_margin_override", None), dict):
             self._manual_margin_override.clear()
+        if isinstance(getattr(self, "_signal_size_factor", None), dict):
+            self._signal_size_factor.clear()
         self._pending_atr.clear()
         self._pending_timing.clear()
         self._pending_turn.clear()
@@ -9234,7 +9243,8 @@ class RuneClawEngine:
                            user_id, type(exc).__name__)
             return False
 
-    async def confirm_trade(self, trade_id: str, user_id: str = "") -> str:
+    async def confirm_trade(self, trade_id: str, user_id: str = "", *,
+                            expect_live: Optional[bool] = None) -> str:
         """Serialize execution per symbol so concurrent/overlapping cycles can't
         double-place the same setup, then delegate to the real logic.
 
@@ -9244,6 +9254,11 @@ class RuneClawEngine:
         re-check of live open/pending orders here — under the lock — closes that
         window: the second confirmation sees the first's order and is suppressed
         (unless it's a deliberately-flagged pyramid add).
+
+        ``expect_live`` is the mode a card showed the person (True for LIVE,
+        False for PAPER). When it is given and this confirm would land in the
+        other mode, nothing is placed: the OK was for the order that was shown.
+        None asks nothing, as every confirm did before.
         """
         idea = self._pending_ideas.get(trade_id, None)
         if idea is None:
@@ -9291,7 +9306,8 @@ class RuneClawEngine:
                     self._why_not_confirm(idea, user_id, "\u23ed duplicate suppressed")
                     return (f"⏭️ Skipped {idea.asset}: already have "
                             f"{_what} for it (duplicate suppressed).")
-            result = await self._confirm_trade_inner(trade_id, user_id)
+            result = await self._confirm_trade_inner(trade_id, user_id,
+                                                     expect_live=expect_live)
             self._why_not_confirm(idea, user_id, result)
             return result
 
@@ -9401,7 +9417,8 @@ class RuneClawEngine:
                           level=logging.WARNING)
                 break
 
-    async def _confirm_trade_inner(self, trade_id: str, user_id: str = "") -> str:
+    async def _confirm_trade_inner(self, trade_id: str, user_id: str = "", *,
+                                   expect_live: Optional[bool] = None) -> str:
         """
         Human confirms a pending trade idea.  This is the ONLY path to execution.
         If user_id is provided, the trade is recorded in that user's isolated portfolio.
@@ -9738,6 +9755,22 @@ class RuneClawEngine:
         _practice = self.confirm_is_practice(user_id)
         _live_fill = CONFIG.is_live() and not _practice
 
+        # THE CARD'S MODE IS THE CONFIRM'S MODE. A card that showed PAPER must
+        # never place a live order because `/golive CONFIRM` landed between the
+        # card and the tap, and a card that showed LIVE must not quietly open
+        # a paper row because `/golive OFF` did. The door re-reads the mode
+        # before it calls; this is the same question asked at the one reading
+        # the placement below acts on, so no race between the two can place an
+        # order in a mode nobody was shown.
+        if expect_live is not None and bool(expect_live) is not _live_fill:
+            self._pending_pyramid.pop(trade_id, None)
+            self._transition(AgentState.IDLE, f"mode moved for {trade_id}")
+            _shown = "LIVE" if expect_live else "PAPER"
+            _now = ("LIVE" if _live_fill else "PAPER" if _practice
+                    else "neither live nor paper")
+            return (f"Trade REJECTED: this card was drawn {_shown} and a confirm "
+                    f"now would be {_now}. Nothing was placed.")
+
         # A SELF-ADMITTED CONFIRM IS NEVER PLACED LIVE (#498, decided by the
         # owner on 2026-10-07). `confirm_is_practice` answers "not practice"
         # for a store that failed to load, which the mode cards can say and a
@@ -9836,6 +9869,18 @@ class RuneClawEngine:
             self._emit_policy_decision(recheck, trade_id, idea.asset, user_id)
             self._sync_flight_records()
             return f"Trade REJECTED on re-check: {recheck.reason}{seal_note}"
+
+        # The idea's own signal reduction (v2.1's trend multiplier), applied to
+        # the size the re-check chose and so to BOTH branches below: the paper
+        # fill and the live sizing start from `recheck.position_size_usd`. It is
+        # applied after the gate, so every check above measured the larger
+        # size, and it is never above 1 (`register_manual_idea`).
+        _signal_factor = getattr(self, "_signal_size_factor", {}).get(trade_id)
+        if _signal_factor is not None and 0.0 < _signal_factor < 1.0:
+            _before_signal = recheck.position_size_usd
+            recheck.position_size_usd = _before_signal * _signal_factor
+            note_size_step(idea, f"signal x{_signal_factor:g}",
+                           recheck.position_size_usd, before=_before_signal)
 
         # Pre-trade critique: heuristic concerns, four of which HALT (fail-open
         # in paper: errors = proceed with warning). None of its rules has been
@@ -10722,7 +10767,8 @@ class RuneClawEngine:
 
     def _drop_pending_idea(self, trade_id: str):
         """Take an idea off the book, and with it the manual margin the ticket
-        carried: the margin's lifetime is the idea's. Every site where an idea
+        carried and the size factor its signal carried: their lifetime is the
+        idea's. Every site where an idea
         leaves `_pending_ideas` goes through here (a test walks the module),
         so a refusal that keeps the idea keeps its margin, and a placement, a
         rejection, an expiry, a duplicate suppression or a kill-switch clear
@@ -10732,6 +10778,9 @@ class RuneClawEngine:
         margins = getattr(self, "_manual_margin_override", None)
         if isinstance(margins, dict):
             margins.pop(trade_id, None)
+        factors = getattr(self, "_signal_size_factor", None)
+        if isinstance(factors, dict):
+            factors.pop(trade_id, None)
         return idea
 
     def reject_trade(self, trade_id: str) -> str:
