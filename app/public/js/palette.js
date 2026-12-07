@@ -31,7 +31,7 @@
     ['📖', 'nav.learn', 'Study Room', '/learn', 'diary lessons tutor quiz learn'],
     ['🎮', 'nav.command', 'Command Deck', '/command', 'achievements quests streaks'],
     ['🗿', 'nav.rune', 'Rune', '/rune', 'nft soulbound mint collection'],
-    ['🛡️', 'nav.guardian', 'Guardian', '/guardian', 'safety suite modules'],
+    ['🛡️', 'nav.guardian', 'Guardian', '/guardian', 'protection suite modules shield'],
     ['🧱', 'nav.firewall', 'Firewall', '/firewall', 'scan sign xray calldata decode'],
     ['🩻', 'nav.approvals', 'Allowance X-ray', '/approvals', 'approvals revoke spender delegate'],
     ['🔎', 'nav.risk', 'Risk Scanner', '/scanner', 'bridge layerzero verifier dvn'],

@@ -2203,7 +2203,7 @@
           <div id="c-airdrops"><div class="skel"></div><div class="skel"></div></div>
         </section>
         <section class="panel" id="p-meme"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span data-i18n="dp.meme">Meme &amp; AI-token radar</span>
-          <span class="badge" style="margin-left:auto" title="Live DEX pairs with an explicit per-token risk read — most memecoins go to zero; this never trades or launches anything">safety-first</span></h2>
+          <span class="badge" style="margin-left:auto" title="Live DEX pairs with an explicit per-token risk read — most memecoins go to zero; this never trades or launches anything">risk-first</span></h2>
           <div id="c-meme"><div class="skel"></div><div class="skel"></div></div>
         </section>
         <section class="panel" id="p-flow"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg><span data-i18n="dp.flow">On-chain flow — DEX taker balance</span>
@@ -2442,7 +2442,7 @@
         ? ` <span class="muted">(${s.volume_scored} of ${s.volume_total} reported one)</span>` : '';
       // `0 at extreme risk` reads as three signals checked on every row.
       const riskSample = s.risk_unread
-        ? ` <span class="muted">(${s.risk_unread} of ${s.tokens} missing a safety signal)</span>` : '';
+        ? ` <span class="muted">(${s.risk_unread} of ${s.tokens} missing a risk signal)</span>` : '';
       const head = `<p class="muted small">${s.tokens} trending on-chain tokens · $${fmtK(s.volume_24h_usd)} 24h volume${volSample}
           · <b class="${s.extreme_risk ? 'down' : ''}">${s.extreme_risk} at extreme risk</b>${riskSample}.
           Ranked by real volume, never by pump %.</p>`;
@@ -8060,8 +8060,8 @@
           out.innerHTML = '<b style="color:#16a34a">✓ Compiles</b> '
             + '<span class="small muted">' + (names ? '· ' + names + ' ' : '')
             + (warns ? '· ' + warns + ' warning' + (warns === 1 ? '' : 's') : '')
-            + '</span><div class="small muted" style="margin-top:4px">Compiling is not a '
-            + 'safety guarantee — still get an audit before mainnet.</div>';
+            + '</span><div class="small muted" style="margin-top:4px">'
+            + 'Compiling is not a guarantee — still get an audit before mainnet.</div>';
           // Bytecode compiled → offer a testnet deploy (admin + signer gated
           // server-side). Reveal the deploy bar bound to THIS contract.
           const first = (d.contracts || []).find(c => c && c.bytecode) || null;
@@ -8109,7 +8109,7 @@
       const summary = d.summary || {};
       const head = summary.count
         ? `<p class="small muted">${summary.count} flag${summary.count === 1 ? '' : 's'} to review — heuristic pointers, not a verdict.</p>`
-        : '<p class="small muted">No heuristic flags fired. That is <b>not</b> a safety guarantee — still get an audit.</p>';
+        : '<p class="small muted">No heuristic flags fired. That is <b>not</b> a guarantee — still get an audit.</p>';
       document.getElementById('cs-flags').innerHTML = head + flags.map((f) => `
         <div class="news-alert">
           <div>${sevChip(f.severity)} <b>${esc(f.title)}</b>${f.line ? ` <span class="small muted">line ${esc(String(f.line))}</span>` : ''}</div>
@@ -8517,7 +8517,7 @@
       if (!p || !p.facts || !p.facts.length) return '';
       const fillT = (tpl, map) => String(tpl).replace(/\{(\w+)\}/g, (_, k) => map[k] != null ? map[k] : '{' + k + '}');
       const facts = p.facts.map(f => fillT(T('sp.f_' + f.id, f.en), f.params || {})).join(' · ');
-      return `<div class="small muted" title="${esc(T('sp.cv', 'a shape read of the config — not a safety verdict'))}">`
+      return `<div class="small muted" title="${esc(T('sp.cv', 'a shape read of the config — not a verdict'))}">`
         + `<span class="chip" style="font-size:10px">${esc(T('sp.h', 'Declared constraints'))}: <b>${esc(T('sp.tier_' + p.tier, p.tier))}</b></span> ${esc(facts)}</div>`;
     }
     // ── Community strategies (published, member-authored — config only) ──
@@ -9943,8 +9943,8 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${chips}</div>
       <div class="small muted" style="margin-top:8px">${postureUnknown
-        ? 'The Guardian layer could not be read, so this is not a safety verdict — neither a clear one nor an alarming one. Check the bot directly'
-        : `Live-book safety read across the Guardian layer${
+        ? 'The Guardian layer could not be read, so this is not a verdict — neither a clear one nor an alarming one. Check the bot directly'
+        : `Live-book risk read across the Guardian layer${
           // Three-valued, and the middle value used to be the reassuring one.
           // `position_count` is null when the book could not be read, null is
           // falsy, and the falsy branch said "· flat" — announcing an empty
@@ -9999,7 +9999,7 @@
         <div style="min-width:0">
           <strong>🛡 Guardian readiness</strong>
           <span class="chip" style="border-color:${col};color:${col};margin-left:6px"><strong>${esc(String(d.band || 'unknown').toUpperCase())}</strong></span>
-          <div class="small muted" style="margin-top:2px">${esc(String(d.observed))}/${esc(String(d.total_signals))} safety signals observed · heuristic read</div>
+          <div class="small muted" style="margin-top:2px">${esc(String(d.observed))}/${esc(String(d.total_signals))} risk signals observed · heuristic read</div>
         </div>
       </div>
       ${weak ? `<div style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">Weakest links — fix these first:</div><div style="display:flex;gap:6px;flex-wrap:wrap">${weak}</div></div>` : ''}
@@ -10027,7 +10027,7 @@
     ].filter(Boolean).join(' · ');
     if (!items.length) {
       return `<div class="empty small muted" style="padding:var(--s4)">${
-        esc(d.note || 'No safety incidents recorded — the controls have had nothing to stop or recover.')}</div>`;
+        esc(d.note || 'No incidents recorded — the controls have had nothing to stop or recover.')}</div>`;
     }
     const rows = items.map((i) => {
       const m = _KIND_META[i.kind] || _KIND_META.flag;
@@ -10047,7 +10047,7 @@
       </div>`;
     }).join('');
     return `<div>
-      <div class="small muted" style="margin-bottom:6px">${tally || 'Safety events'} ${
+      <div class="small muted" style="margin-bottom:6px">${tally || 'Protection events'} ${
         d.derived ? '· <span style="opacity:.7">(rejections shown; full incident stream after next sync)</span>' : ''}</div>
       ${rows}
       <div class="small muted" style="margin-top:8px;font-style:italic">Every entry is sealed in the tamper-evident chain — the AI proposes, the controls stop or recover, the recorder proves.</div>
@@ -10579,7 +10579,7 @@
     container.innerHTML = `
       <div class="view-head" style="display:flex;align-items:center;gap:var(--s4)">
         <div class="agent-avatar" data-rc-agent3d="avatar" aria-hidden="true" style="width:84px;height:84px;flex:none;border-radius:16px;overflow:hidden">${OWL_STILL}</div>
-        <div><h1>Guardian</h1><span class="sub">The safety layer — live posture across every control, plus tamper-evident evidence for every decision</span></div>
+        <div><h1>Guardian</h1><span class="sub">The protection layer — live posture across every control, plus tamper-evident evidence for every decision</span></div>
       </div>
       <div class="stack">
         <section class="panel" id="p-author" hidden></section>
@@ -10636,13 +10636,13 @@
       mustRead(r);
       if (!r.data) return null;
       return readinessCard(r.data);
-    }, { timeoutMs: 16000, empty: { icon: 'icon-shield', text: 'The readiness score needs you signed in — it reads your own agent’s safety posture.' } });
+    }, { timeoutMs: 16000, empty: { icon: 'icon-shield', text: 'The readiness score needs you signed in — it reads your own agent’s risk posture.' } });
     renderPanel(C('incidents'), async () => {
       const r = await fetchJSON('/api/guardian/incidents?limit=40', { auth: false, timeoutMs: 14000 });
       mustRead(r);
       if (!r.data) return null;
       return incidentsCard(r.data);
-    }, { timeoutMs: 16000, empty: { icon: 'icon-alert', text: 'No safety incidents recorded yet — the controls have had nothing to stop or recover.' } });
+    }, { timeoutMs: 16000, empty: { icon: 'icon-alert', text: 'No incidents recorded yet — the controls have had nothing to stop or recover.' } });
     renderPanel(C('flight'), async () => {
       const r = await fetchJSON('/api/guardian/flight?limit=50', { auth: false, timeoutMs: 16000 });
       mustRead(r);

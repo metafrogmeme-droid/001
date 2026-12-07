@@ -9,7 +9,7 @@ Here’s what it includes now:
 
 - Example: Everything in Basic, plus deeper scans and per-call analysis.
 
-Paper trading and the safety tools stay with you. Your dashboard shows the current plan if you want to look it over.
+Paper trading and the protection tools stay with you. Your dashboard shows the current plan if you want to look it over.
 
 See your plan
 https://www.humanoid-traders.com/dashboard

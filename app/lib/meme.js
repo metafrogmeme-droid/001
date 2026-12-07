@@ -202,7 +202,7 @@ function buildRadar(pairs, nowMs) {
     // False means the feed did not answer — NOT that nothing is trending.
     feed_read,
     disclaimer: 'Memecoins are extremely high risk — most go to zero. This is '
-      + 'market intelligence with an explicit safety read, NOT advice and NOT a '
+      + 'market intelligence with an explicit risk read, NOT advice and NOT a '
       + 'launch tool. The agent never mints tokens.',
     summary: {
       tokens: rows.length,
@@ -321,12 +321,12 @@ async function memeChatCard() {
       // counts what is UNREAD rather than what was read — `safety 2/3` on a
       // risk marker reads as two checks PASSED, which is the opposite claim.
       const n = t.risk.unread.length;
-      const partial = n ? ` · ${n} safety signal${n > 1 ? 's' : ''} unread` : '';
+      const partial = n ? ` · ${n} risk signal${n > 1 ? 's' : ''} unread` : '';
       return `• <b>${esc(t.symbol)}</b> (${esc(t.chain_label)})${chg} · `
         + `${fmtVol(t.volume_24h_usd)} vol · ${fmtVol(t.liquidity_usd)} liq${risk}${partial}`;
     });
     const partialNote = s.risk_unread
-      ? `<br><br><i>The safety read is liquidity depth, pair age and 24h `
+      ? `<br><br><i>The risk read is liquidity depth, pair age and 24h `
         + `buy/sell flow. ${s.risk_unread} of ${s.tokens} `
         + `row${s.tokens > 1 ? 's' : ''} ${s.risk_unread > 1 ? 'are' : 'is'} `
         + `missing at least one, `
@@ -341,7 +341,7 @@ async function memeChatCard() {
         + top.join('<br>')
         + partialNote
         + '<br><br><i>Memecoins are extremely high risk — most go to zero. This is '
-        + 'intelligence with a safety read, not advice. The agent never launches tokens.</i>',
+        + 'intelligence with a risk read, not advice. The agent never launches tokens.</i>',
       intent: 'meme_radar',
     };
   } catch (e) {

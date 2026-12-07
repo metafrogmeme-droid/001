@@ -9,7 +9,7 @@ Here’s what it includes:
 
 - Example: Everything in Pro, plus longer research runs such as backtests, walk-forwards, optimization, and the learning tools.
 
-Your dashboard always shows the current plan. Paper trading and the safety tools stay with you on every plan.
+Your dashboard always shows the current plan. Paper trading and the protection tools stay with you on every plan.
 
 See your plan
 https://www.humanoid-traders.com/dashboard

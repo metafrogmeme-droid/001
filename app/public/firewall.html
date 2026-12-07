@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RUNECLAW — Transaction Firewall</title>
 <link rel="canonical" href="https://www.humanoid-traders.com/firewall">
-<meta name="description" content="A pre-sign safety scan for AI agents and their humans. Paste a message, token metadata, URL, address or signing request and the Transaction Firewall flags prompt-injection, seed-phrase lures, drain and unlimited-approval language, hidden/bidi/homoglyph characters, phishing URLs and address poisoning — locally, before anything is signed. Heuristic, not advice.">
+<meta name="description" content="A pre-sign scan for AI agents and their humans. Paste a message, token metadata, URL, address or signing request and the Transaction Firewall flags prompt-injection, seed-phrase lures, drain and unlimited-approval language, hidden/bidi/homoglyph characters, phishing URLs and address poisoning — locally, before anything is signed. Heuristic, not advice.">
 <meta property="og:title" content="RUNECLAW — Transaction Firewall">
 <meta property="og:site_name" content="Humanoid Traders">
 <meta property="og:description" content="Paste what your agent is about to act on; the firewall flags prompt-injection, drain/approval language, hidden characters, phishing URLs and address poisoning — before you sign. Runs locally, nothing leaves the page.">
@@ -91,11 +91,7 @@
   <div id="out"></div>
 
   <div class="fw-hero" style="margin-top:var(--s6)"><h1 style="font-size:clamp(20px,3vw,28px)" data-i18n="fw.x_h">🩻 Transaction X-ray</h1></div>
-  <p class="lede" data-i18n-html="fw.x_lede">The firewall reads <b>text</b>; the X-ray reads the <b>transaction itself</b>. Paste raw calldata
-  and see exactly what it does before anything signs it: approvals (and whether they are effectively
-  <b>unlimited</b>), transfers, gasless <b>permit</b>s, <b>setApprovalForAll</b> — the classic drain primitive —
-  and multicall batches unwrapped call by call. Decoding is exact for the known set; everything else says
-  <b>unknown</b>, because unknown is not the same as safe. Entirely in your browser.</p>
+  <p class="lede" data-i18n-html="fw.x_lede">The firewall reads <b>text</b>; the X-ray reads the <b>transaction itself</b>. Paste raw calldata and see exactly what it does before anything signs it: approvals (and whether they are effectively <b>unlimited</b>), transfers, gasless <b>permit</b>s, <b>setApprovalForAll</b> — the classic drain primitive — and multicall batches unwrapped call by call. Decoding is exact for the known set; everything else says <b>unknown</b>, because unknown is not the same as harmless. Entirely in your browser.</p>
 
   <section class="panel reveal-on-scroll">
     <textarea id="xdata" style="min-height:84px" placeholder="0x… transaction calldata" aria-label="0x… transaction calldata" data-i18n-attr="aria-label:fw.x_ph_data;placeholder:fw.x_ph_data" spellcheck="false" autocomplete="off"></textarea>
@@ -115,12 +111,12 @@
   <p class="disc" data-i18n-html="fw.disc">The firewall is a <b>heuristic</b> pre-sign scan — it flags known attack patterns and explains
   why, but a clean result is <b>not</b> a guarantee and a flag is not a verdict. Always verify the destination
   address, the amount and the approval scope yourself. Nothing you paste is sent anywhere; the scan is local.
-  This is a safety aid, not investment advice.</p>
+  This is a decision aid, not investment advice.</p>
 </div>
 
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/firewall-model.js?v=1"></script>
-<script src="/js/txray-model.js?v=2"></script>
+<script src="/js/firewall-model.js?v=2"></script>
+<script src="/js/txray-model.js?v=3"></script>
 <script>
 (function () {
   var F = window.FirewallModel;
@@ -185,7 +181,7 @@
     unlimited_approval: 'Effectively unlimited approval — 2^128 raw units or more. Whoever holds it can move everything this token ever holds here.',
     approval_for_all: 'setApprovalForAll(true) — the operator gains control of EVERY token in the collection. The classic drain primitive.',
     gasless_permit: 'A permit moves an allowance by SIGNATURE — the approval happened when something signed, not when this transaction lands.',
-    unknown_function: 'Selector not in the known set — undecoded here. Unknown is not the same as safe.',
+    unknown_function: 'Selector not in the known set — undecoded here. Unknown is not the same as harmless.',
     sends_native: 'This transaction sends native coin along with the call.',
     undecodable: 'The calldata did not decode cleanly against the matched signature.',
   };
@@ -251,9 +247,9 @@
   });
 })();
 </script>
-<script src="/js/i18n-core.js?v=216"></script>
+<script src="/js/i18n-core.js?v=217"></script>
 <script src="/js/reveal.js?v=1" defer></script>
 <script src="/js/ambient.js?v=3" defer></script>
-<script src="/js/palette.js?v=2" defer></script>
+<script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

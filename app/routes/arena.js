@@ -517,7 +517,7 @@ async function openForUser(userId, body, opts = {}) {
       }
     } catch (e) {
       console.error('Envelope check error:', e.stack || e.message);
-      return { status: 503, body: { error: 'Your armed envelope could not be read — opens are refused until it can be (fail closed).' } };
+      return { status: 503, body: { error: require('../lib/envelope_guard').UNREADABLE } };
     }
     const t = marks[v.data.symbol];
     const price = t && Number(t.price);

@@ -117,7 +117,7 @@ test('unknown means unknown — never safe, never dangerous', () => {
   const d = X.decodeTx({ data: '0xdeadbeef' + '00'.repeat(64) });
   assert.equal(d.unknown, true);
   assert.equal(d.actions[0].tid, 'txr.a_unknown');
-  assert.match(d.actions[0].en, /Unknown is not the same as safe/);
+  assert.match(d.actions[0].en, /Unknown is not the same as harmless/);
   assert.deepEqual(d.flags, [{ id: 'unknown_function', sev: 'info' }]);
 });
 

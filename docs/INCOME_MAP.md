@@ -61,7 +61,7 @@ reason: **the doors were real and none of them did the thing the leaf names.**
 | Delta-neutral vaults | partial | — | Every door is real and correctly gated; `/arbpair` now SIZES and PRICES the pair over the caller's own linked venues, and still nothing opens, hedges or holds one. The `$1,000` in `/arb` is a module constant accrued against recorded spread snapshots, not a deposit. |
 | Points programs | partial | — | The chip renders, and the product measures, tracks and stores zero points of any kind. Two hits in the whole tree, both the same status-vocabulary literal. |
 | Creator campaigns | partial | — | The row's own evidence sentence concedes it: "a referral/invite program and share tooling, not campaigns". |
-| Ambassador roles | partial | — | One artifact in the entire tree: a rung named `Ambassador`, `state: 'planned'`, whose own `requires` field says it would ride on a token that is minted but not launched. |
+| Ambassador roles | partial | — | One artifact in the entire tree: a rung named `Ambassador`, `state: 'planned'`, whose own `requires` field says it is not in force yet: the system it would run on does not exist in the product today. |
 | DAO ambassador/mod programs | partial | — | Same rung. A referral loop is not an ambassador programme. |
 
 ## The map
@@ -733,9 +733,9 @@ rendered on /duel.
 *Gap.* It pays nothing, and the code says so in its own comments. Of the five
 REFERRAL_TIERS (`app/auth.js::REFERRAL_TIERS`), only Starter and Connector carry state
 'live'; Advocate/Ambassador/Legend are state 'planned' with a `requires` line
-saying so — 'nothing in the product is weighted by referrals today', and fee
-credits and revenue share 'would ride on the $RCLAW token, which does not
-exist yet… Not an offer.' The comment above the table states that
+saying so — 'nothing in the product is weighted by referrals today', and for
+fee credits and revenue share 'the system it would run on does not exist in
+the product today… Not an offer.' The comment above the table states that
 `referralTier` has exactly one caller — the endpoint that prints it — and
 nothing in the tree gates a feature on a referral count; I confirmed by grep
 that the only readers of referred_by are the count query, duel_squads and
@@ -816,9 +816,8 @@ so one recruit really does put you both on a squad.
 *Gap.* There is no campaign anywhere: no brief, no sponsor, no submission, no content
 tracking, no creator leaderboard and no payout. The reward half of the
 referral ladder is explicitly dead, and the code says so itself — three of the
-five REFERRAL_TIERS rows are state:'planned' with a `requires` line reading
-'Not in force yet' or 'Would ride on the $RCLAW token, which is minted but not
-launched yet' (`app/auth.js::REFERRAL_TIERS#"requires: 'Not"`), and the comment above the table states 'This
+five REFERRAL_TIERS rows are state:'planned' with a `requires` line opening
+'Not in force yet' (`app/auth.js::REFERRAL_TIERS`), and the comment above the table states 'This
 endpoint still grants nothing: referralTier has one caller, right below, and
 nothing in the tree gates a feature on a referral count' (`app/auth.js::#"endpoint still grants nothing"`). I
 checked that claim: referralTier's only non-test caller is the endpoint that
@@ -1301,7 +1300,7 @@ Duel squad.
 *Gap.* It pays nothing, and the code says so in as many words — `app/auth.js::#"endpoint still grants nothing"`:
 "This endpoint still grants nothing: `referralTier` has one caller, right
 below, and nothing in the tree gates a feature on a referral count." Three of
-the five tiers are state:'planned', two of them explicitly contingent on a
+the five tiers are state:'planned', two of them contingent on a
 token that is minted but not launched. There is no commission, no payout ledger, no
 attribution of revenue (there is no revenue), and no third-party affiliate
 integration: `app/lib/venue_links.js::venuesFor` builds plain
@@ -1323,8 +1322,8 @@ at `app/public/js/dashboard.js::renderAccount#"Share on Warpcast"`, GET /api/pub
 
 Exactly one thing: a named rung on the referral ladder. `app/auth.js::REFERRAL_TIERS#"name: 'Ambassador'"` is
 the whole of it — `{ at: 10, name: 'Ambassador', state: 'planned', perk: 'Fee
-credits.', requires: 'Would ride on the $RCLAW token, which is minted but not
-launched yet — no sale has run and nothing in the product uses it.' }`. It is computed from a real
+credits.', requires: 'Not in force yet — the system it would run on does not
+exist in the product today, so this is an intention rather than a benefit.' }`. It is computed from a real
 referral count by referralTier() (which answers null rather than 'Starter'
 when the count is not a measurement) and rendered by referral-tier-model.js in
 the invite panel, painted muted AND carrying its caveat in words because
@@ -1342,8 +1341,8 @@ marks as planned. The word appears nowhere else in the tree.
 itself says grants nothing. `grep -rni ambassador` over the whole tree
 (excluding node_modules/.git) returns exactly ONE file: app/auth.js. The rung
 is `{ at: 10, name: 'Ambassador', state: 'planned', perk: 'Fee credits.',
-requires: 'Would ride on the $RCLAW token, which is minted but not launched yet —
-no sale has run and nothing in the product uses it.' }`. The comment directly above
+requires: 'Not in force yet — the system it would run on does not exist in the
+product today, so this is an intention rather than a benefit.' }`. The comment directly above
 REFERRAL_TIERS …
 
 **Premium research/reports** — partial
@@ -1622,8 +1621,8 @@ ladder is one rung: 'Connector' at 1 invite (`app/auth.js::REFERRAL_TIERS#"name:
 whose perk is real — app/lib/duel_squads.js builds Daily Duel squads out of
 exactly the users.referred_by graph. 'Ambassador' at 10 invites
 (`app/auth.js::REFERRAL_TIERS#"name: 'Ambassador'"`) is state:'planned', perk 'Fee credits', with requires:
-'Would ride on the $RCLAW token, which does not exist yet — no token has
-launched and no sale has run.' The comment above the table (`app/auth.js::#"endpoint still grants nothing"`)
+'Not in force yet — the system it would run on does not exist in the product
+today, so this is an intention rather than a benefit.' The comment above the table (`app/auth.js::#"endpoint still grants nothing"`)
 states the whole ladder's limit plainly: 'This endpoint still grants nothing:
 referralTier has one caller, right below, and nothing in the tree gates a
 feature on a referral count.' There is NO moderator program at all; the
@@ -1678,8 +1677,8 @@ the Daily Duel squad: `app/lib/duel_squads.js::buildSquads` buildSquads reads ex
 referral graph, served at GET /api/public/duel/squads
 (`app/routes/public_duel.js::get('/squads')`) and rendered on /duel (`app/public/duel.html::#"get('/api/public/duel/squads')"`).
 Everything else you could call income is explicitly declared not in force —
-"Fee credits" and "A share of protocol revenue" each print `requires: Would
-ride on the $RCLAW token, which does not exist yet` (`app/auth.js::REFERRAL_TIERS#"perk: 'Fee credits.'"`,
+"Fee credits" and "A share of protocol revenue" each print `requires: Not in
+force yet — the system it would run on does not exist in the product today` (`app/auth.js::REFERRAL_TIERS#"perk: 'Fee credits.'"`,
 `::REFERRAL_TIERS#"perk: 'A share of protocol revenue.'"`), and the
 code comment at `app/auth.js::#"endpoint still grants nothing"` states plainly that `referralTier` has one caller
 and NOTHING in the tree gates a feature on a referral count. There is also NO

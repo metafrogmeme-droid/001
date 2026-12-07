@@ -20,7 +20,7 @@ from __future__ import annotations
 import functools
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 Group = Tuple[str, str, List[Tuple[str, str]]]   # (title, audience, entries)
 
@@ -295,6 +295,50 @@ def help_sections(is_admin: bool = False) -> List[Tuple[str, List[Tuple[str, str
     """
     return [(title, entries) for title, audience, entries in GROUPS
             if is_admin or audience == "user"]
+
+
+#: The ten commands /help opens on, in the order a newcomer reaches them: the
+#: three taps of the first minute (/start, /v21, /watch), the everyday reads
+#: and the one trade command, then the dashboard and the language. Everything
+#: else is one tap away behind More (`render_help`), so /help stopped being a
+#: wall of 116 lines without hiding any of them.
+#:
+#: Each row carries the permission its command's own gate asks (None: no
+#: gate), so a caller is never offered a command their role refuses -- a
+#: viewer does not hold `trade` or `analyze`. The column is a copy of what the
+#: gates say, so it is pinned to them: tests/test_the_first_minute_is_three_taps.py
+#: reads each command's `@guard(...)` or inline `_guard` from source and fails
+#: when this row and the gate disagree.
+TOP_COMMANDS: Tuple[Tuple[str, Optional[str]], ...] = (
+    ("start", None),
+    ("v21", "scan"),
+    ("watch", "scan"),
+    ("scan", "scan"),
+    ("analyze", "analyze"),
+    ("trade", "trade"),
+    ("portfolio", "portfolio"),
+    ("macro", "macro"),
+    ("dashboard", "dashboard"),
+    ("lang", "lang"),
+)
+
+
+def render_top(lang: str = "en",
+               allowed: Callable[[str], bool] = lambda _permission: True) -> List[str]:
+    """The /help lines for the TOP_COMMANDS the caller may run.
+
+    In the catalogue's own words, localized per item exactly as `render_help`
+    localizes them, so a top line and its line behind More never disagree.
+    `allowed` answers whether the caller holds a permission.
+    """
+    catalogued = all_entries()
+    lines: List[str] = []
+    for name, permission in TOP_COMMANDS:
+        if permission is not None and not allowed(permission):
+            continue
+        title, _audience, desc = catalogued[name]
+        lines.append(f"/{name} — {_localize(title, name, desc, lang)[1]}")
+    return lines
 
 
 # The other twelve dictionary languages: one file each, {"groups": {title:

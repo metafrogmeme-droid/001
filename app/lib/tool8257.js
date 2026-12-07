@@ -147,12 +147,12 @@ function buildManifest({ tools }) {
   return {
     type: MANIFEST_TYPE,
     name: TOOL_SLUG,
-    description: 'RUNECLAW read-only trading intelligence and agent-safety '
+    description: 'RUNECLAW read-only trading intelligence and agent-protection '
       + 'checks, in two families. INTELLIGENCE tools serve data the public '
       + 'site already publishes: a cryptographically verifiable track record '
       + '(Proof-of-PnL with re-derivable hashes), ERC-8004 agent identity '
       + 'cards, engine signals, tamper-evident flight records, token research '
-      + 'and sector radars (RWA, meme, airdrops). SAFETY tools instead '
+      + 'and sector radars (RWA, meme, airdrops). GUARDIAN tools instead '
       // NAMED FROM THE REGISTRY, because the prose went stale the moment a
       // tool joined the family: this sentence enumerated four while the
       // marker answered five, and `xray_transaction` was advertised nowhere.
@@ -162,7 +162,7 @@ function buildManifest({ tools }) {
       + '— storing nothing '
       + 'that is sent and reading no account. Which tool is in which family is '
       + 'machine-readable under `toolFamilies`. No tool sees an account, '
-      + 'places an order or moves funds, and every safety answer is a '
+      + 'places an order or moves funds, and every Guardian answer is a '
       + 'heuristic read with reasons, never a verdict. Free and open: no '
       + 'pricing, no access gate. Past performance never predicts future '
       + 'results.',

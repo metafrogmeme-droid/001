@@ -108,7 +108,7 @@
     if (!p || !p.facts || !p.facts.length) return '';
     var fillT = function (tpl, map) { return String(tpl).replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : '{' + k + '}'; }); };
     var facts = p.facts.map(function (f) { return fillT(T('sp.f_' + f.id, f.en), f.params || {}); }).join(' · ');
-    return '<div style="font-size:12px;color:var(--text-2);margin-bottom:8px" title="' + esc(T('sp.cv', 'a shape read of the config — not a safety verdict')) + '">'
+    return '<div style="font-size:12px;color:var(--text-2);margin-bottom:8px" title="' + esc(T('sp.cv', 'a shape read of the config — not a verdict')) + '">'
       + '<span class="chip">' + esc(T('sp.h', 'Declared constraints')) + ': <b>' + esc(T('sp.tier_' + p.tier, p.tier)) + '</b></span> ' + esc(facts) + '</div>';
   }
   function rulesBlock(rules, prof) {
@@ -303,7 +303,7 @@
     .catch(function () { tryCommunity(false); });
 })();
 </script>
-<script src="/js/i18n-core.js?v=216"></script>
-<script src="/js/palette.js?v=2" defer></script>
+<script src="/js/i18n-core.js?v=217"></script>
+<script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>
