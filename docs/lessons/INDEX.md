@@ -804,4 +804,5 @@ about to change before changing it.
 
 ## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
 
-- L31431: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
+- L31431: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
+- L31462: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`

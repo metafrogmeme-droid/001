@@ -246,10 +246,40 @@
     };
   }
 
-  function recipeHtml(facts) {
+  /**
+   * What the website's own settings say the live execution bot may do
+   * differently from this recipe (lib/v21_live_note.js), as one sentence, or
+   * `null` when there is nothing to say. The multiple and the check are the
+   * recipe's own words, never a copy. A window that is not wider than the
+   * recipe's is not called wider, and a value this page cannot read is left
+   * out rather than drawn.
+   */
+  function liveExecutionText(note, facts) {
+    if (!isObject(note) || !facts) return null;
+    const minutes = note.late_entry_minutes;
+    const cap = note.stop_cap_pct;
+    const lateText = Number.isSafeInteger(minutes) && minutes > facts.minutes
+      ? 'up to ' + minutes + ' minutes from the first ' + facts.labels.check + ' close of the new side'
+      : null;
+    const stopText = typeof cap === 'number' && Number.isFinite(cap) && cap > 0
+      ? 'the nearer of ' + facts.labels.stop_atr + ' ATR and ' + cap + '% from the entry'
+      : null;
+    if (lateText && stopText) {
+      return 'The live execution bot may use a wider late-entry window (' + lateText
+        + ') and, on its real-size tier, a capped stop (' + stopText + ').';
+    }
+    if (lateText) return 'The live execution bot may use a wider late-entry window (' + lateText + ').';
+    if (stopText) {
+      return 'On its real-size tier, the live execution bot may use a capped stop (' + stopText + ').';
+    }
+    return null;
+  }
+
+  function recipeHtml(facts, live) {
     return '<details class="mt-2"><summary class="muted small">The recipe that runs live</summary>'
       + '<ul class="small">' + facts.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('')
       + '</ul>'
+      + (live ? '<p class="small" data-v21-note="live">' + esc(live) + '</p>' : '')
       + '<p class="muted small">Crypto (' + facts.crypto.length + '): ' + esc(facts.crypto.join(', ')) + '</p>'
       + '<p class="muted small">Non-crypto (' + facts.nonCrypto.length + '): '
       + esc(facts.nonCrypto.join(', ')) + '</p></details>';
@@ -458,7 +488,8 @@
         + '<th>' + esc(labels.trend_bar) + ' trend</th><th class="r">Multiplier</th><th>Entry</th>'
         + '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
-    return html + lockedHtml(board, locked) + recipeHtml(facts)
+    return html + lockedHtml(board, locked)
+      + recipeHtml(facts, liveExecutionText(payload.live_execution, facts))
       + '<p class="muted small mt-2">' + esc(PLACES_NOTHING) + '</p>';
   }
 
@@ -540,7 +571,8 @@
     const live = payload.state === 'read';
     const labels = facts.labels;
     const crypto = row.tier === TIER_CRYPTO;
-    const tail = recipeHtml(facts) + '<p class="muted small mt-2">' + esc(PLACES_NOTHING) + '</p>';
+    const tail = recipeHtml(facts, liveExecutionText(payload.live_execution, facts))
+      + '<p class="muted small mt-2">' + esc(PLACES_NOTHING) + '</p>';
 
     let html = titleHtml(['v2.1', row.base, crypto ? 'crypto' : 'non-crypto']);
     if (!live) html += notCurrentHtml(payload.as_of_ms);

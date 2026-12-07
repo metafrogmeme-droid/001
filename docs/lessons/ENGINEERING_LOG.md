@@ -31428,6 +31428,37 @@ takeaway stay absent until a per-fund read is built on v1's `market-snapshot`
 path; v1 states no coin holdings. The Telegram picture of the ETF card does
 not draw the stale mark; its caption's first line carries it.
 
+**THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS.**
+7 December 2026. The owner reported that the public v2.1 board said a flip
+is an entry for 30 minutes while live uses 90, and that live's real-size tier
+caps the stop at the nearer of 3 ATR and 8% of the entry. Both numbers belong
+to the separate live execution bot (its own repository), not to the recipe
+this repository computes the signal with. By the owner's direction
+`bot/core/v21/recipe.py` and the parity fixtures, which record the source at
+one commit, stay at 30 minutes and 3 ATR.
+
+**Two optional website settings, sent beside the board.**
+`app/lib/v21_live_note.js` reads `V21_LIVE_LATE_ENTRY_MINUTES` and
+`V21_LIVE_STOP_CAP_PCT` when a door is asked. The board door and a member's
+one-market door send them as `live_execution` beside the board, never inside
+the bot's recipe, which `lib/v21_signals.js` republishes from a fixed list of
+keys. The page adds one sentence to the recipe block. The ATR multiple and
+the 15m check in that sentence are the recipe's own labels, so the website
+holds no second copy of the recipe. Unset or blank, both doors and both
+drawings are what they were.
+
+**What it does not say.** A window that is not wider than the board's own is
+not called wider. A value that is set and cannot be read is left out, and
+named once in the log by its name, never its text. The Telegram card is the
+bot's and is unchanged, and each row's verdict (open, close-only) is still
+the board's own rule.
+
+(`app/test/the_v21_board_says_when_live_execution_may_differ.test.js`.
+Mutation round on 7 December 2026: 26 mutants, 25 killed once a blank value
+was checked to be unset rather than unreadable, and one equivalent: dropping
+the `isObject(note)` guard changes nothing, because no JSON value that is not
+an object carries either key.)
+
 **A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN.**
 7 December 2026. The owner reported, for the week to that date, about 6,000
 Cloudflare 530 failures from the self-hosted endpoint (error 1033: the
