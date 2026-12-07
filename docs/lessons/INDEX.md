@@ -796,4 +796,7 @@ about to change before changing it.
 
 ## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
 
-- L31238: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
+
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
+
+- L31288: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`

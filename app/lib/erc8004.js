@@ -118,7 +118,7 @@ function registrationFile(origin, opts = {}) {
     type: REGISTRATION_TYPE,
     name: 'RUNECLAW',
     description: 'A trading agent that seals its calls before the market settles them, with a paper Arena, '
-      + 'a free Daily Duel against its own sealed calls, and pre-signature safety checks. Practice and '
+      + 'a free Daily Duel against its own sealed calls, and pre-signature checks. Practice and '
       + 'education: it sells nothing per call and gives no investment advice.',
     image: `${base}/app_icon_512.png`,
     services,

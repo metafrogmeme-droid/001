@@ -361,6 +361,14 @@ class CallbackHandler:
 
         async def _cmd_latest_signal(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None: ...
 
+        async def _first_minute_language_tap(self, update: Update, code: str) -> None: ...
+
+        async def _first_minute_signal_tap(self, update: Update) -> None: ...
+
+        async def _first_minute_alerts_tap(self, update: Update) -> None: ...
+
+        async def _send_full_help(self, update: Update) -> None: ...
+
         async def _cmd_open_positions(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None: ...
 
         async def _cmd_orders(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None: ...
@@ -598,6 +606,25 @@ class CallbackHandler:
                 # fallback and the transcript capture — `_send` has all four
                 # and already takes this exact edit path.
                 await self._send(update, t("lang_switched", new_lang), edit=True)
+            return
+
+        # ── The first minute (start_commands): language, signal, alerts ──
+        # The signal and alert taps were gated above on the permission their
+        # commands ask (`CALLBACK_PERMISSION`); the language tap needs none,
+        # as `lang:` needs none.
+        if data.startswith("onb:lang:"):
+            await self._first_minute_language_tap(update, data.split(":", 2)[2])
+            return
+        if data == "onb:v21":
+            await self._first_minute_signal_tap(update)
+            return
+        if data == "onb:alerts":
+            await self._first_minute_alerts_tap(update)
+            return
+
+        # ── More, under /help: the whole reference ──
+        if data == "help:more":
+            await self._send_full_help(update)
             return
 
         # ── Daily Duel: a call on one of today's rounds ──
