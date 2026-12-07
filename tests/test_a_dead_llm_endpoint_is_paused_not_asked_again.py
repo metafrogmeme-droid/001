@@ -734,6 +734,104 @@ class TestTheChatSkipsAPausedEndpoint:
         assert {r["provider"] for r in eh.LLM_HEALTH.snapshot()} == {"anthropic"}
 
 
+# ── the memory fold, which asks the same chat tier after a reply ────────────
+
+def _pruned_store():
+    from bot.nlp.conversation_store import ConversationStore
+    store = ConversationStore(max_messages_per_user=2)
+    store.append("u", "user", "I only trade small, 1% risk")
+    store.append("u", "assistant", "Noted.")
+    store.append("u", "user", "what about SOL?")
+    store.append("u", "assistant", "SOL looks choppy.")
+    return store
+
+
+class TestTheMemoryFoldWaitsForAPausedTier:
+    """`_summarize_if_due` folds pruned turns into a note after a reply, on
+    the chat tier. While that tier is paused it asks nobody and gives the
+    turns back; its answers and failures count like the reply's own."""
+
+    @pytest.fixture
+    def fold(self, monkeypatch, clock):
+        BYOK.reset()
+        monkeypatch.setattr(th_mod, "resolve_tier_config", lambda *a, **kw: CHAT_TIER)
+        monkeypatch.setattr(th_mod, "create_llm_client", lambda cfg: object())
+        calls: list[str] = []
+        behaviour = {"next": lambda: "The user trades small."}
+
+        async def _complete(client, cfg, system_prompt, user_prompt, **kw):
+            calls.append(cfg.provider.value)
+            out = behaviour["next"]()
+            if isinstance(out, BaseException):
+                raise out
+            return out
+
+        monkeypatch.setattr(th_mod, "llm_complete", _complete)
+
+        def run(answer):
+            behaviour["next"] = answer
+            store = _pruned_store()
+            stub = SimpleNamespace(conversations=store,
+                                   _SUMMARY_SYSTEM_PROMPT=H._SUMMARY_SYSTEM_PROMPT)
+            return _run(H._summarize_if_due(stub, "u")), store
+
+        run.calls = calls
+        yield run
+        BYOK.reset()
+
+    def test_a_paused_tier_is_not_asked_and_the_turns_wait(self, fold):
+        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        wrote, store = fold(lambda: "never asked")
+        assert wrote is False and fold.calls == []
+        assert store.get_context("u").summary == ""
+        assert len(store.take_pending_summary("u")) == 2, "nothing was lost"
+        assert eh.LLM_HEALTH.snapshot()[0]["skipped"] == 1
+
+    def test_an_open_tier_is_asked_and_its_answer_counts(self, fold):
+        wrote, store = fold(lambda: "The user trades small.")
+        assert wrote is True and fold.calls == ["anthropic"]
+        assert store.get_context("u").summary == "The user trades small."
+        row = eh.LLM_HEALTH.snapshot()[0]
+        assert (row["calls"], row["ok"], row["not_judged"]) == (1, 1, 0)
+
+    def test_after_the_pause_the_fold_probes_and_its_answer_closes_the_breaker(
+            self, fold, clock):
+        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        clock.advance(600.0)
+        wrote, _store = fold(lambda: "The user trades small.")
+        assert wrote is True and fold.calls == ["anthropic"]
+        assert eh.LLM_HEALTH.snapshot()[0]["state"] == eh.CLOSED
+
+    def test_the_folds_own_failure_pauses_the_tier_for_the_reply_too(self, fold):
+        wrote, store = fold(usage_limit)
+        assert wrote is False
+        assert len(store.take_pending_summary("u")) == 2
+        refused = eh.LLM_HEALTH.admit(CHAT_TIER)
+        assert not refused.allowed and refused.cause == fc.QUOTA
+
+    def test_an_error_that_is_not_the_endpoints_is_not_held_against_it(self, fold):
+        wrote, _store = fold(lambda: KeyError("choices"))
+        assert wrote is False and fold.calls == ["anthropic"]
+        row = eh.LLM_HEALTH.snapshot()[0]
+        assert row["not_judged"] == 1 and row["failed"] == {}
+        assert eh.LLM_HEALTH.admit(CHAT_TIER).allowed
+
+    def test_a_fold_the_budget_defers_does_not_hold_the_probe(self, fold, clock,
+                                                              monkeypatch):
+        """A fold admitted as the probe and then deferred before the call
+        must hand the probe back, or every caller waits out the stale limit."""
+        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        clock.advance(600.0)
+        monkeypatch.setattr(th_mod, "user_chat_budget_bound", lambda *a, **kw: "cap")
+        stub = SimpleNamespace(conversations=_pruned_store(),
+                               _SUMMARY_SYSTEM_PROMPT=H._SUMMARY_SYSTEM_PROMPT,
+                               engine=SimpleNamespace(cost=CostTracker()))
+        assert _run(H._summarize_if_due(stub, "u")) is False
+        assert fold.calls == []
+        again = eh.LLM_HEALTH.admit(CHAT_TIER)
+        assert again.allowed and again.probe
+
+
 # ── the analyzer ────────────────────────────────────────────────────────────
 
 class _OpenAIShaped:
