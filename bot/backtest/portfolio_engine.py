@@ -24,7 +24,9 @@ Usage:
 """
 from __future__ import annotations
 
+import bisect
 import time
+from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
 from bot.backtest.engine import BacktestEngine, BreakerResetClock, _gate_token
@@ -495,6 +497,7 @@ async def portfolio_walk_forward(
     config: BacktestConfig,
     n_folds: int = 5,
     is_min_frac: float = 0.4,
+    oos_from: Optional[datetime] = None,
 ) -> list[dict]:
     """Rolling OOS robustness over the merged timeline, portfolio-wide.
 
@@ -504,14 +507,24 @@ async def portfolio_walk_forward(
     exactly ``lookback_size`` timestamps before its OOS start, so the engine's
     indicator warmup consumes that prefix and TRADING begins at the OOS
     boundary — no optimizer runs here, so there is nothing to embargo.
+
+    ``oos_from`` replaces the fractional prefix with a date: the first block
+    starts at the first timestamp at or after it, and every earlier bar is
+    warmup and fold history. A date past the last bar runs no fold. When
+    fewer bars than folds are left, only the folds that fit are run.
     """
     timeline = sorted({b.timestamp for bars in data.values() for b in bars})
     n = len(timeline)
-    warmup = int(n * is_min_frac)
+    if oos_from is None:
+        warmup = int(n * is_min_frac)
+    else:
+        warmup = bisect.bisect_left(timeline, oos_from)
     block = max(1, (n - warmup) // n_folds)
     out = []
     for k in range(n_folds):
         oos_start = warmup + k * block
+        if oos_start >= n:
+            break
         oos_end = warmup + (k + 1) * block if k < n_folds - 1 else n
         # Exactly lookback_size warmup bars before the block: the engine skips
         # them as indicator warmup, so trading starts at the OOS boundary.
