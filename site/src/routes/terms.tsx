@@ -84,7 +84,7 @@ function Terms() {
       <H>Your account</H>
       <L items={[
         <>You must be 18 or older to use RUNECLAW.</>,
-        <>Keep your sign-in safe. What is done with your account is your
+        <>Protect your sign-in. What is done with your account is your
           responsibility.</>,
         <>You can delete your account yourself at any time; the privacy page
           says what deletion removes and what it cannot.</>,

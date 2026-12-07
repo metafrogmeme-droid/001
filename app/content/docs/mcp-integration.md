@@ -1,6 +1,6 @@
 # MCP Integration
 
-RUNECLAW serves a public **Model Context Protocol (MCP)** endpoint at `https://www.humanoid-traders.com/mcp`: read-only market and track-record tools, Guardian safety checks on input you supply, and paper-only Arena tools. `/.well-known/mcp.json` describes it.
+RUNECLAW serves a public **Model Context Protocol (MCP)** endpoint at `https://www.humanoid-traders.com/mcp`: read-only market and track-record tools, Guardian protection checks on input you supply, and paper-only Arena tools. `/.well-known/mcp.json` describes it.
 
 ---
 

@@ -3,10 +3,13 @@
 
 The bot and API bridge listen on loopback on the bot box.  The web container
 must reach both through the public tunnel, so both web URL variables are
-derived from PUBLIC_GATEWAY_URL.  Existing web-only keys are preserved.
+derived from PUBLIC_GATEWAY_URL.  Existing web-only keys are preserved,
+except a copy of the bot token: the website's Telegram login needs only the
+key derived from it (TELEGRAM_LOGIN_KEY), which this writes.
 """
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import os
 import subprocess
@@ -24,6 +27,20 @@ SHARED_KEYS = (
     "WEB_CREDS_KEY",
     "WEB_GATEWAY_SECRET",
 )
+
+# Log in with Telegram (app/lib/telegram_login.js) verifies the Login Widget's
+# signature with SHA-256 of the bot token. This build derives that key from
+# the bot's .env, so the internet-facing web container holds a key that can
+# check a login and cannot run the bot, and it removes a bot token copied into
+# web.env by hand. The switch, TELEGRAM_LOGIN_ENABLED, is the operator's own
+# line in web.env: it is preserved like any web-only key and never set here.
+TELEGRAM_LOGIN_KEY = "TELEGRAM_LOGIN_KEY"
+BOT_TOKEN_KEYS = ("TELEGRAM_BOT_TOKEN", "BOT_TOKEN")
+
+
+def telegram_login_key(bot_token: str) -> str:
+    """SHA-256 of the bot token, hex: the key Telegram's login check uses."""
+    return hashlib.sha256(bot_token.encode("utf-8")).hexdigest()
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -111,6 +128,15 @@ def build_web_env(
         out.pop(key, None)
     for key in SHARED_KEYS:
         out[key] = bot[key]
+    for key in BOT_TOKEN_KEYS:
+        out.pop(key, None)
+    bot_token = bot.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if bot_token:
+        out[TELEGRAM_LOGIN_KEY] = telegram_login_key(bot_token)
+    else:
+        # A key for a token the bot no longer holds would verify logins the
+        # bot cannot back; with no token the login is off, as the app reads it.
+        out.pop(TELEGRAM_LOGIN_KEY, None)
     out.update({
         "NODE_ENV": "production",
         "PORT": "3000",

@@ -19,6 +19,7 @@
 
 const publicOrigin = require('./public_origin');
 const mailer = require('./mailer');
+const telegramLogin = require('./telegram_login');
 
 // A WEB_CREDS_KEY must decode (standard or url-safe base64) to exactly 32 bytes,
 // matching lib/creds_crypto.loadKey — a set-but-malformed key is worse than an
@@ -176,6 +177,21 @@ function auditConfig(opts = {}) {
   // should know verification + password-reset mail is silently not being sent.
   if (!mailerConfigured(env)) {
     warn('SMTP', `${mailer.missingConfig(env).join(' and ')} unset — verification and password-reset emails are NOT sent (flows no-op).`);
+  }
+
+  // Log in with Telegram (lib/telegram_login.js). Off is the default and not
+  // a finding. Switched on, the button shows only when a key can verify the
+  // widget's signature, so "on but no button" is said here, with the step
+  // that fixes it; and verifying with the bot token itself works but puts a
+  // credential that can run the bot in the internet-facing container.
+  const tgLogin = telegramLogin.telegramLogin(env);
+  if (tgLogin.state === 'no_key' || tgLogin.state === 'bad_key') {
+    warn('TELEGRAM_LOGIN_KEY', `${tgLogin.state === 'no_key' ? 'unset' : 'not 64 hex characters'} while `
+      + 'TELEGRAM_LOGIN_ENABLED is on — the Log in with Telegram button stays hidden. Run '
+      + 'scripts/prepare_web_env.py on the bot host to derive it from the bot token.');
+  } else if (tgLogin.enabled && tgLogin.keySource === 'bot_token') {
+    warn('TELEGRAM_BOT_TOKEN', 'the website verifies Telegram logins with the bot token itself; it needs '
+      + 'only TELEGRAM_LOGIN_KEY (scripts/prepare_web_env.py derives it), so the token can leave web.env.');
   }
 
   // Bot analysis bridge — powers the market-insight panel. Silent localhost

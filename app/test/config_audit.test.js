@@ -84,3 +84,32 @@ test('a fully-configured env produces no findings', () => {
   });
   assert.strictEqual(f.length, 0, `expected clean audit, got ${JSON.stringify(f)}`);
 });
+
+// ── Log in with Telegram (lib/telegram_login.js) ────────────────────────────
+// Off is the default and not a finding: the operator has not asked for it.
+// Switched on, it either verifies or says why the button is not shown.
+
+const TG_KEY = 'a'.repeat(64);
+const tg = (f) => f.filter((x) => x.key.startsWith('TELEGRAM_'));
+
+test('Telegram login left off is not a finding', () => {
+  assert.deepStrictEqual(tg(run({})), []);
+  assert.deepStrictEqual(tg(run({ TELEGRAM_LOGIN_KEY: TG_KEY })), []);
+});
+
+test('Telegram login switched on with no key warns, and is never fatal', () => {
+  const f = run({ TELEGRAM_LOGIN_ENABLED: '1', NODE_ENV: 'production' });
+  assert.deepStrictEqual(tg(f).map((x) => [x.key, x.level]), [['TELEGRAM_LOGIN_KEY', 'warn']]);
+  assert.match(tg(f)[0].msg, /prepare_web_env/, 'the warning names the step that derives the key');
+  const bad = run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: 'not-hex' });
+  assert.deepStrictEqual(tg(bad).map((x) => [x.key, x.level]), [['TELEGRAM_LOGIN_KEY', 'warn']]);
+});
+
+test('Telegram login verified with the bot token itself warns that the web holds it', () => {
+  const f = run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_BOT_TOKEN: 'x:y' });
+  assert.deepStrictEqual(tg(f).map((x) => [x.key, x.level]), [['TELEGRAM_BOT_TOKEN', 'warn']]);
+});
+
+test('Telegram login switched on with its key is clean', () => {
+  assert.deepStrictEqual(tg(run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: TG_KEY })), []);
+});

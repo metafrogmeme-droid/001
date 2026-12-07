@@ -244,11 +244,12 @@ test('the card says how many rows are short a safety signal', async () => {
   ]);
   const html = (await meme.memeChatCard()).reply_html;
   meme.setPairFetcher(null);
-  assert.match(html, /1 safety signal unread/);
+  assert.match(html, /1 risk signal unread/);
   assert.match(html, /1 of 2 rows is missing at least one/);
   // The marker counts what is UNREAD, not what was read: `safety 2/3` on a
   // risk marker reads as two checks PASSED, which is the opposite claim.
   assert.ok(!/safety 2\/3/.test(html));
+  assert.ok(!/risk 2\/3/.test(html));
 });
 
 // ── one rendering, three cards ──────────────────────────────────────────────

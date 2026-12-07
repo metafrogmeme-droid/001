@@ -112,7 +112,7 @@ ASSET_UNIVERSE=solana
 |---|---|---|
 | Jupiter | Builds an unsigned swap transaction that the user signs in their own wallet (`bot/core/meme_swap.py`). Nothing in RUNECLAW signs or holds a key. Builds default to simulation; a mainnet transaction needs `MEME_EXECUTION_NETWORK=mainnet`. | Built |
 | DexScreener | DEX pair data for the meme radar, Solana among other chains (`app/lib/meme.js`, MCP tool `get_meme_radar`) | Built |
-| Solana JSON-RPC | Read-only balances for a Solana watch address a member links (`app/lib/solana.js`, endpoint `WEB3_RPC_URL_SOLANA`), and the $RCLAW token-tier gate (`bot/token/tier_gate.py`, off by default) | Built |
+| Solana JSON-RPC | Read-only balances for a Solana watch address a member links (`app/lib/solana.js`, endpoint `WEB3_RPC_URL_SOLANA`), and a holdings gate for tiers (`bot/token/tier_gate.py`, off by default) | Built |
 | Birdeye, Helius DAS, Alchemy | None | Not built |
 
 None of these places an order on its own: a Jupiter swap is signed by the user in their own wallet.
@@ -132,7 +132,7 @@ None of these places an order on its own: a Jupiter swap is signed by the user i
   Telegram   Website        MCP (POST /mcp)
 
  Solana services, beside the engine:
-   Jupiter (unsigned swaps) · DexScreener (meme radar) · Solana RPC (read-only balances, $RCLAW tier gate)
+   Jupiter (unsigned swaps) · DexScreener (meme radar) · Solana RPC (read-only balances, the holdings gate for tiers)
 ```
 
 Every trade idea, whatever the model provider, passes the same pre-trade risk gate. Trades need a human confirm unless the operator enables auto-confirm (`AUTO_CONFIRM_LIVE_ENABLED` with `AUTO_CONFIRM_THRESHOLD`), the live flag off in the code and in the shipped `.env.example`, the threshold `0.85` in the code and `1.0` in the example. Even then, a live order nobody confirmed is placed only when a committed eligibility record exists for the running strategy, and none ships.

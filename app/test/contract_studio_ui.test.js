@@ -33,8 +33,8 @@ test('it renders the draft as text and shows flags + disclaimer', () => {
   assert.match(dash, /getElementById\('cs-code'\)\.textContent = d\.solidity/);
   assert.match(dash, /d\.flags/);
   assert.match(dash, /d\.disclaimer/);
-  // clean ≠ safe — the empty state still says "not a safety guarantee".
-  assert.match(dash, /not<\/b> a safety guarantee/);
+  // clean ≠ safe — the empty state still says a clean result is "not a guarantee".
+  assert.match(dash, /No heuristic flags fired\. That is <b>not<\/b> a guarantee — still get an audit\./);
 });
 
 test('the studio view never signs client-side or handles a key', () => {
@@ -74,8 +74,7 @@ test('the draft panel can compile-check the draft (pure build check)', () => {
   assert.match(dash, /body: \{ solidity: code \}/);
   // it reads the compile result, and compiling is never presented as "safe".
   assert.match(dash, /✓ Compiles/);
-  assert.match(dash, /Compiling is not a/);
-  assert.match(dash, /safety guarantee — still get an audit before mainnet/);
+  assert.match(dash, /Compiling is not a guarantee — still get an audit before mainnet\./);
 });
 
 test('a compiled contract can be deployed to a testnet (admin/testnet-gated)', () => {
