@@ -131,7 +131,7 @@ def fail(monkeypatch):
             # is open and nobody is asked.
             from bot.llm.endpoint_health import LLM_HEALTH
             LLM_HEALTH._reset()
-            LLM_HEALTH.admit(th_mod.resolve_tier_config()).failed(_rate_limited())
+            LLM_HEALTH.gate_for(th_mod.resolve_tier_config()).failed(_rate_limited())
         out = asyncio.run(H._llm_chat(_stub(cost), "hello there, a question",
                                       user_id="" if public else "u1", public=public,
                                       is_admin=is_admin, surface=surface,

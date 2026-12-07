@@ -3321,7 +3321,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 break
             # A member's own key is theirs: never paused for them by somebody
             # else's failures, never counted where /metrics can publish it.
-            _gate = None if source == "own_key" else LLM_HEALTH.admit(cfg)
+            _gate = None if source == "own_key" else LLM_HEALTH.gate_for(cfg)
             if _gate is not None and not _gate.allowed:
                 _paused += 1
                 _soonest = min(_soonest, _gate.retry_in)
@@ -3925,7 +3925,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                                       is_admin=is_admin)
             # The reply's own tier, so the reply's breaker: a paused tier is
             # not asked from here either, and the turns wait on the queue.
-            _gate = LLM_HEALTH.admit(cfg) if cfg.is_configured() else None
+            _gate = LLM_HEALTH.gate_for(cfg) if cfg.is_configured() else None
             client = (create_llm_client(cfg)
                       if _gate is not None and _gate.allowed else None)
             if _gate is None or client is None:

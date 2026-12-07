@@ -213,7 +213,7 @@ class EndpointHealth:
 
     # ── admission ───────────────────────────────────────────────────────────
 
-    def admit(self, cfg, model: Optional[str] = None) -> Gate:
+    def gate_for(self, cfg, model: Optional[str] = None) -> Gate:
         """May ``cfg`` be asked now? ``model`` is the model actually called
         when the caller overrides the config's."""
         key = endpoint_key(cfg, model)

@@ -31121,7 +31121,7 @@ a call admitted before the pause, which is counted but neither restarts nor
 doubles it. A member's own key, which is asked on every message they send
 and never pauses an endpoint for anybody else.
 
-**Each admission is reported once.** `admit()` returns a gate, and the first
+**Each admission is reported once.** `gate_for()` returns a gate, and the first
 of `ok()`, `failed()` or `release()` is the one that counts. The first
 mutation round found `ok()` could report twice, or reopen a paused endpoint
 from a refused gate, with no test failing. Both are tested now.

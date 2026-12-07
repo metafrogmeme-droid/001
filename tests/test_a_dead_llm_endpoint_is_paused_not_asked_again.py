@@ -163,7 +163,7 @@ def _anthropic_cfg(**kw) -> LLMConfig:
 
 def _fail(reg, cfg, err_factory, times: int = 1) -> None:
     for _ in range(times):
-        gate = reg.admit(cfg)
+        gate = reg.gate_for(cfg)
         assert gate.allowed, "the premise: a closed endpoint is asked"
         gate.failed(err_factory())
 
@@ -175,10 +175,10 @@ class TestWhenTheBreakerOpens:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down)
-        assert reg.admit(cfg).allowed, "one 530 is not yet an outage"
-        reg_gate = reg.admit(cfg)
+        assert reg.gate_for(cfg).allowed, "one 530 is not yet an outage"
+        reg_gate = reg.gate_for(cfg)
         reg_gate.failed(tunnel_down())
-        refused = reg.admit(cfg)
+        refused = reg.gate_for(cfg)
         assert not refused.allowed
         assert refused.retry_in == pytest.approx(30.0)
         assert refused.cause == fc.NETWORK
@@ -192,7 +192,7 @@ class TestWhenTheBreakerOpens:
         reg, _clock = _registry()
         cfg = _anthropic_cfg()
         _fail(reg, cfg, err)
-        refused = reg.admit(cfg)
+        refused = reg.gate_for(cfg)
         assert not refused.allowed
         assert refused.cause == cause
         assert refused.retry_in == pytest.approx(600.0)
@@ -203,10 +203,10 @@ class TestWhenTheBreakerOpens:
         reg, _clock = _registry()
         cfg = _anthropic_cfg()
         _fail(reg, cfg, bad_request, times=2)
-        assert reg.admit(cfg).allowed
+        assert reg.gate_for(cfg).allowed
         reg2, _c = _registry()
         _fail(reg2, cfg, bad_request, times=3)
-        refused = reg2.admit(cfg)
+        refused = reg2.gate_for(cfg)
         assert not refused.allowed and refused.cause == fc.UNKNOWN
         assert refused.retry_in == pytest.approx(30.0)
 
@@ -214,9 +214,9 @@ class TestWhenTheBreakerOpens:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down)
-        reg.admit(cfg).ok()
+        reg.gate_for(cfg).ok()
         _fail(reg, cfg, tunnel_down)
-        assert reg.admit(cfg).allowed, (
+        assert reg.gate_for(cfg).allowed, (
             "two 530s with an answer between them are not two in a row")
 
 
@@ -226,7 +226,7 @@ class TestThePauseAndTheProbe:
         reg, clock = _registry()
         cfg = _tunnel_cfg()
         for _ in range(10):
-            gate = reg.admit(cfg)
+            gate = reg.gate_for(cfg)
             if not gate.allowed:
                 break
             gate.failed(err())
@@ -234,11 +234,11 @@ class TestThePauseAndTheProbe:
             raise AssertionError("ten failures in a row never paused the endpoint")
         out = []
         for _ in range(probes):
-            refused = reg.admit(cfg)
+            refused = reg.gate_for(cfg)
             assert not refused.allowed
             out.append(round(refused.retry_in))
             clock.advance(refused.retry_in)
-            probe = reg.admit(cfg)
+            probe = reg.gate_for(cfg)
             assert probe.allowed and probe.probe
             probe.failed(err())
         return out
@@ -254,11 +254,11 @@ class TestThePauseAndTheProbe:
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down, times=2)
         clock.advance(30.0)
-        first = reg.admit(cfg)
+        first = reg.gate_for(cfg)
         assert first.allowed and first.probe
-        assert not reg.admit(cfg).allowed, "a second caller waits for the probe"
+        assert not reg.gate_for(cfg).allowed, "a second caller waits for the probe"
         clock.advance(eh.PROBE_STALE_S)
-        second = reg.admit(cfg)
+        second = reg.gate_for(cfg)
         assert second.allowed and second.probe, (
             "a probe that never reported does not hold the endpoint shut forever")
 
@@ -267,15 +267,15 @@ class TestThePauseAndTheProbe:
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down, times=2)
         clock.advance(30.0)
-        reg.admit(cfg).failed(tunnel_down())          # pause 2: 60 s
+        reg.gate_for(cfg).failed(tunnel_down())          # pause 2: 60 s
         clock.advance(60.0)
-        probe = reg.admit(cfg)
+        probe = reg.gate_for(cfg)
         probe.ok()
-        after = reg.admit(cfg)
+        after = reg.gate_for(cfg)
         assert after.allowed and not after.probe, "closed again"
         after.failed(tunnel_down())
-        reg.admit(cfg).failed(tunnel_down())
-        assert reg.admit(cfg).retry_in == pytest.approx(30.0), (
+        reg.gate_for(cfg).failed(tunnel_down())
+        assert reg.gate_for(cfg).retry_in == pytest.approx(30.0), (
             "a new outage starts at the first pause, not where the last one ended")
 
     def test_a_late_failure_from_before_the_pause_does_not_extend_it(self):
@@ -284,14 +284,14 @@ class TestThePauseAndTheProbe:
         neither restart the pause nor double it."""
         reg, clock = _registry()
         cfg = _tunnel_cfg()
-        early = [reg.admit(cfg) for _ in range(4)]
+        early = [reg.gate_for(cfg) for _ in range(4)]
         early[0].failed(tunnel_down())
         early[1].failed(tunnel_down())                 # paused: 30 s
         clock.advance(20.0)
         early[2].failed(tunnel_down())                 # late, while paused
-        assert reg.admit(cfg).retry_in == pytest.approx(10.0)
+        assert reg.gate_for(cfg).retry_in == pytest.approx(10.0)
         clock.advance(10.0)
-        probe = reg.admit(cfg)
+        probe = reg.gate_for(cfg)
         assert probe.allowed and probe.probe
         early[3].failed(tunnel_down())                 # late, while probing
         probe.ok()
@@ -302,11 +302,11 @@ class TestThePauseAndTheProbe:
     def test_the_first_report_of_a_call_is_the_one_that_counts(self):
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
-        gate = reg.admit(cfg)
+        gate = reg.gate_for(cfg)
         gate.ok()
         gate.failed(tunnel_down())
         gate.failed(tunnel_down())
-        assert reg.admit(cfg).allowed
+        assert reg.gate_for(cfg).allowed
         row = reg.snapshot()[0]
         assert row["ok"] == 1 and row["failed"] == {}
 
@@ -315,10 +315,10 @@ class TestThePauseAndTheProbe:
         wipe the failure out, and an answer reported twice is one answer."""
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
-        gate = reg.admit(cfg)
+        gate = reg.gate_for(cfg)
         gate.failed(tunnel_down())
         gate.ok()
-        twice = reg.admit(cfg)
+        twice = reg.gate_for(cfg)
         twice.ok()
         twice.ok()
         row = reg.snapshot()[0]
@@ -326,21 +326,21 @@ class TestThePauseAndTheProbe:
         assert row["calls"] == 2
 
         streak, _c = _registry()
-        first = streak.admit(cfg)
+        first = streak.gate_for(cfg)
         first.failed(tunnel_down())
         first.ok()
         _fail(streak, cfg, tunnel_down)
-        assert not streak.admit(cfg).allowed, (
+        assert not streak.gate_for(cfg).allowed, (
             "the late answer did not break the run of two failures")
 
     def test_an_answer_reported_on_a_refused_gate_does_not_reopen_the_endpoint(self):
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down, times=2)
-        refused = reg.admit(cfg)
+        refused = reg.gate_for(cfg)
         assert not refused.allowed
         refused.ok()
-        again = reg.admit(cfg)
+        again = reg.gate_for(cfg)
         assert not again.allowed and again.retry_in == pytest.approx(30.0)
         row = reg.snapshot()[0]
         assert row["state"] == eh.OPEN and row["ok"] == 0
@@ -351,8 +351,8 @@ class TestWhatIsNotHeldAgainstTheEndpoint:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         for _ in range(5):
-            reg.admit(cfg).release()
-        assert reg.admit(cfg).allowed
+            reg.gate_for(cfg).release()
+        assert reg.gate_for(cfg).allowed
         assert reg.snapshot()[0]["not_judged"] == 5
 
     def test_a_released_probe_lets_the_next_caller_probe_at_once(self):
@@ -360,8 +360,8 @@ class TestWhatIsNotHeldAgainstTheEndpoint:
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down, times=2)
         clock.advance(30.0)
-        reg.admit(cfg).release()
-        again = reg.admit(cfg)
+        reg.gate_for(cfg).release()
+        again = reg.gate_for(cfg)
         assert again.allowed and again.probe
 
     @pytest.mark.parametrize("err", [
@@ -373,9 +373,9 @@ class TestWhatIsNotHeldAgainstTheEndpoint:
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
         for _ in range(5):
-            gate = reg.admit(cfg)
+            gate = reg.gate_for(cfg)
             assert gate.failed(err()) is None
-        assert reg.admit(cfg).allowed
+        assert reg.gate_for(cfg).allowed
 
     @pytest.mark.parametrize("err", [
         lambda: asyncio.TimeoutError(),
@@ -385,9 +385,9 @@ class TestWhatIsNotHeldAgainstTheEndpoint:
     def test_a_timeout_or_a_refused_connection_is_the_endpoints(self, err):
         reg, _clock = _registry()
         cfg = _tunnel_cfg()
-        assert reg.admit(cfg).failed(err()) == fc.NETWORK
-        reg.admit(cfg).failed(err())
-        assert not reg.admit(cfg).allowed
+        assert reg.gate_for(cfg).failed(err()) == fc.NETWORK
+        reg.gate_for(cfg).failed(err())
+        assert not reg.gate_for(cfg).allowed
 
 
 class TestWhichEndpointIsWhich:
@@ -395,11 +395,11 @@ class TestWhichEndpointIsWhich:
         reg, _clock = _registry()
         cfg = _anthropic_cfg()
         _fail(reg, cfg, usage_limit)
-        assert not reg.admit(cfg).allowed
+        assert not reg.gate_for(cfg).allowed
         for other in (replace(cfg, api_key=SECOND_WORKSPACE_KEY),
                       replace(cfg, model="claude-sonnet-5"),
                       replace(cfg, base_url="https://gateway.example/anthropic")):
-            assert reg.admit(other).allowed, other
+            assert reg.gate_for(other).allowed, other
         # Four endpoints, four labels: a second key or host on the same model
         # is numbered, never merged into the first one's row.
         assert [r["endpoint"] for r in reg.snapshot()] == [
@@ -411,7 +411,7 @@ class TestWhichEndpointIsWhich:
         tier resolver with none; both reach the same API with the same key."""
         reg, _clock = _registry()
         _fail(reg, _anthropic_cfg(base_url=""), usage_limit)
-        assert not reg.admit(_anthropic_cfg(
+        assert not reg.gate_for(_anthropic_cfg(
             base_url=PROVIDER_CATALOG[LLMProvider.ANTHROPIC]["base_url"])).allowed
 
 
@@ -421,11 +421,11 @@ class TestWhatIsPublished:
         tunnel, claude = _tunnel_cfg(api_key="rc-key-do-not-publish"), _anthropic_cfg()
         _fail(reg, tunnel, tunnel_down, times=2)
         _fail(reg, claude, usage_limit)
-        reg.admit(tunnel)                       # skipped
-        reg.admit(claude)                       # skipped
-        reg.admit(claude)                       # skipped
+        reg.gate_for(tunnel)                       # skipped
+        reg.gate_for(claude)                       # skipped
+        reg.gate_for(claude)                       # skipped
         clock.advance(30.0)
-        reg.admit(tunnel).release()             # a probe the deadline cut
+        reg.gate_for(tunnel).release()             # a probe the deadline cut
         return reg
 
     def test_the_counters_are_counts(self):
@@ -485,9 +485,9 @@ class TestWhatIsLogged:
         cfg = _tunnel_cfg(api_key="rc-key-do-not-publish")
         _fail(reg, cfg, tunnel_down, times=2)
         for _ in range(5):
-            assert not reg.admit(cfg).allowed
+            assert not reg.gate_for(cfg).allowed
         clock.advance(30.0)
-        reg.admit(cfg).ok()
+        reg.gate_for(cfg).ok()
         rows = _breaker_rows(system_records)
         assert [r.result for r in rows] == ["PAUSED", "RESUMED"], (
             "one line when it pauses and one when it answers again; none per skip")
@@ -507,7 +507,7 @@ class TestWhatIsLogged:
         cfg = _tunnel_cfg()
         _fail(reg, cfg, tunnel_down, times=2)
         clock.advance(30.0)
-        reg.admit(cfg).failed(tunnel_down())
+        reg.gate_for(cfg).failed(tunnel_down())
         rows = _breaker_rows(system_records)
         assert [r.result for r in rows] == ["PAUSED", "PAUSED"]
         assert [r.data["retry_in_s"] for r in rows] == [30, 60]
@@ -780,7 +780,7 @@ class TestTheMemoryFoldWaitsForAPausedTier:
         BYOK.reset()
 
     def test_a_paused_tier_is_not_asked_and_the_turns_wait(self, fold):
-        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        eh.LLM_HEALTH.gate_for(CHAT_TIER).failed(usage_limit())
         wrote, store = fold(lambda: "never asked")
         assert wrote is False and fold.calls == []
         assert store.get_context("u").summary == ""
@@ -796,7 +796,7 @@ class TestTheMemoryFoldWaitsForAPausedTier:
 
     def test_after_the_pause_the_fold_probes_and_its_answer_closes_the_breaker(
             self, fold, clock):
-        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        eh.LLM_HEALTH.gate_for(CHAT_TIER).failed(usage_limit())
         clock.advance(600.0)
         wrote, _store = fold(lambda: "The user trades small.")
         assert wrote is True and fold.calls == ["anthropic"]
@@ -806,7 +806,7 @@ class TestTheMemoryFoldWaitsForAPausedTier:
         wrote, store = fold(usage_limit)
         assert wrote is False
         assert len(store.take_pending_summary("u")) == 2
-        refused = eh.LLM_HEALTH.admit(CHAT_TIER)
+        refused = eh.LLM_HEALTH.gate_for(CHAT_TIER)
         assert not refused.allowed and refused.cause == fc.QUOTA
 
     def test_an_error_that_is_not_the_endpoints_is_not_held_against_it(self, fold):
@@ -814,13 +814,13 @@ class TestTheMemoryFoldWaitsForAPausedTier:
         assert wrote is False and fold.calls == ["anthropic"]
         row = eh.LLM_HEALTH.snapshot()[0]
         assert row["not_judged"] == 1 and row["failed"] == {}
-        assert eh.LLM_HEALTH.admit(CHAT_TIER).allowed
+        assert eh.LLM_HEALTH.gate_for(CHAT_TIER).allowed
 
     def test_a_fold_the_budget_defers_does_not_hold_the_probe(self, fold, clock,
                                                               monkeypatch):
         """A fold admitted as the probe and then deferred before the call
         must hand the probe back, or every caller waits out the stale limit."""
-        eh.LLM_HEALTH.admit(CHAT_TIER).failed(usage_limit())
+        eh.LLM_HEALTH.gate_for(CHAT_TIER).failed(usage_limit())
         clock.advance(600.0)
         monkeypatch.setattr(th_mod, "user_chat_budget_bound", lambda *a, **kw: "cap")
         stub = SimpleNamespace(conversations=_pruned_store(),
@@ -828,7 +828,7 @@ class TestTheMemoryFoldWaitsForAPausedTier:
                                engine=SimpleNamespace(cost=CostTracker()))
         assert _run(H._summarize_if_due(stub, "u")) is False
         assert fold.calls == []
-        again = eh.LLM_HEALTH.admit(CHAT_TIER)
+        again = eh.LLM_HEALTH.gate_for(CHAT_TIER)
         assert again.allowed and again.probe
 
 
@@ -911,7 +911,7 @@ class TestTheAnalysisWalk:
         out, rows, built = self._walk(monkeypatch, lambda: answer)
         assert out is not None and built == ["groq"]
         self._walk(monkeypatch, tunnel_down)
-        assert eh.LLM_HEALTH.admit(_groq_step()).allowed, (
+        assert eh.LLM_HEALTH.gate_for(_groq_step()).allowed, (
             "an answer between two failures: not two in a row")
 
     def test_an_unparseable_reply_is_an_answer_for_the_breaker(self, monkeypatch, clock):
@@ -999,8 +999,8 @@ class TestThePrimaryPath:
         (row,) = eh.LLM_HEALTH.snapshot()
         assert row["endpoint"] == f"runeclaw/{a.SCAN_MODEL}"
         assert a.SCAN_MODEL != cfg.model, "the premise: the two differ"
-        assert not eh.LLM_HEALTH.admit(cfg, model=a.SCAN_MODEL).allowed
-        assert eh.LLM_HEALTH.admit(cfg, model=a.THESIS_MODEL).allowed, (
+        assert not eh.LLM_HEALTH.gate_for(cfg, model=a.SCAN_MODEL).allowed
+        assert eh.LLM_HEALTH.gate_for(cfg, model=a.THESIS_MODEL).allowed, (
             "the thesis model was never called, so it is not paused")
 
     def test_a_members_own_key_is_never_put_through_the_shared_breaker(
@@ -1090,8 +1090,8 @@ class TestMetrics:
             "no endpoint asked yet: no series, not a row of zeros")
         tunnel = _tunnel_cfg(api_key="rc-key-do-not-publish")
         _fail(eh.LLM_HEALTH, tunnel, tunnel_down, times=2)
-        eh.LLM_HEALTH.admit(tunnel)
-        eh.LLM_HEALTH.admit(CHAT_TIER).ok()
+        eh.LLM_HEALTH.gate_for(tunnel)
+        eh.LLM_HEALTH.gate_for(CHAT_TIER).ok()
         text = _render_prometheus(SimpleNamespace())
         lines = set(text.splitlines())
         assert 'runeclaw_llm_calls_total{provider="runeclaw",outcome="network"} 2' in lines
@@ -1135,7 +1135,7 @@ class TestLlmStatus:
     async def test_the_operator_sees_each_endpoint_its_state_and_its_counts(self, clock):
         _fail(eh.LLM_HEALTH, _tunnel_cfg(api_key="rc-key-do-not-publish"), tunnel_down, times=2)
         _fail(eh.LLM_HEALTH, CHAT_TIER, usage_limit)
-        eh.LLM_HEALTH.admit(CHAT_TIER)
+        eh.LLM_HEALTH.gate_for(CHAT_TIER)
         out = await _llmstatus()
         assert "Endpoint breakers" in out
         tunnel_line = next(ln for ln in out.splitlines() if "runeclaw/runeclaw-v6" in ln)
@@ -1153,7 +1153,7 @@ class TestLlmStatus:
     async def test_an_endpoint_answering_again_reads_as_in_use(self, clock):
         _fail(eh.LLM_HEALTH, _tunnel_cfg(), tunnel_down, times=2)
         clock.advance(30.0)
-        eh.LLM_HEALTH.admit(_tunnel_cfg()).ok()
+        eh.LLM_HEALTH.gate_for(_tunnel_cfg()).ok()
         out = await _llmstatus()
         tunnel_line = next(ln for ln in out.splitlines() if "runeclaw/runeclaw-v6" in ln)
         assert "in use" in tunnel_line and "paused" not in tunnel_line

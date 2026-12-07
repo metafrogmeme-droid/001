@@ -4595,7 +4595,7 @@ class Analyzer:
         # operator's endpoints only: a member's own key is theirs. A paused
         # primary is not called; the walk below still runs, and the card says
         # it was paused rather than that it failed again.
-        _gate = (LLM_HEALTH.admit(active_cfg, model=model)
+        _gate = (LLM_HEALTH.gate_for(active_cfg, model=model)
                  if _user_client is None and active_cfg is not None else None)
 
         try:
@@ -5235,7 +5235,7 @@ class Analyzer:
                 # Failed recently and paused (`bot/llm/endpoint_health.py`):
                 # not contacted, its client not even built. The row keeps the
                 # error that paused it, so the card still reads why.
-                _fb_gate = LLM_HEALTH.admit(fb_config)
+                _fb_gate = LLM_HEALTH.gate_for(fb_config)
                 if not _fb_gate.allowed:
                     walk.append({"provider": provider.value,
                                  "outcome": _fc.PAUSED,
