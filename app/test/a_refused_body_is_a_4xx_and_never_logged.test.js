@@ -33,13 +33,15 @@ const express = require('express');
 const refusal = require('../lib/body_refusal');
 const panic = require('../routes/panic');
 const { codeOnly } = require('./helpers/code_only');
+const { fakeAnthropicKey } = require('./fake_secrets');
 
 const SERVER = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const LIB = fs.readFileSync(path.join(__dirname, '..', 'lib', 'body_refusal.js'), 'utf8');
 
 // Bodies a client can really send by mistake. Each carries a marker that must
-// never be seen again outside the request.
-const SECRET = 'sk-ant-api03-ZZTESTONLYZZ';
+// never be seen again outside the request. The key is assembled at run time
+// (`fake_secrets.js`), so the tree holds no contiguous key-shaped literal.
+const SECRET = fakeAnthropicKey();
 const BAD_BODIES = [
   ['a pasted header block', `Authorization: Bearer ${SECRET}`, ['Authoriz', 'Bearer', SECRET]],
   ['a pasted cookie', 'Cookie: session=s3ss10nZZ; csrf=c5rfZZ', ['Cookie', 'session=', 's3ss10nZZ', 'c5rfZZ']],
