@@ -57,6 +57,10 @@ async function sealsForDay(day) {
     // from the chain: the day's root then commits to the terms each coin
     // launched under, beside the block the chain itself dated them at.
     'SELECT seal FROM memeclaw_coins WHERE sealed_at >= ? AND sealed_at < ?',
+    // A v2.1 flip (v12), sealed before the bot sent it: the day's root then
+    // commits to every flip announced that day, so a track record that left
+    // one out would not reach the root.
+    'SELECT seal FROM v21_receipts WHERE sealed_at >= ? AND sealed_at < ?',
   ];
   for (const q of QUERIES) {
     try {

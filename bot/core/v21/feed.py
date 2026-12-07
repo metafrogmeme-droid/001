@@ -78,6 +78,11 @@ MAX_TAIL = 200
 MAX_PENDING_FLIPS = 200
 #: How long a feed that has just started may take over its first reading.
 FIRST_READING_GRACE_MS = 5 * recipe.MINUTE_MS
+#: The longest a record hook may hold the reading (it runs inside the lock).
+RECORD_HOOK_TIMEOUT_S = 20.0
+
+#: ``on_record(close_ms, rows, flips)``: see :func:`refresh_feed`.
+OnRecord = Callable[[int, list[dict], list[dict]], Awaitable[None]]
 
 _TIMEFRAME_MS = {
     recipe.QUARTER_TIMEFRAME: recipe.CHECK_MS,
@@ -216,12 +221,19 @@ async def refresh_feed(
     *,
     now_ms: int | None = None,
     record_path: Path | None = None,
+    on_record: OnRecord | None = None,
 ) -> dict:
     """Make the reading for the current 15m close and return its snapshot.
 
     Symbols already read for this close are not asked again; when every one
     was read, the held snapshot is returned as it is. Two callers at once
     share one reading. Never raises for a symbol that could not be read.
+
+    ``on_record`` is awaited with ``(close_ms, rows, flips)`` each time a
+    reading is put on the flip record, before its flips are held for the
+    announcer: a receipt minted there exists before anybody is told. It may
+    annotate the flips. A hook that raises, or that takes longer than
+    ``RECORD_HOOK_TIMEOUT_S``, costs no flip; the class is logged.
     """
     async with state.lock:
         now = wall_clock_ms() if now_ms is None else now_ms
@@ -263,9 +275,14 @@ async def refresh_feed(
         else:
             state.flip_error = None
             by_symbol = {row["symbol"]: row for row in rows}
-            state.flips.extend(
-                {**flip, "as_of_ms": close_ms, "row": dict(by_symbol[flip["symbol"]])}
-                for flip in found)
+            fresh = [{**flip, "as_of_ms": close_ms, "row": dict(by_symbol[flip["symbol"]])}
+                     for flip in found]
+            if on_record is not None:
+                try:
+                    await asyncio.wait_for(on_record(close_ms, rows, fresh), RECORD_HOOK_TIMEOUT_S)
+                except Exception as exc:  # noqa: BLE001 - a hook's fault is not a lost flip
+                    logger.warning("v2.1 record hook failed: %s", type(exc).__name__)
+            state.flips.extend(fresh)
             del state.flips[:-MAX_PENDING_FLIPS]
         state.snapshot = build_snapshot(rows, now)
         counts = state.snapshot["counts"]
@@ -326,13 +343,14 @@ async def run_feed(
     *,
     on_reading: Callable[[dict], Awaitable[None]] | None = None,
     record_path: Path | None = None,
+    on_record: OnRecord | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> None:
     """Read now, then after every 15m close, until cancelled.
 
-    ``on_reading`` is awaited with each new snapshot. Neither a pass nor the
-    callback ends the loop by raising; the class of what was raised is logged,
-    never its message.
+    ``on_reading`` is awaited with each new snapshot, ``on_record`` as
+    :func:`refresh_feed` says. Neither a pass nor a callback ends the loop by
+    raising; the class of what was raised is logged, never its message.
     """
     announced: dict | None = None
     if state.started_ms is None:
@@ -340,7 +358,8 @@ async def run_feed(
     while True:
         failed = False
         try:
-            snapshot = await refresh_feed(state, get_exchange, record_path=record_path)
+            snapshot = await refresh_feed(state, get_exchange, record_path=record_path,
+                                          on_record=on_record)
         except Exception as exc:  # noqa: BLE001 - the loop outlives one bad pass
             failed = True
             logger.warning("v2.1 feed pass failed: %s", type(exc).__name__)

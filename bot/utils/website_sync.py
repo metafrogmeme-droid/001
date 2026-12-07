@@ -15,6 +15,7 @@ import uuid
 import urllib.parse
 import urllib.request
 import urllib.error
+from dataclasses import dataclass
 from typing import Optional
 
 from bot.core.signal_confidence import displayed_confidence
@@ -219,6 +220,83 @@ def _post(path: str, data: dict, *, retries: int = 0,
                         attempt + 1, attempts, exc)
         _t.sleep(backoff[min(attempt, len(backoff) - 1)])
     return None
+
+
+@dataclass(frozen=True)
+class SyncAnswer:
+    """What one POST to the website came back with, in three shapes.
+
+    * ``status`` 200 and ``body`` the JSON object it sent: an answer.
+    * ``status`` another HTTP code: the website answered and said no.
+    * ``status`` None: nothing readable came back, and ``fault`` names the
+      class (``NotConfigured`` when this process has no secret or no URL).
+
+    ``_post`` folds all three into ``None``, which is right for a push whose
+    next run heals the gap and wrong for a caller that must say why
+    something is missing.
+    """
+
+    status: Optional[int]
+    body: Optional[dict] = None
+    fault: Optional[str] = None
+
+    @property
+    def ok(self) -> bool:
+        return self.status == 200 and self.body is not None
+
+
+def post_answer(path: str, data: dict, *, timeout: float = 15, retries: int = 0,
+                backoff: tuple = _RETRY_BACKOFF) -> SyncAnswer:
+    """POST JSON to the website and say what came back (:class:`SyncAnswer`).
+
+    Retries only what ``_post`` would (a 5xx, a 408 or 429, nothing
+    answering), and only when the caller asks: a retry is sound only for an
+    endpoint that recognises a second delivery of the same request. Logs the
+    status or the class, never a body or a message.
+    """
+    secret = os.getenv("BOT_SYNC_SECRET", "") or SYNC_SECRET
+    if not secret or not WEBSITE_URL:
+        return SyncAnswer(None, fault="NotConfigured")
+    req = urllib.request.Request(
+        f"{WEBSITE_URL}{path}",
+        data=json.dumps(data, default=str).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "RUNECLAW-Bot/1.0",
+            "X-Bot-Secret": secret,
+        },
+        method="POST",
+    )
+    attempts = max(0, int(retries)) + 1
+    answer = SyncAnswer(None, fault="NoAttempt")
+    for attempt in range(attempts):
+        last = attempt == attempts - 1
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                parsed = json.loads(resp.read().decode())
+            if not isinstance(parsed, dict):
+                return SyncAnswer(None, fault="UnreadableAnswer")
+            return SyncAnswer(200, parsed)
+        except urllib.error.HTTPError as e:
+            answer = SyncAnswer(e.code)
+            if e.code not in _RETRY_STATUS:
+                return answer
+        except Exception as exc:  # noqa: BLE001 - nothing answered; the class is the reading
+            answer = SyncAnswer(None, fault=type(exc).__name__)
+        if last:
+            break
+        _t.sleep(backoff[min(attempt, len(backoff) - 1)])
+    log.warning("Sync to %s gave up after %d attempt(s): %s", path, attempts,
+                answer.status if answer.status is not None else answer.fault)
+    return answer
+
+
+def post_answer_through_cold_start(path: str, data: dict) -> SyncAnswer:
+    """:func:`post_answer` with the budget a cold website needs, for a push on
+    its own thread to an endpoint that recognises a second delivery."""
+    return post_answer(path, data, retries=3, backoff=_COLD_START_BACKOFF,
+                       timeout=_COLD_START_TIMEOUT)
 
 
 def unlink_telegram_on_website(user_id: int, chat_id: str) -> Optional[bool]:

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RUNECLAW — Pricing</title>
+<link rel="canonical" href="https://www.humanoid-traders.com/pricing">
+<meta name="description" content="Pro and Elite on the RUNECLAW Telegram bot, paid in Telegram Stars. What each plan adds, read from the bot itself.">
+<meta property="og:title" content="RUNECLAW — Pricing">
+<meta property="og:site_name" content="Humanoid Traders">
+<meta property="og:description" content="Pro and Elite, paid in Telegram Stars. What each plan adds, read from the bot itself.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.humanoid-traders.com/pricing">
+<meta property="og:image" content="https://www.humanoid-traders.com/og_image_1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RUNECLAW — Pricing">
+<meta name="twitter:image" content="https://www.humanoid-traders.com/og_image_1200x630.jpg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/app_icon_512.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#080a10">
+<link rel="stylesheet" href="/styles.css?v=54">
+<style>
+  .pricing-wrap { max-width: 960px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s6); }
+  .pricing-wrap h1 { font-family: var(--font-display); letter-spacing: .04em; font-size: clamp(26px, 4vw, 40px); margin: 0 0 var(--s2); }
+  .lede { color: var(--text-2); max-width: 68ch; line-height: 1.6; }
+  .pricing-banner { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); color: var(--text-2); }
+  .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4); margin: var(--s4) 0; }
+  .pricing-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); }
+  .pricing-card h2 { margin: 0 0 var(--s2); font-family: var(--font-display); letter-spacing: .04em; }
+  .pricing-card h3 { margin: var(--s3) 0 var(--s1); font-size: var(--fs-xs); color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+  .pricing-price { font-family: var(--font-data); color: var(--text-1); margin: 0; }
+  .pricing-num { font-size: clamp(24px, 3vw, 32px); }
+  .pricing-per { color: var(--text-3); font-size: var(--fs-sm); }
+  .pricing-state, .pricing-open, .pricing-never { color: var(--text-2); line-height: 1.6; }
+  .pricing-op { color: var(--text-2); border-left: 2px solid var(--line); padding-left: var(--s2); font-size: var(--fs-sm); }
+  .pricing-adds { color: var(--text-2); line-height: 1.6; padding-left: 1.2em; margin: 0; }
+  .tone-muted, .tone-muted .pricing-price { color: var(--text-3); }
+  .pricing-err { color: var(--text-1); }
+  .disc { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; }
+  a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="pricing-wrap" role="main">
+  <nav class="topnav" style="display:flex;gap:var(--s3);margin-bottom:var(--s4)">
+    <a href="/">← RUNECLAW</a>
+  </nav>
+  <!--PRICING_BANNER-->
+  <h1>Pricing</h1>
+  <p class="lede">Pro and Elite are periods of time on the RUNECLAW Telegram bot, paid in Telegram Stars. Every price and every line below is read from the bot itself, so this page shows what /upgrade charges and what each plan adds on this bot, nothing more.</p>
+  <div id="pricing-out" aria-live="polite"><p class="disc">Reading the price list from the bot…</p></div>
+</div>
+<script src="/js/api-retry.js?v=3"></script>
+<script src="/js/pricing-model.js?v=1"></script>
+<script src="/js/pricing-page.js?v=1"></script>
+</body>
+</html>
