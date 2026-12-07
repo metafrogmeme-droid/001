@@ -31091,6 +31091,38 @@ path it does not know. The guard's door is held by
 equivalent ones named above; 31 on the website side, all killed; 34 on the
 guard's door and the desk's use of it, all killed; none refused.)
 
+**THE BOOT AUDIT ALIASED A COLUMN TO A WORD TIDB RESERVES, SO THE PLAINTEXT-SEED COUNT WAS NEVER TAKEN.**
+7 December 2026. Every boot logged `TOTP_AT_REST: could not be checked
+(ER_PARSE_ERROR)`. `app/lib/totp_seed_audit.js` sent
+`SELECT id, totp_secret AS stored FROM users ...`, and `STORED` is a reserved
+word in TiDB (a generated column ends `AS (expr) STORED`). A reserved word is
+an identifier only when it is quoted, so TiDB's parser refused the statement
+before the protocol mattered: `query()` fails exactly as `execute()` did. It
+prints the same 1064 as the prepared DDL that `migrate()` routes around, and
+it is not that. `app/scripts/reseal_totp_secrets.js`, the remedy the warning
+names, sends the same SELECT. One route over, `app/routes/portfolio.js`
+counted a user's stored trades with `COUNT(*) AS stored`, so on TiDB every
+portfolio fallback threw and the route answered 502.
+
+**The stand-ins answered statements they never parsed.** The audit's
+`poolOf`, the backfill's `fakeDb` and the portfolio route harness matched by
+substring and answered any text. They now refuse what TiDB's parser refuses,
+through `app/test/helpers/tidb_reserved.js`: TiDB's 233 reserved words, taken
+from its parser's `keywords.go` and checked against that parser one word at a
+time. Fixture rows are keyed by the alias the statement itself names, so a
+reader that drifts from its SELECT fails as well.
+
+**The aliases are now `stored_value` and `stored_rows`.** A backquoted
+`stored` also parses; a name TiDB does not reserve does not depend on the
+quotes surviving the next edit.
+
+Guarded by `app/test/a_reserved_word_is_never_a_bare_alias.test.js` (the
+reading against TiDB's parser on both arms, and a sweep of `app/*.js`,
+`lib/`, `routes/` and `scripts/`), `app/test/totp_seed_audit.test.js` and
+the portfolio suites driven through `app/test/helpers/portfolio_route.js`.
+Six mutations, each killed by a named test; the backquoted form, an
+equivalent mutant, survives.
+
 **A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG.**
 7 December 2026. A `POST /api/auth/login` whose body was not JSON was
 answered 500 "Internal server error". body-parser had already called it a
