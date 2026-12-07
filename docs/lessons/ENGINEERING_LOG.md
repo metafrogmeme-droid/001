@@ -31505,6 +31505,27 @@ allowlisted and the tap was admitted as paper, so the test passed without
 reaching the check it names. It now admits the admin as `/approve` does and
 asserts `_check_auth` and `_is_admin` before it relies on them.
 
+**A module-level function took a shared method name out of the sweep.** The
+full gate failed the first candidate on
+`tests/test_no_new_unreachable_functions.py`: the baseline states 53 names
+the sweep cannot resolve, and it found 52. Both method sweeps skip a name
+that any module in `bot/` also defines as a function, and the door's flag
+reader was a module-level `enabled`. `ProofOfPnLPublisher.enabled` and
+`NewsRadar.enabled` were then checked by neither sweep, and the only sign was
+a count one lower. The reader is `flag_on` now, the name the repo's other
+flag readers carry (`bot/rxb/flag.py` and its siblings), so the sweeps see
+what they saw before. A new module-level function can hide methods elsewhere
+that share its name, and the pinned count is what says so.
+
+**Four stand-ins kept the inner confirm's old signature.** `confirm_trade`
+hands `expect_live` on to `_confirm_trade_inner`, and four hand-written
+stand-ins for that method (in `tests/test_duplicate_entry_guard.py` and
+`tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`)
+took only `trade_id` and `user_id`. Fifteen tests raised `TypeError` in the
+full gate, and none of the feature's own suites ran them. The fixtures were
+wrong, not the engine, so they now take the real signature. Passing the mode
+only when it is given would have bent the engine around its fakes.
+
 **Mutation round, 7 December 2026, on v2.1 Open.** 68 mutants: 31 on the
 rules (`bot/core/v21_open.py`), 23 on the door, 5 on the engine's mode check
 and size factor, 3 on the ticket's factor, and 6 on the listing, the board's
