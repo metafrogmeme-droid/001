@@ -281,7 +281,28 @@ class TestTheWords:
 
     def test_a_refusal_is_the_gate_s_own_sentence(self):
         said = v21_open.outcome_text("Trade REJECTED on re-check: MAX_POSITIONS: 5 >= 5")
-        assert said == "Blocked by your rule: Trade REJECTED on re-check: MAX_POSITIONS: 5 >= 5"
+        assert _plain(said) == \
+            "Blocked by your rule: Trade REJECTED on re-check: MAX_POSITIONS: 5 >= 5"
+        # Telegram HTML: the comparison is text, escaped, and reads as written.
+        assert "5 &gt;= 5" in said
+
+    def test_a_fill_keeps_the_executor_s_own_bold_and_code(self):
+        fill = ("\U0001f7e2 <b>LIVE LONG BTC/USDT:USDT</b> (isolated 5x)\n"
+                "- Entry: <code>$97,000.0000</code>\n- SL: <code>$94,600.0000</code>")
+        said = v21_open.outcome_text(fill)
+        assert said == f"Allowed: within your limits\n{fill}"
+
+    def test_anything_else_in_an_answer_is_text(self):
+        said = v21_open.outcome_text("REFUSED: size < min & <script>x</script> <a href='y'>z</a>")
+        assert said.startswith("Blocked by your rule: REFUSED: size &lt; min &amp; ")
+        assert "&lt;script&gt;" in said and "&lt;a href='y'&gt;" in said
+        assert "<script>" not in said and "<a " not in said
+
+    def test_an_unverified_order_is_allowed_and_says_it_is_unverified(self):
+        unverified = ("⚠️ ORDER UNVERIFIED: ETH/USDT:USDT SHORT — the venue raised "
+                      "TimeoutError while the order was being sent")
+        said = v21_open.outcome_text(unverified)
+        assert said == f"Allowed: within your limits\n{unverified}"
 
     def test_a_fill_is_allowed_and_carries_the_fill(self):
         said = v21_open.outcome_text("\U0001f7e2 LIVE LONG BTC/USDT opened @ $97,000.0000")
@@ -912,6 +933,116 @@ class TestConfirm:
         assert record["data"]["symbol"] == "BTCUSDT" and record["data"]["mode"] == "LIVE"
         assert record["data"]["user_id"] == ADMIN
         assert "s3cr3t" not in repr(lines)
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_new_4h_bar_since_the_card_re_quotes(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        newer = reading(row(bar_ts=NOW))
+        assert v21_open.entry_refusal(newer, v21_open.find_row(newer, "BTC"), NOW) is None
+        monkeypatch.setattr(v21_feed, "held_snapshot", lambda holder: newer)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        text = _plain(edits(update)[-1])
+        assert "Re-quoted: a new 4h bar closed since the last card." in text
+        assert "Needs your OK: open LONG BTC" in text
+        new_ok, _ = [d for _, d in last_edit_keyboard(update)]
+        assert new_ok != ok
+        _confirm(handler, new_ok)
+        handler.engine.confirm_trade.assert_awaited_once()
+
+    @pytest.mark.parametrize("answer", [
+        {"return_value": False}, {"side_effect": ConnectionError("venue down")}])
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_listing_lost_since_the_card_places_nothing(self, handler, monkeypatch, answer):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        handler.engine.live_executor.futures_market_listed = AsyncMock(**answer)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        said = _plain(edits(update)[-1])
+        assert said.startswith("Blocked by your rule: ") and "USDT-FUTURES" in said, said
+        assert last_edit_keyboard(update) == []
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_price_unreadable_since_the_card_places_nothing(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        handler.engine.market_price = AsyncMock(return_value=None)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        said = _plain(edits(update)[-1])
+        assert said == "Blocked by your rule: BTC's price could not be read.", said
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_neither_live_nor_paper_since_the_card_places_nothing(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        ok, _ = _card_ids(_run(_open(handler)))
+        _set("simulation_mode", True)
+        update = _confirm(handler, ok)
+        handler.engine.confirm_trade.assert_not_awaited()
+        assert edits(update)[-1] == v21_open.NEITHER_TEXT
+        assert last_edit_keyboard(update) == []
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_a_confirm_that_raises_names_the_class_and_takes_the_idea_back(
+            self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        lines = []
+        monkeypatch.setattr(v21_open, "audit", lambda *a, **k: lines.append((a, k)))
+        handler.engine.confirm_trade = AsyncMock(
+            side_effect=RuntimeError("venue said apiKey=k3y-never-shown"))
+        ok, _ = _card_ids(_run(_open(handler)))
+        update = _confirm(handler, ok)
+        said = _plain(edits(update)[-1])
+        assert "RuntimeError" in said and "/positions" in said, said
+        assert "k3y-never-shown" not in repr(edits(update) + beside(update))
+        idea_id = f"TI-{ok.rsplit(':', 1)[1]}"
+        assert idea_id not in handler.engine._pending_ideas
+        assert idea_id not in handler.engine._signal_size_factor
+        assert idea_id not in handler.engine._pending_atr
+        opens = [k for _, k in lines if k.get("action") == "v21_open"]
+        assert [o["result"] for o in opens] == ["ERROR"]
+        assert opens[0]["data"]["why"] == "RuntimeError"
+        assert "k3y-never-shown" not in repr(lines)
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_the_answer_reaches_telegram_as_the_engine_wrote_it(self, handler, monkeypatch):
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        handler.engine.confirm_trade = AsyncMock(
+            return_value="\U0001f7e2 <b>LIVE LONG BTC/USDT:USDT</b>\n- Entry: <code>$97,000</code>")
+        ok, _ = _card_ids(_run(_open(handler)))
+        filled = edits(_confirm(handler, ok))[-1]
+        assert "<b>LIVE LONG BTC/USDT:USDT</b>" in filled
+        assert "<code>$97,000</code>" in filled
+
+        handler.engine.confirm_trade = AsyncMock(
+            return_value="Trade REJECTED on re-check: MAX_POSITIONS: 5 >= 5")
+        ok, _ = _card_ids(_run(_open(handler)))
+        refused = edits(_confirm(handler, ok))[-1]
+        assert refused.endswith("MAX_POSITIONS: 5 &gt;= 5"), refused
+
+    @pytest.mark.usefixtures("suspended_file", "env_live")
+    def test_an_unverified_order_is_recorded_as_that_and_its_idea_taken_back(
+            self, handler, monkeypatch):
+        # The engine leaves an unverified idea pending; the executor's own
+        # record reconciles the order by client id on its next positions
+        # pass. The card is spent, so the door takes its idea back: kept, it
+        # would be listed (/latest_signal) with the regular Confirm button,
+        # which asks none of the card's re-quote rules.
+        monkeypatch.setenv(v21_open.FLAG, "1")
+        lines = []
+        monkeypatch.setattr(v21_open, "audit", lambda *a, **k: lines.append((a, k)))
+        handler.engine.confirm_trade = AsyncMock(return_value=(
+            "⚠️ ORDER UNVERIFIED: BTC/USDT:USDT LONG — the venue raised "
+            "TimeoutError while the order was being sent"))
+        ok, _ = _card_ids(_run(_open(handler)))
+        update = _confirm(handler, ok)
+        said = _plain(edits(update)[-1])
+        assert said.startswith("Allowed: within your limits\n") and "ORDER UNVERIFIED" in said
+        opens = [k for _, k in lines if k.get("action") == "v21_open"]
+        assert [o["result"] for o in opens] == ["UNVERIFIED"]
+        assert f"TI-{ok.rsplit(':', 1)[1]}" not in handler.engine._pending_ideas
 
 
 # ── the engine: the card's mode is the confirm's mode ───────────────────────

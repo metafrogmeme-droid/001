@@ -260,10 +260,14 @@ class V21OpenCommands:
                 idea_id, user_id=card.owner, expect_live=card.mode == "LIVE")
         except Exception as exc:
             v21_open.withdraw(self.engine, idea_id)
+            v21_open.record_open(card, None, raised=exc)
+            # The class, never the message: an exception's text can carry
+            # what the venue was sent. Whether anything landed is unknown.
             await self._send(update, (
                 f"⚠️ The confirm failed ({type(exc).__name__}). Check "
                 "<code>/positions</code> before you tap Open again."), edit=True)
             return
+        # Every outcome, an unverified one included (see `withdraw`).
         v21_open.withdraw(self.engine, idea_id)
         v21_open.record_open(card, result)
-        await self._send(update, html.escape(v21_open.outcome_text(result)), edit=True)
+        await self._send(update, v21_open.outcome_text(result), edit=True)

@@ -36,6 +36,7 @@ What a card binds, and what the OK is for:
 from __future__ import annotations
 
 import base64
+import html
 import os
 import re
 import secrets
@@ -407,11 +408,25 @@ def card_text(card: Card, note: Optional[str] = None) -> str:
     return "\n".join(lines)
 
 
+#: The tags the engine's answers are written in: the executor's fill card is
+#: bold and code. The existing Confirm doors send an answer as HTML, so a fill
+#: reads the same from this door.
+_ANSWER_TAG = re.compile(r"&lt;(/?)(b|i|code)&gt;")
+
+
+def answer_html(text: str) -> str:
+    """``text`` as Telegram HTML: its own bold, italic and code kept, the rest
+    escaped, so a refusal reading ``5 >= 5`` or ``size < min`` is shown as the
+    gate wrote it and is not refused by Telegram's parser."""
+    return _ANSWER_TAG.sub(r"<\1\2>", html.escape(text, quote=False))
+
+
 def outcome_text(result: Any) -> str:
-    """The engine's answer under its verdict: a refusal is the gate's own
-    sentence after "Blocked by your rule: "; anything placed, or sent and not
-    yet confirmed either way, follows "Allowed: within your limits"."""
-    text = result if isinstance(result, str) else repr(result)
+    """The engine's answer under its verdict, as Telegram HTML: a refusal is
+    the gate's own sentence after "Blocked by your rule: "; anything placed,
+    or sent and not yet confirmed either way, follows "Allowed: within your
+    limits"."""
+    text = answer_html(result if isinstance(result, str) else repr(result))
     if outcome_unverified(result):
         return f"{ALLOW_TEXT}\n{text}"
     if placed_nothing(result):
@@ -419,13 +434,17 @@ def outcome_text(result: Any) -> str:
     return f"{ALLOW_TEXT}\n{text}"
 
 
-def record_open(card: Card, result: Any) -> None:
-    """One audit line per confirm that reached the engine. Card fields and the
-    refusal's table words only: never the answer itself, never a key."""
-    if outcome_unverified(result):
+def record_open(card: Card, result: Any, *, raised: Optional[BaseException] = None) -> None:
+    """One audit line per confirm that reached the engine, a confirm that
+    raised included. Card fields, the refusal's table words and an exception's
+    class: never the answer itself, an exception's message or a key."""
+    why: Optional[str] = None
+    if raised is not None:
+        kind, why = "ERROR", type(raised).__name__
+    elif outcome_unverified(result):
         kind = "UNVERIFIED"
     elif placed_nothing(result):
-        kind = "REFUSED"
+        kind, why = "REFUSED", refusal_words(result)
     else:
         kind = "PLACED"
     audit(trade_log,
@@ -435,7 +454,7 @@ def record_open(card: Card, result: Any) -> None:
                 "side": card.side, "mode": card.mode, "ref_price": str(card.ref_price),
                 "stop": str(card.stop), "take_profit": str(card.take_profit),
                 "stop_basis": card.stop_basis, "multiplier": str(card.multiplier),
-                "why": refusal_words(result) if kind == "REFUSED" else None})
+                "why": why})
 
 
 def stage(engine: Any, card: Card) -> str:
@@ -463,7 +482,12 @@ def stage(engine: Any, card: Card) -> str:
 
 def withdraw(engine: Any, idea_id: str) -> None:
     """Take an idea this door registered off the engine's book, if it is still
-    there: a refused confirm leaves its idea pending, and a card is good once."""
+    there: a card is good once, and the engine leaves a refused or unverified
+    confirm's idea pending. Left there, it would be listed (``/latest_signal``)
+    with the regular Confirm button, which asks none of the card's re-quote
+    rules. An unverified order loses nothing by it: the executor reconciles it
+    by client id from its own record (``_reconcile_unverified_submissions``),
+    and refuses a new order on the symbol until then."""
     if idea_id in getattr(engine, "_pending_ideas", {}):
         engine._drop_pending_idea(idea_id)
     for name in ("_pending_atr", "_pending_pyramid"):
