@@ -50,7 +50,7 @@ def _refusal(update: Update, admin: object) -> Optional[str]:
     The flag, then a private chat, then the admin check. Only a real ``True``
     from the handler's admin check admits.
     """
-    if not v21_open.enabled():
+    if not v21_open.flag_on():
         return v21_open.OFF_TEXT
     if not _private(update):
         return v21_open.PRIVATE_ONLY_TEXT

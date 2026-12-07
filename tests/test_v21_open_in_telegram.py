@@ -56,22 +56,22 @@ def _run(coro):
 
 class TestTheFlag:
     def test_off_unless_set(self):
-        assert v21_open.enabled({}) is False
-        assert v21_open.enabled(ON) is True
+        assert v21_open.flag_on({}) is False
+        assert v21_open.flag_on(ON) is True
 
     @pytest.mark.parametrize("raw", ["0", "false", "yes", "on", "TRUE ", "", "2"])
     def test_only_one_and_true_turn_it_on(self, raw):
-        assert v21_open.enabled({v21_open.FLAG: raw}) is False
+        assert v21_open.flag_on({v21_open.FLAG: raw}) is False
 
     @pytest.mark.parametrize("raw", ["1", "true", "True"])
     def test_one_and_true_do(self, raw):
-        assert v21_open.enabled({v21_open.FLAG: raw}) is True
+        assert v21_open.flag_on({v21_open.FLAG: raw}) is True
 
     def test_the_process_environment_is_the_default_reading(self, monkeypatch):
         monkeypatch.delenv(v21_open.FLAG, raising=False)
-        assert v21_open.enabled() is False
+        assert v21_open.flag_on() is False
         monkeypatch.setenv(v21_open.FLAG, "1")
-        assert v21_open.enabled() is True
+        assert v21_open.flag_on() is True
 
 
 # ── the stop is the nearer of 3 ATR and 8 % ─────────────────────────────────
