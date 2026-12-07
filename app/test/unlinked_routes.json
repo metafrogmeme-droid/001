@@ -38,6 +38,7 @@
     "/v21trade": "Admin v2.1 trading behind ADMIN_V21_TRADE_ENABLED, off by default. While it is off the page is 404 for everyone, the operator included; while it is on it is the operator's only. The landing page does not link a page the public cannot open.",
     "/xnav": "Exit-adjusted NAV. Admin-only, and XNAV_ENABLED is off by default. A non-operator gets 404 even when the flag is on, so the landing page does not advertise it.",
     "/claw-firewall": "Behind DRAIN_FIREWALL_ENABLED, off unless it is 1 or true. While it is off the public gets 404, so the landing page does not advertise a closed door.",
-    "/claw-watch": "Claw Watch behind DRAIN_WATCH_ENABLED, off by default. The public gets 404. An operator gets an admin preview, so the landing page does not advertise a closed door."
+    "/claw-watch": "Claw Watch behind DRAIN_WATCH_ENABLED, off by default. The public gets 404. An operator gets an admin preview, so the landing page does not advertise a closed door.",
+    "/v21-receipts": "v2.1 receipts behind V21_RECEIPTS_ENABLED, off by default. While it is off the public gets 404 and an operator gets an admin preview, so the landing page does not advertise a closed door."
   }
 }

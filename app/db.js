@@ -443,6 +443,63 @@ class MemoryDB {
     this._nextAgentId = 1;
     this.scanSeals = [];      // { id, scan_key, user_id, agent_slug, tool, seal, seal_payload, sealed_at }
     this._nextScanSealId = 1;
+    this.v21Receipts = [];    // lib/v21_receipts.js: one row per sealed v2.1 flip
+    this._nextV21ReceiptId = 1;
+  }
+
+  /**
+   * The statements lib/v21_receipts.js sends, matched exactly on the
+   * normalised text and answered as MySQL would, both unique keys included:
+   * a shim that accepted a second seal for one flip would pass a test against
+   * a duplicate production refuses.
+   */
+  _v21ReceiptsStatement(flat, params, sql) {
+    const R = this.v21Receipts;
+    const COLS = 'RECEIPT_KEY, KIND, DAY, SYMBOL, BASE, TIER, BAR_TS, CLOSE_MS, SEAL, SEAL_PAYLOAD, SEALED_AT, '
+      + 'DELIVERY_REPORTED_AT, RECIPIENTS, DELIVERED, UNCLOCKED, FAILED, FIRST_DELIVERED_S, LAST_DELIVERED_S';
+    const rowsOf = (pred) => [R.filter(pred).map((r) => ({ ...r })), []];
+    const at = (x) => new Date(x).getTime();
+    switch (flat) {
+      case `SELECT ${COLS} FROM V21_RECEIPTS WHERE RECEIPT_KEY = ?`:
+        return rowsOf((r) => r.receipt_key === params[0]);
+      case `SELECT ${COLS} FROM V21_RECEIPTS WHERE KIND = 'FLIP' AND SYMBOL = ? AND BAR_TS = ?`:
+        return rowsOf((r) => r.kind === 'flip' && r.symbol === params[0] && Number(r.bar_ts) === Number(params[1]));
+      case `SELECT ${COLS} FROM V21_RECEIPTS WHERE DAY >= ? AND DAY <= ?`:
+        return rowsOf((r) => r.day >= params[0] && r.day <= params[1]);
+      case 'SELECT SEAL FROM V21_RECEIPTS WHERE SEALED_AT >= ? AND SEALED_AT < ?':
+        return [R.filter((r) => r.sealed_at != null && at(r.sealed_at) >= at(params[0]) && at(r.sealed_at) < at(params[1]))
+          .map((r) => ({ seal: r.seal })), []];
+      case "INSERT INTO V21_RECEIPTS (RECEIPT_KEY, KIND, DAY, SYMBOL, BASE, TIER, BAR_TS, CLOSE_MS, SEAL, SEAL_PAYLOAD, SEALED_AT) VALUES (?, 'FLIP', ?, ?, ?, ?, ?, ?, ?, ?, ?)": {
+        const [key, day, symbol, base, tier, barTs, closeMs, seal, payload, sealedAt] = params;
+        const dup = R.some((r) => r.receipt_key === key)
+          ? 'uniq_v21_receipt_key'
+          : R.some((r) => r.kind === 'flip' && r.symbol === symbol && Number(r.bar_ts) === Number(barTs)) ? 'uniq_v21_flip' : null;
+        if (dup) {
+          const err = new Error(`Duplicate entry for key '${dup}'`);
+          err.code = 'ER_DUP_ENTRY';
+          throw err;
+        }
+        R.push({
+          id: this._nextV21ReceiptId++, receipt_key: key, kind: 'flip', day, symbol, base, tier,
+          bar_ts: Number(barTs), close_ms: Number(closeMs), seal, seal_payload: payload, sealed_at: sealedAt,
+          delivery_reported_at: null, recipients: null, delivered: null, unclocked: null, failed: null,
+          first_delivered_s: null, last_delivered_s: null,
+        });
+        return [{ affectedRows: 1, insertId: this._nextV21ReceiptId - 1 }, []];
+      }
+      case "UPDATE V21_RECEIPTS SET DELIVERY_REPORTED_AT = ?, RECIPIENTS = ?, DELIVERED = ?, UNCLOCKED = ?, FAILED = ?, FIRST_DELIVERED_S = ?, LAST_DELIVERED_S = ? WHERE RECEIPT_KEY = ? AND KIND = 'FLIP' AND DELIVERY_REPORTED_AT IS NULL": {
+        const r = R.find((x) => x.receipt_key === params[7] && x.kind === 'flip' && x.delivery_reported_at == null);
+        if (!r) return [{ affectedRows: 0 }, []];
+        [r.delivery_reported_at, r.recipients, r.delivered, r.unclocked, r.failed,
+          r.first_delivered_s, r.last_delivered_s] = params.slice(0, 7);
+        return [{ affectedRows: 1 }, []];
+      }
+      default: {
+        const err = new Error(`MemoryDB has no handler for: ${describeSql(sql) || 'unrecognised statement'} (v21_receipts).`);
+        err.code = 'ER_MEMORYDB_UNIMPLEMENTED';
+        throw err;
+      }
+    }
   }
 
   // Minimal query interface matching mysql2 pool.execute() return format
@@ -630,6 +687,9 @@ class MemoryDB {
     if (cmd.includes('AUTH_ATTEMPTS') || cmd.includes('OAUTH_STATES')
         || cmd.includes('JOB_RUNS') || cmd.includes('JOB_STATE') || cmd.includes('RATE_HITS')) {
       return this._sharedStateStatement(cmd.replace(/\s+/g, ' '), params, sql);
+    }
+    if (cmd.includes('V21_RECEIPTS')) {
+      return this._v21ReceiptsStatement(cmd.replace(/\s+/g, ' '), params, sql);
     }
 
     // ACCOUNT ERASURE — every `DELETE FROM <t> WHERE user_id = ?` in one place.
@@ -3405,6 +3465,7 @@ const EXPECTED_TABLES = Object.freeze([
   'arena_envelopes',
   'agents',
   'scan_seals',
+  'v21_receipts',
   'learn_diary',
   'learn_progress',
   'seal_roots',
@@ -4585,6 +4646,41 @@ async function migrate() {
         KEY idx_scan_seals_user (user_id),
         KEY idx_scan_seals_agent (agent_slug),
         KEY idx_scan_seals_sealed (sealed_at)
+      )
+    `);
+    // v2.1 receipts (lib/v21_receipts.js, Provable Calls v12): each flip the
+    // bot announces, sealed before it is sent, with how its delivery went.
+    // One receipt per market and signal bar (uniq_v21_flip), so a second
+    // request for the same flip cannot mint a second seal. `day` is the UTC
+    // day of the 15m close the flip was read at. The TIMESTAMP columns are
+    // NULL-able on purpose: a NOT NULL first TIMESTAMP can be set to the
+    // current time by the delivery UPDATE on a server without
+    // explicit_defaults_for_timestamp, which would move a seal to another day.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS v21_receipts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        receipt_key VARCHAR(80) NOT NULL,
+        kind VARCHAR(16) NOT NULL,
+        day CHAR(10) NOT NULL,
+        symbol VARCHAR(32) NULL,
+        base VARCHAR(24) NULL,
+        tier VARCHAR(16) NULL,
+        bar_ts BIGINT NULL,
+        close_ms BIGINT NULL,
+        seal CHAR(64) NOT NULL,
+        seal_payload TEXT NOT NULL,
+        sealed_at TIMESTAMP NULL,
+        delivery_reported_at TIMESTAMP NULL,
+        recipients INT NULL,
+        delivered INT NULL,
+        unclocked INT NULL,
+        failed INT NULL,
+        first_delivered_s BIGINT NULL,
+        last_delivered_s BIGINT NULL,
+        UNIQUE KEY uniq_v21_receipt_key (receipt_key),
+        UNIQUE KEY uniq_v21_flip (kind, symbol, bar_ts),
+        KEY idx_v21_receipts_day (day),
+        KEY idx_v21_receipts_sealed (sealed_at)
       )
     `);
     // Agent identity — a slug that belongs to someone. `seal`/`sealed_at`

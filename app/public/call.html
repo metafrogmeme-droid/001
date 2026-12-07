@@ -103,6 +103,7 @@ function sameAfterStorage(key, sealed, live) {
 <script src="/js/anchor_cell.js?v=6"></script>
 <script src="/js/duel.js?v=11"></script>
 <script src="/js/receipt-card.js?v=2"></script>
+<script src="/js/v21-receipts-model.js?v=1"></script>
 <script>
 (function () {
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -325,6 +326,13 @@ function sameAfterStorage(key, sealed, live) {
     }).catch(function () { /* anchor stays un-rendered — the seal verdict above stands alone */ });
   }
 
+  // A v2.1 receipt's delivery line, in the receipts page's own words
+  // (js/v21-receipts-model.js). Without the model no sentence is guessed.
+  function v21Delivery(dl) {
+    var VR = window.V21ReceiptsModel || null;
+    return VR ? VR.deliveryText(dl) : 'The delivery line could not be drawn on this page.';
+  }
+
   fetch('/api/call/' + encodeURIComponent(key), { headers: { Accept: 'application/json' } })
     .then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
     .then(function (res) {
@@ -335,6 +343,24 @@ function sameAfterStorage(key, sealed, live) {
       // There is no payload to hash, so no verdict is drawn either way: "verified"
       // would be a claim about bytes this page never saw, and "mismatch" a
       // false accusation. The seal is shown so it can be checked once revealed.
+      // A v2.1 flip (Provable Calls v12) to a visitor: sealed before it was
+      // sent, and its side is a member's. It never resolves, so the generic
+      // "revealed when the call resolves" below would be a false promise.
+      if (d.locked === true && d.kind === 'v21_flip') {
+        out.innerHTML = '<div class="verdict">'
+          + '<div class="big">🔏 Sealed before it was sent — the side and the levels are shown to signed-in members</div>'
+          + esc(d.note || '') + '</div>'
+          + '<div class="kv">'
+          + '<span class="k">Market</span><span>' + esc(d.base || d.symbol || '—') + '</span>'
+          + '<span class="k">15m close</span><span>' + esc(d.close_at || '') + '</span>'
+          + '<span class="k">Sealed at</span><span>' + esc(d.sealed_at || '') + '</span>'
+          + '<span class="k">Delivery</span><span>' + esc(v21Delivery(d.delivery)) + '</span>'
+          + '</div>'
+          + '<div style="margin-top:var(--s3)"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Seal (SHA-256)</div><div class="hash">' + esc(d.seal) + '</div></div>'
+          + '<p style="margin-top:var(--s3)"><a class="btn" href="/">Sign in to see the side</a></p>';
+        appendAnchor(d);
+        return;
+      }
       if (d.locked === true) {
         var lc = d.current || {};
         var isRound = d.kind === 'duel_round';
@@ -362,6 +388,24 @@ function sameAfterStorage(key, sealed, live) {
         var html = '<div class="verdict ' + (intact ? 'ok' : 'bad') + '">'
           + '<div class="big">' + (intact ? '✅ Seal verified in your browser' : '✖ HASH MISMATCH — this receipt is not intact') + '</div>'
           + 'sha256(sealed payload) ' + (intact ? '=' : '≠') + ' stored seal</div>';
+        if (p && p.kind === 'v21_flip') {
+          // A v2.1 flip, to a member: what was hashed, and the delivery the
+          // bot reported after the seal. It never resolves: no outcome line.
+          var lv = function (x) { return (x === null || x === undefined) ? '—' : String(x); };
+          html += '<div class="kv">'
+            + '<span class="k">v2.1 flip</span><span>' + esc(p.symbol) + ' · ' + esc(String(p.from_side).toUpperCase()) + ' → <b>' + esc(String(p.side).toUpperCase()) + '</b></span>'
+            + '<span class="k">Signal bar</span><span>' + esc(p.bar_at) + '</span>'
+            + '<span class="k">15m close</span><span>' + esc(p.close_at) + '</span>'
+            + '<span class="k">Close / stop ref / take-profit ref</span><span>' + esc(lv(p.close)) + ' / ' + esc(lv(p.stop_ref)) + ' / ' + esc(lv(p.take_profit_ref)) + '</span>'
+            + '<span class="k">Sealed at</span><span>' + esc(p.sealed_at) + '</span>'
+            + '<span class="k">Delivery</span><span>' + esc(v21Delivery(d.delivery)) + '</span>'
+            + '</div>';
+          html += '<div style="margin-top:var(--s3)"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Seal (SHA-256)</div><div class="hash">' + esc(d.seal) + '</div></div>';
+          html += '<div style="margin-top:8px"><div class="k muted" style="font-size:var(--fs-xs);margin-bottom:4px">Sealed payload (hash this yourself)</div><div class="hash">' + esc(d.seal_payload) + '</div></div>';
+          out.innerHTML = html;
+          appendAnchor(d);
+          return;
+        }
         if (p && (p.kind === 'duel_round' || p.kind === 'duel_pick' || p.kind === 'duel_settle' || p.kind === 'duel_review')) {
           // Provable Calls v6 / v4 / v7 — the Daily Duel's chain: the round as
           // dealt (stance included), the call, the settlement; v9 is each of

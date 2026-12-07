@@ -379,6 +379,11 @@ app.use(require('./lib/fvb_flag').pageGate);
 // banner. Ahead of express.static so public/pricing.html and its scripts are
 // not files a crawler can open while the flag is off.
 app.use(require('./lib/pricing_flag').pageGate);
+// /v21-receipts stays 404 for the public until the website's own
+// V21_RECEIPTS_ENABLED is set; an operator gets the page with the preview
+// banner. Ahead of express.static so public/v21-receipts.html and its page
+// script are not files a crawler can open while the flag is off.
+app.use(require('./lib/v21_receipts_flag').pageGate);
 // Kink Cap stays 404 for anyone who is not the operator, flag on or off.
 // Ahead of express.static so public/hrc.html is not a public file.
 app.use(require('./lib/hrc_flag').pageGate);
@@ -618,6 +623,9 @@ app.use('/api/fvb', require('./routes/fvb'));
 // The bot's price list for /pricing (bot/token/stars.py price_list). Same
 // flag as the page; 503 when it cannot be read, never a default price.
 app.use('/api/pricing', require('./routes/pricing'));
+// The v2.1 receipts list for /v21-receipts (lib/v21_receipts.js). Same flag
+// as the page; 503 when the store cannot be read, never an empty list.
+app.use('/api/v21/receipts', require('./routes/v21_receipts'));
 // Conservation brake: admin-only status. 404 for everyone else, flag on or off.
 app.use('/api/cgc', require('./routes/cgc'));
 // QCH — admin-only custody reading. 404 for everyone else, flag on or off.
@@ -769,6 +777,9 @@ app.get('/fvb', (req, res) => { require('./lib/fvb_flag').sendPage(req, res); })
 // /pricing — Pro and Elite in Telegram Stars, read from the bot. 404 to the
 // public while the website's STARS_PAYMENTS_ENABLED is off.
 app.get('/pricing', (req, res) => { require('./lib/pricing_flag').sendPage(req, res); });
+// /v21-receipts — each v2.1 flip, sealed before it was sent, and when it was
+// delivered. 404 to the public while the website's V21_RECEIPTS_ENABLED is off.
+app.get('/v21-receipts', (req, res) => { require('./lib/v21_receipts_flag').sendPage(req, res); });
 app.get('/hrc', (req, res) => { require('./lib/hrc_flag').sendPage(req, res); });
 // /cgc — conservation-brake status. Admin only. pageGate, ahead of static,
 // keeps /cgc.html and the page script from being files a non-admin can open.

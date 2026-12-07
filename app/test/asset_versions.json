@@ -479,6 +479,14 @@
     "v": 1,
     "sha": "6f2e907286a317e6"
   },
+  "js/v21-receipts-model.js": {
+    "v": 1,
+    "sha": "8ca431efdc5c8769"
+  },
+  "js/v21-receipts-page.js": {
+    "v": 1,
+    "sha": "01d848efc1d682f8"
+  },
   "js/v21trade.js": {
     "v": 1,
     "sha": "2019029686db9a3f"

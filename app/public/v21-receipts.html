@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RUNECLAW — v2.1 receipts</title>
+<link rel="canonical" href="https://www.humanoid-traders.com/v21-receipts">
+<meta name="description" content="Every v2.1 flip, sealed before it was sent, and how many seconds after the seal Telegram delivered it.">
+<meta property="og:title" content="RUNECLAW — v2.1 receipts">
+<meta property="og:site_name" content="Humanoid Traders">
+<meta property="og:description" content="Every v2.1 flip, sealed before it was sent, and when Telegram delivered it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.humanoid-traders.com/v21-receipts">
+<meta property="og:image" content="https://www.humanoid-traders.com/og_image_1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RUNECLAW — v2.1 receipts">
+<meta name="twitter:image" content="https://www.humanoid-traders.com/og_image_1200x630.jpg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/app_icon_512.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#080a10">
+<link rel="stylesheet" href="/styles.css?v=54">
+<style>
+  .receipts-wrap { max-width: 960px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s6); }
+  .receipts-wrap h1 { font-family: var(--font-display); letter-spacing: .04em; font-size: clamp(26px, 4vw, 40px); margin: 0 0 var(--s2); }
+  .lede { color: var(--text-2); max-width: 68ch; line-height: 1.6; }
+  .receipts-banner { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); color: var(--text-2); }
+  .rc-day { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); margin: var(--s4) 0; }
+  .rc-day h2 { margin: 0 0 var(--s2); font-family: var(--font-data); font-size: var(--fs-lg); }
+  .rc-day-line { color: var(--text-2); margin: 0; }
+  .rc-list { list-style: none; padding: 0; margin: var(--s3) 0 0; }
+  .rc-receipt { border-top: 1px solid var(--line); padding: var(--s2) 0; color: var(--text-1); line-height: 1.6; }
+  .rc-delivery { color: var(--text-2); }
+  .rc-seal { color: var(--text-3); font-size: var(--fs-sm); }
+  .tone-muted, .tone-muted .rc-day-line { color: var(--text-3); }
+  .receipts-err { color: var(--text-1); }
+  .disc { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; }
+  a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="receipts-wrap" role="main">
+  <nav class="topnav" style="display:flex;gap:var(--s3);margin-bottom:var(--s4)">
+    <a href="/">← RUNECLAW</a>
+    <a href="/roots">Daily roots</a>
+  </nav>
+  <!--V21_RECEIPTS_BANNER-->
+  <h1>v2.1 receipts</h1>
+  <p class="lede">Each v2.1 flip the bot announces is sealed first: its SHA-256 seal is minted on this site before the message goes to anyone, and the message carries it. After the send, the bot reports when Telegram took the message into each chat. "Delivered N s after the seal" is Telegram's own timestamp on the message minus the seal's time. A flip is sealed within an hour of its close or not at all, and each seal is a leaf of the Merkle root of the UTC day it was sealed, so every flip of a day is in that day's root or the next one's. Once the next day's root is mirrored, no seal can be changed, and a flip added to the day afterwards would carry a seal time more than an hour after its close.</p>
+  <div id="receipts-out" aria-live="polite"><p class="disc">Reading the receipts…</p></div>
+  <p class="disc">A flip is information about a market. It has no size and places no order, and a seal proves what was announced and when, not how it did.</p>
+</div>
+<script src="/js/api-retry.js?v=3"></script>
+<script src="/js/v21-receipts-model.js?v=1"></script>
+<script src="/js/v21-receipts-page.js?v=1"></script>
+</body>
+</html>

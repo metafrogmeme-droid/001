@@ -397,6 +397,41 @@ test('the RWA pre-check (v11 rwa_precheck) is written as the spec writes it', ()
   assert.ok(!/0x[0-9a-fA-F]{40}/.test(sealed.seal_payload), 'a receipt carries no address');
 });
 
+test('the v2.1 flip (v12 v21_flip) is written as the spec writes it, and its nonce hides the side', () => {
+  const at = SPEC.indexOf('### 2.12');
+  assert.ok(at > 0, 'the spec has a §2.12');
+  const block = SPEC.slice(at, SPEC.indexOf('\n#', at + 1));
+  const examples = [...block.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(examples.map((e) => e.kind), ['v21_flip']);
+  const f = {
+    symbol: 'BTCUSDT', tier: 'crypto', from_side: 'short', side: 'long',
+    bar_ts: Date.parse('2026-12-05T12:00:00.000Z'), as_of_ms: Date.parse('2026-12-05T13:15:00.000Z'),
+    close: '97012.5', stop_ref: '95100.0', take_profit_ref: '101000.0',
+    nonce: 'c'.repeat(32), sealed_at: new Date('2026-12-05T13:15:21.000Z'),
+  };
+  const sealed = seal.sealV21Flip(f);
+  const p = JSON.parse(sealed.seal_payload);
+  assert.equal(p.v, 12);
+  assert.deepEqual(Object.keys(examples[0]), keysOf(sealed.seal_payload), 'the spec names the sealed fields, in order');
+  assert.equal(sealed.seal, crypto.createHash('sha256').update(sealed.seal_payload, 'utf8').digest('hex'));
+  assert.equal(p.bar_at, '2026-12-05T12:00:00.000Z');
+  assert.equal(p.close_at, '2026-12-05T13:15:00.000Z');
+  assert.equal(p.sealed_at, '2026-12-05T13:15:21.000Z');
+  // A level the reading did not have is sealed as null, never as 0 or "".
+  assert.strictEqual(JSON.parse(seal.sealV21Flip({ ...f, stop_ref: null }).seal_payload).stop_ref, null);
+  // Without the nonce, the two sides are two hashes anyone can make.
+  const other = seal.sealV21Flip({ ...f, from_side: 'long', side: 'short' });
+  assert.notEqual(other.seal, sealed.seal, 'the side is inside the hash');
+  assert.notEqual(seal.sealV21Flip({ ...f, nonce: 'd'.repeat(32) }).seal, sealed.seal, 'and so is the nonce');
+  // No outcome: a flip never resolves.
+  for (const k of keysOf(sealed.seal_payload)) {
+    assert.ok(!['outcome', 'pnl', 'result', 'won', 'exit', 'status'].includes(k), `no outcome field: ${k}`);
+  }
+  assert.match(block, /Delivery is not in the payload/, 'the spec says where delivery lives');
+  assert.match(SPEC, /`v21:<seal>`/, 'the spec addresses it');
+  assert.match(SPEC, /\| 12 \| A v2\.1 flip, sealed before it is sent/, 'the version history lists it');
+});
+
 test('the proof bundle (§4.3): every field the spec names is one the bundle carries, and the verifier\'s exits are the spec\'s', async () => {
   const block = SPEC.slice(SPEC.indexOf('### 4.3'), SPEC.indexOf('## 5 · Conformance'));
   assert.ok(block.length > 100, 'the spec has a bundle section');

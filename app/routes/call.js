@@ -108,6 +108,11 @@ async function lookupCall(key, viewer = {}) {
       const found = await require('../lib/duel_receipts').lookupDuel(key, { userId: viewer.userId || null });
       if (found) return found;
     }
+    // A v2.1 flip (Provable Calls v12, lib/v21_receipts.js), shaped for the
+    // viewer there: the side and the levels are a signed-in member's.
+    if (key.startsWith('v21:')) {
+      return require('../lib/v21_receipts').lookupReceipt(key, { member: Boolean(viewer.userId) });
+    }
     // A Memeclaw launch (Provable Calls v8, lib/memeclaw_receipts.js).
     if (key.startsWith('launch:')) {
       const found = await require('../lib/memeclaw_receipts').lookupLaunch(key);

@@ -222,3 +222,10 @@ READERS.STARS_PAYMENTS_ENABLED = function (env) {
   return require('./pricing_flag').flagOn(env) === true;
 };
 // --- Pricing page end ---
+// --- v2.1 receipts begin ---
+// Lazy: v21_receipts_flag requires this module. The website's own
+// V21_RECEIPTS_ENABLED; the bot's switch of the same name is separate.
+READERS.V21_RECEIPTS_ENABLED = function (env) {
+  return require('./v21_receipts_flag').flagOn(env) === true;
+};
+// --- v2.1 receipts end ---

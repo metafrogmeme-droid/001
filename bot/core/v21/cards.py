@@ -335,6 +335,14 @@ def _flip_entry(flip: Mapping, now_ms: int, minutes: int) -> str:
     return "close-only"
 
 
+def is_announced(flip: Mapping) -> bool:
+    """Whether :func:`flip_alert` announces ``flip``: a crypto market, with
+    both of its sides ones a card can draw. Non-crypto is close-only and is
+    on the board, not in a message."""
+    return (flip.get("tier") == recipe.TIER_CRYPTO
+            and flip.get("side") in _SIDE_BADGE and flip.get("from_side") in _SIDE_BADGE)
+
+
 def flip_alert(flips: Sequence[Mapping], now_ms: int) -> dict | None:
     """One alert for the flips of a reading: ``title``, ``body`` and ``key``.
 
@@ -347,8 +355,7 @@ def flip_alert(flips: Sequence[Mapping], now_ms: int) -> dict | None:
     """
     facts = recipe.describe_recipe()
     minutes = facts["stale_flip_max_age_minutes"]
-    crypto = [f for f in flips if f.get("tier") == recipe.TIER_CRYPTO
-              and f.get("side") in _SIDE_BADGE and f.get("from_side") in _SIDE_BADGE]
+    crypto = [f for f in flips if is_announced(f)]
     if not crypto:
         return None
     limit = now_ms - minutes * recipe.MINUTE_MS

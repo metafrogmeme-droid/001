@@ -580,6 +580,43 @@ function sealRwa(g) {
   return { seal_payload, seal: sealOf(seal_payload) };
 }
 
+/**
+ * v12 `v21_flip` — a v2.1 flip, sealed when the bot has put it on its flip
+ * record and before it sends the flip to anyone (lib/v21_receipts.js).
+ * Decision-time facts only: the market, the side it left and the side it
+ * took, the signal bar, the 15m close it was read at, and the reference
+ * levels the card prints. No size and no order. v2.1 flips never resolve,
+ * so there is no outcome to attach later.
+ *
+ * A side is a member's (lib/signal_access.js), and a flip has only two:
+ * without `nonce` anyone holding the seal could hash both and read the side
+ * off whichever matched. The nonce is 16 random bytes, and the payload that
+ * carries it is served to members only.
+ */
+function canonicalV21FlipPayload(f) {
+  const text = (x) => (x == null ? null : String(x));
+  return JSON.stringify({
+    v: 12,
+    kind: 'v21_flip',
+    symbol: String(f.symbol),
+    tier: String(f.tier),
+    from_side: String(f.from_side),
+    side: String(f.side),
+    bar_at: new Date(f.bar_ts).toISOString(),
+    close_at: new Date(f.as_of_ms).toISOString(),
+    close: text(f.close),
+    stop_ref: text(f.stop_ref),
+    take_profit_ref: text(f.take_profit_ref),
+    nonce: String(f.nonce),
+    sealed_at: new Date(f.sealed_at || Date.now()).toISOString(),
+  });
+}
+
+function sealV21Flip(f) {
+  const seal_payload = canonicalV21FlipPayload(f);
+  return { seal_payload, seal: sealOf(seal_payload) };
+}
+
 function inputDigest(text) {
   const buf = Buffer.from(String(text == null ? '' : text), 'utf8');
   return { sha256: crypto.createHash('sha256').update(buf).digest('hex'),
@@ -595,6 +632,7 @@ module.exports = {
   canonicalScanPayload, sealScan, inputDigest,
   canonicalGuardPayload, sealGuard,
   canonicalRwaPayload, sealRwa,
+  canonicalV21FlipPayload, sealV21Flip,
   canonicalMemeclawLaunchPayload, sealMemeclawLaunch,
   sealDuelRoundChips, sealDuelPickChips, sealDuelSettleChips,
   canonicalDuelReviewPayload, sealDuelReview,

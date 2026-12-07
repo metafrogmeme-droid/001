@@ -1268,6 +1268,41 @@ router.post('/scan', async (req, res) => {
 });
 
 /**
+ * POST /api/bot/sync/v21/seal — Body: { flips: [ the flips the bot is about to
+ * announce ] }. Seals each one (Provable Calls v12, lib/v21_receipts.js)
+ * before the bot sends it: one receipt per market and signal bar, the same
+ * one back for a repeated flip, `conflict` with no seal for a market and
+ * bar already sealed as something else, and `late` with no seal for a flip
+ * more than an hour past its close.
+ *
+ * POST /api/bot/sync/v21/delivered — Body: { keys, recipients, delivered_s,
+ * unclocked, failed }: how one message's delivery went. The first report for
+ * a receipt is the one kept.
+ *
+ * Both answer 404 while the website's V21_RECEIPTS_ENABLED is off, the same
+ * as a path this server does not have. A request read wrong is 400 and
+ * changes nothing; a store that did not answer is 503 naming the class.
+ */
+function v21ReceiptRoute(work) {
+  return async (req, res) => {
+    if (!require('../lib/v21_receipts_flag').flagOn()) return res.status(404).json({ error: 'Not found' });
+    const R = require('../lib/v21_receipts');
+    try {
+      return res.json({ ok: true, ...(await work(R, req.body || {})) });
+    } catch (err) {
+      if (err instanceof R.ReceiptInputError) {
+        return res.status(400).json({ error: 'bad_request', field: err.field, index: err.index });
+      }
+      console.error('v2.1 receipt error:', err.name || 'Error');
+      return res.status(503).json({ error: 'unreadable', detail: err.name || 'Error' });
+    }
+  };
+}
+
+router.post('/v21/seal', v21ReceiptRoute(async (R, body) => ({ receipts: await R.sealFlips(body.flips) })));
+router.post('/v21/delivered', v21ReceiptRoute(async (R, body) => R.recordDelivery(body)));
+
+/**
  * POST /api/bot/sync/flight
  * Body: { records: [ joined DECISION↔OUTCOME flight records ],
  *         chain: { ok, length, tip_hash, problems } }

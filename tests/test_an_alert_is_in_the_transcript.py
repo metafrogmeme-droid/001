@@ -636,12 +636,16 @@ class _HookEngine:
         self.cbs["sleeve"] = fn
 
 
-def _started(store, users, chat_id, *, failing=False, forwarder=None):
+def _started(store, users, chat_id, *, failing=False, forwarder=None, run=None,
+             bot=None):
     """Run the real `start_monitor` and hand back what it installed.
 
     `forwarder` is the public-channel poster. The hooks capture it when they
     are installed, so a test that watches the public side hands one in here
-    rather than swapping it afterwards.
+    rather than swapping it afterwards. `run` stands in for the monitor's
+    loop, which is handed the alert sender `start_monitor` built. `bot`
+    stands in for the Telegram bot; by default one that records each send and
+    returns nothing, or raises when `failing`.
     """
     import dataclasses
 
@@ -657,7 +661,7 @@ def _started(store, users, chat_id, *, failing=False, forwarder=None):
     mon._enabled_chats, mon._chart_fn, mon._admin_fn = set(), None, None
     mon._record_fn, mon._dispatch = None, AsyncMock()
     mon.hydrate = lambda: None
-    for attr in ("chart", "admin", "record", "dm", "anomaly_prefs"):
+    for attr in ("chart", "admin", "record", "dm", "anomaly_prefs", "delivery"):
         setattr(mon, f"set_{attr}_fn",
                 (lambda name: lambda fn: setattr(mon, f"_{name}_fn", fn))(attr))
     mon._configured_operator_chats = lambda: {chat_id}
@@ -665,7 +669,7 @@ def _started(store, users, chat_id, *, failing=False, forwarder=None):
     async def _never_runs(send_fn):
         return None
 
-    mon.run = _never_runs
+    mon.run = run or _never_runs
 
     sent: list = []
 
@@ -674,8 +678,8 @@ def _started(store, users, chat_id, *, failing=False, forwarder=None):
             raise RuntimeError("telegram said no")
         sent.append(kw)
 
-    bot_obj = NS(send_message=AsyncMock(side_effect=_send),
-                 send_photo=AsyncMock(side_effect=_send))
+    bot_obj = bot or NS(send_message=AsyncMock(side_effect=_send),
+                        send_photo=AsyncMock(side_effect=_send))
     engine = _HookEngine()
     host = H.__new__(H)
     host.engine, host.monitor, host.users = engine, mon, users
@@ -903,8 +907,8 @@ class TestTheThirdUnpromptedSender:
 
     def test_a_trip_that_could_not_be_delivered_is_not_recorded(
             self, monkeypatch):
-        """`_dm_fn` RAISES where the alert sender swallows, so reaching the
-        record is a delivery - and the ack says failed."""
+        """`_dm_fn` RAISES on a failed send, as the alert sender now does too,
+        so reaching the record is a delivery - and the ack says failed."""
         s = _store()
         m = self._monitor(s, _Users([ALICE]), self.ROWS, failing=True)
         self._run(m, monkeypatch)
