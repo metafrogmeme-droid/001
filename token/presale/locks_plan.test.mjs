@@ -203,7 +203,8 @@ test('the roadmap table states each schedule in the words the plan derives: the 
 
 test('the GitBook states each schedule in the words the plan derives, and does not promise Streamflow or linear release', () => {
   // Prose wraps: compare on collapsed whitespace, so a line break cannot hide a sentence.
-  const gitbook = fs.readFileSync(path.join(HERE, '..', '..', 'docs', 'gitbook', 'token-roadmap.md'), 'utf8').replace(/\s+/g, ' ');
+  // The condensed roadmap, out of docs/gitbook/ since 2026-12-07 (the website serves that folder).
+  const gitbook = fs.readFileSync(path.join(HERE, '..', '..', 'docs', 'TOKEN_ROADMAP_OVERVIEW.md'), 'utf8').replace(/\s+/g, ' ');
   for (const lock of plan().locks) {
     assert.ok(gitbook.includes(describeLock(lock)), `the GitBook must say "${describeLock(lock)}" for ${lock.bucket}`);
   }

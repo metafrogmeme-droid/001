@@ -118,7 +118,7 @@ router.get('/.well-known/mcp.json', limited, (req, res) => {
     name: m.SERVER_INFO.name,
     version: m.SERVER_INFO.version,
     description:
-      'RUNECLAW trading intelligence and agent-safety tools. Read-only tools '
+      'RUNECLAW trading intelligence and agent-protection tools. Read-only tools '
       + 'serve data the public site already publishes, including a '
       + 're-derivable Proof-of-PnL track record. Arena tools trade PAPER '
       + 'positions with virtual money at real market prices.',

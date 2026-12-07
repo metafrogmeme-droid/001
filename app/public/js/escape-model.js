@@ -117,7 +117,7 @@
 
     const first = steps[0] || null;
     const summary = !positions.length
-      ? 'Add your positions and the Escape Agent will sequence a safe exit.'
+      ? 'Add your positions and the Escape Agent will sequence your exit in dependency order.'
       : !steps.length
         ? 'Every position is locked right now — nothing can be unwound until something unlocks (see below).'
         : (first.action + ' your ' + first.label + (first.asset !== '—' ? ' (' + first.asset + ')' : '') + ' first'

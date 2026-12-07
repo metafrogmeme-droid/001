@@ -59,10 +59,10 @@ proposal from each lesson. Nothing calls it yet. Reflections may recommend, neve
 ### 3. Strategy Evaluator
 
 Risk-adjusted scoring with **S/A/B/C/D tiers**. A strategy is **never promoted on profit
-alone**: the tier comes from a safety score first.
+alone**: the tier comes from a robustness score first.
 
 **Scoring dimensions:**
-- Safety score (from drawdown, profit factor, false-positive rate and sample size)
+- Robustness score (from drawdown, profit factor, false-positive rate and sample size)
 - Sharpe-like ratio
 - Maximum drawdown
 - Win rate
@@ -127,16 +127,16 @@ row, not a trading action.
 ### 7. Prompt Optimizer
 
 Built to version prompts, score each version's use (JSON validity, reasoning clarity, false
-signals, cost, latency) and refuse unsafe wording. No prompt version is registered yet
+signals, cost, latency) and refuse risky wording. No prompt version is registered yet
 (`register_version` and `record_usage` have no caller).
 
 **Refuses to register a prompt that:**
-- Contains unsafe wording ("guaranteed profit", "risk-free", "ignore risk", "bypass
+- Contains risky wording ("guaranteed profit", "risk-free", "ignore risk", "bypass
   confirmation", "auto-execute" and others)
 - Has no fail-closed language ("fail-closed", "reject" or "block")
 
 **Implementation:** `bot/learning/prompt_opt.py` -- `PromptOptimizer`. A version stores a
-SHA-256 prefix of the prompt text (not the text), its usage scores and two safety flags.
+SHA-256 prefix of the prompt text (not the text), its usage scores and two wording flags.
 
 ---
 
@@ -154,9 +154,9 @@ it, and the only reader is the summary on `/learn`. It cannot bypass the risk ga
 
 ---
 
-## The safety policy
+## The change policy
 
-Every improvement proposal is classified by the safety policy (`bot/learning/safety_policy.py`)
+Every improvement proposal is classified by the change policy (`bot/learning/safety_policy.py`)
 when it is created. Nothing in the running bot creates one yet: proposals come from the
 post-trade reflection and the prompt optimizer, and neither is called.
 
@@ -165,21 +165,21 @@ post-trade reflection and the prompt optimizer, and neither is called.
 | Allowed | Blocked |
 |---------|---------|
 | Improve explanations | Enable live trading |
-| Suggest safer filters | Increase leverage |
+| Suggest stricter filters | Increase leverage |
 | Detect recurring mistakes | Remove stop-losses |
 | Rank strategies for review | Bypass risk engine |
 | Approve docs & tests without human review | Delete audit logs |
 | Produce improvement proposals | Claim guaranteed profit |
 
 > **Approved is not applied.** Nothing in `bot/learning` writes a file or edits
-> code. The system produces proposals, classifies them, and marks the safe ones
+> code. The system produces proposals, classifies them, and marks the docs and test ones
 > as needing no human review — a human still has to act on every one.
 
 ### Proposal classification
 
 Classification is by keyword: a proposal whose text mentions leverage, bypassing, removing a stop
-or a limit, live trading and the like is blocked; wording that weakens safety is blocked as a
-compliance risk.
+or a limit, live trading and the like is blocked; wording that promises profit or weakens a control is
+blocked as a compliance risk.
 
 | Classification | Action |
 |----------------|--------|
@@ -189,7 +189,7 @@ compliance risk.
 | `BLOCKED_RISK_INCREASE` | Automatically rejected |
 | `BLOCKED_COMPLIANCE_RISK` | Automatically rejected |
 
-### The hard safety invariant
+### The hard invariant
 
 The `may_override_risk` field on `PatternRecord` is held to `False` by a **Pydantic validator**.
 Setting it to anything else raises a validation error, at construction and on later assignment
@@ -223,7 +223,7 @@ What runs today, and what is built but not yet called:
  7. REVIEW     Post-trade reflection after each close                   (built, not called)
  8. SCORE      Strategy scorecard S/A/B/C/D                             (built, not called)
  9. PROPOSE    Proposals from lessons and prompt scores                 (built, not called)
-10. CLASSIFY   Safety policy: approve docs/tests, queue the rest, block (built, not called)
+10. CLASSIFY   Change policy: approve docs/tests, queue the rest, block (built, not called)
 ```
 
 The workflow ends at classification. Nothing applies a proposal — no file is written and no code
@@ -265,7 +265,7 @@ Prompt Optimizer, Feedback Collector  ← Modules 3, 5-8 (built; not fed yet)
 Proposal generation
      |
      v
-Safety policy filter  ◄── BLOCKED if risk-increasing
+Change policy filter  ◄── BLOCKED if risk-increasing
      |
      v
 Human review (if required)
@@ -283,4 +283,4 @@ The orchestrator (`bot/learning/orchestrator.py`) coordinates them.
 
 A learning loop that can change trades is a risk of its own. So the eight modules stay
 advisory, the learners that do touch an idea can only shade its confidence before the risk gate
-reads it, and every proposal goes through the safety policy and a person.
+reads it, and every proposal goes through the change policy and a person.

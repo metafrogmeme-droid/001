@@ -122,7 +122,7 @@ function buildSafetyRead({ base, ticker, pair, context } = {}) {
       onchain: !!onchain,
     },
     disclaimer: 'Heuristic flags from live public data — never a verdict. '
-      + 'No flags means these checks found nothing, not that the token is safe.',
+      + 'No flags means these checks found nothing, not that the token is harmless.',
   };
 }
 

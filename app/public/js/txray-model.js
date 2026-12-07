@@ -156,7 +156,7 @@
       // Unknown means unknown: not safe, not dangerous — undecoded.
       out.unknown = true;
       out.actions.push(act('txr.a_unknown',
-        'Calls function {sel} — not in the known set, so what it does is UNDECODED here. Unknown is not the same as safe.', { sel: sel }));
+        'Calls function {sel} — not in the known set, so what it does is UNDECODED here. Unknown is not the same as harmless.', { sel: sel }));
       out.flags.push(flag('unknown_function', 'info'));
     }
     return out;

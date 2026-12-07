@@ -97,9 +97,9 @@ To arm without `LIVE_TRADING_ENABLED`, leave it `false` and send `/golive CONFIR
 
 ---
 
-## Safeguards That Remain Active in Live Mode
+## Protections That Remain Active in Live Mode
 
-| Safeguard | Behavior |
+| Protection | Behavior |
 |-----------|----------|
 | Pre-trade risk gate | Runs on every idea and again on every confirm, in Telegram or on the website. The checks that carry the money reject a trade they cannot evaluate. The liquidity guard is fail-open, and advisory checks are skipped, counted with the passes, when their data is missing; each skip names itself on the decision record (`checks_passed` / `checks_failed`). |
 | Confirmation | A confirm in Telegram or on the website, unless `AUTO_CONFIRM_LIVE_ENABLED` is on and an eligibility record exists for the running strategy (none ships). |

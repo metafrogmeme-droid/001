@@ -209,7 +209,7 @@ router.get('/incidents', async (req, res) => {
       guardian_status: (flight && flight.guardian_status) || null,
       updated_at: (flight && flight.updated_at) || null,
       note: incidents.length ? undefined
-        : 'No safety incidents recorded — the controls have had nothing to stop or recover.',
+        : 'No incidents recorded — the controls have had nothing to stop or recover.',
     });
   } catch (err) {
     console.error('Guardian incidents error:', err.stack || err.message);

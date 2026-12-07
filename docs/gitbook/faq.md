@@ -21,10 +21,6 @@ A copy you install yourself starts in simulation: `SIMULATION_MODE` defaults to 
 
 Bitget is the default venue. Market data (prices and candles) comes from Bitget's public endpoints through the ccxt library, with no keys. Orders can be placed on Bitget, Hyperliquid, Bybit and BingX, through keys the account's owner connects; Bybit EU, OKX, Gate.io, KuCoin Futures and Paradex can be linked for balances only. RUNECLAW trades perpetual futures only (`TRADE_MODE=futures`). Bitget's demo environment is opt-in (`BITGET_SANDBOX=true`, default false), and market data always reads the production markets.
 
-**Is there a token?**
-
-Yes, $RCLAW. Read about it on the token page, [www.humanoid-traders.com/token](https://www.humanoid-traders.com/token), or with `/rclaw` in the bot; both read the same record of the mint. The [$RCLAW Token Roadmap](token-roadmap.md) describes plans, not features that are live. Nothing here is financial advice or an offer to buy any token.
-
 ---
 
 ## Setup
