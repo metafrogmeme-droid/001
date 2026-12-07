@@ -804,4 +804,5 @@ about to change before changing it.
 
 ## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
 
-- L31431: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`
+- L31431: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
+- L31462: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`

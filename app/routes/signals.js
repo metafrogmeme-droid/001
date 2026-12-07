@@ -26,6 +26,7 @@ const {
   v21BoardFor,
 } = require('../lib/signal_access');
 const V21 = require('../lib/v21_signals');
+const { withLiveExecution } = require('../lib/v21_live_note');
 
 // How far back a visitor's sample looks for live calls: the newest rows,
 // resolved ones included, so a run of resolved calls cannot hide the sample.
@@ -133,7 +134,11 @@ router.get('/v21', optionalAuth, async (req, res) => {
     if (reading.state === 'unreadable') return res.status(503).json({ error: 'v21_unavailable' });
     viewerCacheControl(res, 0);
     if (reading.state === 'absent') return res.json({ state: 'absent', v21: null });
-    res.json({ state: reading.state, v21: v21BoardFor(signedIn(req), reading.board) });
+    // Beside the board, never inside the bot's recipe: what the website's own
+    // settings say the live execution bot may do differently (lib/v21_live_note.js).
+    res.json(withLiveExecution({
+      state: reading.state, v21: v21BoardFor(signedIn(req), reading.board),
+    }));
   } catch (err) {
     console.error('v2.1 board error:', err && err.name ? err.name : 'Error');
     res.status(503).json({ error: 'v21_unavailable' });
