@@ -197,6 +197,22 @@ test('a profit factor below 1 is not a follow, and a missing flag is not a grant
   assert.deepStrictEqual(r.data.following, ['dip-sniper']);
 });
 
+test('the live v2.1 card cannot be followed: its id is not a slug the door takes', async () => {
+  // The Agents tab draws v2.1 with "Not offered for follow." The door is the
+  // rule, not the chip: no follow can be stored against the card's id, so no
+  // card can ever show one, and no community slug can share the id.
+  const { V21_ID } = require('../public/js/agent-lineup.js');
+  const token = await tokenFor('copy-live-v21@test.io');
+  let r = await req('POST', '/api/copy/follow', { token, body: { agent_id: V21_ID } });
+  assert.strictEqual(r.status, 400);
+  r = await req('GET', '/api/copy', { token });
+  assert.deepStrictEqual(r.data.following, []);
+  // The control: the same member follows an offered agent.
+  r = await req('POST', '/api/copy/follow', { token, body: { agent_id: 'dip-sniper' } });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(r.data.following, ['dip-sniper']);
+});
+
 test('a follow made before the withholding gets no picks, and unfollow still works', async () => {
   // PR 497 refused NEW follows of a preset below profit factor 1 and kept
   // serving its picks to every follow made earlier. The catalogue entry is

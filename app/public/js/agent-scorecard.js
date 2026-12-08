@@ -39,6 +39,18 @@
   }
 
   /**
+   * The profit factor the card prints, or null where it prints the dash:
+   * absent, not a finite number, or a flat book (no trades, so no ratios).
+   * `readings` prints this number, and the Agents tab orders its lineup by
+   * it (agent-lineup.js), so a card is never placed by a figure it does not
+   * show.
+   */
+  function profitFactor(metrics) {
+    const m = metrics || {};
+    return finite(m.total_trades) === 0 ? null : finite(m.profit_factor);
+  }
+
+  /**
    * @param {object} metrics scorecard.metrics
    * @param {function} pnlClass app.js pnlClass: '' unreadable, 'pos' at or
    *   above its zero, 'neg' below. Called only with a finite number.
@@ -54,7 +66,7 @@
     const flat = tr === 0;
     const ratio = (v) => (flat ? null : finite(v));
     const ret = finite(m.total_return_pct);
-    const pf = ratio(m.profit_factor);
+    const pf = profitFactor(m);
     const wr = ratio(m.win_rate);
     const dd = finite(m.max_drawdown_pct);
     const sh = ratio(m.sharpe_ratio);
@@ -310,6 +322,7 @@
 
   return {
     finite: finite,
+    profitFactor: profitFactor,
     readings: readings,
     count: count,
     foldReading: foldReading,
