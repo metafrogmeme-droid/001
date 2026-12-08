@@ -1,0 +1,274 @@
+{
+  "mode": "portfolio_walk_forward",
+  "recorded_at": "2026-12-07T17:35:02+00:00",
+  "code_sha": "4b47cb16c136accc3672af43ac3f0d2a1560f92b",
+  "dataset": "benchmark/majors_1h",
+  "honest": true,
+  "folds_requested": 6,
+  "folds_run": 6,
+  "profitable_folds": 2,
+  "mean_oos_return_pct": -0.13666666666666671,
+  "worst_oos_return_pct": -4.83,
+  "pooled_trades": 108,
+  "pooled": {
+    "trades": 108,
+    "fills": 118,
+    "wins": 55,
+    "losses": 53,
+    "flat": 0,
+    "net_usd": -81.87,
+    "gross_win_usd": 1796.76,
+    "gross_loss_usd": 1878.63,
+    "win_rate": 0.5092592592592593,
+    "pf": 0.9564203701633636,
+    "mean_net_usd": -0.7580555555555551
+  },
+  "data_source": "frozen_snapshot:ccc3f70b7ed7cd7dae1840f63b3efcd46916caca28a8518841b4ab022a129f75",
+  "universe": {
+    "requested": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT"
+    ],
+    "measured": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT"
+    ],
+    "dropped": []
+  },
+  "commission_pct": 0.06,
+  "slippage_pct": 0.05,
+  "fill_mode": "next_open",
+  "fold_history_bars": 4824,
+  "breaker_reset_bars": 24,
+  "until": null,
+  "wf_start": null,
+  "leverage": 5,
+  "folds": [
+    {
+      "fold": 0,
+      "oos_start": "2026-02-04 15:00:00+00:00",
+      "oos_end": "2026-03-01 14:00:00+00:00",
+      "trades": 27,
+      "return_pct": 3.76,
+      "win_rate": 0.6296,
+      "max_dd_pct": 1.14,
+      "profit_factor": 2.44,
+      "sharpe": 4.95,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 10,
+          "net_pnl": 25.87,
+          "win_rate": 0.6
+        },
+        "ETH/USDT:USDT": {
+          "trades": 6,
+          "net_pnl": 179.13,
+          "win_rate": 0.6667
+        },
+        "SOL/USDT:USDT": {
+          "trades": 11,
+          "net_pnl": 171.36,
+          "win_rate": 0.6364
+        }
+      },
+      "ideas": 139,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 1,
+      "oos_start": "2026-03-01 15:00:00+00:00",
+      "oos_end": "2026-03-26 14:00:00+00:00",
+      "trades": 13,
+      "return_pct": -0.08,
+      "win_rate": 0.4615,
+      "max_dd_pct": 1.15,
+      "profit_factor": 0.96,
+      "sharpe": -0.85,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -4.78,
+          "win_rate": 0.75
+        },
+        "ETH/USDT:USDT": {
+          "trades": 7,
+          "net_pnl": -25.18,
+          "win_rate": 0.2857
+        },
+        "SOL/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 21.75,
+          "win_rate": 0.5
+        }
+      },
+      "ideas": 117,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {
+        "stops_per_day": 4
+      }
+    },
+    {
+      "fold": 2,
+      "oos_start": "2026-03-26 15:00:00+00:00",
+      "oos_end": "2026-04-20 14:00:00+00:00",
+      "trades": 11,
+      "return_pct": -1.79,
+      "win_rate": 0.3636,
+      "max_dd_pct": 2.35,
+      "profit_factor": 0.36,
+      "sharpe": -3.73,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": -110.15,
+          "win_rate": 0.3333
+        },
+        "ETH/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -150.34,
+          "win_rate": 0.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": 81.47,
+          "win_rate": 0.75
+        }
+      },
+      "ideas": 127,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {
+        "stops_per_day": 1
+      }
+    },
+    {
+      "fold": 3,
+      "oos_start": "2026-04-20 15:00:00+00:00",
+      "oos_end": "2026-05-15 14:00:00+00:00",
+      "trades": 28,
+      "return_pct": -4.83,
+      "win_rate": 0.3929,
+      "max_dd_pct": 5.36,
+      "profit_factor": 0.32,
+      "sharpe": -7.22,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 19,
+          "net_pnl": -161.01,
+          "win_rate": 0.5263
+        },
+        "ETH/USDT:USDT": {
+          "trades": 8,
+          "net_pnl": -269.44,
+          "win_rate": 0.125
+        },
+        "SOL/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -52.73,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 143,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {
+        "stops_per_day": 6
+      }
+    },
+    {
+      "fold": 4,
+      "oos_start": "2026-05-15 15:00:00+00:00",
+      "oos_end": "2026-06-09 14:00:00+00:00",
+      "trades": 15,
+      "return_pct": 3.29,
+      "win_rate": 0.6667,
+      "max_dd_pct": 0.52,
+      "profit_factor": 4.63,
+      "sharpe": 3.67,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": 98.79,
+          "win_rate": 1.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 7,
+          "net_pnl": 245.21,
+          "win_rate": 0.8571
+        },
+        "SOL/USDT:USDT": {
+          "trades": 5,
+          "net_pnl": -15.1,
+          "win_rate": 0.2
+        }
+      },
+      "ideas": 144,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {
+        "stops_per_day": 3
+      }
+    },
+    {
+      "fold": 5,
+      "oos_start": "2026-06-09 15:00:00+00:00",
+      "oos_end": "2026-07-04 14:00:00+00:00",
+      "trades": 14,
+      "return_pct": -1.17,
+      "win_rate": 0.5,
+      "max_dd_pct": 2.86,
+      "profit_factor": 0.66,
+      "sharpe": -2.63,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 6,
+          "net_pnl": 45.21,
+          "win_rate": 0.5
+        },
+        "ETH/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -78.14,
+          "win_rate": 0.5
+        },
+        "SOL/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -83.79,
+          "win_rate": 0.5
+        }
+      },
+      "ideas": 130,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    }
+  ]
+}

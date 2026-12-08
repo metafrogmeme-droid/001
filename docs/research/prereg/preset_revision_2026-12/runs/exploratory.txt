@@ -1,0 +1,28 @@
+# Runs made while the lesson controls were built, before this study's seal. Their outputs are
+# not committed. Every one ran the preset's own card flags (--honest --strict-data, the
+# preset's gate flags, --breaker-reset-bars 24) with no lesson control set, on the card's three
+# markets unless a line says otherwise. A walk-forward used --fold-history-bars 4824. None read
+# a bar of benchmark/majors_1h_tf.
+#
+# name                window
+dip__base__card       benchmark/majors_1h, --last-bars 1500 (the card's window)
+dip_base_now          benchmark/majors_1h, --last-bars 1500 (the card's window)
+dip__base__is         benchmark/majors_1h, all bars
+dip__base__is10       benchmark/majors_1h, all bars, all ten of its markets
+dip__base__wf6card    benchmark/majors_1h, --last-bars 1500, --walk-forward 6
+mom__base__card       benchmark/majors_1h, --last-bars 1500 (the card's window)
+mom__base__is         benchmark/majors_1h, all bars
+mom__base__is10       benchmark/majors_1h, all bars, all ten of its markets
+mom__base__wf6card    benchmark/majors_1h, --last-bars 1500, --walk-forward 6
+scalp__base__card     benchmark/majors_1h, --last-bars 1500 (the card's window)
+scalp__base__is       benchmark/majors_1h, all bars
+scalp__base__wf6card  benchmark/majors_1h, --last-bars 1500, --walk-forward 6
+full__base__card      benchmark/majors_1h, --last-bars 1500 (the card's window)
+full__base__is        benchmark/majors_1h, all bars
+full__base__is10      benchmark/majors_1h, all bars, all ten of its markets
+full__base__wf6card   benchmark/majors_1h, --last-bars 1500, --walk-forward 6
+ethma__base__card     benchmark/majors_1h, --last-bars 1500 (the card's window)
+ethma__base__is       benchmark/majors_1h, all bars
+ethma__base__wf6card  benchmark/majors_1h, --last-bars 1500, --walk-forward 6
+limit__base__card     benchmark/limit_scanner_1h, all 5999 bars (the card's window, which holds the out-of-sample months)
+limit__base__is       benchmark/limit_scanner_1h, bars before 2026-07-01 00:00 UTC

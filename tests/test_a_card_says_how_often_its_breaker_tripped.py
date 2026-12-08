@@ -112,18 +112,43 @@ def test_generate_runs_each_card_at_the_reset_it_records(monkeypatch, tmp_path):
                 "calmar_ratio": 0.5, "total_trades": 0, "trade_breakdown": [],
                 "breaker_reset_bars": breaker_reset_bars, "breaker_trips": 1}
 
+    # The card's walk-forward is run at the same reset, and its block is
+    # read off what that run reported.
+    folds_handed: list[int] = []
+
+    def _folds(key, cfg, dataset, symbols, wf_start, breaker_reset_bars=0):
+        folds_handed.append(breaker_reset_bars)
+        return {"mode": "portfolio_walk_forward", "folds_requested": gen.CARD_FOLDS,
+                "folds_run": 1, "profitable_folds": 0, "wf_start": wf_start.isoformat(),
+                "fold_history_bars": gen.CARD_FOLD_HISTORY_BARS,
+                "folds": [{"fold": 0, "trades": 0}]}
+
+    from datetime import datetime, timedelta, timezone
+
+    from bot.backtest.models import BacktestBar
+    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    # More bars than the card reads, so its window starts inside them.
+    bars = [BacktestBar(timestamp=t0 + timedelta(hours=i), open=1, high=1, low=1,
+                        close=1, volume=1) for i in range(2000)]
     monkeypatch.setattr(gen, "_run_one", _runner)
+    monkeypatch.setattr(gen, "_run_folds", _folds)
     monkeypatch.setattr(gen, "REPO", tmp_path)
     monkeypatch.setattr(gen, "_scorecard_dir", lambda: tmp_path / "scorecards")
     monkeypatch.setattr("bot.backtest.snapshot.load_manifest_multi",
                         lambda _d: {"dataset_hash": "abc"})
+    monkeypatch.setattr("bot.backtest.snapshot.load_symbol_multi",
+                        lambda _d, _s, _m=None: bars)
     written = gen.generate("benchmark/majors_1h",
                            "BTC/USDT:USDT,ETH/USDT:USDT,SOL/USDT:USDT", 1500,
                            preset="full scan")
     assert handed == [CARD_BREAKER_RESET_BARS]
+    assert folds_handed == [CARD_BREAKER_RESET_BARS]
     assert written == ["scorecards/full-scan.json"]
     card = json.loads((tmp_path / written[0]).read_text())
     assert card["breaker"] == {"reset_bars": 24, "trips": 1}
+    assert (card["folds"]["run"], card["folds"]["traded"]) == (1, 0)
+    # The folds start at the first of the 1500 bars the card reads.
+    assert card["folds"]["wf_start"] == (t0 + timedelta(hours=500)).isoformat()
 
 
 # ── the catalogue passes it through; absent is not zero ─────────────────────

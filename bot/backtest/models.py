@@ -103,6 +103,30 @@ class BacktestConfig(BaseModel):
     btc_regime_days: int = 0
     btc_regime_dataset: str = ""
     mtf_scaled_history: bool = False
+    # Preset-revision lesson controls (docs/research/prereg/preset_revision_2026-12).
+    # All OFF by default, so a run without them is unchanged; none of them
+    # reaches the live bot or the v2.1 bot.
+    #   trend_4h — an entry only on the side of the symbol's own 4h trend, read
+    #     the way the v2.1 recipe reads it (`bot/core/v21/indicators.trend_side`
+    #     over the closed 4h candles its feed keeps). Unknown is no entry.
+    #   pair_trend_days — N > 0: an entry, on either side, only while the
+    #     symbol's last closed daily close is above its close N days before.
+    #     Fewer than N + 1 closed days is no reading and no entry.
+    #   stop_cap_atr / stop_cap_pct — a stop no farther from the entry than K
+    #     ATRs or P percent of the entry, whichever is nearer. A nearer stop is
+    #     left alone. With K set, an ATR that cannot be read is no entry.
+    #   max_stops_per_day — N > 0: once N of the book's positions have closed
+    #     at their original stop ("SL") in one UTC day, no entry decided later
+    #     that day. Only the backtest reads it.
+    #   maker_at_open — an entry queued for the next open fills there as a
+    #     maker: no slippage and the maker rate. An upper bound on what a
+    #     post-only entry saves, since a bar cannot say whether it would fill.
+    trend_4h: bool = False
+    pair_trend_days: int = 0
+    stop_cap_atr: Optional[float] = None
+    stop_cap_pct: Optional[float] = None
+    max_stops_per_day: int = 0
+    maker_at_open: bool = False
     #   target_r_after_gate — K > 0: AFTER the risk gate approves an idea on
     #     its own levels, its target becomes K times its stop distance from
     #     entry; the stop is unchanged. None is unchanged. Only the single-exit
@@ -346,6 +370,10 @@ class BacktestResult(BaseModel):
     total_limits_expired: int = 0
     total_limits_cancelled_drift: int = 0
     total_entries_skipped_random: int = 0
+    # The preset-revision lesson controls: entries each one held back
+    # ("trend_4h", "pair_trend_days", "stops_per_day") and stops it capped
+    # ("stop_capped"). Empty when no control was set or none acted.
+    lesson_controls: dict = Field(default_factory=dict)
 
     # Per-gate risk-rejection tally (gate name -> count) so an A/B diff can SEE
     # which gates diverged. `stateful_rejections` sums the path-dependent gates

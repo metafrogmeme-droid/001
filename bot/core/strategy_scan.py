@@ -28,7 +28,7 @@ import asyncio
 import logging
 import time
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from bot.core.strategy_gate import _base, perp_symbol
 
@@ -195,6 +195,65 @@ async def read_bars(exchange: Any, symbols: list[str], need: int,
     return rows, unread
 
 
+async def read_trends(exchange: Any, symbols: list[str],
+                      now_ms: int) -> tuple[dict[str, Optional[str]], dict[str, str]]:
+    """Each market's 4h trend at ``now_ms`` as the v2.1 recipe reads it, and
+    the markets whose 4h candles could not be read.
+
+    The series is the v2.1 feed's (`feed.read_series`: the newest closed 4h
+    candles, ``TREND_CANDLE_LIMIT`` less one) and the side is `trend_side`'s
+    (``recipe.LONG`` or ``recipe.SHORT``), so too little history, a missing
+    newest candle or two equal averages are None, never a side. A fetch that
+    raises or times out is unread, named by its exception class, never its
+    message. The backtest reads the same trend off its own 1h bars
+    (`BacktestEngine._trend_4h_side`).
+    """
+    from bot.core.v21 import recipe
+    from bot.core.v21.feed import read_series
+    from bot.core.v21.indicators import trend_side
+
+    sem = asyncio.Semaphore(CONCURRENCY)
+    sides: dict[str, Optional[str]] = {}
+    unread: dict[str, str] = {}
+
+    async def one(sym: str) -> None:
+        async with sem:
+            try:
+                candles = await asyncio.wait_for(
+                    read_series(exchange, sym, recipe.TREND_TIMEFRAME,
+                                recipe.TREND_CANDLE_LIMIT, now_ms, ()),
+                    SYMBOL_TIMEOUT_S)
+            except Exception as exc:  # noqa: BLE001 -- named, never its message
+                unread[sym] = type(exc).__name__
+                return
+        sides[sym] = trend_side(candles, now_ms, fast=recipe.TREND_EMA_FAST,
+                                slow=recipe.TREND_EMA_SLOW, min_bars=recipe.TREND_MIN_BARS)
+
+    tasks = {sym: asyncio.ensure_future(one(sym)) for sym in symbols}
+    if not tasks:
+        return sides, unread
+    _done, pending = await asyncio.wait(tasks.values(), timeout=SCAN_TIMEOUT_S)
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+    for sym, task in tasks.items():
+        if task in pending:
+            unread[sym] = "TimeoutError"
+    return sides, unread
+
+
+def _trend_members(cfg: dict) -> list[str]:
+    """The markets the 4h trend filter is read for: every listed market but
+    the leaders, which are gates and never traded."""
+    from bot.core import limit_scanner as ls
+    params = ls.params_from_preset(cfg)
+    if params is None:
+        return []
+    leaders = {c.leader for c in params.classes} or {params.leader}
+    return [s for s in _listed(cfg) if s not in leaders]
+
+
 def _hhmm(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%d %b %H:%M UTC")
 
@@ -329,8 +388,53 @@ def board_daily_trend(cfg: dict, rows: dict[str, list]) -> dict:
     return body
 
 
-def board_limit_entry(cfg: dict, rows: dict[str, list]) -> dict:
-    """Each class's leader, its scored board and the limit it would rest."""
+def _trend_refusal(sides: dict[str, Optional[str]], unread: dict[str, str],
+                   held_back: list[dict]):
+    """The scan door's 4h trend refusal, for `limit_scanner.admit_plan`.
+
+    Why a plan may not rest, recorded in ``held_back``, or None when the
+    market's 4h trend is the plan's side. Unread, never asked and read with
+    no side are three facts and three sentences.
+    """
+    from bot.core import limit_scanner as ls
+    from bot.core.v21 import recipe
+
+    def refusal(plan: Any) -> Optional[str]:
+        base = _base(plan.symbol)
+        want = recipe.LONG if plan.side == ls.LONG else recipe.SHORT
+        side = sides.get(base)
+        if base in unread:
+            why = "its 4h trend could not be read"
+        elif base not in sides:
+            why = "its 4h trend was not read"
+        elif side is None:
+            why = "its 4h trend names no side"
+        elif side != want:
+            why = f"its 4h trend is {side}"
+        else:
+            return None
+        held_back.append({"symbol": base, "why": why})
+        return why
+    return refusal
+
+
+def _and(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def board_limit_entry(cfg: dict, rows: dict[str, list], *,
+                      trend_sides: Optional[dict[str, Optional[str]]] = None,
+                      trend_unread: Optional[dict[str, str]] = None) -> dict:
+    """Each class's leader, its scored board and the limit it would rest.
+
+    With the preset's 4h trend filter on (`limit_scanner.trend_filter_on`),
+    ``trend_sides`` holds each member's 4h side (None where it names none)
+    and ``trend_unread`` the members whose 4h candles could not be read. A
+    plan the trend does not admit is passed over for the class's next best
+    by the backtest's own pass-over (`limit_scanner.admit_plan`), and each
+    class names the markets it held back and why.
+    """
     from bot.core import limit_scanner as ls
     params = ls.params_from_preset(cfg)
     if params is None:
@@ -338,9 +442,15 @@ def board_limit_entry(cfg: dict, rows: dict[str, list]) -> dict:
                 "verdict": "Its numbers could not be read, so no scan runs it."}
     snaps = [ls.snapshot_from_bars(perp_symbol(sym), rows[sym], params)
              for sym in _listed(cfg) if sym in rows]
+    filtered = ls.trend_filter_on(cfg)
     classes = []
     verdicts = []
     for name, result in ls.scan_classes(snaps, params):
+        held_back: list[dict] = []
+        if filtered:
+            result = ls.admit_plan(
+                name, result, snaps, params, frozenset(),
+                _trend_refusal(trend_sides or {}, trend_unread or {}, held_back))
         board = sorted(result.board, key=lambda s: -s.points)
         plan = result.plan
         classes.append({
@@ -359,15 +469,18 @@ def board_limit_entry(cfg: dict, rows: dict[str, list]) -> dict:
                 "target": _num(plan.take_profit), "points": _num(plan.points, 3),
                 "size_factor": plan.size_factor},
             "reason": result.reason,
+            **({"held_back": held_back} if filtered else {}),
         })
         label = "" if name == "all" else f"{name}: "
+        passed = ("" if not held_back else ", after passing over "
+                  + _and([f"{h['symbol']} ({h['why']})" for h in held_back]))
         if plan is not None:
             verb = "buy" if plan.side == ls.LONG else "sell"
             verdicts.append(f"{label}it would rest a {verb} limit on {_base(plan.symbol)} at "
                             f"{_num(plan.limit_price):g}, stop {_num(plan.stop):g}, first "
-                            f"target {_num(plan.take_profit):g}")
+                            f"target {_num(plan.take_profit):g}{passed}")
         else:
-            verdicts.append(f"{label}{result.reason.split(': ', 1)[-1]}")
+            verdicts.append(f"{label}{result.reason.split(': ', 1)[-1]}{passed}")
     return {"rows": [], "classes": classes, "verdict": "; ".join(verdicts) + "."}
 
 
@@ -383,7 +496,10 @@ def _listed(cfg: dict) -> list[str]:
     return [_base(s) for s in syms] if isinstance(syms, (list, tuple)) else []
 
 
-BOARDS = {
+#: Each rule's board. The limit scanner's also takes the 4h trend its filter
+#: reads (`board_limit_entry`), so the table's type is the call, not one
+#: signature.
+BOARDS: dict[str, Callable[..., dict]] = {
     LIMIT_ENTRY: board_limit_entry,
     MOMENTUM_TREND: board_momentum_trend,
     VOL_ROTATION: board_vol_rotation,
@@ -423,11 +539,24 @@ async def scan(engine: Any, key: str, *, now_ms: Optional[int] = None) -> dict:
         hit = _CACHE.get(key)
         if hit is not None and hit[0] == expected:
             board = hit[2]
-            if not board["unread"] or time.monotonic() - hit[1] < PARTIAL_TTL_S:
+            partial = board["unread"] or board.get("trend_unread")
+            if not partial or time.monotonic() - hit[1] < PARTIAL_TTL_S:
                 return board
         exchange = await engine.scanner._get_futures_exchange()
-        rows, unread = await read_bars(exchange, _listed(cfg), need, expected)
-        body = BOARDS[rule](cfg, rows)
+        from bot.core.limit_scanner import trend_filter_on
+        trends: Optional[tuple[dict[str, Optional[str]], dict[str, str]]] = None
+        if rule == LIMIT_ENTRY and trend_filter_on(cfg):
+            # The 4h trend at the decision, the newest closed 1h bar's close,
+            # where the backtest reads it (`BacktestEngine._decided_at_ms`).
+            (rows, unread), trends = await asyncio.gather(
+                read_bars(exchange, _listed(cfg), need, expected),
+                read_trends(exchange, _trend_members(cfg), expected + HOUR_MS))
+        else:
+            rows, unread = await read_bars(exchange, _listed(cfg), need, expected)
+        if trends is None:
+            body = BOARDS[rule](cfg, rows)
+        else:
+            body = BOARDS[rule](cfg, rows, trend_sides=trends[0], trend_unread=trends[1])
         board = {
             "preset": key,
             "label": cfg.get("label") or key,
@@ -440,6 +569,11 @@ async def scan(engine: Any, key: str, *, now_ms: Optional[int] = None) -> dict:
             "places": False,
             **body,
         }
+        if trends is not None:
+            # A market whose 1h bars are unread is not on the board, and is
+            # named there already.
+            board["trend_unread"] = [{"symbol": s, "why": trends[1][s]}
+                                     for s in _listed(cfg) if s in trends[1] and s in rows]
         _CACHE[key] = (expected, time.monotonic(), board)
         return board
 
@@ -465,6 +599,8 @@ def render_text(board: dict) -> str:
                 skip = f" — {_esc(s['skip'])}" if s["skip"] else ""
                 lines.append(f"  {_esc(s['symbol'])} {s['side'].lower()} "
                              f"{s['points']:g}/{s['out_of']:g}{skip}")
+            for h in c.get("held_back") or ():
+                lines.append(f"  passed over {_esc(h['symbol'])}: {_esc(h['why'])}")
     elif rule == MOMENTUM_TREND:
         for r in board["rows"]:
             mom = "unread" if r["momentum_pct"] is None else f"{r['momentum_pct']:+g}%"
@@ -490,6 +626,10 @@ def render_text(board: dict) -> str:
     if board["unread"]:
         names = ", ".join(f"{_esc(u['symbol'])} ({_esc(u['why'])})" for u in board["unread"])
         lines.append(f"Unread, so not on the board: {names}.")
+    if board.get("trend_unread"):
+        names = ", ".join(f"{_esc(u['symbol'])} ({_esc(u['why'])})"
+                          for u in board["trend_unread"])
+        lines.append(f"4h trend unread, so not planned: {names}.")
     lines.append("<i>Nothing is placed or queued: the live bot does not run this rule. "
                  "Its card has the frozen backtest.</i>")
     return "\n".join(lines)

@@ -115,22 +115,31 @@
    * Walk-forward folds. Absent, or a block that is not two integer counts,
    * is unmeasured — not zero folds and not zero profitable.
    * A measured 0 profitable is a real count.
+   *
+   * `traded` is how many folds took a trade. A fold that never traded is
+   * not a losing fold, so the line says how many took none. A `traded` that
+   * is not a count of these folds (above `run`, or below `profitable`) is
+   * left out, and the line says nothing about it.
    */
   function foldReading(folds) {
     const empty = {
       text: 'unmeasured', measured: false,
-      requested: null, run: null, profitable: null,
+      requested: null, run: null, profitable: null, traded: null,
     };
     if (folds == null || typeof folds !== 'object') return empty;
     const run = count(folds.run);
     const profitable = count(folds.profitable);
     if (run === null || profitable === null) return empty;
+    let traded = count(folds.traded);
+    if (traded !== null && !(traded >= profitable && traded <= run)) traded = null;
+    const idle = traded === null ? 0 : run - traded;
     return {
-      text: `${profitable} of ${run} profitable`,
+      text: `${profitable} of ${run} profitable` + (idle > 0 ? `, ${idle} took no trade` : ''),
       measured: true,
       requested: count(folds.requested),
       run: run,
       profitable: profitable,
+      traded: traded,
     };
   }
 
@@ -286,6 +295,11 @@
         // the card carries them. Absent on every other card, and left out.
         scanner: g.scanner || '',
         scanner_config: g.scanner_config,
+        // The 4h trend filter, as the card carries it, and left out when it
+        // carries none. The Lab takes a JSON true as the switch and refuses
+        // anything but a boolean, so a corrupt gate is refused rather than
+        // run without the filter under the card's name.
+        trend_4h: g.trend_4h != null ? g.trend_4h : undefined,
         // How the card's run was measured, not a gate: the breaker reset it
         // modelled. Absent on a card recorded before it, and left out then,
         // so the Lab runs its default (0), which is what that card ran.

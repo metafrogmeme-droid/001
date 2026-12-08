@@ -2587,14 +2587,16 @@ class RunStrategySkill(BaseSkill):
         # its page states it (`bot/core/momentum_trend.py`). The live bot does
         # not run it and no frozen backtest evaluates it; /multitrend scans it
         # on the last closed bars. Its page hid the fast period: 9 is a
-        # reading, fixed before any result of it was measured. Its 20x
-        # leverage is recorded and not applied.
+        # reading, fixed before any result of it was measured. Its page set
+        # 20x; the preset records 10x, the owner's ceiling for every preset
+        # (7 Dec 2026), and neither is applied.
         "multi trend": {
             "label": "Multi-Symbol Momentum Trend", "icon": "\U0001f4c8",
             "desc": ("5 perpetuals \u2022 closed 1h bars \u2022 the 9/21 average and "
                      "3-bar momentum agree on a side \u2022 stop 1.2%, target 2.4%, an "
-                     "opposite signal closes \u2022 leverage 20\u00d7 recorded and not "
-                     "applied \u2022 the live bot does not run it"),
+                     "opposite signal closes \u2022 leverage 10\u00d7 recorded and not "
+                     "applied (its source page set 20\u00d7) \u2022 the live bot does "
+                     "not run it"),
             "symbols": ["PONSUSDT", "BTCUSDT", "BTWUSDT", "SOLUSDT", "ETHUSDT"],
             "rsi_threshold": None, "rsi_min": None,
             "regime": None, "confidence_threshold": None,
@@ -2602,7 +2604,7 @@ class RunStrategySkill(BaseSkill):
             "sl_atr_mult": None, "tp_atr_mult": None,
             "momentum_trend": {"fast_period": 9, "slow_period": 21, "momentum_period": 3,
                                "stop_loss_pct": 1.2, "take_profit_pct": 2.4},
-            "leverage": 20,
+            "leverage": 10,
         },
         # The daily trend sleeve: the one rule in this project's pre-registered
         # studies that passed its bar (the engineering log, "THE DAILY TREND
@@ -2641,7 +2643,8 @@ class RunStrategySkill(BaseSkill):
             "label": "Limit Entry Scanner", "icon": "\U0001fa9d",
             "desc": ("27 crypto perpetuals behind BTC and 5 metals behind gold \u2022 "
                      "each leader is a gate, never traded \u2022 scored out of 100, 70 to "
-                     "act \u2022 one pullback limit a pass per class, long or short"),
+                     "act \u2022 one pullback limit a pass per class, long or short, "
+                     "only with its market's own 4h trend"),
             "symbols": [
                 "BTCUSDT", "ETHUSDT", "SOLUSDT", "LABUSDT", "ZECUSDT", "XRPUSDT",
                 "DOGEUSDT", "TAOUSDT", "HYPEUSDT", "BNBUSDT", "SUIUSDT", "ADAUSDT",
@@ -2696,6 +2699,14 @@ class RunStrategySkill(BaseSkill):
             # not on this preset: the gate sizes and refuses every entry.
             "max_concurrent": 5,
             "max_correlated_alts": 2,
+            # Enter only on the side of the market's own 4h trend, as the
+            # v2.1 recipe reads it; a market against it, or whose trend is
+            # unread or names no side, is passed over for the class's next
+            # best (`limit_scanner.admit_plan`). Accepted out of sample on
+            # 7 Dec 2026 under a sealed rule
+            # (`docs/research/prereg/preset_revision_2026-12`). Only a
+            # literal True turns it on (`limit_scanner.trend_filter_on`).
+            "trend_4h": True,
             # Where its card is measured: its own frozen universe, every bar.
             "scorecard_window": {"dataset": "limit_scanner_1h", "last_bars": 6000},
         },

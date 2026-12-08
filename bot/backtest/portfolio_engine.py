@@ -24,7 +24,9 @@ Usage:
 """
 from __future__ import annotations
 
+import bisect
 import time
+from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
 from bot.backtest.engine import BacktestEngine, BreakerResetClock, _gate_token
@@ -100,6 +102,11 @@ class PortfolioBacktester:
             self._engines[sym] = eng
         # Shared close-callback: portfolio closes feed the ONE risk streak.
         self._portfolio._on_trade_close = self._risk.record_trade_result
+        # `max_stops_per_day` counts the BOOK's original-stop closes, so every
+        # engine writes and reads one day book.
+        self._stop_day_book: dict[int, int] = {}
+        for eng in self._engines.values():
+            eng._stop_day_book = self._stop_day_book
 
         self._equity_curve: list[EquityPoint] = []
 
@@ -303,6 +310,11 @@ class PortfolioBacktester:
             setattr(first, name, sum(getattr(e, name) for e in self._engines.values()))
         # The card was reading the first symbol's gate counts and printing {}.
         first._rejections_by_gate = merge_rejections_by_gate(self._engines.values())
+        lessons: dict[str, int] = {}
+        for eng in self._engines.values():
+            for name, count in eng._lesson_counts.items():
+                lessons[name] = lessons.get(name, 0) + count
+        first._lesson_counts = lessons
 
         longest = max(streams.values(), key=len)
         result = first._compile_result(longest, time.time() - start_time)
@@ -352,6 +364,7 @@ class PortfolioBacktester:
         held = frozenset(_base(s) for s in holding)
         for name, result in scan_classes(snaps, params, held):
             prefix = "" if name == "all" else f"{name}: "
+            result = self._lessons_pass(name, result, snaps, held, idx)
             if result.plan is None:
                 self._count_pass(prefix + result.reason.split(": ", 1)[-1])
                 continue
@@ -364,6 +377,34 @@ class PortfolioBacktester:
                 holding.append(result.plan.symbol)
             self._count_pass(prefix + outcome)
 
+
+    def _lessons_pass(self, name: str, result, snaps: list, held: frozenset, idx: dict):
+        """``result`` with a plan every set lesson control admits.
+
+        A plan one of them refuses is counted on its market's engine, and the
+        market is passed over the way a held one is: the class's pass is read
+        again for its next-best member (`limit_scanner.admit_plan`, the scan
+        door's pass-over too). A day whose stop count is reached places
+        nothing. No control set is ``result`` itself.
+        """
+        cfg = self.config
+        if not (cfg.trend_4h or int(cfg.pair_trend_days) > 0 or int(cfg.max_stops_per_day) > 0):
+            return result
+        from bot.core import limit_scanner as ls
+
+        params = self._scanner
+        if params is None:
+            return result
+
+        def refusal(plan) -> Optional[str]:
+            eng = self._engines[plan.symbol]
+            why = eng._lesson_refusal(plan.side == ls.LONG, idx[plan.symbol] - 1)
+            if why is not None:
+                eng._count_lesson(why)
+            return why
+
+        return ls.admit_plan(name, result, snaps, params, held, refusal,
+                             final={"stops_per_day": "the day's stop count is reached"})
 
     def _place_scanner_plan(self, result, snaps: list, streams: dict, idx: dict) -> str:
         """Put one pass's plan through the risk gate and rest it; the outcome."""
@@ -390,6 +431,12 @@ class PortfolioBacktester:
             signal_type="limit_scanner",
             timeframe=self.config.timeframe,
         )
+        # The lesson stop cap (unset, the plan's own stop), before the gate sizes.
+        capped = eng._apply_stop_cap(idea, snap.atr)
+        if capped is None:
+            eng._ideas_rejected_preset += 1
+            return "its stop could not be capped"
+        idea = capped
         check = eng.risk.evaluate(idea, atr=snap.atr, as_of=bar.timestamp,
                                   fill_leverage=int(self.config.leverage))
         if check.verdict == RiskVerdict.REJECTED:
@@ -445,6 +492,7 @@ async def portfolio_walk_forward(
     config: BacktestConfig,
     n_folds: int = 5,
     is_min_frac: float = 0.4,
+    oos_from: Optional[datetime] = None,
 ) -> list[dict]:
     """Rolling OOS robustness over the merged timeline, portfolio-wide.
 
@@ -454,14 +502,24 @@ async def portfolio_walk_forward(
     exactly ``lookback_size`` timestamps before its OOS start, so the engine's
     indicator warmup consumes that prefix and TRADING begins at the OOS
     boundary — no optimizer runs here, so there is nothing to embargo.
+
+    ``oos_from`` replaces the fractional prefix with a date: the first block
+    starts at the first timestamp at or after it, and every earlier bar is
+    warmup and fold history. A date past the last bar runs no fold. When
+    fewer bars than folds are left, only the folds that fit are run.
     """
     timeline = sorted({b.timestamp for bars in data.values() for b in bars})
     n = len(timeline)
-    warmup = int(n * is_min_frac)
+    if oos_from is None:
+        warmup = int(n * is_min_frac)
+    else:
+        warmup = bisect.bisect_left(timeline, oos_from)
     block = max(1, (n - warmup) // n_folds)
     out = []
     for k in range(n_folds):
         oos_start = warmup + k * block
+        if oos_start >= n:
+            break
         oos_end = warmup + (k + 1) * block if k < n_folds - 1 else n
         # Exactly lookback_size warmup bars before the block: the engine skips
         # them as indicator warmup, so trading starts at the OOS boundary.
@@ -507,6 +565,7 @@ async def portfolio_walk_forward(
                        "expired": res.total_limits_expired,
                        "cancelled_drift": res.total_limits_cancelled_drift},
             "entries_skipped_random": res.total_entries_skipped_random,
+            "lesson_controls": dict(res.lesson_controls),
             # Full OOS trade objects for pooled attribution across folds. The
             # runner merges these; excluded from any JSON dump (leading "_").
             "_trades": list(res.trades),

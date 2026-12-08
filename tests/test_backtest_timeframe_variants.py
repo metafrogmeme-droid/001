@@ -165,22 +165,22 @@ def _fold_contexts(n_bars, **cfg_kw):
     backtester was handed (the run itself is a recorder)."""
     import asyncio
     from datetime import datetime, timedelta, timezone
-    from types import SimpleNamespace
 
     from bot.backtest import portfolio_engine as pe
-    from bot.backtest.models import BacktestBar
+    from bot.backtest.models import BacktestBar, BacktestResult
     t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [BacktestBar(timestamp=t0 + timedelta(hours=i), open=1, high=1, low=1, close=1,
                         volume=1, symbol="AAA/USDT:USDT") for i in range(n_bars)]
     seen = []
+    # A real, empty result: a hand-written stand-in forgets the next attribute
+    # the walk-forward reads from it. Its required fields come from the model.
+    empty = BacktestResult(**{
+        name: ("" if field.annotation is str else 0)
+        for name, field in BacktestResult.model_fields.items() if field.is_required()})
 
     async def _record(self, data, context=None):
         seen.append((min(b.timestamp for b in data["AAA/USDT:USDT"]), context))
-        return SimpleNamespace(total_trades=0, total_return_pct=0.0, win_rate=0.0,
-                               max_drawdown_pct=0.0, profit_factor=0.0, sharpe_ratio=0.0,
-                               total_ideas_generated=0, total_limits_filled=0,
-                               total_limits_expired=0, total_limits_cancelled_drift=0,
-                               total_entries_skipped_random=0, trades=[])
+        return empty
     orig = pe.PortfolioBacktester.run
     pe.PortfolioBacktester.run = _record
     try:

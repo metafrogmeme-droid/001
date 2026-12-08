@@ -811,3 +811,5 @@ about to change before changing it.
 ## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31575)
 
 - L31577: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_no_new_unreachable_functions.py`, `tests/test_v21_open_in_telegram.py`, `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`
+
+## "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST FROM THE CARD'S, AND A SECOND PASS-OVER WOULD HAVE BEEN A SECOND ANSWER (line 31694)

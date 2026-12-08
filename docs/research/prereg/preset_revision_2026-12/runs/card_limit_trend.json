@@ -1,0 +1,4226 @@
+{
+  "symbol": "AAVE/USDT:USDT+ADA/USDT:USDT+AVAX/USDT:USDT+BCH/USDT:USDT+BNB/USDT:USDT+BTC/USDT:USDT+DOGE/USDT:USDT+ENA/USDT:USDT+ETH/USDT:USDT+HYPE/USDT:USDT+INJ/USDT:USDT+LAB/USDT:USDT+LINK/USDT:USDT+M/USDT:USDT+NEAR/USDT:USDT+ONDO/USDT:USDT+PAXG/USDT:USDT+PEPE/USDT:USDT+SEI/USDT:USDT+SHIB/USDT:USDT+SOL/USDT:USDT+SUI/USDT:USDT+TAO/USDT:USDT+TRUMP/USDT:USDT+WLD/USDT:USDT+XAG/USDT:USDT+XAU/USDT:USDT+XAUT/USDT:USDT+XLM/USDT:USDT+XPD/USDT:USDT+XPL/USDT:USDT+XPT/USDT:USDT+XRP/USDT:USDT+ZEC/USDT:USDT",
+  "timeframe": "1h",
+  "start_date": "2026-02-02",
+  "end_date": "2026-10-10",
+  "initial_balance": 10000.0,
+  "commission_pct": 0.06,
+  "slippage_pct": 0.05,
+  "final_equity": 9647.16,
+  "total_return_pct": -3.53,
+  "total_pnl": -65.27,
+  "total_commission": 287.59,
+  "total_slippage": 239.72,
+  "total_funding": null,
+  "funding_state": "unpriced",
+  "net_pnl": -352.86,
+  "total_trades": 242,
+  "total_fills": 247,
+  "winning_trades": 96,
+  "losing_trades": 145,
+  "win_rate": 0.3967,
+  "avg_win_usd": 7.81,
+  "avg_loss_usd": 7.61,
+  "largest_win_usd": 28.65,
+  "largest_loss_usd": -87.65,
+  "avg_trade_duration_hours": 2.88,
+  "max_drawdown_pct": 4.78,
+  "max_drawdown_usd": 481.55,
+  "max_consecutive_losses": 14,
+  "profit_factor": 0.68,
+  "sharpe_ratio": -3.63,
+  "sortino_ratio": -1.87,
+  "calmar_ratio": -1.08,
+  "risk_reward_avg": 0.0,
+  "total_signals_generated": 200566,
+  "total_ideas_generated": 1313,
+  "total_ideas_rejected_risk": 2250,
+  "total_ideas_rejected_confidence": 0,
+  "total_ideas_rejected_preset": 0,
+  "total_ideas_timing_unfilled": 0,
+  "total_entries_pending_at_end": 0,
+  "breaker_trips": 16,
+  "breaker_reset_bars": 24,
+  "total_limits_filled": 242,
+  "total_limits_filled_same_bar": 0,
+  "total_limits_expired": 1025,
+  "total_limits_cancelled_drift": 45,
+  "total_entries_skipped_random": 0,
+  "lesson_controls": {
+    "trend_4h": 8118
+  },
+  "rejections_by_gate": {
+    "RISK_REWARD": 732,
+    "COOLDOWN": 81,
+    "LOSS_STREAK": 943,
+    "CONFIDENCE": 440,
+    "CONCENTRATION_PCA": 11,
+    "CIRCUIT_BREAKER": 303,
+    "LIVE_PERF_GOVERNOR": 661,
+    "CORRELATION": 8
+  },
+  "stateful_rejections": 1988,
+  "projected_llm_cost_usd": 601.698,
+  "est_cost_per_analysis": 0.003,
+  "net_pnl_after_projected_cost": -954.56,
+  "duration_seconds": 94.47,
+  "bars_processed": 5999,
+  "timestamp": "2026-12-07T18:09:01.858531Z",
+  "effective_config": {
+    "risk": {
+      "max_position_pct": 13.0,
+      "min_confidence": 0.6,
+      "min_risk_reward": 1.2,
+      "max_daily_loss_pct": 5.0,
+      "max_drawdown_pct": 10.0,
+      "volatility_guard_atr_pct": 7.0,
+      "max_open_positions": 5,
+      "max_consecutive_losses": 5
+    },
+    "analyzer": {
+      "llm_weight": 0.6,
+      "confluence_weight": 0.4,
+      "sl_atr_mult_default": 2.5,
+      "tp_atr_mult_default": 2.8,
+      "sl_atr_mult_trending": 2.5,
+      "tp_atr_mult_trending": 3.0
+    },
+    "backtest": {
+      "use_llm": false,
+      "lookback_size": 100,
+      "scan_interval": 4
+    }
+  },
+  "used_synthetic": false,
+  "data_source": "frozen_snapshot:d0c01b8b0cc4c9913cf30ade61db04c1b36291c496fba66903a6058104691365",
+  "per_symbol": {
+    "BTC/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "ETH/USDT:USDT": {
+      "trades": 23,
+      "net_pnl": -35.04,
+      "win_rate": 0.4783
+    },
+    "SOL/USDT:USDT": {
+      "trades": 12,
+      "net_pnl": 48.06,
+      "win_rate": 0.5
+    },
+    "LAB/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "ZEC/USDT:USDT": {
+      "trades": 8,
+      "net_pnl": -16.22,
+      "win_rate": 0.375
+    },
+    "XRP/USDT:USDT": {
+      "trades": 8,
+      "net_pnl": -13.4,
+      "win_rate": 0.5
+    },
+    "DOGE/USDT:USDT": {
+      "trades": 7,
+      "net_pnl": -33.01,
+      "win_rate": 0.2857
+    },
+    "TAO/USDT:USDT": {
+      "trades": 4,
+      "net_pnl": -18.15,
+      "win_rate": 0.25
+    },
+    "HYPE/USDT:USDT": {
+      "trades": 14,
+      "net_pnl": 67.64,
+      "win_rate": 0.5714
+    },
+    "BNB/USDT:USDT": {
+      "trades": 3,
+      "net_pnl": -24.21,
+      "win_rate": 0.3333
+    },
+    "SUI/USDT:USDT": {
+      "trades": 2,
+      "net_pnl": -0.38,
+      "win_rate": 0.5
+    },
+    "ADA/USDT:USDT": {
+      "trades": 4,
+      "net_pnl": 4.71,
+      "win_rate": 0.5
+    },
+    "LINK/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "ENA/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "ONDO/USDT:USDT": {
+      "trades": 2,
+      "net_pnl": -4.34,
+      "win_rate": 0.5
+    },
+    "BCH/USDT:USDT": {
+      "trades": 1,
+      "net_pnl": 3.55,
+      "win_rate": 1.0
+    },
+    "AVAX/USDT:USDT": {
+      "trades": 1,
+      "net_pnl": -10.61,
+      "win_rate": 0.0
+    },
+    "NEAR/USDT:USDT": {
+      "trades": 1,
+      "net_pnl": 27.65,
+      "win_rate": 1.0
+    },
+    "AAVE/USDT:USDT": {
+      "trades": 2,
+      "net_pnl": 11.6,
+      "win_rate": 1.0
+    },
+    "WLD/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "XPL/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "XLM/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "TRUMP/USDT:USDT": {
+      "trades": 2,
+      "net_pnl": 3.03,
+      "win_rate": 0.5
+    },
+    "M/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "INJ/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "SEI/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "PEPE/USDT:USDT": {
+      "trades": 7,
+      "net_pnl": 38.83,
+      "win_rate": 0.7143
+    },
+    "SHIB/USDT:USDT": {
+      "trades": 1,
+      "net_pnl": 12.85,
+      "win_rate": 1.0
+    },
+    "XAU/USDT:USDT": {
+      "trades": 0,
+      "net_pnl": 0,
+      "win_rate": 0.0
+    },
+    "XAG/USDT:USDT": {
+      "trades": 58,
+      "net_pnl": -274.14,
+      "win_rate": 0.3621
+    },
+    "XPT/USDT:USDT": {
+      "trades": 16,
+      "net_pnl": -11.95,
+      "win_rate": 0.4375
+    },
+    "XPD/USDT:USDT": {
+      "trades": 11,
+      "net_pnl": -44.45,
+      "win_rate": 0.0909
+    },
+    "PAXG/USDT:USDT": {
+      "trades": 16,
+      "net_pnl": -21.37,
+      "win_rate": 0.4375
+    },
+    "XAUT/USDT:USDT": {
+      "trades": 39,
+      "net_pnl": -63.51,
+      "win_rate": 0.2308
+    }
+  },
+  "scanner_passes": {
+    "crypto: the leader's day could not be read": 1,
+    "metals: the leader's day could not be read": 1,
+    "crypto: no symbol at or above the minimum score": 664,
+    "metals: no symbol at or above the minimum score": 3302,
+    "crypto: the limit is further from the market than the chase cap": 3365,
+    "metals: the limit is further from the market than the chase cap": 573,
+    "crypto: refused by the risk gate": 1227,
+    "metals: refused by the risk gate": 1023,
+    "crypto: placed a limit": 581,
+    "metals: placed a limit": 732,
+    "metals: capped: 2 of its class's alts already held": 251,
+    "crypto: capped: 2 of its class's alts already held": 57,
+    "metals: capped: 5 markets already held": 13,
+    "metals: the limit would cross the market": 5,
+    "crypto: capped: 5 markets already held": 5
+  },
+  "universe": {
+    "requested": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT",
+      "LAB/USDT:USDT",
+      "ZEC/USDT:USDT",
+      "XRP/USDT:USDT",
+      "DOGE/USDT:USDT",
+      "TAO/USDT:USDT",
+      "HYPE/USDT:USDT",
+      "BNB/USDT:USDT",
+      "SUI/USDT:USDT",
+      "ADA/USDT:USDT",
+      "LINK/USDT:USDT",
+      "ENA/USDT:USDT",
+      "ONDO/USDT:USDT",
+      "BCH/USDT:USDT",
+      "AVAX/USDT:USDT",
+      "NEAR/USDT:USDT",
+      "AAVE/USDT:USDT",
+      "WLD/USDT:USDT",
+      "XPL/USDT:USDT",
+      "XLM/USDT:USDT",
+      "TRUMP/USDT:USDT",
+      "M/USDT:USDT",
+      "INJ/USDT:USDT",
+      "SEI/USDT:USDT",
+      "PEPE/USDT:USDT",
+      "SHIB/USDT:USDT",
+      "XAU/USDT:USDT",
+      "XAG/USDT:USDT",
+      "XPT/USDT:USDT",
+      "XPD/USDT:USDT",
+      "PAXG/USDT:USDT",
+      "XAUT/USDT:USDT"
+    ],
+    "measured": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT",
+      "LAB/USDT:USDT",
+      "ZEC/USDT:USDT",
+      "XRP/USDT:USDT",
+      "DOGE/USDT:USDT",
+      "TAO/USDT:USDT",
+      "HYPE/USDT:USDT",
+      "BNB/USDT:USDT",
+      "SUI/USDT:USDT",
+      "ADA/USDT:USDT",
+      "LINK/USDT:USDT",
+      "ENA/USDT:USDT",
+      "ONDO/USDT:USDT",
+      "BCH/USDT:USDT",
+      "AVAX/USDT:USDT",
+      "NEAR/USDT:USDT",
+      "AAVE/USDT:USDT",
+      "WLD/USDT:USDT",
+      "XPL/USDT:USDT",
+      "XLM/USDT:USDT",
+      "TRUMP/USDT:USDT",
+      "M/USDT:USDT",
+      "INJ/USDT:USDT",
+      "SEI/USDT:USDT",
+      "PEPE/USDT:USDT",
+      "SHIB/USDT:USDT",
+      "XAU/USDT:USDT",
+      "XAG/USDT:USDT",
+      "XPT/USDT:USDT",
+      "XPD/USDT:USDT",
+      "PAXG/USDT:USDT",
+      "XAUT/USDT:USDT"
+    ],
+    "dropped": []
+  },
+  "equity_curve_points": [
+    {
+      "t": "2026-02-02T21:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-03T17:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-04T13:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-05T09:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-06T05:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-07T01:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-07T21:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-08T17:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-09T13:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-10T09:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-11T05:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-12T01:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-12T21:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-13T17:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-14T13:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-15T09:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-16T05:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-17T01:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-17T21:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-18T17:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-19T13:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-20T09:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-21T05:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-22T01:00:00+00:00",
+      "equity": 10000.0
+    },
+    {
+      "t": "2026-02-22T21:00:00+00:00",
+      "equity": 10003.55
+    },
+    {
+      "t": "2026-02-23T17:00:00+00:00",
+      "equity": 10058.64
+    },
+    {
+      "t": "2026-02-24T13:00:00+00:00",
+      "equity": 10063.74
+    },
+    {
+      "t": "2026-02-25T09:00:00+00:00",
+      "equity": 10069.72
+    },
+    {
+      "t": "2026-02-26T05:00:00+00:00",
+      "equity": 10051.36
+    },
+    {
+      "t": "2026-02-27T01:00:00+00:00",
+      "equity": 10050.49
+    },
+    {
+      "t": "2026-02-27T21:00:00+00:00",
+      "equity": 10050.49
+    },
+    {
+      "t": "2026-02-28T17:00:00+00:00",
+      "equity": 10050.49
+    },
+    {
+      "t": "2026-03-01T13:00:00+00:00",
+      "equity": 10050.49
+    },
+    {
+      "t": "2026-03-02T09:00:00+00:00",
+      "equity": 10023.09
+    },
+    {
+      "t": "2026-03-03T05:00:00+00:00",
+      "equity": 10018.8
+    },
+    {
+      "t": "2026-03-04T01:00:00+00:00",
+      "equity": 10013.72
+    },
+    {
+      "t": "2026-03-04T21:00:00+00:00",
+      "equity": 10013.72
+    },
+    {
+      "t": "2026-03-05T17:00:00+00:00",
+      "equity": 9992.25
+    },
+    {
+      "t": "2026-03-06T17:00:00+00:00",
+      "equity": 9993.85
+    },
+    {
+      "t": "2026-03-07T13:00:00+00:00",
+      "equity": 9993.85
+    },
+    {
+      "t": "2026-03-08T09:00:00+00:00",
+      "equity": 9993.85
+    },
+    {
+      "t": "2026-03-09T05:00:00+00:00",
+      "equity": 9949.15
+    },
+    {
+      "t": "2026-03-10T01:00:00+00:00",
+      "equity": 9947.82
+    },
+    {
+      "t": "2026-03-10T21:00:00+00:00",
+      "equity": 9947.82
+    },
+    {
+      "t": "2026-03-11T17:00:00+00:00",
+      "equity": 9938.8
+    },
+    {
+      "t": "2026-03-12T13:00:00+00:00",
+      "equity": 9938.8
+    },
+    {
+      "t": "2026-03-13T09:00:00+00:00",
+      "equity": 9943.67
+    },
+    {
+      "t": "2026-03-14T05:00:00+00:00",
+      "equity": 9943.67
+    },
+    {
+      "t": "2026-03-15T01:00:00+00:00",
+      "equity": 9943.67
+    },
+    {
+      "t": "2026-03-15T21:00:00+00:00",
+      "equity": 9938.86
+    },
+    {
+      "t": "2026-03-16T17:00:00+00:00",
+      "equity": 9931.02
+    },
+    {
+      "t": "2026-03-17T13:00:00+00:00",
+      "equity": 9931.02
+    },
+    {
+      "t": "2026-03-18T09:00:00+00:00",
+      "equity": 9931.01
+    },
+    {
+      "t": "2026-03-19T05:00:00+00:00",
+      "equity": 9958.53
+    },
+    {
+      "t": "2026-03-20T01:00:00+00:00",
+      "equity": 9958.53
+    },
+    {
+      "t": "2026-03-20T21:00:00+00:00",
+      "equity": 9958.53
+    },
+    {
+      "t": "2026-03-21T17:00:00+00:00",
+      "equity": 9968.07
+    },
+    {
+      "t": "2026-03-22T13:00:00+00:00",
+      "equity": 9954.54
+    },
+    {
+      "t": "2026-03-23T09:00:00+00:00",
+      "equity": 9953.34
+    },
+    {
+      "t": "2026-03-24T05:00:00+00:00",
+      "equity": 9953.85
+    },
+    {
+      "t": "2026-03-25T01:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-25T21:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-26T17:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-27T13:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-28T09:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-29T05:00:00+00:00",
+      "equity": 9939.14
+    },
+    {
+      "t": "2026-03-30T01:00:00+00:00",
+      "equity": 9938.55
+    },
+    {
+      "t": "2026-03-30T21:00:00+00:00",
+      "equity": 9938.81
+    },
+    {
+      "t": "2026-03-31T17:00:00+00:00",
+      "equity": 9930.53
+    },
+    {
+      "t": "2026-04-01T13:00:00+00:00",
+      "equity": 9930.53
+    },
+    {
+      "t": "2026-04-02T09:00:00+00:00",
+      "equity": 9878.49
+    },
+    {
+      "t": "2026-04-03T05:00:00+00:00",
+      "equity": 9878.49
+    },
+    {
+      "t": "2026-04-04T01:00:00+00:00",
+      "equity": 9878.49
+    },
+    {
+      "t": "2026-04-04T21:00:00+00:00",
+      "equity": 9878.49
+    },
+    {
+      "t": "2026-04-05T17:00:00+00:00",
+      "equity": 9874.22
+    },
+    {
+      "t": "2026-04-06T13:00:00+00:00",
+      "equity": 9870.94
+    },
+    {
+      "t": "2026-04-07T09:00:00+00:00",
+      "equity": 9867.65
+    },
+    {
+      "t": "2026-04-08T05:00:00+00:00",
+      "equity": 9829.47
+    },
+    {
+      "t": "2026-04-09T01:00:00+00:00",
+      "equity": 9829.47
+    },
+    {
+      "t": "2026-04-09T21:00:00+00:00",
+      "equity": 9829.47
+    },
+    {
+      "t": "2026-04-10T17:00:00+00:00",
+      "equity": 9802.99
+    },
+    {
+      "t": "2026-04-11T13:00:00+00:00",
+      "equity": 9802.99
+    },
+    {
+      "t": "2026-04-12T09:00:00+00:00",
+      "equity": 9794.79
+    },
+    {
+      "t": "2026-04-13T05:00:00+00:00",
+      "equity": 9794.79
+    },
+    {
+      "t": "2026-04-14T01:00:00+00:00",
+      "equity": 9784.34
+    },
+    {
+      "t": "2026-04-14T21:00:00+00:00",
+      "equity": 9776.09
+    },
+    {
+      "t": "2026-04-15T17:00:00+00:00",
+      "equity": 9776.09
+    },
+    {
+      "t": "2026-04-16T13:00:00+00:00",
+      "equity": 9780.89
+    },
+    {
+      "t": "2026-04-17T09:00:00+00:00",
+      "equity": 9801.09
+    },
+    {
+      "t": "2026-04-18T05:00:00+00:00",
+      "equity": 9801.09
+    },
+    {
+      "t": "2026-04-19T01:00:00+00:00",
+      "equity": 9796.36
+    },
+    {
+      "t": "2026-04-19T21:00:00+00:00",
+      "equity": 9784.5
+    },
+    {
+      "t": "2026-04-20T17:00:00+00:00",
+      "equity": 9784.5
+    },
+    {
+      "t": "2026-04-21T13:00:00+00:00",
+      "equity": 9779.17
+    },
+    {
+      "t": "2026-04-22T09:00:00+00:00",
+      "equity": 9779.17
+    },
+    {
+      "t": "2026-04-23T05:00:00+00:00",
+      "equity": 9777.48
+    },
+    {
+      "t": "2026-04-24T01:00:00+00:00",
+      "equity": 9777.48
+    },
+    {
+      "t": "2026-04-24T21:00:00+00:00",
+      "equity": 9769.24
+    },
+    {
+      "t": "2026-04-25T17:00:00+00:00",
+      "equity": 9769.24
+    },
+    {
+      "t": "2026-04-26T13:00:00+00:00",
+      "equity": 9769.02
+    },
+    {
+      "t": "2026-04-27T09:00:00+00:00",
+      "equity": 9769.02
+    },
+    {
+      "t": "2026-04-28T05:00:00+00:00",
+      "equity": 9769.02
+    },
+    {
+      "t": "2026-04-29T01:00:00+00:00",
+      "equity": 9769.02
+    },
+    {
+      "t": "2026-04-29T21:00:00+00:00",
+      "equity": 9766.13
+    },
+    {
+      "t": "2026-04-30T17:00:00+00:00",
+      "equity": 9766.13
+    },
+    {
+      "t": "2026-05-01T13:00:00+00:00",
+      "equity": 9737.53
+    },
+    {
+      "t": "2026-05-02T09:00:00+00:00",
+      "equity": 9734.17
+    },
+    {
+      "t": "2026-05-03T05:00:00+00:00",
+      "equity": 9733.54
+    },
+    {
+      "t": "2026-05-04T01:00:00+00:00",
+      "equity": 9728.32
+    },
+    {
+      "t": "2026-05-04T21:00:00+00:00",
+      "equity": 9728.32
+    },
+    {
+      "t": "2026-05-05T17:00:00+00:00",
+      "equity": 9728.78
+    },
+    {
+      "t": "2026-05-06T13:00:00+00:00",
+      "equity": 9728.78
+    },
+    {
+      "t": "2026-05-07T09:00:00+00:00",
+      "equity": 9738.66
+    },
+    {
+      "t": "2026-05-08T09:00:00+00:00",
+      "equity": 9740.65
+    },
+    {
+      "t": "2026-05-09T05:00:00+00:00",
+      "equity": 9740.65
+    },
+    {
+      "t": "2026-05-10T01:00:00+00:00",
+      "equity": 9740.65
+    },
+    {
+      "t": "2026-05-10T21:00:00+00:00",
+      "equity": 9737.31
+    },
+    {
+      "t": "2026-05-11T17:00:00+00:00",
+      "equity": 9737.31
+    },
+    {
+      "t": "2026-05-12T13:00:00+00:00",
+      "equity": 9744.4
+    },
+    {
+      "t": "2026-05-13T09:00:00+00:00",
+      "equity": 9744.4
+    },
+    {
+      "t": "2026-05-14T05:00:00+00:00",
+      "equity": 9743.94
+    },
+    {
+      "t": "2026-05-15T01:00:00+00:00",
+      "equity": 9743.94
+    },
+    {
+      "t": "2026-05-15T21:00:00+00:00",
+      "equity": 9743.94
+    },
+    {
+      "t": "2026-05-16T17:00:00+00:00",
+      "equity": 9743.94
+    },
+    {
+      "t": "2026-05-17T13:00:00+00:00",
+      "equity": 9754.46
+    },
+    {
+      "t": "2026-05-18T09:00:00+00:00",
+      "equity": 9762.53
+    },
+    {
+      "t": "2026-05-19T05:00:00+00:00",
+      "equity": 9764.58
+    },
+    {
+      "t": "2026-05-20T01:00:00+00:00",
+      "equity": 9767.9
+    },
+    {
+      "t": "2026-05-20T21:00:00+00:00",
+      "equity": 9755.48
+    },
+    {
+      "t": "2026-05-21T17:00:00+00:00",
+      "equity": 9755.48
+    },
+    {
+      "t": "2026-05-22T13:00:00+00:00",
+      "equity": 9756.08
+    },
+    {
+      "t": "2026-05-23T09:00:00+00:00",
+      "equity": 9761.26
+    },
+    {
+      "t": "2026-05-24T05:00:00+00:00",
+      "equity": 9750.25
+    },
+    {
+      "t": "2026-05-25T01:00:00+00:00",
+      "equity": 9736.51
+    },
+    {
+      "t": "2026-05-25T21:00:00+00:00",
+      "equity": 9736.51
+    },
+    {
+      "t": "2026-05-26T17:00:00+00:00",
+      "equity": 9721.86
+    },
+    {
+      "t": "2026-05-27T13:00:00+00:00",
+      "equity": 9714.97
+    },
+    {
+      "t": "2026-05-28T09:00:00+00:00",
+      "equity": 9714.97
+    },
+    {
+      "t": "2026-05-29T05:00:00+00:00",
+      "equity": 9692.2
+    },
+    {
+      "t": "2026-05-30T01:00:00+00:00",
+      "equity": 9692.2
+    },
+    {
+      "t": "2026-05-30T21:00:00+00:00",
+      "equity": 9692.2
+    },
+    {
+      "t": "2026-05-31T17:00:00+00:00",
+      "equity": 9689.26
+    },
+    {
+      "t": "2026-06-01T13:00:00+00:00",
+      "equity": 9697.02
+    },
+    {
+      "t": "2026-06-02T09:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-03T05:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-04T01:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-04T21:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-05T17:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-06T13:00:00+00:00",
+      "equity": 9686.49
+    },
+    {
+      "t": "2026-06-07T09:00:00+00:00",
+      "equity": 9683.0
+    },
+    {
+      "t": "2026-06-08T05:00:00+00:00",
+      "equity": 9683.0
+    },
+    {
+      "t": "2026-06-09T01:00:00+00:00",
+      "equity": 9670.75
+    },
+    {
+      "t": "2026-06-09T21:00:00+00:00",
+      "equity": 9670.75
+    },
+    {
+      "t": "2026-06-10T17:00:00+00:00",
+      "equity": 9670.75
+    },
+    {
+      "t": "2026-06-11T13:00:00+00:00",
+      "equity": 9672.96
+    },
+    {
+      "t": "2026-06-12T09:00:00+00:00",
+      "equity": 9674.48
+    },
+    {
+      "t": "2026-06-13T05:00:00+00:00",
+      "equity": 9674.48
+    },
+    {
+      "t": "2026-06-14T01:00:00+00:00",
+      "equity": 9671.58
+    },
+    {
+      "t": "2026-06-14T21:00:00+00:00",
+      "equity": 9643.81
+    },
+    {
+      "t": "2026-06-15T17:00:00+00:00",
+      "equity": 9643.81
+    },
+    {
+      "t": "2026-06-16T13:00:00+00:00",
+      "equity": 9643.81
+    },
+    {
+      "t": "2026-06-17T09:00:00+00:00",
+      "equity": 9642.72
+    },
+    {
+      "t": "2026-06-18T05:00:00+00:00",
+      "equity": 9642.72
+    },
+    {
+      "t": "2026-06-19T01:00:00+00:00",
+      "equity": 9642.72
+    },
+    {
+      "t": "2026-06-19T21:00:00+00:00",
+      "equity": 9642.72
+    },
+    {
+      "t": "2026-06-20T17:00:00+00:00",
+      "equity": 9654.67
+    },
+    {
+      "t": "2026-06-21T13:00:00+00:00",
+      "equity": 9654.67
+    },
+    {
+      "t": "2026-06-22T09:00:00+00:00",
+      "equity": 9628.37
+    },
+    {
+      "t": "2026-06-23T05:00:00+00:00",
+      "equity": 9628.37
+    },
+    {
+      "t": "2026-06-24T01:00:00+00:00",
+      "equity": 9628.37
+    },
+    {
+      "t": "2026-06-24T21:00:00+00:00",
+      "equity": 9642.38
+    },
+    {
+      "t": "2026-06-25T17:00:00+00:00",
+      "equity": 9628.16
+    },
+    {
+      "t": "2026-06-26T13:00:00+00:00",
+      "equity": 9628.16
+    },
+    {
+      "t": "2026-06-27T09:00:00+00:00",
+      "equity": 9628.16
+    },
+    {
+      "t": "2026-06-28T05:00:00+00:00",
+      "equity": 9617.55
+    },
+    {
+      "t": "2026-06-29T01:00:00+00:00",
+      "equity": 9617.55
+    },
+    {
+      "t": "2026-06-29T21:00:00+00:00",
+      "equity": 9619.22
+    },
+    {
+      "t": "2026-06-30T17:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-01T13:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-02T09:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-03T05:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-04T01:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-04T21:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-05T17:00:00+00:00",
+      "equity": 9593.02
+    },
+    {
+      "t": "2026-07-06T13:00:00+00:00",
+      "equity": 9597.88
+    },
+    {
+      "t": "2026-07-07T09:00:00+00:00",
+      "equity": 9588.17
+    },
+    {
+      "t": "2026-07-08T05:00:00+00:00",
+      "equity": 9588.17
+    },
+    {
+      "t": "2026-07-09T05:00:00+00:00",
+      "equity": 9588.17
+    },
+    {
+      "t": "2026-07-10T01:00:00+00:00",
+      "equity": 9607.49
+    },
+    {
+      "t": "2026-07-10T21:00:00+00:00",
+      "equity": 9607.49
+    },
+    {
+      "t": "2026-07-11T17:00:00+00:00",
+      "equity": 9607.49
+    },
+    {
+      "t": "2026-07-12T13:00:00+00:00",
+      "equity": 9603.94
+    },
+    {
+      "t": "2026-07-13T09:00:00+00:00",
+      "equity": 9615.89
+    },
+    {
+      "t": "2026-07-14T05:00:00+00:00",
+      "equity": 9613.15
+    },
+    {
+      "t": "2026-07-15T01:00:00+00:00",
+      "equity": 9625.59
+    },
+    {
+      "t": "2026-07-15T21:00:00+00:00",
+      "equity": 9625.59
+    },
+    {
+      "t": "2026-07-16T17:00:00+00:00",
+      "equity": 9624.33
+    },
+    {
+      "t": "2026-07-17T13:00:00+00:00",
+      "equity": 9624.33
+    },
+    {
+      "t": "2026-07-18T09:00:00+00:00",
+      "equity": 9626.42
+    },
+    {
+      "t": "2026-07-19T05:00:00+00:00",
+      "equity": 9650.54
+    },
+    {
+      "t": "2026-07-20T01:00:00+00:00",
+      "equity": 9646.26
+    },
+    {
+      "t": "2026-07-20T21:00:00+00:00",
+      "equity": 9675.77
+    },
+    {
+      "t": "2026-07-21T17:00:00+00:00",
+      "equity": 9666.39
+    },
+    {
+      "t": "2026-07-22T13:00:00+00:00",
+      "equity": 9666.39
+    },
+    {
+      "t": "2026-07-23T09:00:00+00:00",
+      "equity": 9662.43
+    },
+    {
+      "t": "2026-07-24T05:00:00+00:00",
+      "equity": 9662.43
+    },
+    {
+      "t": "2026-07-25T01:00:00+00:00",
+      "equity": 9651.53
+    },
+    {
+      "t": "2026-07-25T21:00:00+00:00",
+      "equity": 9651.53
+    },
+    {
+      "t": "2026-07-26T17:00:00+00:00",
+      "equity": 9651.53
+    },
+    {
+      "t": "2026-07-27T13:00:00+00:00",
+      "equity": 9651.53
+    },
+    {
+      "t": "2026-07-28T09:00:00+00:00",
+      "equity": 9647.7
+    },
+    {
+      "t": "2026-07-29T05:00:00+00:00",
+      "equity": 9665.45
+    },
+    {
+      "t": "2026-07-30T01:00:00+00:00",
+      "equity": 9652.82
+    },
+    {
+      "t": "2026-07-30T21:00:00+00:00",
+      "equity": 9644.81
+    },
+    {
+      "t": "2026-07-31T17:00:00+00:00",
+      "equity": 9644.81
+    },
+    {
+      "t": "2026-08-01T13:00:00+00:00",
+      "equity": 9644.81
+    },
+    {
+      "t": "2026-08-02T09:00:00+00:00",
+      "equity": 9649.14
+    },
+    {
+      "t": "2026-08-03T05:00:00+00:00",
+      "equity": 9649.13
+    },
+    {
+      "t": "2026-08-04T01:00:00+00:00",
+      "equity": 9648.51
+    },
+    {
+      "t": "2026-08-04T21:00:00+00:00",
+      "equity": 9647.67
+    },
+    {
+      "t": "2026-08-05T17:00:00+00:00",
+      "equity": 9647.67
+    },
+    {
+      "t": "2026-08-06T13:00:00+00:00",
+      "equity": 9618.79
+    },
+    {
+      "t": "2026-08-07T09:00:00+00:00",
+      "equity": 9618.79
+    },
+    {
+      "t": "2026-08-08T05:00:00+00:00",
+      "equity": 9624.55
+    },
+    {
+      "t": "2026-08-09T01:00:00+00:00",
+      "equity": 9624.55
+    },
+    {
+      "t": "2026-08-09T21:00:00+00:00",
+      "equity": 9622.88
+    },
+    {
+      "t": "2026-08-10T17:00:00+00:00",
+      "equity": 9638.55
+    },
+    {
+      "t": "2026-08-11T13:00:00+00:00",
+      "equity": 9633.69
+    },
+    {
+      "t": "2026-08-12T09:00:00+00:00",
+      "equity": 9629.59
+    },
+    {
+      "t": "2026-08-13T05:00:00+00:00",
+      "equity": 9629.77
+    },
+    {
+      "t": "2026-08-14T01:00:00+00:00",
+      "equity": 9617.68
+    },
+    {
+      "t": "2026-08-14T21:00:00+00:00",
+      "equity": 9617.68
+    },
+    {
+      "t": "2026-08-15T17:00:00+00:00",
+      "equity": 9617.68
+    },
+    {
+      "t": "2026-08-16T13:00:00+00:00",
+      "equity": 9615.55
+    },
+    {
+      "t": "2026-08-17T09:00:00+00:00",
+      "equity": 9615.55
+    },
+    {
+      "t": "2026-08-18T05:00:00+00:00",
+      "equity": 9615.98
+    },
+    {
+      "t": "2026-08-19T01:00:00+00:00",
+      "equity": 9627.55
+    },
+    {
+      "t": "2026-08-19T21:00:00+00:00",
+      "equity": 9627.55
+    },
+    {
+      "t": "2026-08-20T17:00:00+00:00",
+      "equity": 9627.55
+    },
+    {
+      "t": "2026-08-21T13:00:00+00:00",
+      "equity": 9627.55
+    },
+    {
+      "t": "2026-08-22T09:00:00+00:00",
+      "equity": 9630.2
+    },
+    {
+      "t": "2026-08-23T05:00:00+00:00",
+      "equity": 9629.59
+    },
+    {
+      "t": "2026-08-24T01:00:00+00:00",
+      "equity": 9645.29
+    },
+    {
+      "t": "2026-08-24T21:00:00+00:00",
+      "equity": 9675.92
+    },
+    {
+      "t": "2026-08-25T17:00:00+00:00",
+      "equity": 9686.92
+    },
+    {
+      "t": "2026-08-26T13:00:00+00:00",
+      "equity": 9684.08
+    },
+    {
+      "t": "2026-08-27T09:00:00+00:00",
+      "equity": 9681.68
+    },
+    {
+      "t": "2026-08-28T05:00:00+00:00",
+      "equity": 9681.68
+    },
+    {
+      "t": "2026-08-29T01:00:00+00:00",
+      "equity": 9681.68
+    },
+    {
+      "t": "2026-08-29T21:00:00+00:00",
+      "equity": 9681.68
+    },
+    {
+      "t": "2026-08-30T17:00:00+00:00",
+      "equity": 9681.68
+    },
+    {
+      "t": "2026-08-31T13:00:00+00:00",
+      "equity": 9655.39
+    },
+    {
+      "t": "2026-09-01T09:00:00+00:00",
+      "equity": 9656.53
+    },
+    {
+      "t": "2026-09-02T05:00:00+00:00",
+      "equity": 9663.46
+    },
+    {
+      "t": "2026-09-03T01:00:00+00:00",
+      "equity": 9663.46
+    },
+    {
+      "t": "2026-09-03T21:00:00+00:00",
+      "equity": 9663.46
+    },
+    {
+      "t": "2026-09-04T17:00:00+00:00",
+      "equity": 9660.21
+    },
+    {
+      "t": "2026-09-05T13:00:00+00:00",
+      "equity": 9660.21
+    },
+    {
+      "t": "2026-09-06T09:00:00+00:00",
+      "equity": 9660.2
+    },
+    {
+      "t": "2026-09-07T05:00:00+00:00",
+      "equity": 9663.71
+    },
+    {
+      "t": "2026-09-08T01:00:00+00:00",
+      "equity": 9683.31
+    },
+    {
+      "t": "2026-09-08T21:00:00+00:00",
+      "equity": 9685.85
+    },
+    {
+      "t": "2026-09-09T21:00:00+00:00",
+      "equity": 9698.74
+    },
+    {
+      "t": "2026-09-10T17:00:00+00:00",
+      "equity": 9675.48
+    },
+    {
+      "t": "2026-09-11T13:00:00+00:00",
+      "equity": 9687.6
+    },
+    {
+      "t": "2026-09-12T09:00:00+00:00",
+      "equity": 9697.41
+    },
+    {
+      "t": "2026-09-13T05:00:00+00:00",
+      "equity": 9697.41
+    },
+    {
+      "t": "2026-09-14T01:00:00+00:00",
+      "equity": 9669.15
+    },
+    {
+      "t": "2026-09-14T21:00:00+00:00",
+      "equity": 9669.15
+    },
+    {
+      "t": "2026-09-15T17:00:00+00:00",
+      "equity": 9669.66
+    },
+    {
+      "t": "2026-09-16T13:00:00+00:00",
+      "equity": 9669.16
+    },
+    {
+      "t": "2026-09-17T09:00:00+00:00",
+      "equity": 9670.56
+    },
+    {
+      "t": "2026-09-18T05:00:00+00:00",
+      "equity": 9670.56
+    },
+    {
+      "t": "2026-09-19T01:00:00+00:00",
+      "equity": 9665.64
+    },
+    {
+      "t": "2026-09-19T21:00:00+00:00",
+      "equity": 9665.64
+    },
+    {
+      "t": "2026-09-20T17:00:00+00:00",
+      "equity": 9663.69
+    },
+    {
+      "t": "2026-09-21T13:00:00+00:00",
+      "equity": 9662.69
+    },
+    {
+      "t": "2026-09-22T09:00:00+00:00",
+      "equity": 9662.69
+    },
+    {
+      "t": "2026-09-23T05:00:00+00:00",
+      "equity": 9658.33
+    },
+    {
+      "t": "2026-09-24T01:00:00+00:00",
+      "equity": 9658.33
+    },
+    {
+      "t": "2026-09-24T21:00:00+00:00",
+      "equity": 9667.28
+    },
+    {
+      "t": "2026-09-25T17:00:00+00:00",
+      "equity": 9673.16
+    },
+    {
+      "t": "2026-09-26T13:00:00+00:00",
+      "equity": 9673.16
+    },
+    {
+      "t": "2026-09-27T09:00:00+00:00",
+      "equity": 9673.16
+    },
+    {
+      "t": "2026-09-28T05:00:00+00:00",
+      "equity": 9681.79
+    },
+    {
+      "t": "2026-09-29T01:00:00+00:00",
+      "equity": 9681.79
+    },
+    {
+      "t": "2026-09-29T21:00:00+00:00",
+      "equity": 9684.75
+    },
+    {
+      "t": "2026-09-30T17:00:00+00:00",
+      "equity": 9683.47
+    },
+    {
+      "t": "2026-10-01T13:00:00+00:00",
+      "equity": 9671.8
+    },
+    {
+      "t": "2026-10-02T09:00:00+00:00",
+      "equity": 9671.8
+    },
+    {
+      "t": "2026-10-03T05:00:00+00:00",
+      "equity": 9654.18
+    },
+    {
+      "t": "2026-10-04T01:00:00+00:00",
+      "equity": 9654.18
+    },
+    {
+      "t": "2026-10-04T21:00:00+00:00",
+      "equity": 9653.92
+    },
+    {
+      "t": "2026-10-05T17:00:00+00:00",
+      "equity": 9650.5
+    },
+    {
+      "t": "2026-10-06T13:00:00+00:00",
+      "equity": 9647.16
+    },
+    {
+      "t": "2026-10-07T09:00:00+00:00",
+      "equity": 9647.16
+    },
+    {
+      "t": "2026-10-08T05:00:00+00:00",
+      "equity": 9647.16
+    },
+    {
+      "t": "2026-10-09T01:00:00+00:00",
+      "equity": 9647.16
+    },
+    {
+      "t": "2026-10-09T21:00:00+00:00",
+      "equity": 9647.16
+    },
+    {
+      "t": "2026-10-10T17:00:00+00:00",
+      "equity": 9647.16
+    }
+  ],
+  "trade_breakdown": [
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.83,
+      "confidence": 0.6847756088672239,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.86,
+      "confidence": 0.6027951310140233,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.25,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.85,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.41,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.14,
+      "confidence": 0.7349583254531572,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.76,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -2.16,
+      "confidence": 0.7055131604291418,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.06,
+      "confidence": 0.6594343562784759,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.11,
+      "confidence": 0.7625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.82,
+      "confidence": 0.6625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.9,
+      "confidence": 0.7145797502884423,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.5,
+      "confidence": 0.7353538335486905,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.12,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.28,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 2.02,
+      "confidence": 0.634928727134396,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 2.39,
+      "confidence": 0.653940550109533,
+      "volume_spike_ratio": null,
+      "fills": 2
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.98,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.48,
+      "confidence": 0.6217011582976221,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -2.16,
+      "confidence": 0.7710104980047428,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.65,
+      "confidence": 0.6299305011227048,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.6070380834500712,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.13,
+      "confidence": 0.6344639713265596,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.79,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.61,
+      "confidence": 0.6646217426135986,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.42,
+      "confidence": 0.7429341009638822,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.67,
+      "confidence": 0.6529397509652511,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.49,
+      "confidence": 0.7039908025245465,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.09,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 2.89,
+      "confidence": 0.643811423692364,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.89,
+      "confidence": 0.6480508791935953,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.31,
+      "confidence": 0.6544016348862758,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.6068730588015027,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.0,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.18,
+      "confidence": 0.6625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.86,
+      "confidence": 0.751538517416471,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.18,
+      "confidence": 0.772269249519825,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.0,
+      "confidence": 0.6138092363515825,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.69,
+      "confidence": 0.625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -1.98,
+      "confidence": 0.6124188694806044,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.03,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.19,
+      "confidence": 0.7459051925542365,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.34,
+      "confidence": 0.7062000539330677,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.09,
+      "confidence": 0.6296555324341785,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.82,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.57,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.65,
+      "confidence": 0.7795771739547007,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.41,
+      "confidence": 0.7625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.7331227551684898,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.88,
+      "confidence": 0.6140330769569389,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.8,
+      "confidence": 0.721867773300368,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.24,
+      "confidence": 0.6686640207212241,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.58,
+      "confidence": 0.6555557344179894,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.79,
+      "confidence": 0.6407395748297877,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.12,
+      "confidence": 0.6718517829397359,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.73,
+      "confidence": 0.6205713517571951,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.6612730754966978,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.6641327874932954,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.87,
+      "confidence": 0.616981994980899,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.66,
+      "confidence": 0.692338012016934,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.67,
+      "confidence": 0.671730825013256,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.43,
+      "confidence": 0.7590036580923755,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.22,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.08,
+      "confidence": 0.7278085725243865,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.14,
+      "confidence": 0.7038482641217141,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.43,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.08,
+      "confidence": 0.6056668551944386,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.27,
+      "confidence": 0.6636433916192107,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.7483421868564644,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.43,
+      "confidence": 0.7562993733879659,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.15,
+      "confidence": 0.625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.21,
+      "confidence": 0.6510124459821575,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.17,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.13,
+      "confidence": 0.6913637046243133,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.53,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.22,
+      "confidence": 0.6299920760658277,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.55,
+      "confidence": 0.6735241878279211,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.34,
+      "confidence": 0.653717266179376,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.06,
+      "confidence": 0.6206444594235424,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.02,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.24,
+      "confidence": 0.697951096845787,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.07,
+      "confidence": 0.707819286305476,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.52,
+      "confidence": 0.6541361695402146,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.4,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.75,
+      "confidence": 0.6447108709752749,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.12,
+      "confidence": 0.7008853271455606,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.29,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.05,
+      "confidence": 0.635563899038747,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.23,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.07,
+      "confidence": 0.7625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.59,
+      "confidence": 0.6868029449553742,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.01,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.29,
+      "confidence": 0.7954876302370402,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.47,
+      "confidence": 0.7470613477882724,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.13,
+      "confidence": 0.7590947496147221,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.59,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -2.22,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.18,
+      "confidence": 0.7997181345456127,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.17,
+      "confidence": 0.6422958484617222,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.24,
+      "confidence": 0.6562100939506565,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.14,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.51,
+      "confidence": 0.6722593971141735,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.06,
+      "confidence": 0.7425161528645253,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -1.6,
+      "confidence": 0.634764690534975,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.01,
+      "confidence": 0.6389400797261942,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.7824465581204609,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.6890673602680236,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.58,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.62,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.04,
+      "confidence": 0.7042418587996928,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.29,
+      "confidence": 0.7461813787016567,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.7288133976892983,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.63,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.59,
+      "confidence": 0.6347050997896925,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.35,
+      "confidence": 0.637344670627108,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.96,
+      "confidence": 0.7536854205195779,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.83,
+      "confidence": 0.7753770958847985,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.15,
+      "confidence": 0.7549691756219497,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.6,
+      "confidence": 0.7269625812980778,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.06,
+      "confidence": 0.6812431354933131,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.69,
+      "confidence": 0.6072916782657647,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.52,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.28,
+      "confidence": 0.7484846637067599,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 2.35,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.14,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.42,
+      "confidence": 0.6908733883133921,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 3.12,
+      "confidence": 0.6788485842871324,
+      "volume_spike_ratio": null,
+      "fills": 2
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.22,
+      "confidence": 0.7660624466378065,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.03,
+      "confidence": 0.7260040085931859,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.78,
+      "confidence": 0.7840142529310131,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.53,
+      "confidence": 0.6267873609859426,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.22,
+      "confidence": 0.6864591152393941,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.91,
+      "confidence": 0.7516361683451075,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 2.25,
+      "confidence": 0.7215777338535793,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.07,
+      "confidence": 0.6024153202245263,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.23,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.85,
+      "confidence": 0.6212730310117265,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.03,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.05,
+      "confidence": 0.6026966063043473,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.2,
+      "confidence": 0.6261493121438353,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.5,
+      "confidence": 0.6645382502872366,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.49,
+      "confidence": 0.6301013410002276,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.54,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.38,
+      "confidence": 0.7707032003935314,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.16,
+      "confidence": 0.6014983618685047,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.5,
+      "confidence": 0.6408581135826641,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.14,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.79,
+      "confidence": 0.7096312612694987,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.723747722990611,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.35,
+      "confidence": 0.7470657600013729,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -1.6,
+      "confidence": 0.7274479560742887,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.71,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.99,
+      "confidence": 0.7032172649744183,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.17,
+      "confidence": 0.6789156591091082,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.07,
+      "confidence": 0.6771354817032597,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.05,
+      "confidence": 0.7625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.01,
+      "confidence": 0.7707974091718772,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.77,
+      "confidence": 0.6284541533034282,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.02,
+      "confidence": 0.6434756747777263,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.36,
+      "confidence": 0.6037137094968409,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.31,
+      "confidence": 0.7711538461538461,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.43,
+      "confidence": 0.6981159917811018,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.24,
+      "confidence": 0.7308738560278687,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.58,
+      "confidence": 0.6563733358010397,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.42,
+      "confidence": 0.707755406687919,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.681631989891725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.01,
+      "confidence": 0.6081684672706064,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.53,
+      "confidence": 0.6326845246792977,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.29,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.08,
+      "confidence": 0.6,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.53,
+      "confidence": 0.6229195049464749,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.13,
+      "confidence": 0.6019093222965352,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -1.13,
+      "confidence": 0.6662243524883946,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.09,
+      "confidence": 0.7445101298145995,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.79,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.8,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.71,
+      "confidence": 0.6522762386038891,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.619718818881428,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.28,
+      "confidence": 0.723981925830641,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.23,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.01,
+      "confidence": 0.6948698796733112,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.6171147716440228,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.1,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.6842414746167726,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.52,
+      "confidence": 0.6227615096974312,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.04,
+      "confidence": 0.7558365424826249,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 3.2,
+      "confidence": 0.7010433732051147,
+      "volume_spike_ratio": null,
+      "fills": 2
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.47,
+      "confidence": 0.7769230769230769,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.05,
+      "confidence": 0.6625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.12,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.14,
+      "confidence": 0.6164737073753562,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.6518628053401342,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.08,
+      "confidence": 0.7447164581808824,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.71,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.02,
+      "confidence": 0.625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.02,
+      "confidence": 0.7101356539325058,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.24,
+      "confidence": 0.6020041617724761,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.01,
+      "confidence": 0.6056014800706608,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.4,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.36,
+      "confidence": 0.6890336284488489,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.92,
+      "confidence": 0.680176600209144,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.68,
+      "confidence": 0.7358648217271795,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "LOCK_SL",
+      "pnl_pct": 1.45,
+      "confidence": 0.7192307692307692,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.24,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.01,
+      "confidence": 0.7287500402591252,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.2,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.49,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.84,
+      "confidence": 0.629885349634898,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -2.28,
+      "confidence": 0.6998223484866043,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 6.13,
+      "confidence": 0.6480769230769231,
+      "volume_spike_ratio": null,
+      "fills": 3
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.55,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "SL",
+      "pnl_pct": -2.6,
+      "confidence": 0.6433578403374441,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.0,
+      "confidence": 0.6445615513432271,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.17,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.07,
+      "confidence": 0.7523270212241752,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.42,
+      "confidence": 0.6611159725901163,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.03,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.17,
+      "confidence": 0.725,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.1,
+      "confidence": 0.7360652102801726,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.01,
+      "confidence": 0.6672362919035095,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.15,
+      "confidence": 0.6717135241327781,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.09,
+      "confidence": 0.6875,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.33,
+      "confidence": 0.65,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.06,
+      "confidence": 0.6312476850173308,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.16,
+      "confidence": 0.6154775244956519,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.49,
+      "confidence": 0.7,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.36,
+      "confidence": 0.65502142932863,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.15,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.39,
+      "confidence": 0.6625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 1.01,
+      "confidence": 0.625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.3,
+      "confidence": 0.6621322984173537,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.05,
+      "confidence": 0.6492486749993439,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.66,
+      "confidence": 0.8,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.41,
+      "confidence": 0.6478470636705205,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "LONG",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.97,
+      "confidence": 0.654597533649918,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.26,
+      "confidence": 0.6665320969318604,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": 0.4,
+      "confidence": 0.7625,
+      "volume_spike_ratio": null,
+      "fills": 1
+    },
+    {
+      "direction": "SHORT",
+      "regime": "",
+      "setup": "intraday",
+      "signal_type": "limit_scanner",
+      "exit_reason": "PULLBACK_TIME_STOP",
+      "pnl_pct": -0.5,
+      "confidence": 0.6197869370811848,
+      "volume_spike_ratio": null,
+      "fills": 1
+    }
+  ]
+}

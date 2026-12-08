@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 
 lab_router = APIRouter()
 
@@ -131,6 +131,9 @@ class LabRunRequest(BaseModel):
     # ``scanner_config``, checked by the same reader the runner uses.
     scanner: str = ""
     scanner_config: Optional[dict] = None
+    # The 4h trend filter a card's run applied (its gate block's `trend_4h`).
+    # Strict: a 1 or a "true" is not the switch (lax parsing reads both as on).
+    trend_4h: Optional[StrictBool] = None
 
 
 def _datasets() -> dict[str, dict]:
@@ -319,6 +322,10 @@ def _preset_gate_args(req: LabRunRequest) -> tuple[list[str], dict]:
     scanner_args, scanner_params = _scanner_args(req)
     gate_args += scanner_args
     gate_params.update(scanner_params)
+    if req.trend_4h is True:
+        # The runner's switch (`--trend-4h`): off is no flag, as on the card.
+        gate_args.append("--trend-4h")
+        gate_params["trend_4h"] = True
     breaker_args, breaker_params = _breaker_args(req)
     gate_args += breaker_args
     gate_params.update(breaker_params)

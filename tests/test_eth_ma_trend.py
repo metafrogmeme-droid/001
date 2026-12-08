@@ -409,3 +409,26 @@ def test_a_cross_on_the_last_bar_is_counted_as_pending_not_dropped():
     at_close = _run(bars, _cfg(ma_fast=1, ma_slow=2, lookback_size=4, slippage_pct=0.0,
                                fill_mode="close"))
     assert at_close.total_entries_pending_at_end == 0
+
+
+def test_a_walk_forward_fold_reads_the_history_it_is_handed():
+    """A walk-forward fold hands each engine its earlier bars as history
+    (``fold_history_bars``). The book read only the fold's own bars, so in a
+    fold shorter than its slow window it never formed an average, never
+    traded, and every eth ma trend fold read "took no trade"."""
+    bars = _bars(_closes_long_then_short(50, 200), "ETH/USDT:USDT")
+    fold, history = bars[150:], bars[:150]
+
+    def run(context):
+        pb = PortfolioBacktester(_cfg(), symbols=["ETH/USDT:USDT"])
+        try:
+            return asyncio.run(pb.run({"ETH/USDT:USDT": fold}, context))
+        finally:
+            pb.cleanup()
+
+    # 100 bars cannot hold a 200-bar average.
+    assert run(None).total_trades == 0
+    # With the 150 bars before them it forms at once: the 130s put the fast
+    # average over the slow one, and the 40s turn it.
+    with_history = run({"ETH/USDT:USDT": history})
+    assert [t.direction for t in with_history.trades] == ["LONG", "SHORT"]
