@@ -125,7 +125,7 @@ def stored_users() -> dict:
     with path.open("r", encoding="utf-8") as handle:
         data = json.load(handle)
     if not isinstance(data, dict):
-        raise ValueError("data/users.json is not a mapping")
+        raise ValueError("the stored user file is not a mapping")
     return data
 
 
