@@ -427,6 +427,21 @@ def execution_left_resting(result: str) -> bool:
     return isinstance(result, str) and RESTING_ANSWER in result
 
 
+def lists_swap(markets: Any, swap_symbol: str) -> bool:
+    """Whether a venue's market list holds a perpetual under ``swap_symbol``.
+
+    The one reading of "this venue lists the perpetual": the execute gate's
+    futures-only refusal and ``LiveExecutor.futures_market_listed`` (the v2.1
+    board's Open buttons) both ask it, so a button is never offered for a
+    symbol the gate would refuse, nor hidden for one it would take.
+    """
+    return swap_symbol in markets or any(
+        m.get("swap") and m.get("symbol") == swap_symbol
+        for m in markets.values()
+        if isinstance(m, dict)
+    )
+
+
 def execution_indicates_failure(result: str) -> bool:
     """True when execute()'s result string means NO live position resulted.
 
@@ -2792,6 +2807,17 @@ class LiveExecutor:
     def record_api_success(self) -> None:
         """Reset API error count on success."""
         self._api_error_count = 0
+
+    async def futures_market_listed(self, symbol: str) -> bool:
+        """Whether this venue lists a perpetual for ``symbol``: the execute
+        gate's own reading (`lists_swap` over the venue's market list).
+
+        Raises when the market list cannot be read. A caller that cannot read
+        it has no answer, and must not treat that as listed or as unlisted.
+        """
+        exchange = await self._get_exchange()
+        markets = await exchange.load_markets()
+        return lists_swap(markets, self._venue.swap_symbol(symbol))
 
     async def _get_exchange(self) -> ccxt.Exchange:
         """Get the authenticated exchange instance for this executor's venue.
@@ -9146,11 +9172,7 @@ class LiveExecutor:
                 # Venue-mapped perp symbol (Bitget "X/USDT:USDT",
                 # Hyperliquid "X/USDC:USDC") — never double-append.
                 swap_symbol = self._venue.swap_symbol(symbol)
-                has_futures = swap_symbol in markets or any(
-                    m.get("swap") and m.get("symbol") == swap_symbol
-                    for m in markets.values()
-                    if isinstance(m, dict)
-                )
+                has_futures = lists_swap(markets, swap_symbol)
                 if not has_futures:
                     # FUTURES ONLY MODE: block trade if no futures market exists
                     audit(trade_log,

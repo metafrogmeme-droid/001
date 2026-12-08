@@ -1,0 +1,876 @@
+{
+  "mode": "portfolio_walk_forward",
+  "recorded_at": "2026-12-07T18:05:46+00:00",
+  "code_sha": "50d8c5cdc31f37633f73b5b059df77daecd3c94b",
+  "dataset": "benchmark/limit_scanner_1h",
+  "honest": true,
+  "folds_requested": 4,
+  "folds_run": 4,
+  "profitable_folds": 0,
+  "mean_oos_return_pct": -0.5825,
+  "worst_oos_return_pct": -1.19,
+  "pooled_trades": 132,
+  "pooled": {
+    "trades": 132,
+    "fills": 134,
+    "wins": 57,
+    "losses": 75,
+    "flat": 0,
+    "net_usd": -232.9,
+    "gross_win_usd": 492.96,
+    "gross_loss_usd": 725.86,
+    "win_rate": 0.4318181818181818,
+    "pf": 0.6791392279502937,
+    "mean_net_usd": -1.7643939393939403
+  },
+  "data_source": "frozen_snapshot:d0c01b8b0cc4c9913cf30ade61db04c1b36291c496fba66903a6058104691365",
+  "universe": {
+    "requested": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT",
+      "LAB/USDT:USDT",
+      "ZEC/USDT:USDT",
+      "XRP/USDT:USDT",
+      "DOGE/USDT:USDT",
+      "TAO/USDT:USDT",
+      "HYPE/USDT:USDT",
+      "BNB/USDT:USDT",
+      "SUI/USDT:USDT",
+      "ADA/USDT:USDT",
+      "LINK/USDT:USDT",
+      "ENA/USDT:USDT",
+      "ONDO/USDT:USDT",
+      "BCH/USDT:USDT",
+      "AVAX/USDT:USDT",
+      "NEAR/USDT:USDT",
+      "AAVE/USDT:USDT",
+      "WLD/USDT:USDT",
+      "XPL/USDT:USDT",
+      "XLM/USDT:USDT",
+      "TRUMP/USDT:USDT",
+      "M/USDT:USDT",
+      "INJ/USDT:USDT",
+      "SEI/USDT:USDT",
+      "PEPE/USDT:USDT",
+      "SHIB/USDT:USDT",
+      "XAU/USDT:USDT",
+      "XAG/USDT:USDT",
+      "XPT/USDT:USDT",
+      "XPD/USDT:USDT",
+      "PAXG/USDT:USDT",
+      "XAUT/USDT:USDT"
+    ],
+    "measured": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT",
+      "LAB/USDT:USDT",
+      "ZEC/USDT:USDT",
+      "XRP/USDT:USDT",
+      "DOGE/USDT:USDT",
+      "TAO/USDT:USDT",
+      "HYPE/USDT:USDT",
+      "BNB/USDT:USDT",
+      "SUI/USDT:USDT",
+      "ADA/USDT:USDT",
+      "LINK/USDT:USDT",
+      "ENA/USDT:USDT",
+      "ONDO/USDT:USDT",
+      "BCH/USDT:USDT",
+      "AVAX/USDT:USDT",
+      "NEAR/USDT:USDT",
+      "AAVE/USDT:USDT",
+      "WLD/USDT:USDT",
+      "XPL/USDT:USDT",
+      "XLM/USDT:USDT",
+      "TRUMP/USDT:USDT",
+      "M/USDT:USDT",
+      "INJ/USDT:USDT",
+      "SEI/USDT:USDT",
+      "PEPE/USDT:USDT",
+      "SHIB/USDT:USDT",
+      "XAU/USDT:USDT",
+      "XAG/USDT:USDT",
+      "XPT/USDT:USDT",
+      "XPD/USDT:USDT",
+      "PAXG/USDT:USDT",
+      "XAUT/USDT:USDT"
+    ],
+    "dropped": []
+  },
+  "commission_pct": 0.06,
+  "slippage_pct": 0.05,
+  "fill_mode": "next_open",
+  "fold_history_bars": 4824,
+  "breaker_reset_bars": 24,
+  "until": null,
+  "wf_start": "2026-07-01T00:00:00+00:00",
+  "leverage": 5,
+  "folds": [
+    {
+      "fold": 0,
+      "oos_start": "2026-07-01 00:00:00+00:00",
+      "oos_end": "2026-07-26 09:00:00+00:00",
+      "trades": 31,
+      "return_pct": -0.21,
+      "win_rate": 0.4194,
+      "max_dd_pct": 0.73,
+      "profit_factor": 0.82,
+      "sharpe": -2.96,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": 2.11,
+          "win_rate": 0.3333
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "LAB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ZEC/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 0.74,
+          "win_rate": 0.5
+        },
+        "XRP/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": 7.0,
+          "win_rate": 0.6667
+        },
+        "DOGE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TAO/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -5.83,
+          "win_rate": 0.0
+        },
+        "HYPE/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -19.44,
+          "win_rate": 0.5
+        },
+        "BNB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SUI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ADA/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -3.62,
+          "win_rate": 0.0
+        },
+        "LINK/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ENA/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ONDO/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "BCH/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AVAX/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "NEAR/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AAVE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "WLD/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -9.6,
+          "win_rate": 0.0
+        },
+        "XPL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XLM/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TRUMP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "M/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "INJ/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SEI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "PEPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SHIB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAU/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAG/USDT:USDT": {
+          "trades": 8,
+          "net_pnl": 10.37,
+          "win_rate": 0.375
+        },
+        "XPT/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 4.37,
+          "win_rate": 0.5
+        },
+        "XPD/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -5.17,
+          "win_rate": 0.0
+        },
+        "PAXG/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 1.35,
+          "win_rate": 1.0
+        },
+        "XAUT/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -3.27,
+          "win_rate": 0.5
+        }
+      },
+      "ideas": 267,
+      "limits": {
+        "filled": 31,
+        "expired": 226,
+        "cancelled_drift": 8
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 1,
+      "oos_start": "2026-07-26 10:00:00+00:00",
+      "oos_end": "2026-08-20 19:00:00+00:00",
+      "trades": 25,
+      "return_pct": -0.32,
+      "win_rate": 0.32,
+      "max_dd_pct": 0.56,
+      "profit_factor": 0.56,
+      "sharpe": -7.18,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 5,
+          "net_pnl": -8.56,
+          "win_rate": 0.4
+        },
+        "SOL/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": -4.95,
+          "win_rate": 0.0
+        },
+        "LAB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ZEC/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": -15.42,
+          "win_rate": 0.3333
+        },
+        "XRP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "DOGE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TAO/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "HYPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "BNB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SUI/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -2.06,
+          "win_rate": 0.0
+        },
+        "ADA/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 9.62,
+          "win_rate": 0.5
+        },
+        "LINK/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ENA/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ONDO/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -6.41,
+          "win_rate": 0.0
+        },
+        "BCH/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AVAX/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "NEAR/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AAVE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "WLD/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XPL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XLM/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TRUMP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "M/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "INJ/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SEI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "PEPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SHIB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAU/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAG/USDT:USDT": {
+          "trades": 7,
+          "net_pnl": -6.41,
+          "win_rate": 0.2857
+        },
+        "XPT/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": 4.55,
+          "win_rate": 0.6667
+        },
+        "XPD/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "PAXG/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -1.93,
+          "win_rate": 0.0
+        },
+        "XAUT/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 249,
+      "limits": {
+        "filled": 25,
+        "expired": 215,
+        "cancelled_drift": 8
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 2,
+      "oos_start": "2026-08-20 20:00:00+00:00",
+      "oos_end": "2026-09-15 05:00:00+00:00",
+      "trades": 30,
+      "return_pct": -0.61,
+      "win_rate": 0.3333,
+      "max_dd_pct": 1.25,
+      "profit_factor": 0.62,
+      "sharpe": -4.23,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 18.58,
+          "win_rate": 1.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": 10.86,
+          "win_rate": 0.3333
+        },
+        "LAB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ZEC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XRP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "DOGE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TAO/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "HYPE/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": 31.92,
+          "win_rate": 0.75
+        },
+        "BNB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SUI/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -27.29,
+          "win_rate": 0.0
+        },
+        "ADA/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "LINK/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ENA/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ONDO/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "BCH/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AVAX/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "NEAR/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AAVE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "WLD/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XPL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XLM/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TRUMP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "M/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "INJ/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SEI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "PEPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SHIB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAU/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAG/USDT:USDT": {
+          "trades": 13,
+          "net_pnl": -76.3,
+          "win_rate": 0.2308
+        },
+        "XPT/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -8.33,
+          "win_rate": 0.0
+        },
+        "XPD/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -10.1,
+          "win_rate": 0.0
+        },
+        "PAXG/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 5.17,
+          "win_rate": 1.0
+        },
+        "XAUT/USDT:USDT": {
+          "trades": 4,
+          "net_pnl": -5.77,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 215,
+      "limits": {
+        "filled": 30,
+        "expired": 174,
+        "cancelled_drift": 11
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 3,
+      "oos_start": "2026-09-15 06:00:00+00:00",
+      "oos_end": "2026-10-10 17:00:00+00:00",
+      "trades": 46,
+      "return_pct": -1.19,
+      "win_rate": 0.5652,
+      "max_dd_pct": 2.31,
+      "profit_factor": 0.68,
+      "sharpe": -2.53,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 9.23,
+          "win_rate": 1.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 62.95,
+          "win_rate": 0.5
+        },
+        "LAB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ZEC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XRP/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -137.1,
+          "win_rate": 0.0
+        },
+        "DOGE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TAO/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 31.29,
+          "win_rate": 1.0
+        },
+        "HYPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "BNB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SUI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ADA/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -6.84,
+          "win_rate": 0.0
+        },
+        "LINK/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ENA/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ONDO/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "BCH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 7.71,
+          "win_rate": 1.0
+        },
+        "AVAX/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "NEAR/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "AAVE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "WLD/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XPL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XLM/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "TRUMP/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "M/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "INJ/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SEI/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "PEPE/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "SHIB/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAU/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "XAG/USDT:USDT": {
+          "trades": 12,
+          "net_pnl": -94.18,
+          "win_rate": 0.4167
+        },
+        "XPT/USDT:USDT": {
+          "trades": 6,
+          "net_pnl": 53.86,
+          "win_rate": 0.8333
+        },
+        "XPD/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": -3.53,
+          "win_rate": 0.5
+        },
+        "PAXG/USDT:USDT": {
+          "trades": 7,
+          "net_pnl": 5.09,
+          "win_rate": 0.8571
+        },
+        "XAUT/USDT:USDT": {
+          "trades": 12,
+          "net_pnl": -47.56,
+          "win_rate": 0.4167
+        }
+      },
+      "ideas": 224,
+      "limits": {
+        "filled": 46,
+        "expired": 172,
+        "cancelled_drift": 4
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    }
+  ]
+}

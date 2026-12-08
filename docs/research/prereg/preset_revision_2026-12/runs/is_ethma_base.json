@@ -1,0 +1,266 @@
+{
+  "mode": "portfolio_walk_forward",
+  "recorded_at": "2026-12-07T17:46:24+00:00",
+  "code_sha": "1e65a3e5a44abc5fa9f5c0831ac19d2357dcd8ea",
+  "dataset": "benchmark/majors_1h",
+  "honest": true,
+  "folds_requested": 6,
+  "folds_run": 6,
+  "profitable_folds": 3,
+  "mean_oos_return_pct": 3.5150000000000006,
+  "worst_oos_return_pct": -12.0,
+  "pooled_trades": 10,
+  "pooled": {
+    "trades": 10,
+    "fills": 10,
+    "wins": 6,
+    "losses": 4,
+    "flat": 0,
+    "net_usd": 2108.94,
+    "gross_win_usd": 4522.52,
+    "gross_loss_usd": 2413.58,
+    "win_rate": 0.6,
+    "pf": 1.8737808566527734,
+    "mean_net_usd": 210.89400000000006
+  },
+  "data_source": "frozen_snapshot:ccc3f70b7ed7cd7dae1840f63b3efcd46916caca28a8518841b4ab022a129f75",
+  "universe": {
+    "requested": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT"
+    ],
+    "measured": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT"
+    ],
+    "dropped": []
+  },
+  "commission_pct": 0.06,
+  "slippage_pct": 0.05,
+  "fill_mode": "next_open",
+  "fold_history_bars": 4824,
+  "breaker_reset_bars": 24,
+  "until": null,
+  "wf_start": null,
+  "leverage": 1,
+  "folds": [
+    {
+      "fold": 0,
+      "oos_start": "2026-02-04 15:00:00+00:00",
+      "oos_end": "2026-03-01 14:00:00+00:00",
+      "trades": 1,
+      "return_pct": 6.84,
+      "win_rate": 1.0,
+      "max_dd_pct": 10.7,
+      "profit_factor": 999.99,
+      "sharpe": 1.63,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 683.63,
+          "win_rate": 1.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 1,
+      "oos_start": "2026-03-01 15:00:00+00:00",
+      "oos_end": "2026-03-26 14:00:00+00:00",
+      "trades": 2,
+      "return_pct": 9.1,
+      "win_rate": 1.0,
+      "max_dd_pct": 13.59,
+      "profit_factor": 999.99,
+      "sharpe": 2.05,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": 910.08,
+          "win_rate": 1.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 2,
+      "oos_start": "2026-03-26 15:00:00+00:00",
+      "oos_end": "2026-04-20 14:00:00+00:00",
+      "trades": 3,
+      "return_pct": -12.0,
+      "win_rate": 0.3333,
+      "max_dd_pct": 16.18,
+      "profit_factor": 0.11,
+      "sharpe": -2.56,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 3,
+          "net_pnl": -1199.6,
+          "win_rate": 0.3333
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 3,
+      "oos_start": "2026-04-20 15:00:00+00:00",
+      "oos_end": "2026-05-15 14:00:00+00:00",
+      "trades": 2,
+      "return_pct": -0.26,
+      "win_rate": 0.5,
+      "max_dd_pct": 8.0,
+      "profit_factor": 0.89,
+      "sharpe": 0.03,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 2,
+          "net_pnl": -26.05,
+          "win_rate": 0.5
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 4,
+      "oos_start": "2026-05-15 15:00:00+00:00",
+      "oos_end": "2026-06-09 14:00:00+00:00",
+      "trades": 1,
+      "return_pct": 25.78,
+      "win_rate": 1.0,
+      "max_dd_pct": 5.36,
+      "profit_factor": 999.99,
+      "sharpe": 7.97,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": 2578.31,
+          "win_rate": 1.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    },
+    {
+      "fold": 5,
+      "oos_start": "2026-06-09 15:00:00+00:00",
+      "oos_end": "2026-07-04 14:00:00+00:00",
+      "trades": 1,
+      "return_pct": -8.37,
+      "win_rate": 0.0,
+      "max_dd_pct": 14.02,
+      "profit_factor": 0.0,
+      "sharpe": -1.74,
+      "per_symbol": {
+        "BTC/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        },
+        "ETH/USDT:USDT": {
+          "trades": 1,
+          "net_pnl": -837.43,
+          "win_rate": 0.0
+        },
+        "SOL/USDT:USDT": {
+          "trades": 0,
+          "net_pnl": 0,
+          "win_rate": 0.0
+        }
+      },
+      "ideas": 0,
+      "limits": {
+        "filled": 0,
+        "expired": 0,
+        "cancelled_drift": 0
+      },
+      "entries_skipped_random": 0,
+      "lesson_controls": {}
+    }
+  ]
+}

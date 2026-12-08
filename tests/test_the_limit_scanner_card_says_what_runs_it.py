@@ -86,12 +86,17 @@ def test_the_runner_is_given_the_presets_own_numbers():
 # ── the Lab ─────────────────────────────────────────────────────────────────
 
 def test_the_lab_runs_the_cards_numbers_through_the_runners_reader():
+    # The card's gates, as the website sends them: its numbers and, since the
+    # preset revision of 7 Dec 2026, its 4h trend filter.
+    gates = scorecard_gates(CFG)
     req = LabRunRequest(dataset="limit_scanner_1h", scanner="limit_entry",
                         scanner_config=ls.scanner_config(CFG),
+                        trend_4h=gates["trend_4h"],
                         symbols=card_window(CFG)[1])
     args, params = _preset_gate_args(req)
     assert args == _gate_args(CFG)
     assert params["scanner_config"] == ls.scanner_config(CFG)
+    assert params["trend_4h"] is True
     assert len(req.symbols) == 34, "the card's whole universe is one request"
 
 

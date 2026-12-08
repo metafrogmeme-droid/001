@@ -52,7 +52,9 @@ class _FakeEngine:
         self.live_executor = _FakeExec()
         self.inner_calls = []
 
-    async def _confirm_trade_inner(self, trade_id, user_id=""):
+    # The real inner confirm's signature: `confirm_trade` hands on the mode a
+    # card showed (`expect_live`), None when no card showed one.
+    async def _confirm_trade_inner(self, trade_id, user_id="", *, expect_live=None):
         idea = self._pending_ideas.get(trade_id)
         self.inner_calls.append(trade_id)
         await asyncio.sleep(0)  # yield so a racing caller can interleave
@@ -143,7 +145,7 @@ class _PracticeEngine(_FakeEngine):
         self._user_store = _Store(practice_ids)
         self.user_portfolios = _Books()
 
-    async def _confirm_trade_inner(self, trade_id, user_id=""):
+    async def _confirm_trade_inner(self, trade_id, user_id="", *, expect_live=None):
         idea = self._pending_ideas.get(trade_id)
         self.inner_calls.append(trade_id)
         await asyncio.sleep(0)
@@ -238,7 +240,7 @@ def test_an_unread_practice_book_is_left_to_the_fill_that_refuses_on_it(_live):
     eng.user_portfolios = _Broken()
     reached = []
 
-    async def inner(trade_id, user_id=""):
+    async def inner(trade_id, user_id="", *, expect_live=None):
         reached.append(trade_id)
         return "Trade REJECTED: practice book could not be read"
 

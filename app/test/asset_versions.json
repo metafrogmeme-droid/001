@@ -7,13 +7,17 @@
     "v": 3,
     "sha": "f68d9fa4aa93124e"
   },
+  "js/agent-lineup.js": {
+    "v": 1,
+    "sha": "7fa7f11b4879f9a5"
+  },
   "js/agent-page.js": {
     "v": 2,
     "sha": "57210c73a86e7dea"
   },
   "js/agent-scorecard.js": {
-    "v": 9,
-    "sha": "a036e1232945c749"
+    "v": 11,
+    "sha": "ed305523fe6e5986"
   },
   "js/ambient.js": {
     "v": 3,
@@ -112,8 +116,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 260,
-    "sha": "b9a9ab46aa06ecd0"
+    "v": 261,
+    "sha": "e68d3c194e6e93c9"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -335,6 +339,10 @@
     "v": 2,
     "sha": "12c3bfaee19afecc"
   },
+  "js/record-age.js": {
+    "v": 1,
+    "sha": "43a1e07744375669"
+  },
   "js/record-panel.js": {
     "v": 1,
     "sha": "7598302bffe6f9af"
@@ -412,8 +420,8 @@
     "sha": "c86b8b376bcf180b"
   },
   "js/strategy-scan.js": {
-    "v": 3,
-    "sha": "35ce25b4c87a3176"
+    "v": 4,
+    "sha": "ed038c4138b36f14"
   },
   "js/strengthmap.js": {
     "v": 10,
@@ -476,8 +484,8 @@
     "sha": "3e1511caf11b13ff"
   },
   "js/v21-board-model.js": {
-    "v": 2,
-    "sha": "a34e0f1c89f7af9d"
+    "v": 4,
+    "sha": "aa576d0ca8811d29"
   },
   "js/v21-receipts-model.js": {
     "v": 2,

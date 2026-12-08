@@ -81,6 +81,7 @@ from bot.skills.alerts_monitor import AlertsMonitor
 from bot.skills.callback_handler import CallbackHandler
 from bot.skills.claw_heuristics_commands import ClawHeuristicsCommands
 from bot.skills.v21_trade_commands import V21TradeCommands
+from bot.skills.v21_open_commands import V21OpenCommands
 from bot.skills.command_guard import guard
 from bot.skills.drain_watch_commands import DrainWatchCommands
 from bot.skills.engine_ops_commands import EngineOpsCommands
@@ -1158,7 +1159,8 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                       EngineOpsCommands, T2CCommands, SrbCommands, QuarantineCommands,
                       PortfolioCommands, ScanCommands,
                       TradingCommands, StartCommands, AlertsMonitor, ClawHeuristicsCommands,
-                      CallbackHandler, SigDecoderCommands, UpgradeCommands, V21TradeCommands):
+                      CallbackHandler, SigDecoderCommands, UpgradeCommands, V21TradeCommands,
+                      V21OpenCommands):
     #: The signal-card sender start_monitor installs on the instance once the
     #: bot is running; None until then, and /latest_signal checks before it
     #: calls. A class default so the trading mixin's contract can name it.
@@ -1360,6 +1362,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             ("fullscan", self._cmd_fullscan),
             ("v21", self._cmd_v21),
             ("v21trade", self._cmd_v21trade),
+            ("v21open", self._cmd_v21open),
             ("stockscan", self._cmd_stockscan),
             # Multi-user commands
             ("link", _cmd_link), ("unlink", _cmd_unlink), ("me", _cmd_me),

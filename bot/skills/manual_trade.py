@@ -8,6 +8,7 @@ from TelegramHandler._parse_manual_trade / _cmd_trade.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Optional, Tuple, Union
 
@@ -147,10 +148,24 @@ def build_manual_idea(direction: str, symbol: str, entry: float,
     )
 
 
-def register_manual_idea(engine, idea, margin_usd: Optional[float] = None) -> None:
+def register_manual_idea(engine, idea, margin_usd: Optional[float] = None, *,
+                         size_factor: Optional[float] = None) -> None:
     """Register a manual idea as pending in the engine (+ optional margin
-    override), mirroring the /trade registration block."""
+    override), mirroring the /trade registration block.
+
+    ``size_factor`` is a reduction the idea's own signal carries (v2.1's trend
+    multiplier, x0.5 against the 4h trend): the engine multiplies the size its
+    re-check chose by it. It must be a number in (0, 1]; anything else is a
+    ValueError and nothing is registered, so a factor can lower a size and
+    never raise one. 1 and None register no factor.
+    """
+    if size_factor is not None:
+        if (isinstance(size_factor, bool) or not isinstance(size_factor, (int, float))
+                or not math.isfinite(size_factor) or not 0 < size_factor <= 1):
+            raise ValueError(f"size_factor must be a number in (0, 1], not {size_factor!r}")
     engine._pending_ideas[idea.id] = idea
+    if size_factor is not None and size_factor < 1:
+        engine._signal_size_factor[idea.id] = float(size_factor)
     if margin_usd and margin_usd > 0:
         if not hasattr(engine, '_manual_margin_override'):
             engine._manual_margin_override = {}

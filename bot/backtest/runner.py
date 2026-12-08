@@ -200,7 +200,11 @@ def _ascii_equity_curve(equity_points, width: int = 70, height: int = 12) -> str
 
 
 def _tail_bars(bars: list, args: argparse.Namespace) -> list:
-    """Apply --last-bars: keep only the newest N bars (0/absent = all)."""
+    """Apply --until, then --last-bars: drop every bar at or after the cut,
+    then keep only the newest N of what is left (0/absent = all)."""
+    until = getattr(args, "until", None)
+    if until is not None:
+        bars = [b for b in bars if b.timestamp < until]
     n = int(getattr(args, "last_bars", 0) or 0)
     return bars[-n:] if n > 0 else bars
 
@@ -384,6 +388,12 @@ def _preset_gate_kwargs(args: argparse.Namespace) -> dict:
         "target_r_after_gate": getattr(args, "target_r_after_gate", None),
         "mtf_scaled_history": bool(getattr(args, "mtf_scaled_history", False)),
         "fold_history_bars": int(getattr(args, "fold_history_bars", 0)),
+        "trend_4h": bool(getattr(args, "trend_4h", False)),
+        "pair_trend_days": int(getattr(args, "pair_trend_days", 0)),
+        "stop_cap_atr": getattr(args, "stop_cap_atr", None),
+        "stop_cap_pct": getattr(args, "stop_cap_pct", None),
+        "max_stops_per_day": int(getattr(args, "max_stops_per_day", 0)),
+        "maker_at_open": bool(getattr(args, "maker_at_open", False)),
         "ma_fast": getattr(args, "ma_fast", None),
         "ma_slow": getattr(args, "ma_slow", None),
         "ma_timeframe": getattr(args, "ma_timeframe", "") or "",
@@ -706,6 +716,60 @@ async def _run_backtest(args: argparse.Namespace) -> None:
         print(f"  Results saved to {args.output}")
 
 
+def _positive_arg(text: str) -> float:
+    """A finite number above zero, or argparse refuses the run."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number") from None
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a finite number above zero")
+    return value
+
+
+def _count_arg(text: str) -> int:
+    """A whole number at or above zero, or argparse refuses the run."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a whole number") from None
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"{text!r} is below zero")
+    return value
+
+
+def _utc_arg(text: str) -> datetime:
+    """An ISO 8601 date or time in UTC, or argparse refuses the run. A time
+    that names no offset is read as UTC, never as the machine's local time."""
+    try:
+        value = datetime.fromisoformat(text.strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not an ISO 8601 date or time") from None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _window_refusal(args: argparse.Namespace) -> str | None:
+    """Why this run cannot honour --until / --wf-start, or None.
+
+    Both cut a frozen dataset: a live fetch never reads them, so the run would
+    claim a split it did not make. --wf-start places the first fold of a
+    walk-forward, so it needs one, and a first fold at or after the cut has
+    no bar left to measure."""
+    until = getattr(args, "until", None)
+    wf_start = getattr(args, "wf_start", None)
+    if (until is not None or wf_start is not None) and not getattr(args, "dataset", None):
+        return ("--until and --wf-start cut a frozen dataset; give --dataset "
+                "(a live fetch would not read them)")
+    if wf_start is not None and not (args.walk_forward and args.walk_forward > 0):
+        return "--wf-start places the first out-of-sample fold; give --walk-forward N"
+    if until is not None and wf_start is not None and wf_start >= until:
+        return "--wf-start is at or after --until, so no out-of-sample bar is left"
+    return None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="RUNECLAW Backtest Runner",
@@ -739,6 +803,11 @@ Examples:
                                  "data (0 = all). Lets interactive callers (the "
                                  "web Strategy Lab) bound wall-clock on the big "
                                  "frozen snapshots.")
+    data_group.add_argument("--until", type=_utc_arg, default=None, metavar="ISO",
+                            help="Frozen datasets only: drop every bar at or after "
+                                 "this UTC time (a time with no offset is read as "
+                                 "UTC), before --last-bars. An in-sample run ends "
+                                 "here.")
     data_group.add_argument("--csv", type=str, help="Path to OHLCV CSV file")
     data_group.add_argument("--fetch", action="store_true",
                             help="(deprecated: real data is the default) Fetch from Bitget API")
@@ -834,6 +903,29 @@ Examples:
     trade_group.add_argument("--mtf-scaled-history", action="store_true",
                              help="Measurement control: build the 15m/1h/4h/1d context from as "
                                   "many base bars as 200 groups need (sub-hour runs).")
+    # Preset-revision lesson controls (docs/research/prereg/preset_revision_2026-12).
+    # All off unless set; see BacktestConfig.
+    trade_group.add_argument("--trend-4h", action="store_true",
+                             help="Measurement control: an entry only on the side of the "
+                                  "symbol's own 4h trend, the v2.1 recipe's EMA20/EMA50 reading. "
+                                  "An unknown trend is no entry.")
+    trade_group.add_argument("--pair-trend-days", type=_count_arg, default=0, metavar="N",
+                             help="Measurement control: an entry, either side, only while the "
+                                  "symbol's last closed daily close is above its close N days "
+                                  "before. 0 is off.")
+    trade_group.add_argument("--stop-cap-atr", type=_positive_arg, default=None, metavar="K",
+                             help="Measurement control: no stop farther than K ATRs from entry "
+                                  "(with --stop-cap-pct, the nearer of the two).")
+    trade_group.add_argument("--stop-cap-pct", type=_positive_arg, default=None, metavar="P",
+                             help="Measurement control: no stop farther than P%% of the entry.")
+    trade_group.add_argument("--max-stops-per-day", type=_count_arg, default=0, metavar="N",
+                             help="Measurement control: after N of the book's positions close at "
+                                  "their original stop in one UTC day, no entry for the rest of "
+                                  "that day. 0 is off.")
+    trade_group.add_argument("--maker-at-open", action="store_true",
+                             help="Measurement control: an entry queued for the next open fills "
+                                  "there as a maker (no slippage, the maker rate). An upper bound "
+                                  "on a post-only entry's saving: a bar cannot say it would fill.")
     trade_group.add_argument("--ma-fast", type=int, default=None,
                              help="Closed-bar fast simple-moving-average period. "
                                   "With --ma-slow, direction is that relationship.")
@@ -932,6 +1024,11 @@ Examples:
     wf_group = parser.add_argument_group("walk-forward")
     wf_group.add_argument("--walk-forward", type=int, metavar="N", default=0,
                           help="Run N-fold walk-forward analysis instead of a single backtest")
+    wf_group.add_argument("--wf-start", type=_utc_arg, default=None, metavar="ISO",
+                          help="Portfolio walk-forward on a frozen dataset: start the "
+                               "first out-of-sample fold at the first bar at or after "
+                               "this UTC time. Earlier bars are warmup and fold "
+                               "history (default: the first 40%% of the bars).")
     wf_group.add_argument("--wf-optimize", action="store_true",
                           help="Anchored optimisation: sweep confidence_threshold on in-sample, "
                                "validate out-of-sample (reports the overfitting gap)")
@@ -1013,6 +1110,10 @@ def _apply_honest_fidelity(args: argparse.Namespace) -> None:
 def main() -> None:
     args = build_parser().parse_args()
     _apply_honest_fidelity(args)
+    why = _window_refusal(args)
+    if why is not None:
+        print(f"  ERROR: {why}")
+        sys.exit(2)
     # `--dataset DIR` with no --symbols runs the snapshot's FULL universe as a
     # portfolio — the canonical one-liner benchmark.
     if getattr(args, "dataset", None) and not args.symbols.strip():
@@ -1304,9 +1405,13 @@ async def _run_portfolio(args: argparse.Namespace) -> None:
                 "dropped": [{"symbol": s, "reason": w} for s, w in dropped]}
 
     if args.walk_forward and args.walk_forward > 0:
-        folds = await portfolio_walk_forward(data, config, n_folds=args.walk_forward)
+        until = getattr(args, "until", None)
+        wf_start = getattr(args, "wf_start", None)
+        folds = await portfolio_walk_forward(data, config, n_folds=args.walk_forward,
+                                             oos_from=wf_start)
+        since = "" if wf_start is None else f", first fold from {wf_start.isoformat()}"
         print(f"\n  PORTFOLIO {args.walk_forward}-fold walk-forward "
-              f"({len(data)} symbols, fill={config.fill_mode}):")
+              f"({len(data)} symbols, fill={config.fill_mode}{since}):")
         prof = sum(1 for f in folds if f["return_pct"] > 0)
         for f in folds:
             print(f"  fold {f['fold']}: {f['trades']:>3} trades  ret {f['return_pct']:+6.2f}%  "
@@ -1366,6 +1471,11 @@ async def _run_portfolio(args: argparse.Namespace) -> None:
                 # history, and the breaker's automatic reset.
                 "fold_history_bars": int(getattr(args, "fold_history_bars", 0)),
                 "breaker_reset_bars": int(getattr(args, "breaker_reset_bars", 0)),
+                # The date split, when the run was cut by date: no bar at or
+                # after `until` was loaded, and the first fold starts at the
+                # first bar at or after `wf_start`. None: not cut.
+                "until": until.isoformat() if until is not None else None,
+                "wf_start": wf_start.isoformat() if wf_start is not None else None,
                 # The leverage every fill was opened at. A record that does
                 # not say is the 1x this key was added beside.
                 "leverage": config.leverage,

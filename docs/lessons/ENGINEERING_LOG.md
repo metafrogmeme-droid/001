@@ -31534,3 +31534,300 @@ key-condemnation check changes nothing while `str(EndpointPaused)` is a
 fixed sentence without the words `looks_like_auth_error` matches; the guard
 stays for the day that sentence changes. Four more on the memory fold, all
 killed.)
+
+**THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT.**
+7 December 2026. The landing page's proof strip reads
+`/api/public/track-record` and printed the record's counts and rates beside
+its window ("1 Sep 2026 – 14 Oct 2026 UTC") with nothing saying how long ago
+that window ended. On 7 December its newest close was 54 days old. `/track`
+printed "updated <now>" over the same figures: that is when the copy was
+made, and it reads as "these figures are current". The route also kept a
+five-minute copy of the record, and of the replay theater's pick, whatever
+the bot wrote in between, so a close the bot had just delivered stayed off
+the landing page for up to five minutes.
+- **One reading, one sentence.** `app/routes/track.js` publishes
+  `stats.last_close_age_days`, read from the same clock as `generated_at`.
+  Both pages print it with `lastCloseText` from
+  `app/public/js/record-age.js`, which the server also requires. The test
+  hands each page a marked stand-in for the module and finds the marked
+  sentence, so neither page can carry a copy of its own.
+- **UTC calendar days**, the calendar the window beside it is printed in. A
+  close nine hours ago on yesterday's date is "1 day ago", not "today".
+- **Absent is not today.** No close, an unreadable close time, an unreadable
+  clock, or a close time more than ten minutes ahead of the clock (a clock or
+  zone fault, not a past close) is `null`, and `null` prints nothing. Each
+  page leaves the line out rather than calling the record fresh, and paints
+  the rest if the module failed to load. Muted like the window it follows: an
+  old record is a fact to state, not a verdict to colour.
+- **A write drops the copy; the timer still bounds it.**
+  `app/lib/record_epoch.js` counts the bot's writes to the operator's record.
+  `app/routes/sync.js` bumps it after the replace-all commit, after an
+  event's trade row, and after an event's equity reading. A reader takes the
+  count before it queries, so a write that lands mid-read leaves that read's
+  copy at the older count. The sync bumps after its commit, never before, so
+  a read made while the sync is still writing is not served after it. With
+  no write in between, the copy still serves, which is what it is for, and
+  the five-minute bound still holds for what moves without a bot write: the
+  mode badge, and the operator's equity write-through in
+  `app/routes/portfolio.js`, left on the timer because it runs on every
+  operator portfolio read.
+- **The age shows the cause; it is not the cause.** No code aged the record:
+  the newest close the website held was 54 days old, so either the bot
+  closed nothing in that time or its closes did not reach `/api/bot/sync`.
+  Which one is an operational question the website cannot answer.
+- **Recorded, not changed.** `app/routes/sync.js` stamps a closed row that
+  arrives without `closed_at` with the time of the sync, so such a row would
+  read as a close "today" after every sync. `bot/utils/website_sync.py` sends
+  an empty `closed_at` only for a trade without one, and the bot's close
+  paths (`bot/risk/portfolio.py`, `bot/core/live_executor.py`) set it when
+  they close, so no shipped path reaches the stamp today. It is the next
+  place this claim could go false.
+Twenty-nine mutants, all killed. They include moving the sync's bump before
+its commit: MemoryDB applies writes as they run, so a read in the middle of
+the transaction sees the half-written record, and the test makes one.
+(`app/test/the_record_says_how_old_its_last_close_is.test.js`.)
+
+**THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER.**
+7 December 2026. The owner asked for the live Bitget v2.1 bot as an agent
+card in the same format as the others, its return, profit factor, win rate,
+max DD and trades from its real record and "not measured" where a metric is
+not available; and for one order: v2.1, then the agents offered for follow,
+then the rest, each group by profit factor, cards with no track record last,
+ties by name.
+
+**The board's answer holds no record.** The card may use only the data the
+v2.1 board already reads, GET /api/signals/v21: the reading, the recipe and
+the counts. No fill, closed trade or return on the website is tied to v2.1.
+The one live record the site shows is the operator track record
+(`app/routes/track.js`), the operator's closed trades on Bitget, and nothing
+in it is tied to v2.1. So all six readings
+say "not measured", and the card says why. A dash would read as a zero, and
+the operator's figures belong to another book. The card does read what the
+board has: the recipe's first line as "How it trades", the markets its
+recipe reads, and which 15m close the board last read, or that it has no
+reading, or that it could not be read. The board is read beside the
+catalogue, never in its place: a failed read leaves the card saying so and
+every catalogue card standing.
+
+**"Not offered" is the door's, not the chip's.** The card carries
+`copy_follow: false`, so the follow rule's own chip says "Not offered for
+follow." Its id, `v2.1-live`, is not a slug the follow door accepts
+(`/^[a-z0-9][a-z0-9-]{0,63}$/` in `app/routes/copy.js`), so no follow can be
+stored against it, no community slug can share it, and no card can show
+"Following" on it. A copy.test.js case posts the id and gets a 400.
+
+**The order reads what the card prints.** The profit factor is
+`AgentScorecard.profitFactor`, which `readings` now uses for the card's own
+figure: a flat book or a non-finite ratio sorts as missing because the card
+prints a dash for it, and a measured 0 sorts as the loss it is. "No track
+record" is the score block's own test (a reason in `omitted`, or no
+metrics), held to the score block by a driven test over ten scorecard
+shapes. Ties go by name case folded, then as written (code points, not the
+browser's locale), then by id, and seventy-five arrival orders give one lineup.
+
+**A guard that said "one reader" now names two.** `v21_board_model.test.js`
+asserted that no second panel reads the board door, written when the board
+was its only reader. The Agents panel now reads it for the card, by design.
+The assertion names both readers (the v2.1 panel draws the board, the Agents
+panel draws no board), and still fails on a third, or on a named one that
+stops reading.
+
+**Same shape elsewhere: two lists, left as they are.** `/agents` has its own
+sort control (return, win rate, profit factor, name), and the landing page
+shows the first six agents in the catalogue's order. Neither is the Agents
+tab. Found on the way, not changed: the long withheld chip ("Not offered for
+follow. Profit factor is below 1, …") does not wrap, and at desktop width it
+runs past its catalogue card.
+
+Guarded by `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`,
+`app/test/the_agent_lineup_has_one_order.test.js` and `app/test/copy.test.js`.
+dashboard.js moves to `?v=261`, agent-scorecard.js to `?v=10` and
+v21-board-model.js to `?v=3` (v2 is the v2.1-board branch's, a
+different file); agent-lineup.js is new at `?v=1`. Mutation
+round on 7 December: 17 mutants, all killed, each by a test its name points
+at; one equivalent, not counted (putting back `readings`' own inline
+profit-factor read, which prints the same figure).
+
+## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO
+
+**AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT.**
+7 December 2026. The owner asked to open v2.1 signals from Telegram. With
+`V21_OPEN_ENABLED` set, an admin in a private chat gets an Open button on each
+`/v21` board row that v2.1 would enter now and that Bitget lists as a USDT-M
+perpetual, and `/v21open SYMBOL` does the same. A tap draws a card that lasts
+60 seconds and can be used once. Its Confirm hands one manual idea to
+`engine.confirm_trade`, the call the existing Confirm button makes, so every
+gate on that path decides it. The flag is off by default.
+
+**An idea registered without its ATR is judged on its stop.** The first draft
+registered the card's idea as every ticket is registered
+(`register_manual_idea`) and stored nothing in `_pending_atr`. With no ATR on
+record, the re-check derives one from the distance between the entry and the
+stop. A card's stop is the nearer of 3 ATR and 8% of the entry, so the
+volatility guard read three times the real volatility, and every card whose
+stop is the 8% cap read 8% against a 7% guard and was refused. Each mocked
+test passed, because a mocked `confirm_trade` never runs the re-check. A test
+through the real `confirm_trade`, with only the venue, the compliance mint and
+the sync faked, found it. `stage` now stores the card's 4h ATR beside the idea,
+as the swarm ticket door stores its own, and that test is in the suite. A
+door that hands an idea to the engine needs at least one test where the
+engine's own checks run.
+
+**A second door to `confirm_trade` is a second place to ask H-18.**
+`tests/test_every_confirm_trade_door_is_gated.py` failed the first draft:
+no `_can_trade_live` in the scope chain of its `confirm_trade` call. An admin
+who does not hold the live permission now gets no LIVE card and no button,
+and the board says why. The permission is asked again at the moment of
+placing, so a revoke between the draw and the tap is honoured. That is
+stricter than the regular Confirm for an admin, and deliberately so: the tap
+names a LIVE order. `tests/command_gates.py` reads only the command's own
+body, so `_is_admin` is asked there, not only in a helper.
+
+**The card's mode is the confirm's mode.** `/golive CONFIRM` or `/golive OFF`
+landing between the card and the tap would place an order in a mode nobody
+was shown. The door draws a new card when the mode moved, and the engine
+takes `expect_live` and refuses, at the one reading the placement acts on,
+a confirm that would land in the other mode. A card is refused up front when
+the confirm would be neither live nor paper.
+
+**v2.1's x0.5 is applied after the gates.** Against the 4h trend the size is
+halved: the engine multiplies the size its re-check chose, so every check
+measured the larger size, as the pyramid's x0.5 does. `register_manual_idea`
+takes the factor only in (0, 1], so it can lower a size and never raise one.
+The flat high-conviction margin does not undo it because it applies only to
+a measured confidence, and a card's idea carries a stamp. A test pins both.
+MARGIN_RISK lowers the leverage of a wide stop (10x to 7x for an 8% stop)
+rather than refusing it; the first plan assumed a refusal.
+
+**A tap on a spent card is answered beside it.** The second tap of a double
+tap, another admin's tap and a tap on a card already used are answered as a
+new message. Editing the card would have written "that card is not yours"
+over the first tap's fill.
+
+**The engine's answer is HTML.** The executor's fill card is bold and code,
+and both existing Confirm doors send an answer as HTML. The first draft
+escaped the whole answer, so a real live fill would have shown its tags as
+text. The mocked answers were plain text, so no test saw it. The answer's own
+`<b>`, `<i>` and `<code>` are kept now and the rest is escaped, so a refusal
+reading `5 >= 5` is shown exactly as the gate wrote it.
+
+**A spent card takes its idea back, an unverified order's included.** The
+engine leaves a refused or unverified confirm's idea pending. Left there, it
+would be listed (`/latest_signal`) with the regular Confirm, which asks none
+of the card's re-quote rules. The executor reconciles an unverified order by
+client id from its own record, and refuses a new order on the symbol until
+then, so taking the idea back loses nothing.
+
+**A fixture admitted the second admin by the wrong door.** The test that
+another admin cannot press a card first seeded that admin with `seed_admin`.
+With the env allowlist holding the operator alone, the seeded record was not
+allowlisted and the tap was admitted as paper, so the test passed without
+reaching the check it names. It now admits the admin as `/approve` does and
+asserts `_check_auth` and `_is_admin` before it relies on them.
+
+**A module-level function took a shared method name out of the sweep.** The
+full gate failed the first candidate on
+`tests/test_no_new_unreachable_functions.py`: the baseline states 53 names
+the sweep cannot resolve, and it found 52. Both method sweeps skip a name
+that any module in `bot/` also defines as a function, and the door's flag
+reader was a module-level `enabled`. `ProofOfPnLPublisher.enabled` and
+`NewsRadar.enabled` were then checked by neither sweep, and the only sign was
+a count one lower. The reader is `flag_on` now, the name the repo's other
+flag readers carry (`bot/rxb/flag.py` and its siblings), so the sweeps see
+what they saw before. A new module-level function can hide methods elsewhere
+that share its name, and the pinned count is what says so.
+
+**Four stand-ins kept the inner confirm's old signature.** `confirm_trade`
+hands `expect_live` on to `_confirm_trade_inner`, and four hand-written
+stand-ins for that method (in `tests/test_duplicate_entry_guard.py` and
+`tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`)
+took only `trade_id` and `user_id`. Fifteen tests raised `TypeError` in the
+full gate, and none of the feature's own suites ran them. The fixtures were
+wrong, not the engine, so they now take the real signature. Passing the mode
+only when it is given would have bent the engine around its fakes.
+
+**Mutation round, 7 December 2026, on v2.1 Open.** 68 mutants: 31 on the
+rules (`bot/core/v21_open.py`), 23 on the door, 5 on the engine's mode check
+and size factor, 3 on the ticket's factor, and 6 on the listing, the board's
+footer and the wiring. The first run killed 64. One survivor was real: no
+test reached the kill switch clearing the size factors. It got a test that
+drives `emergency_halt_all` as `tests/test_global_kill_switch.py` does, and
+the mutant was then killed. Three are equivalent and recorded rather than
+counted:
+
+* asking `outcome_unverified` before `placed_nothing` in `outcome_text`. No
+  answer the executor gives is both, which
+  `tests/test_a_refusal_is_never_announced_as_a_trade.py` pins, and the seal
+  note carries no failure token;
+* the door's own neither-mode check at the re-quote. The re-draw it falls
+  through to reads the mode again and answers the same sentence;
+* storing a factor of exactly 1. The engine applies a factor only below 1.
+
+(`tests/test_v21_open_in_telegram.py`,
+`tests/test_every_confirm_trade_door_is_gated.py` and
+`tests/test_a_close_button_needs_a_permission.py`.)
+
+## "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST FROM THE CARD'S, AND A SECOND PASS-OVER WOULD HAVE BEEN A SECOND ANSWER
+
+7 December 2026. The owner asked for every agent preset to be revised with
+the trade record's lessons: each lesson tested in-sample, the rule sealed,
+then one out-of-sample run decides
+(`docs/research/prereg/preset_revision_2026-12`). One revision passed. The
+limit scanner now enters only on the side of its market's own 4h trend.
+Wiring that filter through every surface turned up the following.
+
+**A route that copies a fixed list of fields drops every field added after
+it.** "Reproduce in Lab" builds its request from the card's gates (`labBody`
+in `app/public/js/agent-scorecard.js`). `app/routes/lab.js` copied a fixed
+list of fields to the bot's `/lab/run`. The scanner and its configuration
+were not on the list, and the route cut the symbols to four. So for the limit
+scanner the Lab ran the house book on 4 of the card's 34 markets, and showed
+that run as the card's reproduction. Nothing failed: the bridge ran what it
+was given. The route now forwards the scanner, its configuration, the trend
+switch and up to 64 symbols. The bridge (`bot/api/lab.py`) holds the caps:
+four markets for the house book, 40 for a scanner. A switch that arrives as
+anything but a boolean is forwarded, and the bridge's strict bool refuses it.
+Dropping it would run the backtest as if the switch were off.
+`app/test/the_lab_reproduces_the_limit_scanner_card.test.js` drives the real
+`labBody` on the committed card through the real route to a stand-in bridge.
+It checks that the bridge receives the backtest the card ran. Ask the same of
+any new key on a preset: which hop between the card and the runner copies
+only the keys it already knows.
+
+**One pass-over for the backtest and the board.** When a lesson control
+refuses the scanner's best offer, the next best offer is considered. The
+backtest did this inside its lesson pass in
+`bot/backtest/portfolio_engine.py`. The `/limitscan` board needed the same
+for the trend. A second copy of the loop would be a second answer, and the
+two copies would drift: a different order of exclusion or a different
+stopping rule picks a different market for the same refusals.
+`bot/core/limit_scanner.py::admit_plan` is now the one loop. It rescans
+without each refused market until a plan is admitted, a final refusal ends
+the pass, or no market is left. The engine and
+`bot/core/strategy_scan.py::board_limit_entry` both call it. The stored
+trend runs were re-run after the move, and every figure reproduced.
+`tests/test_the_limit_scanner_trades_with_its_4h_trend.py` replaces
+`admit_plan` to show that the board calls it. That file also holds the
+board's own words: which markets it passed over, and which trend it could not
+read.
+
+**"0 of 6 profitable" is two different claims.** The cards said "Folds
+unmeasured". Each card now runs six walk-forward folds from the first bar of
+its own window (`scripts/gen_agent_scorecards.py`, `folds_block`). A book
+that never traded and a book that lost six times both read "0 of 6
+profitable", so each card also says how many folds took no trade
+(`tests/test_a_card_measures_its_folds.py`,
+`app/test/a_card_says_how_many_folds_took_no_trade.test.js`).
+
+**A study's figures are read from its runs.** The report's tables and its
+`result.json` are generated by `scripts/preset_revision_study.py`, which also
+applies the sealed acceptance rule. `tests/test_preset_revision_study.py`
+checks both arms of each condition. It fails when either file differs from
+what `runs/` says. Nothing in the report's tables is typed.
+
+**What it does not cover.** With the filter, the limit scanner still loses
+over its card's window and out of sample. It was accepted because the sealed
+rule asks for "no worse", not for a profit. WIF and DOT are still in the
+markets of alt sweep and daily trend; removing them is the owner's decision.
+Nothing here touches the live bot, the v2.1 bot, its configuration or its
+keys.

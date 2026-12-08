@@ -214,7 +214,7 @@ def _confirming_engine(answer: str):
     idea = SimpleNamespace(id="TI-1", asset="SOL/USDT")
     eng._pending_ideas = {"TI-1": idea}
 
-    async def _inner(trade_id, user_id=""):
+    async def _inner(trade_id, user_id="", *, expect_live=None):
         return answer
 
     eng._confirm_trade_inner = _inner

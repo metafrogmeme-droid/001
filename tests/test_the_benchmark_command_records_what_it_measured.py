@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import json
 from datetime import datetime
 
@@ -172,8 +173,21 @@ def test_a_live_fetch_portfolio_says_bitget_real(monkeypatch, tmp_path):
 
 # ── 2. --output on the walk-forward path ────────────────────────────────
 
+# Read once, at import, before any test here has patched the function.
+_REAL_WF = inspect.signature(pe.portfolio_walk_forward)
+
+
 def _folds(monkeypatch, rows):
-    async def wf(data, config, n_folds=6):
+    """Stands in for `portfolio_walk_forward` and returns `rows`.
+
+    Each call is first bound to the real function's signature. The stand-in
+    used to spell its own out, `(data, config, n_folds=6)`, so when the runner
+    began passing `oos_from` (`--wf-start`) every test here failed on the
+    stand-in rather than on anything the runner did. Bound to the real
+    signature, it accepts what the real function accepts and still refuses a
+    call the real function would refuse."""
+    async def wf(*args, **kwargs):
+        _REAL_WF.bind(*args, **kwargs)
         return rows
     monkeypatch.setattr(pe, "portfolio_walk_forward", wf)
 

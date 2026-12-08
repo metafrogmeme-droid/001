@@ -7,7 +7,10 @@ a symbol; an opposite confirmed signal closes it, beside a fixed percent stop
 and target. Its page showed the slow period (21), the momentum period (3), the
 stop (1.2%), the target (2.4%) and the leverage (20x), and hid the fast
 period. This reading takes 9, the conventional partner of 21, fixed before any
-result of it was measured; the card says it is a reading.
+result of it was measured; the card says it is a reading. The preset records
+10x, not the page's 20x: the owner's rule for every agent preset (7 Dec 2026)
+is leverage never above 10x. No engine applies either figure, and the card
+names both.
 
 The rule is one reading, ``momentum_signal``. Its numbers live under the
 preset's own ``momentum_trend`` key, not the moving-average book's
@@ -25,6 +28,10 @@ from bot.core.ta_utils import sma_last
 
 #: The preset key that holds this rule's numbers.
 RULE_KEY = "momentum_trend"
+
+#: The leverage its source page set. The preset records its own figure; when
+#: the two differ, the card says what the page set.
+SOURCE_PAGE_LEVERAGE = 20
 
 
 @dataclass(frozen=True)
@@ -145,8 +152,11 @@ def how_line(cfg: dict) -> str:
     syms = cfg.get("symbols")
     n = len(syms) if isinstance(syms, (list, tuple)) else 0
     lev = cfg.get("leverage")
-    lev_text = (f" Its {lev:g}× leverage is recorded and not applied."
-                if isinstance(lev, (int, float)) and not isinstance(lev, bool) else "")
+    lev_text = ""
+    if isinstance(lev, (int, float)) and not isinstance(lev, bool):
+        lev_text = f" Its {lev:g}× leverage is recorded and not applied"
+        lev_text += ("." if lev == SOURCE_PAGE_LEVERAGE
+                     else f"; its source page set {SOURCE_PAGE_LEVERAGE:g}×.")
     return (
         f"The rule covers {n} USDT perpetuals on closed 1h bars: long when the "
         f"{p.fast_period}-bar simple average is above the {p.slow_period}-bar and the "
@@ -159,5 +169,5 @@ def how_line(cfg: dict) -> str:
     )
 
 
-__all__ = ["LONG", "SHORT", "RULE_KEY", "TrendParams", "Reading", "preset_is_momentum_trend",
+__all__ = ["LONG", "SHORT", "RULE_KEY", "SOURCE_PAGE_LEVERAGE", "TrendParams", "Reading", "preset_is_momentum_trend",
            "params_from_preset", "momentum_signal", "how_line"]
