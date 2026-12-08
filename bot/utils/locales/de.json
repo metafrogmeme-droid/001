@@ -55,6 +55,7 @@
   "chat_thinking_7": "<i>Prüfe die Risikolevels...</i>",
   "chat_thinking_8": "⚔️ <i>Analysiere Momentum und Zonen...</i>",
   "chat_unavailable": "Ich kann gerade nicht klar denken: Die KI ist vorübergehend nicht verfügbar. Versuch es in einer Minute noch einmal.",
+  "chat_all_paused": "Gerade kann kein Modell antworten: Jedes Modell, das dieser Chat nutzt, ist kürzlich ausgefallen. Ich habe sie pausiert und versuche es in etwa {minutes} Min. erneut. Nichts wurde analysiert.",
   "confidence": "Konfidenz",
   "confirm": "Bestätigen",
   "confirmed_executing": "<b>Bestätigt — wird ausgeführt...</b>",

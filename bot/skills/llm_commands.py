@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import os
 from typing import TYPE_CHECKING
 
 from telegram import Update
@@ -32,7 +33,8 @@ from bot.formatters.brain_state import brain_state as _brain_state
 from bot.formatters.brain_state import sweep_note as _sweep_note
 from bot.formatters.brain_state import untested_confirmation as _untested_confirm
 from bot.llm import failure_cause as _fc
-from bot.llm.provider import BYOK, LLMConfig, LLMProvider, provider_key_env
+from bot.llm.endpoint_health import status_lines as _breaker_lines
+from bot.llm.provider import BYOK, LLMConfig, LLMProvider, fallback_chain, provider_key_env
 from bot.skills.command_guard import guard
 from bot.utils.i18n import t
 from bot.utils.logger import audit, system_log
@@ -470,6 +472,44 @@ class LLMCommands:
                 [TierRow(**_row) for _row in _rows])
         except Exception:
             engine_block = ""
+        # Which endpoints failed recently and are paused, why, and when each
+        # is tried next: the breaker the chat and the analyzer share
+        # (`bot/llm/endpoint_health.py`). Absent until an endpoint is asked,
+        # because a fresh process has measured nothing. Labels and counts
+        # only: no host, no key, no error text.
+        breaker_block = ""
+        try:
+            _blines = _breaker_lines()
+            if _blines:
+                breaker_block = ("\n\n<b>Endpoint breakers</b> (since start)\n<pre>"
+                                 + html.escape("\n".join(_blines)) + "</pre>")
+        except Exception:
+            breaker_block = ""
+        # Which fallback steps can be asked at all. A step with no key is
+        # passed over without a word, and the day it is needed is the day the
+        # operator finds out it was never there. The card names the variable
+        # to set, never a key.
+        chains_block = ""
+        try:
+            _clines: list[str] = []
+            _unset: list[str] = []
+            for _kind in ("chat", "analysis"):
+                _members = {p for p, _e, _m in fallback_chain(_kind, is_admin=False)}
+                _steps = []
+                for _p, _env, _m in fallback_chain(_kind, is_admin=True):
+                    _has = bool(os.getenv(_env, ""))
+                    _steps.append(f"{_p.value}"
+                                  f"{'' if _p in _members else ' (admin)'}"
+                                  f" {'✓' if _has else '✗'}")
+                    if not _has and _env not in _unset:
+                        _unset.append(_env)
+                _clines.append(f"{_kind}: " + " · ".join(_steps))
+            if _unset:
+                _clines.append("unset: " + " · ".join(_unset))
+            chains_block = ("\n\n<b>Fallback chains</b> (✓ key set · ✗ no key)\n<pre>"
+                            + html.escape("\n".join(_clines)) + "</pre>")
+        except Exception:
+            chains_block = ""
         # Runtime tier overrides (/settier) — the routing that actually
         # answers calls right now, ahead of env/default tables.
         override_block = ""
@@ -511,7 +551,8 @@ class LLMCommands:
             f"🤖 {t('llm_status_title', self._lang(update))}\n"
             f"{SEP}\n"
             f"<pre>{html.escape(status)}</pre>"
-            f"{health_line}{engine_block}{slots_block}{override_block}{usage_block}")
+            f"{health_line}{engine_block}{breaker_block}{chains_block}"
+            f"{slots_block}{override_block}{usage_block}")
 
     @guard("mode")
     async def _cmd_llmreset(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

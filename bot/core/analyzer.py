@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from bot.compat import UTC
 from bot.llm import failure_cause as _fc
+from bot.llm.endpoint_health import LLM_HEALTH, EndpointPaused
 from bot.llm.usage import cache_kwargs, cache_pair
 from bot.risk.quality_ladder import confidence_on_record
 from bot.core.cost import thesis_dollar_exhausted
@@ -4590,7 +4591,16 @@ class Analyzer:
         max_tokens = CONFIG.llm.max_tokens if use_full_model else 512
         tier_label = TieredPipeline.tier_label(tier)
 
+        # The shared endpoint breaker (`bot/llm/endpoint_health.py`), for the
+        # operator's endpoints only: a member's own key is theirs. A paused
+        # primary is not called; the walk below still runs, and the card says
+        # it was paused rather than that it failed again.
+        _gate = (LLM_HEALTH.gate_for(active_cfg, model=model)
+                 if _user_client is None and active_cfg is not None else None)
+
         try:
+            if _gate is not None and not _gate.allowed:
+                raise EndpointPaused(_gate)
             # Rate-limit before calling to prevent 429s
             await self._rate_limiter.acquire()
 
@@ -4757,6 +4767,10 @@ class Analyzer:
                         response = await active_client.messages.create(**create_kwargs)
                     else:
                         raise
+                # The endpoint answered. A refusal below is the model's
+                # answer, not the endpoint failing.
+                if _gate is not None:
+                    _gate.answered()
                 # Fable/Mythos-class models can decline with stop_reason=
                 # "refusal" — no usable content. Raise into the except path so
                 # the provider fallback chain / rule engine answers instead of
@@ -4791,6 +4805,8 @@ class Analyzer:
                     ),
                     timeout=CONFIG.llm.timeout_seconds,
                 )
+                if _gate is not None:
+                    _gate.answered()
                 self._llm_calls_today += 1
                 # Record actual token usage for cost accounting
                 usage = getattr(resp, "usage", None)
@@ -4841,8 +4857,14 @@ class Analyzer:
                     note_signal_path_error("analyzer.llm_shadow_eval", _sp_exc)
             return result
         except Exception as exc:
-            audit(trade_log, f"LLM error on primary provider, trying fallback: {exc}",
-                  action="analyze", result="LLM_FAIL")
+            # A paused primary made no call: nothing to judge, nothing new to
+            # log (the breaker logged the pause once), no key to condemn.
+            _paused = isinstance(exc, EndpointPaused)
+            if not _paused:
+                if _gate is not None:
+                    _gate.failed(exc)
+                audit(trade_log, f"LLM error on primary provider, trying fallback: {exc}",
+                      action="analyze", result="LLM_FAIL")
             # ── Cascading fallback: try alternate providers before rules ──
             # Pass the actual provider that failed (may differ from global primary
             # when tier routing is active, e.g. SCAN tier → Gemini, not Anthropic)
@@ -4868,14 +4890,22 @@ class Analyzer:
             # Every provider failed and we're running on the rule engine — the
             # live "quota exhausted → brain offline" signature. Record it so the
             # proactive monitor can alert once the streak crosses the threshold.
-            self._note_llm_degraded(str(exc), primary=failed_provider)
+            # A paused primary's reason is the error that paused it, so the
+            # card still reads why (a fixed "paused" sentence would read as
+            # nothing known).
+            self._note_llm_degraded(
+                exc.last_error if isinstance(exc, EndpointPaused) else str(exc),
+                primary=failed_provider, primary_paused=_paused)
             # Auth failures condemn the KEY, not the provider: mark this
             # config's key invalid in the key-health registry so the next
             # tier resolution auto-heals onto the next candidate key instead
-            # of failing forever (recurring live incident 2026-07-11).
+            # of failing forever (recurring live incident 2026-07-11). Only
+            # on a call that was made and rejected: a pause is not a fresh
+            # rejection, and the operator may have checked the key since.
             try:
                 from bot.llm import key_health as _kh
-                if (_kh.looks_like_auth_error(str(exc))
+                if (not _paused
+                        and _kh.looks_like_auth_error(str(exc))
                         and active_cfg is not None
                         and getattr(active_cfg, "api_key", "")):
                     _kh.mark_invalid(active_cfg.api_key, str(exc),
@@ -4883,6 +4913,10 @@ class Analyzer:
             except Exception as _sp_exc:
                 note_signal_path_error("analyzer.llm_key_health", _sp_exc)
             return self._rule_thesis(signal, indicators, "RULE_ENGINE_FALLBACK", why)
+        finally:
+            # A cancelled analysis: no verdict on the endpoint.
+            if _gate is not None:
+                _gate.release()
 
     def _rule_thesis(self, signal: MarketSignal, indicators: dict, source: str,
                      why: Optional[dict]) -> Optional[dict]:
@@ -4951,7 +4985,8 @@ class Analyzer:
         self._llm_last_ok_monotonic = time.monotonic()
 
     def _note_llm_degraded(self, reason: str = "", *,
-                           primary: Optional[str] = None) -> None:
+                           primary: Optional[str] = None,
+                           primary_paused: bool = False) -> None:
         """Every provider failed for one thesis and we fell to the rule engine.
         Advance the consecutive-fail streak; stamp when it began. ``reason`` is
         the primary provider's error — surfaced in /llmstatus and the degraded
@@ -4963,10 +4998,12 @@ class Analyzer:
         self._llm_degraded_streak += 1
         if reason:
             self._llm_last_error = str(reason)[:200]
-        self._llm_degraded_walk = self._chain_walk_for(primary, reason)
+        self._llm_degraded_walk = self._chain_walk_for(
+            primary, reason, paused=primary_paused)
 
     def _chain_walk_for(self, primary: Optional[str],
-                        primary_error: str) -> Optional[list[dict]]:
+                        primary_error: str,
+                        paused: bool = False) -> Optional[list[dict]]:
         """The chain walk that produced this degrade, with the PRIMARY's own
         failure written into it.
 
@@ -4987,15 +5024,18 @@ class Analyzer:
                 return None
             out = [dict(step) for step in walk if isinstance(step, dict)]
             err = str(primary_error or "")[:200]
+            # A paused primary was not asked this time: it is written as
+            # paused, with the error that paused it, never as a fresh failure.
+            outcome = _fc.PAUSED if paused else _fc.SKIPPED_PRIMARY
             if primary:
                 for step in out:
                     if step.get("provider") == primary:
-                        step["outcome"] = _fc.SKIPPED_PRIMARY
+                        step["outcome"] = outcome
                         step["error"] = err
                         break
                 else:
                     out.insert(0, {"provider": primary,
-                                   "outcome": _fc.SKIPPED_PRIMARY,
+                                   "outcome": outcome,
                                    "error": err})
             return out
         except Exception:
@@ -5183,6 +5223,7 @@ class Analyzer:
                              "outcome": _fc.NO_KEY, "error": ""})
                 continue  # No key configured for this provider
 
+            _fb_gate = None
             try:
                 catalog = PROVIDER_CATALOG.get(provider, {})
                 fb_config = LLMConfig(
@@ -5191,6 +5232,15 @@ class Analyzer:
                     model=default_model,
                     base_url=catalog.get("base_url", ""),
                 )
+                # Failed recently and paused (`bot/llm/endpoint_health.py`):
+                # not contacted, its client not even built. The row keeps the
+                # error that paused it, so the card still reads why.
+                _fb_gate = LLM_HEALTH.gate_for(fb_config)
+                if not _fb_gate.allowed:
+                    walk.append({"provider": provider.value,
+                                 "outcome": _fc.PAUSED,
+                                 "error": _fb_gate.last_error})
+                    continue
                 fb_client = create_llm_client(fb_config)
                 if fb_client is None:
                     walk.append({"provider": provider.value,
@@ -5241,6 +5291,9 @@ class Analyzer:
                         else self._estimate_tokens(raw_text or "")
                     # An OpenAI-compatible count holds its cached tokens.
                     _fb_cache = cache_kwargs({})
+                # It answered. Whether the answer parses is a separate fact,
+                # recorded below; the host is up either way.
+                _fb_gate.answered()
 
                 # Account this billable fallback call against the daily budgets
                 # (deep-audit medium). Done here — after a successful API response,
@@ -5289,6 +5342,8 @@ class Analyzer:
                 return result
 
             except Exception as fb_exc:
+                if _fb_gate is not None:
+                    _fb_gate.failed(fb_exc)
                 audit(trade_log,
                       f"LLM fallback {provider.value} also failed: {fb_exc}",
                       action="llm_fallback", result="FAIL",
@@ -5299,6 +5354,10 @@ class Analyzer:
                 walk.append({"provider": provider.value,
                              "outcome": _fc.FAILED, "error": str(fb_exc)[:200]})
                 continue
+            finally:
+                # No client, a cancelled walk: no verdict on the endpoint.
+                if _fb_gate is not None:
+                    _fb_gate.release()
 
         # All fallbacks exhausted
         audit(trade_log, "All LLM fallback providers exhausted, using rule engine",

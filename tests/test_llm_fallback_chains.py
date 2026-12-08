@@ -69,14 +69,31 @@ def test_the_order_each_caller_used_is_kept():
     """The move is a refactor: same providers, same order, same admin insert
     position as the two literal lists had. Chat gained Grok at the head on
     2026-10-21, when Claude Haiku 5.5 became the chat tier: Grok was the chat
-    model before it and answers first when it fails."""
+    model before it and answers first when it fails.
+
+    Chat gained Groq and DeepSeek at the tail on 2026-12-07. That week the
+    self-hosted endpoint answered 530 and the operator's Anthropic key hit its
+    usage limit, and a Groq or DeepSeek key the analysis chain could already
+    use could not answer a single chat message."""
     assert [p for p, _, _ in fallback_chain("chat", is_admin=True)] == [
-        LLMProvider.GROK, LLMProvider.GEMINI, LLMProvider.ANTHROPIC, LLMProvider.ALIBABA]
+        LLMProvider.GROK, LLMProvider.GEMINI, LLMProvider.ANTHROPIC, LLMProvider.ALIBABA,
+        LLMProvider.GROQ, LLMProvider.DEEPSEEK]
     assert [p for p, _, _ in fallback_chain("chat", is_admin=False)] == [
-        LLMProvider.GROK, LLMProvider.GEMINI, LLMProvider.ALIBABA]
+        LLMProvider.GROK, LLMProvider.GEMINI, LLMProvider.ALIBABA,
+        LLMProvider.GROQ, LLMProvider.DEEPSEEK]
     assert [p for p, _, _ in fallback_chain("analysis", is_admin=True)] == [
         LLMProvider.ALIBABA, LLMProvider.GEMINI, LLMProvider.GROQ,
         LLMProvider.ANTHROPIC, LLMProvider.DEEPSEEK]
+
+
+@pytest.mark.parametrize("is_admin", [False, True])
+def test_a_key_the_analysis_chain_can_use_can_answer_chat_too(is_admin):
+    """One key set for the analysis chain is one key that keeps chat alive.
+    Each provider there must be a step of the chat chain for the same reader,
+    or the operator who set it learns otherwise on the day it is needed."""
+    chat = {p for p, _, _ in fallback_chain("chat", is_admin=is_admin)}
+    analysis = {p for p, _, _ in fallback_chain("analysis", is_admin=is_admin)}
+    assert analysis <= chat, sorted(p.value for p in analysis - chat)
 
 
 def test_a_none_model_is_the_catalogue_default_for_that_provider():

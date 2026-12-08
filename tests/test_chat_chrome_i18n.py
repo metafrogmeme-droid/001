@@ -33,6 +33,7 @@ from bot.web import user_gateway as ug
 CHROME_KEYS = (
     "chat_no_model_admin", "chat_budget_exhausted", "chat_deadline",
     "chat_empty_completions", "chat_unavailable", "chat_public_scan_gate",
+    "chat_all_paused",
 )
 
 
@@ -128,8 +129,10 @@ def test_all_providers_failed_speaks_the_users_language(chat_tier, monkeypatch):
         raise RuntimeError("down")
 
     monkeypatch.setattr(th_mod, "llm_complete", _boom)
-    assert _run(H._llm_chat(_stub(), "hi", user_id="u1")) == t("chat_unavailable", "en")
-    assert _run(H._llm_chat(_stub(), "hi", user_id="u1", reply_lang="zh")) == t(
+    # The door is part of the reply now, as on every other failure: a reader
+    # told the AI is down is also told what still works without it.
+    assert _run(H._llm_chat(_stub(), "hi", user_id="u1")) == _tg("chat_unavailable", "en")
+    assert _run(H._llm_chat(_stub(), "hi", user_id="u1", reply_lang="zh")) == _tg(
         "chat_unavailable", "zh")
 
 

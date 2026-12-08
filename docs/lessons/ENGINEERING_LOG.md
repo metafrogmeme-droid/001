@@ -31459,6 +31459,82 @@ was checked to be unset rather than unreadable, and one equivalent: dropping
 the `isObject(note)` guard changes nothing, because no JSON value that is not
 an object carries either key.)
 
+**A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN.**
+7 December 2026. The owner reported, for the week to that date, about 6,000
+Cloudflare 530 failures from the self-hosted endpoint (error 1033: the
+tunnel in front of the model was not connected) and about 1,500 Anthropic
+400 `invalid_request_error` replies whose message was the workspace's usage
+limit. Those counts are the owner's, not re-measured here. Nothing
+remembered either failure: every chat message and every analysis asked
+both again, waited for both to fail, and told the reader to try again in a
+minute.
+
+**One breaker per endpoint, and the cause sets the pause.**
+`bot/llm/endpoint_health.py` keys an endpoint by provider, host, a
+fingerprint of the key and the model actually called, so a second workspace
+key or a second model on the same key is a second endpoint. Two network
+failures in a row pause it for 30 s; one spent allowance, rejected key or
+missing model pauses it for 10 min, because each fails every later call
+until a person acts; three that read as nothing known pause it for 30 s.
+After the pause one call goes through as a probe (a probe silent for 120 s
+is replaced). A failed probe doubles the pause up to 10 min for the network
+and 1 h for an account state, and any answer closes the breaker and forgets
+the backoff. "usage limit" now reads as quota. A 400 that is the request's
+own fault still reads as nothing known, so it takes three.
+
+**What is not held against an endpoint.** A timeout that the chat's own
+deadline cut short. An error raised by our own code (a parse `KeyError`, a
+refusal): only an SDK, timeout or connection error is judged. A failure from
+a call admitted before the pause, which is counted but neither restarts nor
+doubles it. A member's own key, which is asked on every message they send
+and never pauses an endpoint for anybody else.
+
+**Each admission is reported once.** `gate_for()` returns a gate, and the first
+of `answered()`, `failed()` or `release()` is the one that counts. The first
+mutation round found `answered()` (then named `ok()`) could report twice, or
+reopen a paused endpoint from a refused gate, with no test failing. Both are
+tested now.
+
+**A name that is unique on each branch can collide on the merge.** The gate's
+report was first called `ok()`. The unreachable-methods sweep counted 53
+ambiguous method names on this branch and 53 on `main`. PR 811 had added an
+`ok()` to `bot/utils/website_sync.py`, so on the merged tree there were two,
+the sweep could no longer tell which one a call meant, and the count went to
+54 (`tests/test_no_new_unreachable_functions.py`). The report is now
+`answered()`, which nothing else defines, just as `admit` became `gate_for`
+on meeting `admit` in `bot/duel_bot.py`. Run the full gate on the merge, not
+only on the branch.
+
+**Where it sits.** The chat loop skips a paused tier without spending the
+reply's time on it, tries Groq and DeepSeek after the existing steps when
+their keys are set, and when every tier is paused replies in the reader's
+language with the minutes until the soonest retry and what still works.
+The analyzer's primary and its fallback walk are admitted the same way: a
+paused step is a walk row of its own, its client is never built, the card
+still says why the rule engine answered, and a pause is not taken as a fresh
+rejection of the key. The memory fold asks the reply's own tier, so it
+waits on the reply's breaker and gives its turns back to the bounded queue.
+Still asking their endpoints directly: the scan's AI summary, the self-audit,
+the shadow evaluator and the website's contract studio.
+
+**What it publishes is counts.** One log line per transition (paused,
+resumed) with the endpoint label, cause, run length and pause. `/llmstatus`
+shows each endpoint's state, cause, next try and counts, and which fallback
+steps have no key. `/metrics` adds calls by provider and outcome, skipped
+calls, pauses and a paused gauge. No error text, key, host or body reaches
+any of them.
+
+(`tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, with the
+chain pin in `tests/test_llm_fallback_chains.py`, the new reply key in
+`tests/test_chat_chrome_i18n.py` and the door check in
+`tests/test_a_failure_names_only_doors_its_surface_has.py`. Mutation rounds
+on 7 December 2026: 58 mutants, 57 killed once the report-once tests were
+added, and one equivalent: dropping `not _paused` from the analyzer's
+key-condemnation check changes nothing while `str(EndpointPaused)` is a
+fixed sentence without the words `looks_like_auth_error` matches; the guard
+stays for the day that sentence changes. Four more on the memory fold, all
+killed.)
+
 **THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT.**
 7 December 2026. The landing page's proof strip reads
 `/api/public/track-record` and printed the record's counts and rates beside
