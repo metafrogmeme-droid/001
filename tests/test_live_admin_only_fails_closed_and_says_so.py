@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import inspect
 import logging
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -27,6 +28,8 @@ from bot import config
 KEY = "LIVE_ADMIN_ONLY"
 NOT_A_WORD = ["ture", "off", '"false"', "disable", "nope", "2"]
 MISSING_OR_UNREAD = [None, "", "   "] + NOT_A_WORD
+#: The word the owner's wording rule forbids ("safety", another word, is not it).
+SAFE = re.compile(r"\bsafe\b", re.IGNORECASE)
 
 
 def _set(monkeypatch, raw):
@@ -58,7 +61,7 @@ class TestTheReader:
             assert config._env_bool(KEY, True) is True
         (rec,) = [r for r in caplog.records if KEY in r.getMessage()]
         assert "treating it as true" in rec.getMessage()
-        assert "safe" not in rec.getMessage().lower()
+        assert not SAFE.search(rec.getMessage())
 
 
 class TestTheStartupLine:
@@ -70,7 +73,7 @@ class TestTheStartupLine:
         assert level == logging.WARNING, (raw, line)
         assert "LIVE_ADMIN_ONLY" in line and "treated as true" in line
         assert "effective value: true" in line
-        assert "safe" not in line.lower()
+        assert not SAFE.search(line)
 
     def test_the_warning_names_which_of_the_three_it_was(self):
         def line(env):
