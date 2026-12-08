@@ -123,34 +123,50 @@ router.post('/confirm', tradeLimit, async (req, res) => {
     // who enabled live in Telegram AND for every web-only live user — keying the
     // step-up off it let those live confirms skip 2FA. Ask the gateway for the
     // authoritative capability (the same _trade_mode the confirm itself uses) and
-    // require a fresh code when the account has 2FA enrolled. Paper confirms stay
-    // frictionless (important for the one-tap paper flow).
+    // require a fresh code. Paper confirms stay frictionless (important for the
+    // one-tap paper flow).
+    //
+    // THE PROBE RUNS FOR EVERY ACCOUNT, enrolled or not. It used to sit inside
+    // `if (urow.totp_enabled)`, so an account that never enrolled skipped the
+    // probe and the step-up alike and its live confirm went out with no second
+    // factor at all. Owner rule since 8 Dec 2026: ordinary users paper trade,
+    // admins may trade live, and a live confirm is a real-money move.
     const [urows] = await pool.execute(
       `SELECT totp_enabled, totp_secret FROM users WHERE id = ?`, [req.user.user_id]);
     const urow = urows[0] || {};
-    if (urow.totp_enabled) {
-      // PAPER ONLY ON THE PROBE'S OWN EXPLICIT WORD. The comment on this line
-      // used to promise that "a gateway hiccup requires the code" while the
-      // expression below it read `lm.status === 200 && ... live_allowed` as the
-      // condition for LIVE — so every hiccup that answered at all (a 429 from
-      // the gateway's own limiter, a 503, a 500 with a JSON body, a 200 that
-      // carried no `live_allowed`) came out NOT live-capable and the live
-      // confirm skipped the code. Only a thrown fetch kept the promise. The one
-      // answer that may skip the step-up is a 200 saying `live_allowed: false`;
-      // an answer nobody could read is not evidence the account is paper.
-      let liveCapable = true;
-      try {
-        const lm = await gateway.getGateway(
-          `/trade/live_mode?telegram_id=${encodeURIComponent(ident.id)}`, 8000);
-        liveCapable = !(lm && lm.status === 200 && lm.data && lm.data.live_allowed === false);
-      } catch (_) { /* keep liveCapable = true: no answer requires the code */ }
-      if (liveCapable) {
-        const blk = await stepUpBlock(urow.totp_enabled, urow.totp_secret,
-          (req.body || {}).totp_code,
-          'Enter your 6-digit authenticator code to confirm a live trade.',
-          uidKey(req.user.user_id));
-        if (blk) { secLog('WEB_TRADE_CONFIRM_2FA', req, `trade_id=${tradeId}`); return res.status(blk.status).json(blk.body); }
+    // PAPER ONLY ON THE PROBE'S OWN EXPLICIT WORD. The comment on this line
+    // used to promise that "a gateway hiccup requires the code" while the
+    // expression below it read `lm.status === 200 && ... live_allowed` as the
+    // condition for LIVE — so every hiccup that answered at all (a 429 from
+    // the gateway's own limiter, a 503, a 500 with a JSON body, a 200 that
+    // carried no `live_allowed`) came out NOT live-capable and the live
+    // confirm skipped the code. Only a thrown fetch kept the promise. The one
+    // answer that may skip the step-up is a 200 saying `live_allowed: false`;
+    // an answer nobody could read is not evidence the account is paper.
+    let liveCapable = true;
+    try {
+      const lm = await gateway.getGateway(
+        `/trade/live_mode?telegram_id=${encodeURIComponent(ident.id)}`, 8000);
+      liveCapable = !(lm && lm.status === 200 && lm.data && lm.data.live_allowed === false);
+    } catch (_) { /* keep liveCapable = true: no answer requires the code */ }
+    if (liveCapable) {
+      if (!urow.totp_enabled) {
+        // Nothing to step up WITH, so refuse before anything is forwarded. A
+        // 403 with its own code, never the 401 `two_factor_required`, which
+        // `postWithStepUp` (public/js/app.js) turns into a code prompt that
+        // no code could answer.
+        secLog('WEB_TRADE_CONFIRM_2FA_NOT_ENROLLED', req, `trade_id=${tradeId}`);
+        return res.status(403).json({
+          error: 'two_factor_enrollment_required',
+          detail: 'Needs your OK: enroll two-factor authentication in your account '
+            + 'security settings before confirming a live trade.',
+        });
       }
+      const blk = await stepUpBlock(urow.totp_enabled, urow.totp_secret,
+        (req.body || {}).totp_code,
+        'Enter your 6-digit authenticator code to confirm a live trade.',
+        uidKey(req.user.user_id));
+      if (blk) { secLog('WEB_TRADE_CONFIRM_2FA', req, `trade_id=${tradeId}`); return res.status(blk.status).json(blk.body); }
     }
     // RC-2026-025: the step-up above read THIS account's factors; the confirm
     // below is performed as `ident.id`. Same subject or refuse.
