@@ -1105,6 +1105,25 @@ class TestMetrics:
             assert secret not in text, secret
 
 
+def _breaker_block(out: str) -> list[str]:
+    """The endpoint lines of /llmstatus's "Endpoint breakers" block, alone.
+
+    The card above that block, "How each tier is routed", prints the same
+    `provider/model` label for the chat tier (anthropic/claude-haiku-5-5), so
+    a search over the whole card finds that routing line first. The block
+    runs from its heading to the next blank line.
+    """
+    lines = out.splitlines()
+    start = next(i for i, ln in enumerate(lines)
+                 if ln.startswith("Endpoint breakers"))
+    block = []
+    for ln in lines[start + 1:]:
+        if not ln.strip():
+            break
+        block.append(ln)
+    return block
+
+
 async def _llmstatus() -> str:
     """What /llmstatus sends the operator, markup stripped (the suite's own
     handler pattern, tests/test_telegram_commands.py)."""
@@ -1138,11 +1157,11 @@ class TestLlmStatus:
         eh.LLM_HEALTH.gate_for(CHAT_TIER)
         out = await _llmstatus()
         assert "Endpoint breakers" in out
-        tunnel_line = next(ln for ln in out.splitlines() if "runeclaw/runeclaw-v6" in ln)
+        tunnel_line = next(ln for ln in _breaker_block(out) if "runeclaw/runeclaw-v6" in ln)
         assert "paused" in tunnel_line and "network" in tunnel_line
         assert "next try in 30s" in tunnel_line
         assert "failed 2" in tunnel_line and "skipped 0" in tunnel_line
-        claude_line = next(ln for ln in out.splitlines()
+        claude_line = next(ln for ln in _breaker_block(out)
                            if "anthropic/claude-haiku-5-5" in ln)
         assert "paused" in claude_line and "quota" in claude_line
         assert "next try in 10m" in claude_line and "skipped 1" in claude_line
@@ -1155,7 +1174,7 @@ class TestLlmStatus:
         clock.advance(30.0)
         eh.LLM_HEALTH.gate_for(_tunnel_cfg()).answered()
         out = await _llmstatus()
-        tunnel_line = next(ln for ln in out.splitlines() if "runeclaw/runeclaw-v6" in ln)
+        tunnel_line = next(ln for ln in _breaker_block(out) if "runeclaw/runeclaw-v6" in ln)
         assert "in use" in tunnel_line and "paused" not in tunnel_line
         assert "pauses 1" in tunnel_line, "the pause it came back from is still counted"
 
