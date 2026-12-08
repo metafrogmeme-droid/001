@@ -5,7 +5,7 @@
     "reset_bars": 24,
     "trips": 0
   },
-  "code_sha": "e9a95dcf3ee3bcdb4e02c0c1ef8fdac881e5b8bc",
+  "code_sha": "75cc21b3771bf0a3aeb5cbddf8501e37e739be1a",
   "dataset": "majors_1h",
   "dataset_hash": "ccc3f70b7ed7cd7dae1840f63b3efcd46916caca28a8518841b4ab022a129f75",
   "engine": "runeclaw.backtest",
@@ -50,7 +50,7 @@
   },
   "note": "Design backtest on FROZEN benchmark data \u2014 percent/ratio only, never a dollar figure. Re-run the identical backtest in the Strategy Lab to reproduce.",
   "preset": "momentum hunter",
-  "recorded_at": "2026-12-07T18:39:00+00:00",
+  "recorded_at": "2026-12-08T09:58:35+00:00",
   "symbols": [
     "BTC/USDT:USDT",
     "ETH/USDT:USDT",
