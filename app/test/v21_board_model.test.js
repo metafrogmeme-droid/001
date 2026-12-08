@@ -1160,8 +1160,16 @@ test('both pages load the model before the script that uses it', () => {
 test('the dashboard\'s v2.1 panel guards its read and gives up no later than the panel does', () => {
   const panels = loaderBodies(codeOnly(PANEL_RAW));
   assert.equal(panels.length, 1, 'one v2.1 panel');
-  assert.equal(loaderBodies(DASH_JS).filter((p) => /signals\/v21/.test(p.body)).length, 1,
-    'and no second panel reads the board door');
+  // Every panel that reads the board door, by name. The v2.1 panel draws the
+  // board. The Agents panel reads the same answer for the live v2.1 card (the
+  // owner, 7 Dec 2026: the card uses the data the board already uses), draws
+  // no board, and is driven in the_agents_tab_shows_the_live_v21_bot.test.js.
+  // A third reader fails here, and so does a named one that stops reading.
+  const readers = loaderBodies(DASH_JS).filter((p) => /signals\/v21/.test(p.body));
+  assert.deepEqual(readers.map((p) => (p.body === panels[0].body ? 'the v2.1 panel' : p.target)),
+    ['the v2.1 panel', "C('agents')"], 'and no other panel reads the board door');
+  assert.doesNotMatch(readers[1].body, /boardHtml|panelLoader|V21BoardModel/,
+    'the Agents panel draws no board');
   const body = panels[0].body;
   assert.match(body, /mustRead\(await fetchJSON\('\/api\/signals\/v21'/, 'the board door, read strictly');
   assert.match(codeOnly(PANEL_RAW), /V21BoardModel/, 'drawn by the page model');
