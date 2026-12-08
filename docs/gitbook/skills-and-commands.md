@@ -76,9 +76,9 @@ When the operator turns on tier gating (`TIER_GATE_ENABLED`, or `TOKEN_TIER_GATE
 
 | Role | Access Level |
 |------|-------------|
-| **Admin** | Every command, including the operator groups |
+| **Admin** | Every command, including the operator groups and `/stake` and `/unstake` (real funds on a linked Bitget Earn account; ordinary users paper trade) |
 | **Trader** | Vouched for by an admin's `/approve`: analysis, scans, trading, research, and the scoped engine controls above |
-| **Paper** | Self-admitted: the trader commands without `/reset`, `/pause`, `/resume`, `/mode` or `/stake`. Their confirms open on their own practice book. |
+| **Paper** | Self-admitted: the trader commands without `/reset`, `/pause`, `/resume` or `/mode`. Their confirms open on their own practice book. |
 | **Viewer** | Read commands (status, risk, portfolio, scans, macro, learning), plus linking their own exchange keys (`/connect`) |
 | **Pending** | `/start`, `/help` and `/lang` only |
 
