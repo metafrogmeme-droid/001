@@ -3,8 +3,9 @@
 Admin only, private chat only, and off unless ``ADMIN_V21_TRADE_ENABLED`` is
 set. This file asks the desk (``bot.core.v21_trade.desk``) and draws what it
 answers (``bot.core.v21_trade.cards``); it holds no rule of its own. The
-desk checks the admin allowlist again, so a caller this door let through by
-mistake is still refused there.
+desk asks the same admin rule again (a user-store role or
+``ADMIN_TELEGRAM_IDS``), so a caller this door let through by mistake is
+still refused there.
 """
 from __future__ import annotations
 

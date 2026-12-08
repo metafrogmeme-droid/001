@@ -103,6 +103,19 @@ def test_a_store_that_cannot_be_read_admits_nobody(monkeypatch, path_on):
     assert not _admitted(held, LISTED_ADMIN)
 
 
+def test_a_real_store_whose_file_failed_to_load_admits_nobody(monkeypatch, tmp_path, path_on):
+    path = tmp_path / "users.json"
+    path.write_text("{not json", encoding="utf-8")
+    s = UserStore(path)
+    assert s.load_failed() is True, "the fixture: the store says its file failed to load"
+    _list(monkeypatch, LISTED_ADMIN)
+    held = desk.desk_for(_engine(s))
+    assert not _admitted(held, LISTED_ADMIN)
+    # The same id with a store that loaded: the list alone admits it.
+    held_ok = desk.desk_for(_engine(UserStore(tmp_path / "fine.json")))
+    assert _admitted(held_ok, LISTED_ADMIN)
+
+
 @pytest.mark.parametrize("caller", ["web:12", "12a", "-3001", "3001.0", "３００１"])
 def test_an_id_that_is_not_plain_digits_is_nobody_even_with_a_stored_admin_role(
         monkeypatch, tmp_path, path_on, caller):
