@@ -1314,9 +1314,9 @@ that as help, but that tool is not available on this bot right now"* — and
 model's own history, so the NEXT turn was answered by a model that had been told
 the product has no help. Both statements are false about the product; the
 capability had no door on that surface. **Reusing the Telegram card would have
-replaced a false refusal with a mostly-false answer**: `_cmd_help` names 116 slash
+replaced a false refusal with a mostly-false answer**: `_cmd_help` names 114 slash
 commands for a non-admin and the web has no slash handling at all, so driven,
-typed as the card prints them, 107 of the 116 reach the tool-less chat model and 9
+typed as the card prints them, 105 of the 114 reach the tool-less chat model and 9
 reach a skill by incidental word matching — `/scan`, whose whole job is the
 universe sweep, lands on `analyze_asset`, a read of ONE asset. A card that names
 a command is claiming the command does something, at ninety times the `/vault`
@@ -31831,3 +31831,57 @@ rule asks for "no worse", not for a profit. WIF and DOT are still in the
 markets of alt sweep and daily trend; removing them is the owner's decision.
 Nothing here touches the live bot, the v2.1 bot, its configuration or its
 keys.
+
+## ORDINARY USERS PAPER TRADE, ADMINS MAY TRADE LIVE: FIVE DOORS THAT DID NOT KNOW IT
+
+**THE OWNER'S RULE OF 8 DECEMBER 2026 WAS CHECKED DOOR BY DOOR, AND FIVE DOORS STILL ANSWERED THE OLD ONE.**
+8 December 2026. The rule: ordinary users paper trade, admins may trade
+live. Each door below decided "who may move real money" with its own
+reading, and each one let more through than the rule allows.
+
+- **`/stake` and `/unstake` were a trader's commands.** They move real money
+  on a linked Bitget Earn account, and there is no paper Earn. `stake` left
+  the trader role, and `VOUCHED_ONLY_PERMISSIONS` is now empty, so the
+  derivation `trader - paper == OPERATOR_CONTROL | VOUCHED_ONLY` still holds.
+  The catalogue lists both commands under the admin group, and the chat
+  runtime says "Blocked by your rule: only admins stake".
+  `tests/test_stake_is_admin_only.py` drives the commands, the buttons and
+  free text for a trader, a paper user and an admin.
+- **A web live confirm from an account with no 2FA skipped the code.** The
+  live-mode probe sat inside `if (urow.totp_enabled)`, so an account that
+  never enrolled was never asked anything. The probe now runs for every
+  account, and a live-capable confirm from an account with no 2FA gets a 403
+  `two_factor_enrollment_required` before anything is forwarded.
+  `app/test/webtrade_live_confirm_needs_2fa_enrolled.test.js`.
+- **The website's control pull turned a user's own live flag on.** Every
+  `pending_controls` row is the user asking for themselves, and
+  `process_pending_controls` applied `live_enabled = 1` with no admin check.
+  Enabling is never applied from that path now. The ack carries the stored
+  value and `live_rejected: "admin_only"`, and a grant stays an admin's
+  `/grant_live`. Disabling still applies: the Emergency stop relies on it.
+  `tests/test_a_web_control_never_grants_live.py`.
+- **The v2.1 desk asked a different admin list from its doors.** Both doors
+  admit by the bot's one rule (a user-store role `admin` OR
+  `ADMIN_TELEGRAM_IDS`). The desk asked the list alone, and the server's list
+  is empty, so an admin the door let in was refused. That reverses the
+  6 December choice that "a stored role alone does not open this path". The
+  desk now asks the same rule over the engine's own store, and fails closed:
+  a store that failed to load or a file that cannot be read admits nobody, a
+  listed id included. `tests/test_the_v21_desk_knows_the_doors_admins.py`.
+- **`LIVE_ADMIN_ONLY` failed closed and never said so.** A missing, empty or
+  unknown value was already read as true, but a missing key was silent and no
+  boot line named the value in force. `run_telegram` now logs it once: INFO
+  for an explicit word, a WARNING saying "treated as true" otherwise.
+  `tests/test_live_admin_only_fails_closed_and_says_so.py`.
+
+**What it teaches.** A rule about who may move money is a claim every door
+makes. Ask each door which reading it uses (a role, a flag, a list, an
+enrolment) and whether that reading is the rule's or its own. Where two
+doors and a desk ask "is this an admin", they ask one function.
+
+**Not done here.** The gateway trusts the `telegram_id` a request carries
+(`bot/web/user_gateway.py`, the trade routes); the website's live toggle is
+still offered (`app/public/js/dashboard.js`, queued by
+`app/routes/controls.js`) though the pull now refuses it;
+and other `stepUpBlock` callers still pass an account with no 2FA through.
+Each is a follow-up.

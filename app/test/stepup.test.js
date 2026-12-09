@@ -46,14 +46,24 @@ test('enrolled account with a valid fresh code passes', async () => {
 const routeSrc = (f) => fs.readFileSync(path.join(__dirname, '..', 'routes', f), 'utf8');
 
 test('trade/confirm gates live-capable accounts with step-up', async () => {
-  const s = routeSrc('webtrade.js');
+  // Comments blanked: the route's own comment quotes the old
+  // `if (urow.totp_enabled)` guard, and a scan of the raw text would find it.
+  const { codeOnly } = require('./helpers/code_only');
+  const s = codeOnly(routeSrc('webtrade.js'));
   assert.match(s, /stepUpBlock/);
   // AUDIT-FIX-3: step-up keys off the bot's AUTHORITATIVE live capability
   // (/trade/live_mode -> live_allowed), NOT the stale user_controls.live_enabled
   // mirror (which was empty for Telegram-/live and web-only live users, letting
-  // their live confirms skip the code). Enrolled + live-capable is gated; paper
-  // confirms stay frictionless.
-  assert.match(s, /if \(urow\.totp_enabled\)/);
+  // their live confirms skip the code). Paper confirms stay frictionless.
+  //
+  // Since 8 Dec 2026 the probe runs for EVERY account: it is no longer nested
+  // in `if (urow.totp_enabled)`, and a live-capable account with no 2FA
+  // enrolled is refused (`if (!urow.totp_enabled)` -> 403
+  // two_factor_enrollment_required). Driven in
+  // webtrade_live_confirm_needs_2fa_enrolled.test.js.
+  assert.doesNotMatch(s, /if \(urow\.totp_enabled\)/);
+  assert.match(s, /if \(!urow\.totp_enabled\)/);
+  assert.match(s, /two_factor_enrollment_required/);
   assert.match(s, /trade\/live_mode/);
   assert.match(s, /live_allowed/);
   assert.doesNotMatch(s, /if \(urow\.live_enabled\)/);   // the buggy proxy is gone

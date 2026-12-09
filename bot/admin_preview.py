@@ -110,6 +110,25 @@ def _admin_ids(env: Optional[Mapping[str, str]]) -> set[str]:
     return {part.strip() for part in str(raw).split(",") if part.strip()}
 
 
+def stored_users() -> dict:
+    """``data/users.json`` as read, never written.
+
+    ``{}`` when the file is absent or empty: nobody is stored. Raises when the
+    file is there and cannot be read or is not a mapping, because unreadable
+    is not empty. A caller that must fail closed on that (the v2.1 desk) lets
+    it raise; ``_role_admin`` answers it as "not an admin".
+    """
+    from bot.utils.paths import state_path
+    path = state_path("data/users.json")
+    if not path.is_file() or path.stat().st_size == 0:
+        return {}
+    with path.open("r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict):
+        raise ValueError("the stored user file is not a mapping")
+    return data
+
+
 def _role_admin(tg: str, store) -> bool:
     """The user-store half of ``_is_admin_id``. `store` is a mapping or an
     object with ``get``. None means read ``data/users.json`` and do not write."""
@@ -120,15 +139,8 @@ def _role_admin(tg: str, store) -> bool:
         row = getter(tg) if callable(getter) else None
         return isinstance(row, dict) and row.get("role") == "admin"
     try:
-        from bot.utils.paths import state_path
-        path = state_path("data/users.json")
-        if not path.is_file() or path.stat().st_size == 0:
-            return False
-        with path.open("r", encoding="utf-8") as handle:
-            data = json.load(handle)
+        data = stored_users()
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
-        return False
-    if not isinstance(data, dict):
         return False
     row = data.get(tg)
     return isinstance(row, dict) and row.get("role") == "admin"
