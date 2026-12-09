@@ -31831,3 +31831,57 @@ rule asks for "no worse", not for a profit. WIF and DOT are still in the
 markets of alt sweep and daily trend; removing them is the owner's decision.
 Nothing here touches the live bot, the v2.1 bot, its configuration or its
 keys.
+
+## THE SITE OFFERED EVERY MEMBER A LIVE ACCOUNT THE BOT WOULD NOT GIVE THEM
+
+9 December 2026. Live trading has been admin-only since 8 December
+(`LIVE_ADMIN_ONLY` on: a confirm by anyone who is not an operator is a paper
+fill, whatever keys they link). The public site still said the opposite in
+five places: "your live account trades on the venue you connect", "go live
+only on your own exchange keys" (How it works and the Trade door), and the
+account and Telegram panels' "live controls unlocked … live trades run on
+your own exchange keys". The welcome email, the FAQ and the dashboard's
+Getting started checklist said it too: the checklist walked every member to
+"Connect an exchange" and "Go live". Every one of these now says "Paper
+trading for everyone. Live trading is admin-only.", in all fourteen
+languages, and the checklist shows those two steps only to an account
+`/api/controls/status` reports as `allowlisted`.
+
+**The door decides what the copy may offer.** The copy was written when any
+member could arm live on their own keys, and nothing tied it to the flag
+that took that away. `app/test/public_copy_wording.test.js` rule 6 now reads
+every public surface for an offer of live trading on a member's own keys and
+fails on one, with named exceptions for the operator's own docs, the terms
+page and the authority envelope's readout. The admin-only line is read from
+the dictionary in each language, so a translation that drops it fails.
+`app/test/the_checklist_offers_live_only_to_an_approved_account.smoke.test.js`
+drives the real dashboard in both arms: a source scan cannot tell them apart,
+because both arms' text is in the bundle.
+
+**A card figure is the engine's figure.** The cap is 10x. The Arena's shared
+engine (`app/public/js/arena_engine.js` `MAX_LEVERAGE`) allowed 20x and the
+bento card said so, which `app/test/bento_claims.test.js` already tied
+together. The engine, the five leverage inputs on /arena and the season
+settings (`app/lib/arena_seasons.js`, which now reads the engine's constant
+instead of a typed 20) moved together. A follow preference saved above 10x
+before the change is not rewritten: `app/lib/arena_follow.js` skips each new
+signal for it with reason `leverage`, and a new save above 10x is refused. Rule 5 fails on any leverage figure above the cap in
+public copy; the Study Room quiz that explains what 20x does to a margin is
+its one exception.
+
+**A renamed preset keeps its old selections.** The marketplace's "Safe
+Scalper" is "Scalper": preset key `scalper`, page `/agents/scalper`.
+`/agents/safe-scalper` answers 301 to the new page (`app/lib/agent_seo.js`
+`RENAMED_SLUGS`). A member's stored selection is a preset key, and the
+engine fails closed on a key it does not know, so a plain rename would have
+turned every stored "safe scalper" into no strategy. `RENAMED_KEYS` in
+`bot/core/user_strategy_store.py` is the one map from an old key to a new
+one; the store's reader and `strategy_gate.resolve_key` both read it, so a
+stored, typed or linked old name reaches the same preset and its gates
+(`tests/test_a_renamed_preset_keeps_its_old_selections.py`). The scorecard
+was regenerated under the new key and its figures are unchanged.
+
+**What it does not cover.** The Scam or Safe game keeps its name behind its
+flag, off by default, until the owner renames it. Copy subscriptions and
+agent-record rows stored under the slug `safe-scalper` were not migrated.
+The terms page's live clause is the owner's wording and was left as it is.
