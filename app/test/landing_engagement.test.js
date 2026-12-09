@@ -9,17 +9,22 @@
  * proof real: honest LIVE/PAPER eyebrow, a stats strip from the recorded
  * track record (percent/count only), on-scroll theater reveal, and a
  * mind-stream whose timestamps don't freeze.
+ *
+ * Since the 9 Dec 2026 homepage (owner-approved) the theater and the record
+ * strip live on /track; the homepage hero carries the latest sealed call
+ * instead. The §4 checks follow them there, and the homepage is checked for
+ * not reading a dollar field at all.
  */
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { blockBetween } = require('./helpers/block');
 const fs = require('fs');
 const path = require('path');
 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'public', p), 'utf8');
 const theater = read('js/theater.js');
 const landing = read('index.html');
+const track = read('track.html');
 
 test('theater shows PERCENT return, never dollars (§4)', () => {
   assert.ok(!theater.includes("'-$'") && !theater.includes("'+$'"),
@@ -31,8 +36,10 @@ test('theater shows PERCENT return, never dollars (§4)', () => {
   // The label is now translatable, so the §4 guarantee has to hold in TWELVE
   // languages rather than one: it must still be the Return label sitting on
   // theaterPnl, and no translation of it may introduce a currency term.
-  assert.match(landing, /data-i18n="lp\.replay_return">Return<\/span> <b class="num" id="theaterPnl">/,
+  assert.match(track, /data-i18n="lp\.replay_return">Return<\/span> <b class="num" id="theaterPnl">/,
     'the summary row label must say Return, not PnL');
+  assert.match(track, /<script src="\/js\/theater\.js\?v=\d+" defer><\/script>/,
+    '/track no longer loads the theater');
   const i18n = require('../public/js/i18n');
   for (const c of i18n.LANGS.map((l) => l.code)) {
     const v = i18n.STRINGS['lp.replay_return'][c];
@@ -48,26 +55,21 @@ test('theater reveal waits until the section is actually seen', () => {
   assert.ok(theater.slice(io - 600, io + 600).includes('strokeDashoffset'));
 });
 
-test('hero eyebrow is honest about LIVE vs PAPER', () => {
-  assert.match(landing, /d\.mode === 'LIVE' \? 'Live' : 'Paper mode'/);
-  assert.match(landing, /removeAttribute\('data-i18n'\)/);
+test('the record page is honest about LIVE vs PAPER', () => {
+  // The hero eyebrow that said this left with the hero record strip; /track
+  // says it from the payload, and an absent mode is said as unknown.
+  assert.match(track, /badge\.textContent = d\.mode \|\| 'MODE UNKNOWN';/);
+  assert.match(track, /if \(d\.mode === 'LIVE'\) badge\.classList\.add\('live'\);/);
 });
 
-test('hero proof strip uses recorded percent/count fields only', () => {
-  // Same reversed-marker bug: 'Honest hero' is at 81368 and 'heroStats' at
-  // 12663, so this was slice(81368, 16663) -> "". The strip lives around
-  // heroStats; blockBetween refuses to return an empty region.
-  const strip = blockBetween(landing, 'hero-stat', 'heroStats',
-    { pad: 4000, label: 'hero proof strip' });
-  assert.match(landing, /win_rate_pct/);
-  assert.match(landing, /profit_factor/);
-  assert.match(landing, /max_drawdown_pct/);
-  assert.match(landing, /first_trade_at/);
-  assert.match(landing, /how this is measured/);
-  // Never the dollar fields the same payload carries.
-  assert.ok(!strip.includes('net_pnl_usd') && !strip.includes('current_equity_usd')
-    && !strip.includes('avg_win_usd'),
-    'the hero strip must not surface dollar stats on the public landing');
+test('the homepage reads no dollar field of the record', () => {
+  // The hero strip that printed win rate, profit factor and drawdown from the
+  // track-record payload is gone; the record is on /track. The same payload
+  // carries dollar fields, and none of them may reach the public homepage.
+  for (const f of ['net_pnl_usd', 'current_equity_usd', 'avg_win_usd', 'avg_loss_usd']) {
+    assert.ok(!landing.includes(f), `the homepage reads ${f}`);
+  }
+  assert.match(landing, /href="\/track"/, 'the homepage no longer links the full record');
 });
 
 test('mind-stream ages refresh and live events rise in', () => {

@@ -327,20 +327,30 @@ test('every element the delete handlers read exists in the markup', () => {
   // button that does nothing — and the two existing dispatcher tests cannot
   // see it: they check that the action is allowlisted and that the function
   // exists, both of which stay true.
+  //
+  // Since 9 Dec 2026 the form lives in the dashboard's Account view
+  // (public/js/account-security.js): the handlers look ids up with `$()` and
+  // the markup comes from the module's own html(), rendered here as shipped.
   const fs2 = require('node:fs');
   const path2 = require('node:path');
   const { codeOnly } = require('./helpers/code_only');
-  const html = codeOnly(
-    fs2.readFileSync(path2.join(__dirname, '..', 'public', 'index.html'), 'utf8'));
+  const file = path2.join(__dirname, '..', 'public', 'js', 'account-security.js');
+  const src = codeOnly(fs2.readFileSync(file, 'utf8'));
+  const markup = require(file).html();
 
-  const fnStart = html.indexOf('function delOpen(');
-  assert.ok(fnStart > 0, 'the delete handlers are gone from the account page');
-  const fns = html.slice(fnStart, html.indexOf('function renderWalletBox('));
-  const ids = new Set([...fns.matchAll(/getElementById\('([\w-]+)'\)/g)].map((m) => m[1]));
+  const fnStart = src.indexOf('function delOpen(');
+  assert.ok(fnStart > 0, 'the delete handlers are gone from the account settings');
+  const fnEnd = src.indexOf('function linkedSignins(', fnStart);
+  assert.ok(fnEnd > fnStart, 'the delete handlers are no longer followed by the linked sign-ins');
+  const fns = src.slice(fnStart, fnEnd);
+  const ids = new Set([...fns.matchAll(/(?:\$|setErr)\('([\w-]+)'/g)].map((m) => m[1]));
   assert.ok(ids.size >= 6, `only ${ids.size} elements referenced — is this the right slice?`);
   for (const id of ids) {
-    assert.ok(html.includes(`id="${id}"`), `the delete form reads #${id}, which no element has`);
+    assert.ok(markup.includes(`id="${id}"`), `the delete form reads #${id}, which no element has`);
   }
+  // And the dashboard mounts that markup.
+  const dash = fs2.readFileSync(path2.join(__dirname, '..', 'public', 'js', 'dashboard.js'), 'utf8');
+  assert.match(dash, /self\.AccountSecurity\.mount\(host,/);
 });
 
 test('the page shows the server\'s reason rather than a generic failure', () => {
@@ -352,10 +362,11 @@ test('the page shows the server\'s reason rather than a generic failure', () => 
   const fs2 = require('node:fs');
   const path2 = require('node:path');
   const { codeOnly } = require('./helpers/code_only');
-  const html = codeOnly(
-    fs2.readFileSync(path2.join(__dirname, '..', 'public', 'index.html'), 'utf8'));
-  const go = html.slice(html.indexOf('async function delGo('),
-    html.indexOf('function renderWalletBox('));
+  const src = codeOnly(fs2.readFileSync(
+    path2.join(__dirname, '..', 'public', 'js', 'account-security.js'), 'utf8'));
+  const at = src.indexOf('function delGo(');
+  assert.ok(at > 0, 'delGo is gone from the account settings');
+  const go = src.slice(at, src.indexOf('function linkedSignins(', at));
   assert.match(go, /setErr\('del-msg',\s*res\.error\)/,
     'the server\'s message is replaced with a generic one');
   assert.match(go, /res\.deleted/,

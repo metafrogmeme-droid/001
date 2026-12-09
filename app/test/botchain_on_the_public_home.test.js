@@ -4,7 +4,14 @@
  * www.humanoid-traders.com is served by app.get('/') from
  * app/public/index.html (app/server.js). A section that exists only in the
  * marketing build under website/ is invisible after a republish of app/.
- * This asks the running server for GET /, the same path Mule Pages serves.
+ * This asks the running server, the same paths Mule Pages serves.
+ *
+ * The BOT Chain block led the homepage until 9 Dec 2026, when the owner-
+ * approved homepage moved it to /proof (Proof of PnL, the page about what a
+ * record does and does not prove). So the block is asked for on GET /proof,
+ * GET / is held to linking /proof without a second copy, and the homepage-
+ * only placement checks (above the doors, the sticky CTA stepping aside)
+ * went with the placement.
  */
 'use strict';
 
@@ -72,14 +79,23 @@ test.after(() => {
   if (child && !child.killed) child.kill('SIGTERM');
 });
 
-test('GET / is the Express homepage and it shows the two BOT Chain origins', async () => {
+test('GET / links /proof and carries no second copy of the BOT Chain block', async () => {
   const res = await get('/');
+  assert.equal(res.status, 200);
+  assert.match(res.type, /text\/html/);
+  assert.ok(res.body.includes('href="/proof"'), 'the homepage no longer links /proof');
+  assert.ok(!res.body.includes('id="botchain"'), 'the BOT Chain block is on both pages');
+  assert.ok(!res.body.includes('https://scan.botchain.ai'), 'a BOT Chain link stayed on the homepage');
+});
+
+test('GET /proof is the Express page and it shows the two BOT Chain origins', async () => {
+  const res = await get('/proof');
   assert.equal(res.status, 200);
   assert.match(res.type, /text\/html/);
   const html = res.body;
   const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-  assert.ok(hrefs.includes('https://botchain.ai'), 'https://botchain.ai is not an href on GET /');
-  assert.ok(hrefs.includes('https://scan.botchain.ai'), 'https://scan.botchain.ai is not an href on GET /');
+  assert.ok(hrefs.includes('https://botchain.ai'), 'https://botchain.ai is not an href on GET /proof');
+  assert.ok(hrefs.includes('https://scan.botchain.ai'), 'https://scan.botchain.ai is not an href on GET /proof');
   assert.ok(html.includes('>https://botchain.ai<'), 'the botchain.ai link text is not the URL');
   assert.ok(html.includes('>https://scan.botchain.ai<'), 'the scan link text is not the URL');
   assert.ok(html.includes('0x2554160560747dF51873171FBD838bbDEEdf9093'));
@@ -94,17 +110,15 @@ test('GET / is the Express homepage and it shows the two BOT Chain origins', asy
   assert.match(html, /chain id 50383/);
   assert.match(html, /two Anchored events/);
   assert.match(html, /class="bc-flow"/);
-  assert.match(html, /mobile-cta--clear/);
   assert.doesNotMatch(html, /no Anchored event/);
   const at = (needle) => {
     const i = html.indexOf(needle);
     assert.ok(i >= 0, `missing ${needle}`);
     return i;
   };
-  assert.ok(at('id="doorsTease"') < at('id="botchain"'),
-    'BOT Chain leads the Express homepage');
-  assert.ok(at('data-i18n="nav.grp_trade"') < at('id="botchain"'));
   assert.ok(at('<h1') < at('id="botchain"'));
+  // Before the page's closing disclaimer, so it is read as part of the page.
+  assert.ok(at('id="botchain"') < at('<section class="panel reveal-on-scroll disclaimer"'));
   const flow = html.slice(at('class="bc-flow"'), at('data-i18n-html="bc.body"'));
   assert.ok(flow.indexOf('Somnia testnet session') < flow.indexOf('Keccak-256 hash'));
   assert.ok(flow.indexOf('Keccak-256 hash') < flow.indexOf('BOT Chain commitment'));
@@ -114,10 +128,12 @@ test('GET / is the Express homepage and it shows the two BOT Chain origins', asy
   assert.doesNotMatch(flow, /on your machine/);
 });
 
-test('the route that serves / is still public/index.html', () => {
+test('the routes that serve / and /proof are still public/index.html and public/proof.html', () => {
   const server = fs.readFileSync(path.join(APP, 'server.js'), 'utf8');
   assert.match(server,
     /app\.get\('\/', \(req, res\) => \{ res\.setHeader\('Cache-Control', 'no-cache'\); res\.sendFile\(path\.join\(__dirname, 'public', 'index\.html'\)\); \}\)/);
+  assert.match(server,
+    /app\.get\('\/proof', \(req, res\) => \{ res\.setHeader\('Cache-Control', 'no-cache'\); res\.sendFile\(path\.join\(__dirname, 'public', 'proof\.html'\)\); \}\)/);
 });
 
 test('every locale keeps the two origin hrefs inside the translated section', () => {

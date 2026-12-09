@@ -199,24 +199,28 @@ test('wiring: /provable — the third-party verification contract page', () => {
 });
 
 test('landing: the Provable Calls trust section is real, linked, and honest', () => {
+  // Since the 9 Dec 2026 homepage the Provable Calls section, the hero proof
+  // strip and the root strip are one block: step 2 of "How it works".
   const idx = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(idx, /id="provableTease"/);
-  assert.match(idx, /Don't trust the screenshot\. Verify the call\./);
-  // All three trust surfaces reachable from the front door.
+  const start = idx.indexOf('id="howItWorks"');
+  assert.ok(start > 0, 'How it works is gone');
+  const sec = idx.slice(start, idx.indexOf('</section>', start));
+  assert.match(sec, /<h3 data-i18n="lp\.how_2h">The call is sealed<\/h3>/);
+  // All three trust surfaces reachable from the front door, from this step.
   for (const href of ['/provable', '/roots', '/proof']) {
-    assert.ok(idx.includes(`href="${href}"`), `landing must link ${href}`);
+    assert.ok(sec.includes(`href="${href}"`), `the sealed step must link ${href}`);
   }
   // The root strip shows a REAL root or nothing — it ships hidden and is only
   // revealed when the public feed actually returns one (no invented history).
-  assert.match(idx, /id="rootStrip" hidden/);
-  assert.match(idx, /if \(!row \|\| !row\.root\) return;/);
-  assert.match(idx, /rootStrip'\)\.hidden = false/);
-  // The bolded claim renders as markup in every language (textContent would
-  // print literal tags), and the strings are dictionary-backed.
-  assert.match(idx, /data-i18n-html="sec\.prov_p"/);
+  // hero_proof_strip.test.js drives every arm of that.
+  assert.match(sec, /id="rootStrip" hidden/);
+  assert.match(idx, /if \(!row \|\| !HEX64\.test\(String\(row\.root \|\| ''\)\)/);
+  assert.match(idx, /strip\.hidden = false;/);
+  // The strings it paints are dictionary-backed.
   const i18n = require('../public/js/i18n');
-  for (const k of ['sec.prov_eyebrow', 'sec.prov_h', 'sec.prov_p', 'sec.prov_mirror', 'sec.prov_root_head']) {
+  for (const k of ['lp.how_2h', 'hero.body', 'sec.prov_mirror', 'sec.prov_root_head']) {
     assert.ok(i18n.STRINGS[k], `${k} missing from the dictionary`);
+    assert.ok(sec.includes(`data-i18n="${k}"`) || idx.includes(`'${k}'`), `${k} is not used by the sealed step`);
   }
   assert.match(i18n.STRINGS['sec.prov_root_head'].es, /\{day\}[\s\S]*\{n\}/, 'placeholders survive translation');
 });

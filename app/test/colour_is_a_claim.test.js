@@ -80,7 +80,10 @@ const BASELINE = {
   'agents.html': 1,
   'arena.html': 2,
   'compare.html': 1,
-  'index.html': 2,
+  // Was 2. Both were the same guarded direction arrow (v==null or non-finite
+  // prints nothing); one copy left in the 9 Dec 2026 homepage trim, and the
+  // one that stays is the live tape's (ltArrow).
+  'index.html': 1,
   'js/app.js': 1,
   // Was 11. The RWA token cell is gone: it coloured `t.change_24h_pct >= 0`
   // and printed `fmt(...)`, which renders '--' for null — so an unreadable

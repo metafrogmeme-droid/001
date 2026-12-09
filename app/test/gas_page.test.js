@@ -65,9 +65,10 @@ test('wired: route, sitemap, llms, and the landing funnel', () => {
     '/gas is in the dynamic sitemap');
   assert.match(read('public', 'llms.txt'), /\/gas — live per-chain gas/);
   // the landing's rune card sends visitors to the public explainer first
-  // The Rune tile lives on /explore now; the landing links /rune from the footer.
+  // The Rune tile lives on /explore, which the landing links (its footer
+  // dropped /rune in the 9 Dec 2026 trim to four columns of five).
   assert.match(read('public', 'explore.html'), /<a class="feature" href="\/rune"/);
-  assert.match(read('public', 'index.html'), /href="\/rune"/);
+  assert.match(read('public', 'index.html'), /href="\/explore"/);
   // house treatment
   assert.match(page, /reveal-on-scroll/);
   assert.match(page, /\/js\/reveal\.js\?v=/);

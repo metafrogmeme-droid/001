@@ -307,17 +307,44 @@ test('the landing account funnel is translated — log-in, reset, and the accoun
   // Every user passes through this. It was asking a Turkish or Korean visitor
   // to understand "Two-factor code", "Current password" and "Confirm new
   // password" in English, on a page otherwise fully translated.
-  const wired = ['auth.tfa_code', 'auth.tfa_hint', 'auth.forgot', 'auth.forgot_body',
-    'auth.send_reset', 'auth.back_login', 'acc.title', 'acc.logout', 'acc.link_tg',
-    'acc.link_tg_body', 'acc.tg_step2', 'acc.gen_token', 'acc.link_social',
-    'acc.verify_text', 'acc.resend_verify', 'acc.wallet', 'acc.wallet_body',
-    'acc.wallet_link', 'acc.wallet_unlink', 'acc.pw_title', 'acc.pw_current',
-    'acc.pw_new', 'acc.pw_confirm', 'acc.pw_update', 'acc.tfa', 'acc.tfa_enable',
-    'acc.tfa_step1', 'acc.tfa_step2', 'acc.tfa_confirm', 'acc.tfa_disable', 'acc.open_dash'];
-  for (const k of wired) {
+  //
+  // Since 9 Dec 2026 the funnel spans two pages. Sign-up, log-in, reset and
+  // the signed-in card stay on the homepage; password, two-factor sign-in and
+  // linked sign-ins moved to the dashboard's Account view
+  // (js/account-security.js, which asks T() for each one), and Telegram and
+  // wallet linking use the dashboard's own dd.* strings, which were already
+  // there. Each key is checked where it is actually rendered.
+  const translated = (k) => {
     assert.ok(i18n.STRINGS[k], `${k} missing from the dictionary`);
     for (const c of codes) assert.ok(i18n.STRINGS[k][c], `${k} is missing ${c}`);
+  };
+  const onHome = ['auth.tfa_code', 'auth.tfa_hint', 'auth.forgot', 'auth.forgot_body',
+    'auth.send_reset', 'auth.back_login', 'acc.title', 'acc.logout',
+    'acc.verify_text', 'acc.resend_verify', 'acc.open_dash', 'home.acct_note', 'home.acct_link'];
+  for (const k of onHome) {
+    translated(k);
     assert.ok(index.includes(`data-i18n="${k}"`), `${k} is not wired into index.html`);
+  }
+  // Driven, not scanned: render the panel with a T that answers each key with
+  // a marker, and require both the marker (the key was asked for) and the
+  // data-i18n hook (a language switch re-translates it).
+  const { html: settingsHtml } = require('../public/js/account-security.js');
+  const panel = settingsHtml((k) => `[[${k}]]`);
+  const inSettings = ['acc.link_social', 'acc.pw_title', 'acc.pw_current',
+    'acc.pw_new', 'acc.pw_confirm', 'acc.pw_update', 'acc.tfa', 'acc.tfa_enable',
+    'acc.tfa_step1', 'acc.tfa_step2', 'acc.tfa_confirm', 'acc.tfa_disable', 'acc.tfa_on'];
+  for (const k of inSettings) {
+    translated(k);
+    assert.ok(panel.includes(`[[${k}]]`), `${k} is not asked for by the dashboard's settings panel`);
+    assert.match(panel, new RegExp(`data-i18n(-html)?="${k.replace('.', '\\.')}"`),
+      `${k} has no data-i18n hook in the settings panel`);
+  }
+  const dash = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'dashboard.js'), 'utf8');
+  for (const k of ['dd.tg_step2', 'dd.tg_gen', 'dd.tg_step3']) {
+    translated(k);
+    assert.ok(new RegExp(`\\bTF?\\('${k.replace('.', '\\.')}'`).test(dash),
+      `${k} is not asked for in dashboard.js`);
   }
   // The log-in step reuses keys that already existed and were simply never
   // wired — the same oversight as the Arena top nav.
@@ -357,8 +384,12 @@ test('the landing footer translates — and half of it needed no new strings', (
   // as the Arena top nav and the log-in step. Reuse, don't re-author.
   const reused = ['nav.dashboard', 'nav.marketplace', 'nav.strengthmap', 'nav.track', 'nav.proof',
     'nav.guardian', 'nav.flight', 'nav.stress', 'nav.leaderboard', 'nav.letter', 'nav.docs'];
-  const added = ['nav.roots', 'nav.sentinel', 'nav.firewall', 'nav.escape', 'nav.developers',
-    'nav.status', 'nav.tg_bot', 'nav.community'];
+  // nav.sentinel left with the 9 Dec 2026 footer trim (four columns of five);
+  // /sentinel is linked from /explore, which the footer links (sentinel.test.js).
+  // The trimmed footer's own headings and the /explore door are checked here.
+  const added = ['nav.roots', 'nav.firewall', 'nav.escape', 'nav.developers',
+    'nav.status', 'nav.tg_bot', 'nav.community', 'nav.learn', 'nav.explore_all',
+    'nav.grp_trade', 'nav.grp_evidence', 'foot.col_learn'];
   for (const k of reused.concat(added)) {
     assert.ok(i18n.STRINGS[k], `${k} missing from the dictionary`);
     for (const c of codes) assert.ok(i18n.STRINGS[k][c], `${k} is missing ${c}`);

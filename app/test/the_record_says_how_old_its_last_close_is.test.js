@@ -16,8 +16,9 @@
  * copies (`lib/record_epoch.js`); with no write in between the copy still
  * serves, which is what it is for.
  *
- * Driven through the real sync route, the real track route, and the hero and
- * `/track` scripts as the pages ship them.
+ * Driven through the real sync route, the real track route, and the `/track`
+ * script as the page ships it. The homepage hero printed the record too until
+ * the 9 Dec 2026 homepage moved the record to /track alone.
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
 process.env.BOT_SYNC_SECRET = process.env.BOT_SYNC_SECRET || 's'.repeat(48);
@@ -375,30 +376,6 @@ const PAYLOAD = Object.freeze({
 });
 const withAge = (age) => ({ ...PAYLOAD, stats: { ...PAYLOAD.stats, last_close_age_days: age } });
 
-/** The hero's strip as `index.html` paints it, from `payload`. */
-async function hero(payload, { recordAge = RecordAge } = {}) {
-  const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  const marker = html.indexOf('// Honest hero:');
-  assert.ok(marker > 0, 'the hero script is gone from index.html');
-  const src = iife(html, '(function () {', marker);
-  const host = { innerHTML: '', hidden: true, style: {} };
-  const eb = { textContent: '', title: '', removeAttribute() {} };
-  const window = { RC: { esc, fetchJSON: async () => ({ ok: true, data: payload }) } };
-  if (recordAge) window.RecordAge = recordAge;
-  const ctx = {
-    window,
-    document: {
-      getElementById: (id) => (id === 'heroStats' ? host : null),
-      querySelector: (sel) => (sel === '.hero .eyebrow span' ? eb : null),
-    },
-    T: (k, en) => en,
-  };
-  vm.createContext(ctx);
-  vm.runInContext(src, ctx);
-  for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
-  return host;
-}
-
 /** What `/track` writes beside its title, from `payload`. */
 async function trackHeader(payload, { recordAge = RecordAge } = {}) {
   const html = fs.readFileSync(path.join(PUB, 'track.html'), 'utf8');
@@ -422,29 +399,19 @@ async function trackHeader(payload, { recordAge = RecordAge } = {}) {
   return el('genAt').textContent;
 }
 
-test('the hero prints the age in its muted line, beside the window', async () => {
-  const host = await hero(PAYLOAD);
-  assert.match(host.innerHTML, /<span class="muted small"[^>]*>[^<]*last close 54 days ago[^<]*<\/span>/,
-    `the strip does not say how old its record is:\n${host.innerHTML}`);
-  assert.match(host.innerHTML, /14 Oct 2026 UTC · last close 54 days ago/);
-  assert.match((await hero(withAge(0))).innerHTML, /last close today/);
-  assert.match((await hero(withAge(1))).innerHTML, /last close 1 day ago/);
-  // The page prints the shared module's sentence, not a copy of its own.
-  const marked = await hero(PAYLOAD, { recordAge: { lastCloseText: (d) => `AGE(${d})` } });
-  assert.match(marked.innerHTML, /· AGE\(54\)/, 'the hero printed a sentence of its own');
-});
-
-test('the hero prints no age it does not have, and still paints the strip', async () => {
-  const noAge = [withAge(null), { ...PAYLOAD, stats: { ...PAYLOAD.stats, last_close_age_days: undefined } }];
-  for (const payload of noAge) {
-    const host = await hero(payload);
-    assert.match(host.innerHTML, /recorded trades/, 'the strip itself went missing');
-    assert.doesNotMatch(host.innerHTML, /last close/);
-  }
-  // The age's script did not load: the strip paints without the age.
-  const host = await hero(PAYLOAD, { recordAge: null });
-  assert.match(host.innerHTML, /recorded trades/);
-  assert.doesNotMatch(host.innerHTML, /last close/);
+test('the homepage no longer prints the record, so it prints no age; it links the record', () => {
+  // The 9 Dec 2026 homepage (owner-approved) replaced the hero's record strip
+  // with the latest sealed call, and keeps the record, its profit factor and
+  // its age on /track, linked "See the full record". A homepage that printed
+  // the figures again without the age would be the 54-day defect back.
+  const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+  const code = html.replace(/<!--[\s\S]*?-->/g, '');
+  assert.doesNotMatch(code, /\/api\/public\/track-record/,
+    'the homepage reads the record again: print its age with it (record-age.js)');
+  assert.doesNotMatch(code, /recorded trades|profit factor|win rate/i,
+    'the homepage prints record figures again');
+  assert.match(code, /<a class="sc-record small" href="\/track" data-i18n="home\.lc_record">See the full record<\/a>/,
+    'the hero no longer links the full record');
 });
 
 test('/track prints the same age beside "updated"', async () => {
@@ -459,8 +426,9 @@ test('/track prints the same age beside "updated"', async () => {
   }
 });
 
-test('both pages load the age sentence, undeferred, before the script that prints it', () => {
-  for (const [page, marker] of [['index.html', '// Honest hero:'], ['track.html', '(async () => {']]) {
+test('/track loads the age sentence, undeferred, before the script that prints it', () => {
+  // index.html was the second page here until it stopped printing the record.
+  for (const [page, marker] of [['track.html', '(async () => {']]) {
     const html = fs.readFileSync(path.join(PUB, page), 'utf8')
       .replace(/<!--[\s\S]*?-->/g, (m) => ' '.repeat(m.length));   // a commented-out tag loads nothing
     const at = html.indexOf(marker);

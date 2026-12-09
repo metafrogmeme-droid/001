@@ -45,16 +45,15 @@ test('no dollar sign leaks into any share-card meta description (§4)', () => {
   }
 });
 
-test('the landing board tease shows the verified chip + a re-verifiable publish hash', () => {
-  assert.match(index, /chip chip--up">✓ verified/);
-  assert.match(index, /row\.publish_hash/);
-  assert.match(index, /String\(row\.publish_hash\)\.slice\(0, 10\)/);
-  // The hash links to the full board where it can be re-derived.
-  assert.match(index, /href="\/leaderboard" title="Re-derive the hash yourself"/);
-  // A Proof column header was added for it.
-  // Attribute-tolerant: both headers now carry data-i18n so the board tease
-  // translates. The invariant is that a Proof column follows Round trips.
-  assert.match(index, /<th class="r"[^>]*>Round trips<\/th><th[^>]*>Proof<\/th>/);
+test('the board shows the verified chip + a re-verifiable publish hash, and the landing links it', () => {
+  // The landing's board tease carried these until the 9 Dec 2026 homepage
+  // trim; the board itself always did, and the landing links it.
+  const board = fs.readFileSync(path.join(__dirname, '..', 'public', 'leaderboard.html'), 'utf8');
+  assert.match(board, /<span class="chip">✓ verified<\/span>/);
+  assert.match(board, /String\(r\.publish_hash\)\.slice\(0, 12\)/);
+  assert.match(board, /title="Re-derive the hash yourself"/);
+  assert.ok(index.includes('href="/leaderboard"'), 'the landing no longer links the board');
+  assert.ok(!index.includes('id="boardTease"'), 'a board tease is back on the landing: re-add its checks');
 });
 
 test('the dashboard shows the caller their REAL rank (position-only, no dollars)', () => {

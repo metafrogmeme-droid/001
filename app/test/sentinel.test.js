@@ -86,6 +86,11 @@ test('the /api/market/sentinel endpoint + /sentinel page + nav are wired', () =>
   assert.match(html, /\/api\/market\/sentinel/);
   assert.match(html, /not a verdict|heuristic/i);
   assert.match(html, /not investment advice/i);
+  // Reachable in one hop: /explore links /sentinel (its tile and its footer),
+  // and the landing links /explore. The landing footer dropped it in the
+  // 9 Dec 2026 trim to four columns of five.
   const index = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(index, /href="\/sentinel"/);
+  const explore = fs.readFileSync(path.join(__dirname, '..', 'public', 'explore.html'), 'utf8');
+  assert.match(explore, /href="\/sentinel"/);
+  assert.match(index, /href="\/explore"/);
 });

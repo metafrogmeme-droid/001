@@ -167,7 +167,17 @@ test('every data-act on the landing page has a dispatcher entry', () => {
   const html = codeOnly(read('public', 'index.html'));
   const used = new Set(
     [...html.matchAll(/data-act="([A-Za-z]+)"/g)].map((m) => m[1]));
-  assert.ok(used.size >= 15, `only ${used.size} actions found — did the rename revert?`);
+  // The revert this floor watched for is a data-act renamed back to an inline
+  // handler, which the CSP would block. Checked directly, then counted: the
+  // homepage's own actions plus the eight account-settings actions that moved
+  // to the dashboard on 9 Dec 2026 (js/account-security.js, checked below)
+  // still make the fifteen this floor was set at.
+  assert.doesNotMatch(read('public', 'index.html'), /<[a-z]+\b[^>]*\son[a-z]+="/i,
+    'an inline event handler is back on the landing page');
+  const moved = new Set([...read('public', 'js', 'account-security.js')
+    .matchAll(/data-as-act="([A-Za-z]+)"/g)].map((m) => m[1]));
+  assert.ok(used.size >= 7 && used.size + moved.size >= 15,
+    `only ${used.size} + ${moved.size} actions found — did the rename revert?`);
 
   // The allowlist array itself, not "any quoted word in the file".
   const arr = html.match(/var ALLOWED = \[([\s\S]*?)\]/);
@@ -177,6 +187,28 @@ test('every data-act on the landing page has a dispatcher entry', () => {
   for (const name of used) {
     if (name === 'copySelf') continue;      // handled explicitly in the dispatcher
     assert.ok(listed.has(name), `data-act="${name}" is in no allowlist entry`);
+  }
+});
+
+test('every action in the dashboard\'s account settings has a dispatcher entry', () => {
+  // The same dead-button failure, in the panel the account settings moved
+  // to: a data-as-act with no ACTIONS entry renders, and the click does
+  // nothing. The module binds one listener on its own host (no inline
+  // handler, no page-wide allowlist).
+  const src = codeOnly(read('public', 'js', 'account-security.js'));
+  const used = new Set([...src.matchAll(/data-as-act', '([A-Za-z]+)'|data-as-act="([A-Za-z]+)"/g)]
+    .map((m) => m[1] || m[2]));
+  assert.ok(used.size >= 8, `only ${used.size} settings actions found`);
+  const map = src.match(/var ACTIONS = \{([\s\S]*?)\};/);
+  assert.ok(map, 'the settings dispatcher map is gone');
+  const listed = new Set([...map[1].matchAll(/([A-Za-z]+):\s*([A-Za-z]+)/g)].map((m) => {
+    assert.strictEqual(m[1], m[2], `ACTIONS maps ${m[1]} to a different function, ${m[2]}`);
+    return m[1];
+  }));
+  for (const name of used) {
+    if (name === 'copySelf') continue;      // handled explicitly in the dispatcher
+    assert.ok(listed.has(name), `data-as-act="${name}" is in no ACTIONS entry`);
+    assert.match(src, new RegExp(`function ${name}\\(`), `${name} is not a function in the module`);
   }
 });
 

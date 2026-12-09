@@ -29,9 +29,6 @@
 <link rel="stylesheet" href="/styles.css?v=54">
 <script src="/js/api-retry.js?v=3"></script>
 <script src="/js/wallet_picker.js?v=1" defer></script>
-<script type="importmap">
-{ "imports": { "three": "/vendor/three/three.module.min.js", "three/addons/": "/vendor/three/examples/jsm/" } }
-</script>
 <style>
   /* Page-local composition only — all tokens/components come from styles.css */
   .btn-block { width: 100%; }
@@ -79,40 +76,6 @@
     .nav-links a:not(.btn) { display: none; }
     .nav-menu { display: block; }
   }
-  /* Real-time 3D agent in the hero — invisible until agent.glb is present, so
-     this never alters the landing until the model artwork is added. */
-  .hero-agent3d { display: none; }
-  .hero-agent3d[data-rc3d-state="loading"], .hero-agent3d[data-rc3d-state="ready"] {
-    display: block; position: absolute; top: 0; right: 3%; width: clamp(200px, 30vw, 380px);
-    aspect-ratio: 1 / 1; z-index: 1; pointer-events: auto;
-  }
-  /* BELOW 900px THERE IS NO VIEWER AT ALL, and the rule that used to be here is
-     why. It made the agent `position: static` — a 240px block ABOVE the h1 —
-     so on a phone the first thing on screen was decoration and the product's
-     actual claim was pushed under the fold, behind the sticky call to action.
-     mascot3d.js now declines to mount below this same breakpoint (2.15 MB of
-     three.js and model that a phone no longer downloads), so the only thing
-     left to do here is make sure nothing reserves space for it. */
-  .hero-agent3d[data-rc3d-state="skipped"] { display: none; }
-  @media (max-width: 900px) {
-    .hero-agent3d,
-    .hero-agent3d[data-rc3d-state="ready"],
-    .hero-agent3d[data-rc3d-state="loading"],
-    .hero-agent3d[data-rc3d-state="skipped"] { display: none; }
-  }
-  /* Marketplace preview: real strategy-agent cards on the landing page so the
-     marketplace is visible, not buried in the nav. Percent/ratio only (§4). */
-  .mkt-card { display: block; color: inherit; text-decoration: none; transition: transform .18s ease, border-color .2s ease, box-shadow .22s ease; }
-  .mkt-card:hover, .mkt-card:focus-visible { transform: translateY(-3px); border-color: var(--line-2); box-shadow: var(--shadow), var(--glow); }
-  .mkt-card .mkt-h { display: flex; align-items: center; gap: 8px; }
-  .mkt-card .mkt-emo { font-size: 22px; line-height: 1; }
-  .mkt-card .mkt-h h3 { margin: 0; }
-  .mkt-stats { display: flex; gap: var(--s4); margin-top: var(--s2); }
-  .mkt-stat { display: flex; flex-direction: column; }
-  .mkt-stat .k { font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-3); }
-  .mkt-stat .v { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-weight: 600; }
-  .mkt-stat .v.up { color: var(--up); } .mkt-stat .v.down { color: var(--down); }
-  @media (prefers-reduced-motion: reduce) { .mkt-card { transition: none; } .mkt-card:hover, .mkt-card:focus-visible { transform: none; } }
   .proof-strip { max-width: 640px; margin: var(--s4) auto 0; padding: var(--s3);
     border: 1px solid var(--line); border-radius: var(--radius);
     background: color-mix(in srgb, var(--surface) 80%, transparent); text-align: left; }
@@ -128,54 +91,89 @@
     background: rgba(0,0,0,.28); }
   .ps-cmd code { font-family: var(--font-data); font-size: 11.5px; color: var(--text-2); white-space: pre; }
   .ps-note { margin: 0; }
-  /* Long explorer URLs wrap inside the card instead of widening the page. */
-  #botchain a { word-break: break-all; }
-  #botchain .bc-links { display: flex; flex-direction: column; gap: 8px; margin: var(--s3) 0; align-items: flex-start; }
-  #botchain .bc-links a {
-    display: inline-flex; align-items: center; min-height: 44px;
-    padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  /* ── Homepage, 9 December 2026 redesign ─────────────────────────────── */
+  /* Hero: the claim and its two actions on the left, the product on the
+     right; one column below 900px so the claim stays first on a phone. */
+  .hero--split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: var(--s6); align-items: center; }
+  .hero--split .hero-copy { min-width: 0; }
+  .hero--split h1 { font-size: clamp(28px, 4.2vw, 46px); }
+  .hero-mark { display: block; width: 56px; height: 56px; border-radius: 50%;
+    margin-bottom: var(--s3); }
+  .hero-shot { margin: 0; min-width: 0; }
+  .hero-shot img { display: block; width: 100%; height: auto; border-radius: var(--radius);
+    border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .hero-shot figcaption { margin-top: var(--s2); text-align: center; }
+  @media (max-width: 900px) {
+    .hero--split { grid-template-columns: 1fr; }
+    .hero-shot { max-width: 520px; }
   }
-  @media (min-width: 640px) {
-    #botchain .bc-links { flex-direction: row; flex-wrap: wrap; }
-  }
-  /* Connected steps. The list is the diagram: an ordered list a screen reader
-     can walk, with a line between the numbers. No image request. */
-  .bc-flow {
-    list-style: none; margin: var(--s4) 0; padding: 0;
-    display: flex; flex-direction: column; gap: 0;
-  }
-  .bc-flow li {
-    position: relative; margin: 0; padding: 4px 0 16px 46px; min-height: 44px;
-  }
-  .bc-flow li:last-child { padding-bottom: 0; }
-  .bc-flow li::before {
-    content: ''; position: absolute; left: 15px; top: 28px; bottom: 0; width: 2px;
-    background: var(--line-2);
-  }
-  .bc-flow li:last-child::before { display: none; }
-  .bc-flow-n {
-    position: absolute; left: 0; top: 2px; width: 32px; height: 32px;
-    border-radius: 50%; border: 2px solid var(--gold); color: var(--gold);
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-data); font-size: 13px; font-weight: 700;
-    background: var(--bg);
-  }
-  .bc-flow-t { display: block; font-weight: 600; color: var(--text); }
-  .bc-flow-d { display: block; margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); }
-  @media (min-width: 900px) {
-    .bc-flow { flex-direction: row; align-items: stretch; gap: 8px; }
-    .bc-flow li { flex: 1; padding: 44px 10px 12px; border: 1px solid var(--line);
-      border-radius: var(--radius); background: var(--surface); min-width: 0; }
-    .bc-flow li::before { left: 44px; right: -8px; top: 22px; bottom: auto; width: auto; height: 2px; }
-    .bc-flow-n { left: 10px; top: 8px; }
-  }
-  /* The fixed "Get started" bar covers whatever sits in the bottom 70px.
-     Hide it only while this section is on screen, so its text stays readable. */
-  @media (max-width: 639px) {
-    body.past-hero .mobile-cta.mobile-cta--clear {
-      opacity: 0; visibility: hidden; pointer-events: none;
-    }
-  }
+  /* The sealed-call card. Its border is gold for every state: the colour says
+     "this is the sealed record", never "this call is winning". */
+  .sealed-call { max-width: 560px; margin-top: var(--s5, 24px); padding: 12px 16px;
+    border: 1px solid var(--gold); border-radius: var(--radius); background: var(--surface-2); }
+  .sc-head { font-family: var(--font-data); font-size: var(--fs-xs); text-transform: uppercase;
+    letter-spacing: .08em; color: var(--gold-bright); margin-bottom: 6px; }
+  .sc-status { margin: 0 0 6px; }
+  .sc-call { font-family: var(--font-data); font-size: var(--fs-base); margin-bottom: 4px; }
+  .sc-levels { font-family: var(--font-data); font-size: var(--fs-xs); color: var(--text-2); margin-bottom: 6px; }
+  .sc-seal { display: block; font-family: var(--font-data); font-size: var(--fs-xs); color: var(--text-2);
+    word-break: break-all; }
+  .sc-before { display: flex; align-items: center; gap: 6px; margin: 6px 0 8px; font-size: var(--fs-xs);
+    color: var(--text-2); }
+  .sc-before .icon { width: 13px; height: 13px; }
+  .sc-record { display: inline-block; margin-top: 8px; }
+  .hero .sealed-call p { margin-bottom: 0; font-size: var(--fs-xs); }
+  /* Step 2 of "How it works" carries the day's seal root. */
+  .root-strip { margin-top: var(--s3); padding: 10px 12px; border: 1px solid var(--line-2);
+    border-radius: var(--radius); background: var(--surface-2); }
+  .root-strip .ps-note { margin-top: 6px; }
+  .root-totals { font-size: var(--fs-xs); color: var(--text-2); margin-top: 6px;
+    border-top: 1px solid var(--line); padding-top: 6px; }
+  .how-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: var(--s2); font-size: var(--fs-sm); }
+  /* How we test a strategy: two lists, blocking and reported. */
+  .gate-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s4); }
+  @media (max-width: 760px) { .gate-cols { grid-template-columns: 1fr; } }
+  .gate-col h3 { font-size: var(--fs-base); margin-bottom: var(--s2); }
+  .gate-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .gate-list li { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    background: var(--surface); }
+  .gate-list li b { display: block; font-family: var(--font-data); font-size: var(--fs-sm); }
+  .gate-list li span { display: block; margin-top: 2px; }
+  .gate-rejected { margin-top: var(--s4); }
+  /* Try it: the analyst and the sandbox side by side, the live feed below. */
+  .try-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s4); }
+  @media (max-width: 860px) { .try-grid { grid-template-columns: 1fr; } }
+  .try-col h3, .try-feed h3 { font-size: var(--fs-md); margin-bottom: var(--s1); }
+  .try-feed { margin-top: var(--s5, 24px); }
+  /* The contract. Neither column is coloured: "can" is not a gain and
+     "cannot" is not a loss. */
+  .contract-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+  @media (max-width: 640px) { .contract-grid { grid-template-columns: 1fr; } }
+  .contract-col { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--surface); }
+  .contract-col h3 { font-size: var(--fs-base); margin-bottom: var(--s2); }
+  .contract-col ul { margin: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px;
+    color: var(--text-2); font-size: var(--fs-sm); }
+  .impostor-note { margin-top: var(--s3); }
+  .faq { margin-top: var(--s5, 24px); }
+  .faq h3 { font-size: var(--fs-md); margin-bottom: var(--s2); }
+  .faq details { border-top: 1px solid var(--line); padding: 10px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+  .faq details p { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-sm); max-width: 70ch; }
+  /* Footer: four columns of five links. */
+  .footer-cols { align-items: flex-start !important; }
+  .footer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4);
+    flex: 1 1 560px; }
+  @media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+  .footer-col { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); }
+  .footer-col h2 { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em;
+    color: var(--text-3); margin-bottom: 2px; font-family: var(--font-data); }
+  .footer-col a { color: var(--text-2); min-height: 28px; display: inline-flex; align-items: center; }
+  .footer-col a:hover { color: var(--text); }
+  .footer-bottom { max-width: var(--maxw); margin: var(--s4) auto 0; display: flex; flex-wrap: wrap;
+    gap: var(--s2) var(--s4); font-size: var(--fs-sm); }
 </style>
 </head>
 <body>
@@ -245,59 +243,56 @@
   </details>
 </nav>
 
-<header class="hero">
-  <canvas id="rc-constellation" aria-hidden="true"></canvas>
-  <div class="hero-agent3d" data-rc-agent3d aria-label="RUNECLAW 3D agent" data-i18n-attr="aria-label:a11y.agent3d"></div>
-  <div class="eyebrow"><svg class="icon" style="width:12px;height:12px" aria-hidden="true"><use href="#icon-bolt"></use></svg> <span data-i18n="hero.eyebrow">Live · perps across 8 venues</span></div>
-  <h1 data-i18n-html="hero.h1">Every call is hashed<br>before <span>the market moves.</span></h1>
-  <div class="hero-stats muted small" id="heroStats" hidden
-       style="gap:var(--s4);flex-wrap:wrap;justify-content:center;align-items:baseline;margin-bottom:var(--s3)"></div>
-  <p class="hero-lede" data-i18n="hero.lede">Every trading call is sealed with a hash before the market moves — so a win can never be backdated and a loss can never quietly disappear.</p>
-  <form class="hero-cta hero-signup" id="heroSignup" novalidate>
-    <input class="input hero-email" type="email" id="hero-email" placeholder="you@example.com" autocomplete="email" aria-label="Email address" data-i18n-attr="aria-label:a11y.email;placeholder:auth.email_ph">
-    <button class="btn btn--primary" type="submit" data-i18n="nav.get_started">Get started</button>
-    <a class="hero-secondary" href="/dashboard" data-i18n="hero.cta_dashboard">View the dashboard</a>
-  </form>
-  <p class="hero-note muted small" data-i18n="hero.free_note">Free · paper-trade in your browser instantly · no exchange keys needed.</p>
-  <p class="hero-note muted small" data-i18n="hero.same_form">This email continues in the account form further down the page. Both create the same account.</p>
-  <!-- Objection-killers right where the decision is made. All literally true and
-       verifiable; no numbers, so nothing to keep fresh (and §4-safe). -->
-  <ul class="trust-badges" aria-label="Why you can trust it" data-i18n-attr="aria-label:a11y.trust">
-    <li class="trust-badge"><svg class="icon tb-icon" style="width:15px;height:15px" aria-hidden="true"><use href="#icon-radar"></use></svg> <span data-i18n-html="lp.tb_fill">Every fill <a href="/proof">verifiable</a></span></li>
-    <li class="trust-badge"><svg class="icon tb-icon" style="width:15px;height:15px" aria-hidden="true"><use href="#icon-wallet"></use></svg> <span data-i18n="lp.tb_noncustodial">Non-custodial — you hold the keys</span></li>
-    <li class="trust-badge"><svg class="icon tb-icon" style="width:15px;height:15px" aria-hidden="true"><use href="#icon-shield"></use></svg> <span data-i18n="lp.tb_keys">Withdrawal-disabled API keys</span></li>
-    <li class="trust-badge"><svg class="icon tb-icon" style="width:15px;height:15px" aria-hidden="true"><use href="#icon-check"></use></svg> <span data-i18n="lp.tb_sealed">Sealed before the outcome</span></li>
-  </ul>
-  <!-- PROOF STRIP — the product's central claim, rendered as an artifact
-       instead of an adjective. Every value here comes from /api/roots; the
-       block starts hidden and is shown ONLY once a real root has loaded, so a
-       failed read renders as nothing rather than as an empty or placeholder
-       hash. A fabricated-looking root under a "verify us" headline would do
-       more damage than the strip does good.
+<!-- HERO, 9 December 2026 (owner's homepage plan). One claim, two actions,
+     one live receipt, and the product beside them.
 
-       The day shown is the most recent COMPLETED UTC day: seal_roots refuses
-       any day >= today ("the day is still open"), so today never has a root
-       and asking for one is how the first draft of this copy 404'd. -->
-  <div class="proof-strip" id="proofStrip" hidden>
-    <div class="ps-line">
-      <span class="ps-label" data-i18n="ps.label">Latest sealed day</span>
-      <span class="ps-day" id="psDay"></span>
-      <span class="ps-count" id="psCount"></span>
+     THE PROOF STRIP IS GONE FROM HERE ON PURPOSE. It printed the public
+     record's trade count, win rate, profit factor and the age of its last
+     close above the fold. Those figures are real and they stay, with their
+     age, on /track, which the card below links as "See the full record".
+     What the first screen shows instead is one sealed call: the thing the
+     headline claims, which a visitor can check in one click.
+
+     The 10,000 is markup, not copy: app/test/bento_claims.test.js reads every
+     data-rc-arena-stake on the page against app/lib/arena.js. -->
+<header class="hero hero--split">
+  <canvas id="rc-constellation" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <img class="hero-mark" src="/mascot/runeclaw_owl_round.webp?v=1" alt="" width="56" height="56" decoding="async">
+    <h1 data-i18n="home.h1">Paper-trade an AI trading engine whose every call is sealed before the market moves.</h1>
+    <p class="hero-lede"><span data-i18n="home.sub_same">Same</span> <b class="num" data-rc-arena-stake>10,000</b> <span data-i18n="home.sub_rest">vUSDT for everyone. No keys. Check any call yourself.</span></p>
+    <div class="hero-cta">
+      <a class="btn btn--primary" href="#join" data-i18n="home.cta_paper">Paper trade free</a>
+      <a class="btn btn--ghost" href="/provable" data-i18n="home.cta_verify">Verify a call</a>
     </div>
-    <div class="ps-line">
-      <code class="ps-root" id="psRoot"></code>
-      <button type="button" class="ps-copy" id="psCopy" data-i18n="ps.copy">copy</button>
+    <!-- THE LATEST SEALED CALL, live from /api/call/latest. Three states and
+         three sentences: a receipt, a measured absence (404: nothing has been
+         sealed yet) and a failed read. The script below sets data-state; it
+         never prints a placeholder hash, and a reply it cannot read is said to
+         be unreadable rather than shown as "no call". -->
+    <div class="sealed-call" id="latestCall" data-state="loading" aria-live="polite">
+      <div class="sc-head"><span data-i18n="lc.label">Latest sealed call</span> <span id="lcAgo" class="muted"></span></div>
+      <p class="sc-status muted" id="lcStatus" data-i18n="home.lc_loading">Reading the latest sealed call…</p>
+      <div class="sc-body" id="lcBody" hidden>
+        <div class="sc-call"><span id="lcSym"></span> <span id="lcDir"></span></div>
+        <div class="sc-levels" id="lcLevels"></div>
+        <code class="sc-seal" id="lcSeal"></code>
+        <p class="sc-before"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg> <span data-i18n="lp.tb_sealed">Sealed before the outcome</span></p>
+        <a class="btn btn--primary btn--sm" id="lcVerify" href="/provable" data-i18n="home.lc_verify">Verify this call</a>
+      </div>
+      <a class="sc-record small" href="/track" data-i18n="home.lc_record">See the full record</a>
     </div>
-    <pre class="ps-cmd"><code id="psCmd"></code></pre>
-    <p class="ps-note muted small" data-i18n-html="ps.note">Mirror that file anywhere — a gist, a tweet, a chain memo. If a sealed day is ever altered, its root changes and your copy is the proof. <a href="/provable">Verify a single call →</a></p>
   </div>
-  <!-- Explore the flagship experiences straight from the hero, so a first-time
-       visitor sees the breadth (not just a signup box). -->
-  <!-- the explore pills moved out of the hero: see #howItWorks below -->
+  <!-- The product, not the mascot. The owl stays as the small brand mark
+       above the headline; the 3D viewer that filled this corner is on /agent. -->
+  <figure class="hero-shot">
+    <img src="/paper_card.webp?v=1" width="900" height="600" alt="RUNECLAW paper mode card: live trading is off by default." data-i18n-attr="alt:home.shot_alt" decoding="async">
+    <figcaption class="muted small" data-i18n="home.shot_cap">Paper mode is the default. Live trading is admin-only.</figcaption>
+  </figure>
 </header>
 
 <!-- Sticky mobile CTA: the primary action stays one tap away through the whole
-     long page on phones (where most visitors land). Hidden on desktop. -->
+     page on phones (where most visitors land). Hidden on desktop. -->
 <a class="mobile-cta" href="#auth-panel" data-i18n="nav.get_started">Get started</a>
 
 <!-- A slice of the real market feed. It is a SAMPLE, not a census:
@@ -306,25 +301,11 @@
      style="gap:var(--s4);flex-wrap:wrap;justify-content:center;padding:10px var(--s4);border-top:1px solid var(--line);border-bottom:1px solid var(--line)"
      aria-label="Live market snapshot" data-i18n-attr="aria-label:a11y.snapshot"></div>
 
-<!-- BENTO — the at-a-glance layer. The page is a fifteen-section catalogue and
-     the stated problem was that a visitor could not see its SHAPE in the first
-     few seconds. The five doors already say what the SITE is; this says what
-     the PRODUCT does, in four claims, above everything else.
-
-     EVERY CARD POINTS AT SOMETHING THAT ALREADY WORKS. Three of the four link
-     to capabilities that were built, tested and then reachable only by someone
-     who already knew where to look — follow-an-agent lives eleven hundred lines
-     into arena.html, the sealed statement behind /provable, the cross-venue
-     funding read with no web surface at all. That is this repo's most expensive
-     recurring failure ("a module nothing calls is indistinguishable from one
-     that does not work"), and a bento card is the cheapest possible cure.
-
-     NO INVENTED NUMBERS. The only figures here are the paper stake and the
-     leverage cap, both DERIVED — app/test/bento_claims.test.js reads them out
-     of app/lib/arena.js and fails when the page and the code disagree. Nothing
-     else on these cards is a measurement, because nothing else could be kept
-     true without a live read, and a stale metric in the first screenful is
-     worse than no metric at all. -->
+<!-- THREE PILLARS: the paper Arena, sealed calls, Guardian. Each card points
+     at something that already works. The only figures are the paper stake and
+     the leverage cap, both DERIVED: app/test/bento_claims.test.js reads them
+     out of app/lib/arena.js and fails when the page and the code disagree.
+     The multi-venue card and the venue strip moved to /explore. -->
 <section class="section section--tight reveal-on-scroll" id="bento" aria-labelledby="bento-h">
   <h2 id="bento-h" class="visually-hidden" data-i18n="bento.h">What RUNECLAW does</h2>
   <div class="bento">
@@ -362,75 +343,13 @@
       <span class="bento-cta" data-i18n="bento.guard_cta">See what it refuses</span>
     </a>
 
-    <a class="bento-card" href="/strengthmap">
-      <div class="bento-top">
-        <svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg>
-      </div>
-      <h3 data-i18n="bento.venue_h">Multi-Venue Read</h3>
-      <p data-i18n="bento.venue_p">Funding and positioning read across several exchanges at once, so crowding on one book is visible instead of assumed.</p>
-      <span class="bento-cta" data-i18n="bento.venue_cta">Open the Strength Map</span>
-    </a>
-
   </div>
 </section>
 
-<!-- MULTI-VENUE. The site said "Bitget USDT-M futures" and nothing else, so
-     eight connectable venues and a cross-venue read looked like one exchange.
 
-     TWO CLAIMS, KEPT APART ON PURPOSE. You can CONNECT any one of the eight and
-     your live account trades there — that is per-user, one venue per account,
-     not eight at once, and saying otherwise would promise routing this does not
-     do. Separately, cross-venue funding (bot/core/cross_venue.py) pulls the
-     funding map from Bybit and Hyperliquid and merges it with Bitget's, so
-     crowd positioning is compared rather than assumed from one book.
-
-     THE SECOND CLAIM USED TO SAY "THE SCAN" DOES THAT, AND IT DOES NOT. Nothing
-     in bot/core/market_scanner.py, analyzer.py or engine.py imports
-     cross_venue; its only callers are _cmd_funding and _cmd_fundingscan, which
-     a user invokes. The copy said the engine reads several venues at once, in
-     fourteen languages, on a capability the scan has never had. It now says
-     what is true — compared when you ask for it — and names the THREE venues
-     the comparison actually covers rather than implying all eight.
-
-     The list is written out rather than fetched: it is indexable, it survives a
-     dead API, and app/test/venue_coverage.test.js derives the expected names
-     from app/lib/venues.js and fails if the two disagree — a count in prose is
-     the part that rots first. -->
-<section class="section section--dense reveal-on-scroll" id="venuesTease" aria-labelledby="venues-h">
-  <div class="section-head">
-    <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg> <span data-i18n="lp.venues_eyebrow">Multi-venue</span></div>
-    <h2 id="venues-h" data-i18n="lp.venues_h">Eight venues, not one exchange</h2>
-    <p class="muted" data-i18n="lp.venues_sub">Connect the exchange you already use. Funding across several of them, compared side by side.</p>
-  </div>
-  <ul class="venue-strip" aria-label="Supported venues" data-i18n-attr="aria-label:a11y.venues">
-      <li class="venue-chip" data-venue="bitget">Bitget</li>
-      <li class="venue-chip" data-venue="bybit">Bybit</li>
-      <li class="venue-chip" data-venue="bingx">BingX</li>
-      <li class="venue-chip" data-venue="okx">OKX</li>
-      <li class="venue-chip" data-venue="gate">Gate.io</li>
-      <li class="venue-chip" data-venue="kucoin">KuCoin Futures</li>
-      <li class="venue-chip" data-venue="hyperliquid">Hyperliquid (DEX)</li>
-      <li class="venue-chip" data-venue="paradex">Paradex (DEX)</li>
-  </ul>
-  <div class="venue-notes">
-    <p class="venue-note">
-      <svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg>
-      <span data-i18n="lp.venues_connect">Paper trading for everyone. Live trading is admin-only.</span>
-    </p>
-    <p class="venue-note">
-      <svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg>
-      <span data-i18n="lp.venues_read">Funding and positioning across Bitget, Bybit and Hyperliquid, compared side by side when you ask for it. When one book pays 0.01% and another pays 0.10%, the crowd is somewhere specific — a single-venue read cannot see that.</span>
-    </p>
-  </div>
-</section>
-
-<!-- Why we're different: the trust pillars, high on the page — concrete backing
-     for the hero's "and trust" promise. Capability claims only (§4). -->
-<!-- HOW IT WORKS — the first thing a non-technical visitor needs, and it was
-     missing. Three steps, and the long mechanism paragraph that used to sit in
-     the hero now lives in step 2 where the detail is actually wanted.
-     Step 2 links to /provable rather than printing a curl command: the command
-     belongs on the page that explains it, not on the first screen. -->
+<!-- HOW IT WORKS. Step 2 is the one place the page says "sealed" at length:
+     the three sealed sections this page used to carry (the hero strip, the
+     Provable Calls section and its daily-root strip) are this one step now. -->
 <section class="section section--tight reveal-on-scroll" id="howItWorks" aria-labelledby="how-h">
   <div class="section-head">
     <h2 id="how-h" data-i18n="lp.how_h">How it works</h2>
@@ -446,7 +365,28 @@
       <span class="how-num" aria-hidden="true">2</span>
       <h3 data-i18n="lp.how_2h">The call is sealed</h3>
       <p class="muted small" data-i18n="hero.body">RUNECLAW hashes each call the moment it is made — symbol, direction, entry, stop, target, confidence and the pattern it read. The outcome attaches to that sealed record afterwards and cannot alter it. No backdated wins, no quietly deleted losers. Paper trading for everyone. Live trading is admin-only.</p>
-      <a class="how-link" href="/provable" data-i18n="lp.how_verify">Verify a call yourself &rarr;</a>
+      <!-- The latest COMPLETED day's root, from /api/roots. Hidden until a real
+           64-hex root for a real day has loaded: a failed read shows nothing
+           rather than an empty or placeholder hash. seal_roots refuses any day
+           >= today ("the day is still open"), so today never has a root. -->
+      <div class="root-strip" id="rootStrip" hidden>
+        <div class="ps-line">
+          <span class="ps-label" data-i18n="ps.label">Latest sealed day</span>
+          <span class="ps-day" id="rootStripHead"></span>
+        </div>
+        <div class="ps-line">
+          <code class="ps-root" id="rootStripHash"></code>
+          <button type="button" class="ps-copy" id="psCopy" data-i18n="ps.copy">copy</button>
+        </div>
+        <pre class="ps-cmd"><code id="psCmd"></code></pre>
+        <p class="ps-note muted small" data-i18n="sec.prov_mirror">Copy that hash anywhere public and the whole day is frozen for everyone — we can't add a call to it afterwards without breaking your copy.</p>
+        <div class="root-totals" id="rootStripTotals"></div>
+      </div>
+      <p class="how-links">
+        <a class="how-link" href="/provable" data-i18n="lp.how_verify">Verify a call yourself &rarr;</a>
+        <a href="/roots" data-i18n="lp.prov2_h">Daily seal roots</a>
+        <a href="/proof" data-i18n="nav.proof">Proof of PnL</a>
+      </p>
     </li>
     <li class="how-step">
       <span class="how-num" aria-hidden="true">3</span>
@@ -460,297 +400,146 @@
     <a class="btn btn--ghost btn--sm" href="/strengthmap"><svg class="icon tb-icon" style="width:14px;height:14px" aria-hidden="true"><use href="#icon-globe"></use></svg> <span data-i18n="hero.explore_map">3D Strength Map</span></a>
     <a class="btn btn--ghost btn--sm" href="/guardian"><svg class="icon tb-icon" style="width:14px;height:14px" aria-hidden="true"><use href="#icon-shield"></use></svg> <span data-i18n="hero.explore_guardian">Guardian protection suite</span></a>
     <a class="btn btn--ghost btn--sm" href="/agents"><svg class="icon tb-icon" style="width:14px;height:14px" aria-hidden="true"><use href="#icon-coin"></use></svg> <span data-i18n="hero.explore_market">Marketplace</span></a>
+    <!-- The catalogue's door in the page body, not only the footer and the
+         More menu. The COUNT is markup, the sentence is copy: a figure inside
+         a translated string is fourteen places to keep it current, and
+         app/test/bento_claims.test.js derives it from /explore. -->
+    <a class="btn btn--ghost btn--sm" id="catalogueDoor" href="/explore"><span data-i18n="nav.explore_all">Everything RUNECLAW does</span>&nbsp;<b class="num" data-rc-tool-count>24</b></a>
   </div></div>
 </section>
 
-<!-- MOVED UP (2026-08-17). This is the most differentiating thing on the
-     site — the real engine's mind-stream, already connected to /api/stream
-     and already backfilled from /api/feed/recent — and it was sitting 68%
-     down a 4862px page, below the feature list, below Marketplace, below
-     Arena. Nothing needed building; it needed to be somewhere a visitor
-     reaches. Second section now, straight after "how it works", so the
-     claim is immediately followed by the system visibly doing it. -->
-<section class="section reveal-on-scroll section--tight" id="mindTease" aria-labelledby="live-h">
-  <div class="section-head">
-    <h2 id="live-h" data-i18n="sec.live_h">Watch the agent think — live</h2>
-    <p data-i18n="sec.live_p">The real engine's mind-stream: scans, trade theses, executions and stop moves, streamed straight from the bot. No mockups.</p>
-  </div>
-  <div class="card" id="landingFeed"><p class="muted small" data-i18n="lp.connecting">Connecting to the agent…</p></div>
-</section>
 
-<section class="section reveal-on-scroll" id="whyTease" aria-labelledby="why-h">
+<!-- HOW WE TEST A STRATEGY. The gate list is the one in
+     js/strategy-gates.js (StrategyGates.GATES), which the Gate Passport pages
+     read too; app/test/the_home_page_says_how_a_strategy_is_tested.test.js
+     fails when this markup and that list disagree, in order, id or wording.
+     NO RESULTS HERE: this section says what each gate checks, never that a
+     strategy passed one. Results belong to a published gate sheet. -->
+<section class="section section--tight reveal-on-scroll" id="howWeTest" aria-labelledby="test-h">
   <div class="section-head">
-    <h2 id="why-h" data-i18n="sec.why_h">Why RUNECLAW is different</h2>
-    <p data-i18n="sec.why_p">Most bots ask you to trust a black box. RUNECLAW is built to earn it.</p>
+    <h2 id="test-h" data-i18n="test.h">How we test a strategy</h2>
+    <p class="muted" data-i18n="test.sub">Every strategy the lab considers goes through the same gates. Failing any blocking gate rejects it. The information checks are reported beside the result and block nothing.</p>
   </div>
-  <div class="feature-grid rc-stagger">
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><h3 data-i18n="lp.why1_h">Explainable, not a black box</h3><p data-i18n="lp.why1_p">Every decision is sealed into a tamper-evident ledger you can re-inspect — inputs, reasoning, the risk verdict and the outcome. Read the decision, don't just trust the P&amp;L.</p></div>
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><h3 data-i18n="lp.why2_h">Guarded, not just optimized</h3><p data-i18n="lp.why2_p">A whole protection layer around every trade — a digital-twin stress lab, a systemic-risk radar, a transaction firewall and an escape planner — not just a chase for returns.</p></div>
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg><h3 data-i18n="lp.why3_h">Non-custodial by design</h3><p data-i18n="lp.why3_p">You hold the keys. Exchange API keys are withdrawal-disabled, and funds move only inside a revocable authority envelope you set in plain words and can switch off any time.</p></div>
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><h3 data-i18n="lp.why4_h">Verifiable, not claimed</h3><p data-i18n="lp.why4_p">Re-derive the track record in your own browser. Public surfaces show percent and ratio only — never a fabricated number, never someone else's dollars.</p></div>
-  </div>
-</section>
-
-<!-- Provable Calls: the concrete proof behind "verifiable, not claimed".
-     The root strip is filled from the PUBLIC roots feed and stays hidden
-     until a completed day actually has one (§4 / honesty: hashes and counts
-     only — omit, never invent). -->
-<section class="section reveal-on-scroll" id="provableTease" aria-labelledby="prov-h">
-  <div class="section-head">
-    <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#icon-seal"></use></svg> <span data-i18n="sec.prov_eyebrow">Provable Calls</span></div>
-    <h2 id="prov-h" data-i18n="sec.prov_h">Don't trust the screenshot. Verify the call.</h2>
-    <p data-i18n-html="sec.prov_p">Every call the engine makes — and every paper trade in the Arena — is hashed the moment it's made, <b>before the market moves</b>. The outcome attaches to that same sealed record later and can never change it. No backdated wins, no quietly deleted losers.</p>
-  </div>
-  <div id="rootStrip" hidden style="max-width:640px;margin:0 auto var(--s4);padding:12px 16px;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface-2)">
-    <div style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--gold-bright);margin-bottom:6px" id="rootStripHead"></div>
-    <div id="rootStripHash" style="font-family:var(--font-data);font-size:var(--fs-xs);color:var(--text-2);word-break:break-all"></div>
-    <div class="muted" style="font-size:var(--fs-xs);margin-top:6px" data-i18n="sec.prov_mirror">Copy that hash anywhere public and the whole day is frozen for everyone — we can't add a call to it afterwards without breaking your copy.</div>
-    <div id="rootStripTotals" style="font-size:var(--fs-xs);color:var(--text-2);margin-top:6px;border-top:1px solid var(--line);padding-top:6px"></div>
-  </div>
-  <!-- ONE REAL SEALED CALL, live.
-       The root strip above proves a SET — every call sealed on a finished
-       day folds into one hash. This proves a single DECISION: the symbol,
-       the direction and the three prices, with a hash that was fixed the
-       moment the call was made. That is the sentence the hero actually
-       makes, and until now the page asserted it in prose and demonstrated
-       it only at day granularity.
-
-       REAL OR NOTHING. It ships `hidden` and is revealed only once a real
-       receipt has loaded, exactly like #proofStrip. There is no placeholder
-       hash and no em-dash row: a fabricated-looking hash under a label
-       reading "Latest sealed call" is worse than an absent widget, because
-       a visitor who copies it and finds it does not verify concludes the
-       whole page is theatre. -->
-  <div id="latestCall" hidden style="max-width:640px;margin:0 auto var(--s4);padding:12px 16px;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface-2)">
-    <div style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--gold-bright);margin-bottom:6px">
-      <span data-i18n="lc.label">Latest sealed call</span> <span id="lcAgo" class="muted"></span>
+  <div class="gate-cols">
+    <div class="gate-col">
+      <h3 data-i18n="test.block_h">Blocking gates</h3>
+      <ol class="gate-list" id="gatesBlocking">
+      <li data-gate="g1_in_sample"><b data-i18n="gate.g1_in_sample">G1 in-sample</b> <span class="muted small" data-i18n="gate.g1_in_sample_what">Net of costs, the strategy has to show an edge on the data it was built on.</span></li>
+      <li data-gate="g2_permutation"><b data-i18n="gate.g2_permutation">G2 permutation test</b> <span class="muted small" data-i18n="gate.g2_permutation_what">The same rules run on shuffled price history. The real result has to beat what chance produces.</span></li>
+      <li data-gate="g3_walk_forward"><b data-i18n="gate.g3_walk_forward">G3 walk-forward</b> <span class="muted small" data-i18n="gate.g3_walk_forward_what">Fitted on a rolling window and scored only on the stretch that follows, which it has not seen.</span></li>
+      <li data-gate="g4_walk_forward_permutation"><b data-i18n="gate.g4_walk_forward_permutation">G4 walk-forward permutation</b> <span class="muted small" data-i18n="gate.g4_walk_forward_permutation_what">The walk-forward result has to beat the same procedure run on shuffled history.</span></li>
+      <li data-gate="parameter_plateau"><b data-i18n="gate.parameter_plateau">Parameter plateau</b> <span class="muted small" data-i18n="gate.parameter_plateau_what">Nearby settings have to score close to the chosen ones. A lone peak is treated as luck.</span></li>
+      <li data-gate="cost_2x"><b data-i18n="gate.cost_2x">2x-cost net check</b> <span class="muted small" data-i18n="gate.cost_2x_what">Fees and slippage doubled. The result has to stay positive after costs.</span></li>
+      <li data-gate="delay_1bar"><b data-i18n="gate.delay_1bar">+1-bar delay check</b> <span class="muted small" data-i18n="gate.delay_1bar_what">Every entry and exit filled one bar late. The edge has to survive it.</span></li>
+      <li data-gate="best_trade_removed"><b data-i18n="gate.best_trade_removed">Best-trade-removed check</b> <span class="muted small" data-i18n="gate.best_trade_removed_what">The single best trade is taken out. The result must not depend on it.</span></li>
+      </ol>
     </div>
-    <div style="font-family:var(--font-data);font-size:var(--fs-base);margin-bottom:4px">
-      <span id="lcSym"></span> <span id="lcDir"></span>
+    <div class="gate-col">
+      <h3 data-i18n="test.info_h">Reported, not blocking</h3>
+      <ul class="gate-list" id="gatesInfo">
+      <li data-gate="random_entry_baseline"><b data-i18n="gate.random_entry_baseline">Random-entry baseline</b> <span class="muted small" data-i18n="gate.random_entry_baseline_what">The same exits on random entries, shown for comparison.</span></li>
+      <li data-gate="regime_split"><b data-i18n="gate.regime_split">Regime split</b> <span class="muted small" data-i18n="gate.regime_split_what">Results shown separately for trending, ranging and volatile periods.</span></li>
+      <li data-gate="survivorship"><b data-i18n="gate.survivorship">Survivorship</b> <span class="muted small" data-i18n="gate.survivorship_what">Whether the coin list includes coins that were later delisted, and what leaving them out would flatter.</span></li>
+      </ul>
     </div>
-    <div id="lcLevels" style="font-family:var(--font-data);font-size:var(--fs-xs);color:var(--text-2);margin-bottom:6px"></div>
-    <code id="lcSeal" style="font-family:var(--font-data);font-size:var(--fs-xs);color:var(--text-2);word-break:break-all;display:block"></code>
-    <div class="muted" style="font-size:var(--fs-xs);margin-top:6px" data-i18n="lc.before">This hash was fixed the moment the call was made — before the market moved, and before anyone knew how it ends.</div>
-    <a id="lcVerify" href="/provable" style="font-size:var(--fs-xs);display:inline-block;margin-top:6px" data-i18n="lc.verify">Verify this call yourself</a>
   </div>
-  <div class="feature-grid rc-stagger">
-    <a class="feature" href="/provable"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg><h3 data-i18n="lp.prov1_h">Verify it yourself</h3><p data-i18n="lp.prov1_p">The full contract: what gets sealed, the exact payload format, and copy-paste code that checks any call and any day from your own terminal. Nothing needed from us but public URLs.</p></a>
-    <a class="feature" href="/roots"><svg class="icon" aria-hidden="true"><use href="#icon-tree"></use></svg><h3 data-i18n="lp.prov2_h">Daily seal roots</h3><p data-i18n="lp.prov2_p">One hash per day commits to every call sealed that day. Mirror it and you hold an independent timestamp — for calls you'll only see us make tomorrow.</p></a>
-    <a class="feature" href="/proof"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><h3 data-i18n="nav.proof">Proof of PnL</h3><p data-i18n="lp.prov3_p">The performance side of the same doctrine: figures rebuilt from raw exchange fills and published as a sealed statement your browser re-derives.</p></a>
-  </div>
+  <p class="gate-rejected"><b data-i18n="test.rejected">We publish the strategies we rejected.</b>
+    <span class="muted small" data-i18n="test.link_note">Each strategy agent's page will carry its gate sheet once the lab publishes one.</span>
+    <a href="/agents" data-i18n="test.link">Open the Marketplace</a></p>
 </section>
 
-<!-- The five doors. ADDITIVE ON PURPOSE: nothing below was removed to make
-     room for this, and every destination here is still linked from its own
-     section further down. A first-time visitor currently meets fourteen
-     sections each arguing for a different product, and has to read all of
-     them to find the one thing they came for; this is the shorter route,
-     placed high enough to actually be taken.
 
-     It is deliberately five plain links and no buttons. The page already has
-     thirty-two buttons, which is the reason none of them reads as the next
-     step — adding a sixth primary action here would make that worse, not
-     better. -->
-<section class="section reveal-on-scroll" id="doorsTease" aria-labelledby="doors-h">
+<!-- TRY IT: the two things a visitor can do without an account. The live
+     feed below them is the real engine's event stream (/api/stream), not a
+     mockup, and says "unreachable" rather than "quiet" when it cannot read. -->
+<section class="section section--tight" id="tryIt" aria-labelledby="try-h">
   <div class="section-head">
-    <h2 id="doors-h" data-i18n="doors.h">Everything, behind five doors</h2>
-    <p data-i18n="doors.sub">The whole site, grouped by the job it does. Every page here is also linked from its own section below — this is just the shorter route.</p>
+    <h2 id="try-h" data-i18n="try.h">Try it</h2>
+    <p data-i18n="try.sub">Ask the analyst a question, or open a practice position. Neither needs an account.</p>
   </div>
-  <div class="feature-grid rc-stagger">
-    <a class="feature" href="/proof"><svg class="icon card-icon" aria-hidden="true"><use href="#icon-check"></use></svg><h3 data-i18n="doors.d1_h">Evidence</h3><p data-i18n="doors.d1_p">Track record, Proof of PnL, the daily seal roots, and the full contract for verifying any single call yourself.</p></a>
-    <a class="feature" href="/arena"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg><h3 data-i18n="doors.d2_h">Play</h3><p data-i18n="doors.d2_p">Paper-trade the Arena on the same virtual balance as everyone else, take the Daily Duel, or work through the Study Room.</p></a>
-    <a class="feature" href="/dashboard"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><h3 data-i18n="doors.d3_h">Trade</h3><p data-i18n="doors.d3_p">The cockpit — portfolio, live signals, markets and execution. Paper trading for everyone. Live trading is admin-only.</p></a>
-    <a class="feature" href="/guardian"><svg class="icon card-icon" aria-hidden="true"><use href="#icon-shield"></use></svg><h3 data-i18n="doors.d4_h">Protection</h3><p data-i18n="doors.d4_p">Guardian — the transaction firewall, the Escape Agent, the allowance X-ray and the portfolio stress lab.</p></a>
-    <a class="feature" href="/letter"><svg class="icon" aria-hidden="true"><use href="#icon-pen"></use></svg><h3 data-i18n="doors.d5_h">Story</h3><p data-i18n="doors.d5_p">The Agent Letter, the Rune of Entry, and the developer surface — what the agent has been thinking, in its own words.</p></a>
-  </div>
-  <!-- THE CATALOGUE, GIVEN ONE VISIBLE DOOR.
-
-       Derived, not guessed: all 25 sitemap pages are already linked from this
-       page, but FOURTEEN of them only from the footer's undifferentiated wall
-       of twenty-eight links — /stress (the risk simulator), /command (the
-       command deck), /duel, /learn, and the whole Guardian suite. A reviewer
-       reading the live site concluded nine built features did not exist, and
-       that is exactly what a wall of identical links produces.
-
-       The fix is NOT fourteen more links up here. The page was de-cluttered on
-       purpose and re-cluttering it would trade one unreadable surface for
-       another. /explore already lists every one of them, grouped and explained
-       — it just lived in a "More" dropdown, the page index and the footer, all
-       three of them places you look only if you already suspect the page
-       exists. This is the door. -->
-  <p class="doors-all">
-    <!-- A LINK, NOT A BUTTON, and landing_doors.test.js is right to insist.
-         The diagnosed problem on this page was thirty-two buttons and no
-         obvious next step; a section whose fix for that is a thirty-third has
-         misread it. Prominence here comes from placement and size, which cost
-         nothing, rather than from a filled rectangle competing with the real
-         primary action. -->
-    <a class="doors-all-link" href="/explore">
-      <svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg>
-      <span data-i18n="doors.all_cta">Every tool on one page</span>
-    </a>
-    <!-- The COUNT is markup, the sentence is copy. Putting a figure inside a
-         translated string means fourteen places to update it and fourteen
-         chances for one of them to keep the old number. -->
-    <span class="muted small"><b class="num" data-rc-tool-count>22</b>
-      <span data-i18n="doors.all_note">tools, grouped by what they do.</span></span>
-  </p>
-</section>
-
-<!-- Page index. The page is a CATALOGUE — fifteen sections, each carrying
-     specific, translated copy that does real work. The stated problem is that
-     a visitor cannot see its shape, and the fix for that is an index, not a
-     cull: deleting entries from a catalogue does not make it easier to
-     navigate, it makes it smaller and worse.
-
-     It sits directly under the five doors because the doors say what the site
-     IS and this says what the page CONTAINS — summary, then contents.
-
-     ENTRIES FOR ABSENT SECTIONS ARE REMOVED, NOT LEFT DANGLING. Two sections
-     (#theaterSection, #boardTease) ship `hidden` and are revealed only once
-     real data loads — the "real or nothing" rule this page already follows for
-     the sealed-call widget. An index that lists them anyway is the same defect
-     one level up: a contents entry is a claim that the content is there, and a
-     visitor who clicks it and lands nowhere has been told something false by
-     the navigation rather than by a number. -->
-<nav class="page-index" id="pageIndex" aria-labelledby="pidx-h">
-  <h2 id="pidx-h" class="page-index__h" data-i18n="idx.h">On this page</h2>
-  <ul class="page-index__list">
-    <li><a href="#howItWorks" data-i18n="lp.how_h">How it works</a></li>
-    <li><a href="#venuesTease" data-i18n="lp.venues_eyebrow">Multi-venue</a></li>
-    <li><a href="#mindTease" data-i18n="idx.mind">Mind-stream</a></li>
-    <li><a href="#whyTease" data-i18n="idx.why">Why it&rsquo;s different</a></li>
-    <li><a href="#provableTease" data-i18n="sec.prov_eyebrow">Provable Calls</a></li>
-    <li><a href="#askTease" data-i18n="nav.chat">AI Chat</a></li>
-    <li><a href="#theaterSection" data-i18n="idx.theater">Live trade</a></li>
-    <li><a href="#boardTease" data-i18n="nav.leaderboard">Leaders</a></li>
-    <li><a href="#marketplaceTease" data-i18n="nav.marketplace">Marketplace</a></li>
-    <li><a href="#arenaTease" data-i18n="nav.arena">Arena</a></li>
-      <li><a href="/explore" data-i18n="ex.nav">Explore everything</a></li>
-    <li><a href="#botchain" data-i18n="idx.botchain">BOT Chain</a></li>
-  </ul>
-</nav>
-
-
-<section class="section section--tight" id="askTease" aria-labelledby="ask-h">
-  <div class="section-head">
-    <h2 id="ask-h" data-i18n="sec.ask_h">Talk to it, right here</h2>
-    <p data-i18n="sec.ask_p">This is the live analyst — the same one behind the Telegram bot. Ask it anything; no account needed.</p>
-  </div>
-  <div id="chatInlineHost"></div>
-</section>
-
-<section class="section hidden section--tight" id="theaterSection" hidden aria-labelledby="theater-h">
-  <div class="section-head">
-    <h2 id="theater-h" data-i18n="lp.replay_h">Watch a real trade unfold</h2>
-    <p data-i18n="lp.replay_p">Replayed frame by frame from the engine's recorded log — a real entry, a real exit, real PnL. Wins and losses alike.</p>
-  </div>
-  <div class="card" id="theaterCard">
-    <div class="row" style="gap:var(--s2);flex-wrap:wrap;align-items:center;margin-bottom:var(--s2)">
-      <span class="badge" id="theaterBadge" data-i18n="lp.replay_badge">REAL RECORDED TRADE</span>
-      <b id="theaterTitle"></b>
-      <span class="muted small" id="theaterWhen"></span>
-      <button class="btn btn--sm" id="theaterReplay" type="button" style="margin-left:auto" data-i18n="lp.replay_btn">↺ Replay</button>
+  <div class="try-grid">
+    <div class="try-col" id="askTease">
+      <h3 id="ask-h" data-i18n="sec.ask_h">Talk to it, right here</h3>
+      <p class="muted small" data-i18n="sec.ask_p">This is the live analyst — the same one behind the Telegram bot. Ask it anything; no account needed.</p>
+      <div id="chatInlineHost"></div>
     </div>
-    <div id="theaterStage" style="position:relative"></div>
-    <div class="row" style="gap:var(--s4);flex-wrap:wrap;margin-top:var(--s2)">
-      <span><span data-i18n="arena.th_entry">Entry</span> <b class="num" id="theaterEntry"></b></span>
-      <span><span data-i18n="arena.th_exit">Exit</span> <b class="num" id="theaterExit"></b></span>
-      <span><span data-i18n="lp.replay_return">Return</span> <b class="num" id="theaterPnl"></b></span>
+    <div class="try-col" id="arenaTease">
+      <h3 id="arena-h" data-i18n="try.arena_h">Arena sandbox</h3>
+      <p class="muted small" data-i18n="try.arena_p">Practice on live prices with the Arena's margin, leverage and liquidation rules before you sign up. Nothing is sealed, ranked or saved outside this browser.</p>
+      <p><a class="btn btn--sm" href="/arena#sandboxPanel" data-i18n="try.arena_cta">Open the sandbox</a></p>
+      <!-- Live season ribbon — filled from the public season API when one
+           exists. Name, status, countdown and competitor COUNT only. -->
+      <div id="seasonRibbon" hidden style="margin:var(--s3) 0">
+        <a href="/arena" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 16px;border:1px solid var(--gold-bright);border-radius:999px;text-decoration:none;color:inherit">
+          <b id="srName" style="font-family:var(--font-display);letter-spacing:.04em"></b>
+          <span id="srStatus" style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--up)"></span>
+          <span id="srMeta" class="muted" style="font-family:var(--font-data);font-size:var(--fs-sm)"></span>
+          <span style="color:var(--gold-bright)" data-i18n="sec.arena_cta">Enter the Arena →</span>
+        </a>
+      </div>
+      <!-- Today on RUNECLAW, assembled only from real engine and Arena data.
+           Hidden when there is nothing meaningful to say. -->
+      <div id="todayStrip" hidden style="margin-bottom:var(--s3);font-family:var(--font-data);font-size:var(--fs-sm);color:var(--text-2)"></div>
+      <!-- The Arena's real latest closes, percent only, opt-in handles.
+           Hidden while the tape is quiet: liveliness is never faked. -->
+      <div id="landingTape" hidden style="margin-bottom:var(--s3)">
+        <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--gold-bright)" data-i18n="arena.p_tape">Live tape</span>
+          <span id="ltPulse" class="muted" style="font-family:var(--font-data);font-size:var(--fs-xs)"></span>
+        </div>
+        <div id="ltRows" style="display:flex;flex-direction:column;gap:4px"></div>
+      </div>
     </div>
-    <p class="muted small" style="margin-top:var(--s2)" data-i18n-html="lp.replay_note">From the same recorded history behind the <a href="/track">public track record</a>. Past results ≠ future results.</p>
+  </div>
+  <div class="try-feed" id="mindTease">
+    <h3 id="live-h" data-i18n="sec.live_h">Watch the agent think — live</h3>
+    <p class="muted small" data-i18n="sec.live_p">The real engine's mind-stream: scans, trade theses, executions and stop moves, streamed straight from the bot. No mockups.</p>
+    <div class="card" id="landingFeed"><p class="muted small" data-i18n="lp.connecting">Connecting to the agent…</p></div>
   </div>
 </section>
 
-<!-- The differentiator, teased where visitors actually are: every row is an
-     anonymous handle with a sealed, re-verifiable record — percent-based and
-     size-agnostic by construction, never a dollar figure. -->
-<section class="section hidden section--tight" id="boardTease" hidden aria-labelledby="board-h">
+
+<!-- THE HONEST CONTRACT. What the product does and what it refuses to do,
+     including the one thing a visitor most needs to know before signing up:
+     live trading is admin-only. -->
+<section class="section section--tight reveal-on-scroll" id="contract" aria-labelledby="con-h">
   <div class="section-head">
-    <h2 id="board-h" data-i18n="lp.board_h">A leaderboard you can't fake</h2>
-    <p data-i18n="lp.board_p">Anonymous handles, sealed statements, a publish hash anyone can re-verify — performance you can check, not screenshots.</p>
+    <h2 id="con-h" data-i18n="con.h">What RUNECLAW can and cannot do</h2>
   </div>
-  <div class="card">
-    <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>#</th><th data-i18n="lp.th_agent">Agent</th><th class="r" data-i18n="lp.th_pf">Profit factor</th><th class="r">Sharpe</th><th class="r" data-i18n="lp.th_trips">Round trips</th><th data-i18n="lp.th_proof">Proof</th></tr></thead>
-      <tbody id="boardTeaseRows"></tbody>
-    </table></div>
-    <p class="muted small" style="margin-top:var(--s2)"><a href="/leaderboard" data-i18n="lp.board_cta">See the full verifiable board →</a> · Size-agnostic by design · Past results ≠ future results.</p>
-  </div>
-</section>
-
-<!-- The Strategy Agent Marketplace, surfaced on the landing page itself (not
-     just the nav): each card is a preset from the engine's own config, with its
-     frozen backtest where one is attached — design + regime only, percent/ratio
-     never a dollar figure (§4). Cards link into the public /agents marketplace. -->
-
-<style>.sm-pill{font-size:var(--fs-xs);padding:3px 11px;border-radius:999px;border:1px solid var(--line-2);color:var(--text-2);font-family:var(--font-data,inherit);white-space:nowrap}</style>
-
-<section class="section reveal-on-scroll section--dense" id="marketplaceTease" aria-labelledby="mkt-h">
-  <div class="section-head">
-    <h2 id="mkt-h" data-i18n="sec.mkt_h">The Strategy Agent Marketplace</h2>
-    <p data-i18n="sec.mkt_p">Browse the engine's strategy agents — each one a preset from the engine's own config, and its card says when the live engine does not run it. Follow one, copy its picks on paper, or, where a frozen backtest is attached, reproduce its numbers yourself in the Lab.</p>
-  </div>
-  <div class="feature-grid rc-stagger" id="marketplaceCards">
-    <p class="muted small" data-i18n="sec.mkt_loading">Loading the agent catalogue…</p>
-  </div>
-  <p style="margin-top:var(--s4)">
-    <a class="btn btn--primary btn--sm" href="/agents" data-i18n="sec.mkt_cta">Browse the full marketplace →</a>
-  </p>
-</section>
-
-
-
-<!-- Paper Trading Arena: the zero-friction on-ramp. Every account gets the
-     same virtual stake; the public board ranks percent return under opt-in
-     anonymous handles (§4: no dollar figures on this surface). -->
-
-
-<section class="section reveal-on-scroll section--dense" id="arenaTease" aria-labelledby="arena-h">
-  <!-- Live season ribbon — filled from the public season API when one exists.
-       §4: name, status, countdown, competitor COUNT only. -->
-  <div id="seasonRibbon" hidden style="margin-bottom:var(--s4)">
-    <a href="/arena" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;justify-content:center;padding:10px 16px;border:1px solid var(--gold-bright);border-radius:999px;text-decoration:none;color:inherit">
-      <b id="srName" style="font-family:var(--font-display);letter-spacing:.04em"></b>
-      <span id="srStatus" style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--up)"></span>
-      <span id="srMeta" class="muted" style="font-family:var(--font-data);font-size:var(--fs-sm)"></span>
-      <span style="color:var(--gold-bright)" data-i18n="sec.arena_cta">Enter the Arena →</span>
-    </a>
-  </div>
-  <!-- Today on RUNECLAW — the daily digest line, assembled only from real
-       engine/arena data (§4: patterns + counts + win rates). Hidden when
-       there is nothing meaningful to say. -->
-  <div id="todayStrip" hidden style="margin-bottom:var(--s3);text-align:center;font-family:var(--font-data);font-size:var(--fs-sm);color:var(--text-2)"></div>
-  <!-- Live tape strip — REAL latest closes from the Arena (percent only,
-       opt-in handles, §4). Hidden entirely while the tape is quiet:
-       liveliness is never faked on the landing page. -->
-  <div id="landingTape" hidden style="margin-bottom:var(--s4)">
-    <div style="display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;margin-bottom:8px">
-      <span style="font-family:var(--font-data);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--gold-bright)" data-i18n="arena.p_tape">Live tape</span>
-      <span id="ltPulse" class="muted" style="font-family:var(--font-data);font-size:var(--fs-xs)"></span>
+  <div class="contract-grid">
+    <div class="contract-col">
+      <h3 data-i18n="con.can_h">It can</h3>
+      <ul>
+        <li data-i18n="con.can1">Paper-trade at live market prices, on the same virtual balance as every other account.</li>
+        <li data-i18n="con.can2">Seal every call with a hash before the market moves.</li>
+        <li data-i18n="con.can3">Let anyone check a sealed call or a daily root from their own terminal.</li>
+        <li data-i18n="con.can4">Run every order, paper or live, through the same fail-closed risk gate.</li>
+      </ul>
     </div>
-    <div id="ltRows" style="display:flex;flex-direction:column;gap:4px;max-width:560px;margin:0 auto"></div>
+    <div class="contract-col">
+      <h3 data-i18n="con.cannot_h">It cannot</h3>
+      <ul>
+        <li data-i18n="con.cannot1">Promise returns.</li>
+        <li data-i18n="con.cannot2">Backdate a call.</li>
+        <li data-i18n="con.cannot3">Delete a losing call.</li>
+        <li data-i18n="con.cannot4">Trade live for regular users. Live trading is admin-only.</li>
+      </ul>
+    </div>
   </div>
-  <div class="section-head">
-    <div class="eyebrow"><svg class="icon" style="width:12px;height:12px" aria-hidden="true"><use href="#icon-target"></use></svg> <span data-i18n="arena.h1">Paper Trading Arena</span></div>
-    <h2 id="arena-h" data-i18n="sec.arena_h">Prove your edge before you risk a cent</h2>
-    <p data-i18n="sec.arena_p">Every account gets a paper trading account the moment you open the Arena — the same virtual starting balance for everyone, no exchange keys, no setup. Trade live markets at real prices with real liquidation mechanics, and climb a public leaderboard ranked purely on percent return. When paper competitions run, this is where they happen.</p>
+  <!-- Impostors work the gap between a product and its support channels, so
+       the warning sits where a visitor reads what the product will and will
+       not do, before any account exists. -->
+  <p class="muted small impostor-note" data-i18n="acc.safety">We never message you first, and we never ask for your keys, your seed phrase or a deposit. The only bot is @HTRUNECLAW_bot.</p>
+  <div class="faq" id="faq">
+    <h3 data-i18n="faq.h">Questions</h3>
+    <details><summary data-i18n="faq.q1">Is it free?</summary><p data-i18n="faq.a1">Yes. Paper trading on the website and in the Telegram bot is free.</p></details>
+    <details><summary data-i18n="faq.q2">Do I need exchange keys?</summary><p data-i18n="faq.a2">No. Paper trading uses live prices and a virtual balance, so there is nothing to connect.</p></details>
+    <details><summary data-i18n="faq.q3">Can I trade live?</summary><p data-i18n="faq.a3">Not as a regular user. Live trading is admin-only. Everyone else paper trades, on the website and in the Telegram bot.</p></details>
+    <details><summary data-i18n="faq.q4">What does "sealed" mean?</summary><p data-i18n="faq.a4">When the engine makes a call, it hashes the symbol, direction, entry, stop, target, confidence and the pattern it read, and publishes the hash. Change any of them afterwards and the hash no longer matches.</p></details>
+    <details><summary data-i18n="faq.q5">How do I verify a call?</summary><p data-i18n="faq.a5">Open any call's page and your browser recomputes its hash. The Verify page has the exact payload format and code to do the same from your own terminal.</p></details>
+    <details><summary data-i18n="faq.q6">Is this financial advice?</summary><p data-i18n="faq.a6">No. RUNECLAW is a trading tool, not financial advice. Trading futures carries a substantial risk of loss.</p></details>
   </div>
-  <div class="feature-grid rc-stagger">
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"></use></svg><h3 data-i18n="sec.arena_f1h">Same balance, pure skill</h3><p data-i18n="sec.arena_f1p">Everyone starts identical, so the ranking measures nothing but your calls — percent return, anonymous handles, zero dollar-waving.</p></div>
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><h3 data-i18n="sec.arena_f2h">Real prices, real mechanics</h3><p data-i18n="sec.arena_f2p">Fills at live market prices, leverage up to 10×, and liquidations enforced with the same math the Stress Lab models — honest practice, not a toy.</p></div>
-    <div class="feature"><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg><h3 data-i18n="sec.arena_f3h">Zero friction</h3><p data-i18n="sec.arena_f3p">No API keys, no deposit, nothing to configure — register and your account exists. The lowest-commitment way to meet the platform.</p></div>
-  </div>
-  <p style="margin-top:var(--s4)">
-    <a class="btn btn--primary btn--sm" href="/arena" data-i18n="sec.arena_cta">Enter the Arena →</a>
-  </p>
 </section>
-
-
-
-
-
-
 
 <main class="auth-wrap" id="main-content">
   <div class="card" id="auth-panel">
@@ -801,6 +590,10 @@
     </div>
   </div>
 
+  <!-- The signed-in card. Password, two-factor sign-in, linked sign-ins and
+       account deletion moved to the dashboard's Account view
+       (js/account-security.js); Telegram and wallet linking were already
+       there. This card says where they went and links straight to them. -->
   <div class="card hidden" id="account">
     <div class="row mb-4" style="justify-content:space-between">
       <h2 style="font-family:var(--font-brand);font-size:var(--fs-md);letter-spacing:.06em" data-i18n="acc.title">Your account</h2>
@@ -820,216 +613,65 @@
       <p class="muted small" id="verify-why" style="margin:6px 0 0" data-i18n="auth.verify_why">Confirm this address so password-reset links and account notices are known to reach you. Confirming it does not start live trading. Paper trading for everyone. Live trading is admin-only.</p>
       <button class="btn btn--ghost btn--sm mt-2" id="verify-resend" data-act="resendVerification" data-i18n="acc.resend_verify">Resend verification email</button>
     </div>
-    <details id="account-more">
-      <summary class="muted small" style="cursor:pointer;margin:var(--s3) 0" data-i18n="auth.settings">Account settings</summary>
-    <div class="section-note hidden" id="linked-ok" style="border-style:solid;border-color:var(--up);color:var(--up)">
-      <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-      <span data-i18n="acc.linked_ok">Telegram linked. Paper trading for everyone. Live trading is admin-only.</span>
-    </div>
-    <div id="link-box">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)"><span data-i18n="acc.link_tg">Link Telegram</span> <span class="muted small" data-i18n="ui.optional">(optional)</span></h3>
-      <p class="muted small" data-i18n="acc.link_tg_body">Get trade alerts and chat with the agent on Telegram. Paper trading for everyone. Live trading is admin-only. Paper trading on the website already works without it.</p>
-      <ol class="steps-list">
-        <li data-i18n-html="acc.tg_step1">Open <a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener">@HTRUNECLAW_bot</a> on Telegram</li>
-        <li data-i18n="acc.tg_step2">Generate your personal link token below</li>
-        <li data-i18n-html="acc.tg_step3">Send the bot: <code>/link &lt;token&gt;</code></li>
-      </ol>
-      <p class="muted small" data-i18n="acc.safety">We never message you first, and we never ask for your keys, your seed phrase or a deposit. The only bot is @HTRUNECLAW_bot.</p>
-      <div id="token-area" class="mt-3">
-        <button class="btn btn--sm" data-act="getToken" data-i18n="acc.gen_token">Generate link token</button>
-      </div>
-    </div>
-    <!-- Link social accounts (shown only when redirect providers are configured) -->
-    <div id="link-social" class="hidden mt-4">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)" data-i18n="acc.link_social">Link social accounts</h3>
-      <p class="muted small" data-i18n="acc.link_social_body">Connect another way to sign in. You'll stay the same account.</p>
-      <div id="link-social-btns" style="display:flex;flex-direction:column;gap:8px;margin-top:var(--s2)"></div>
-    </div>
-
-    <!-- Wallet link (shown when the server supports wallet verification) -->
-    <div id="wallet-box" class="hidden mt-4">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)" data-i18n="acc.wallet">Wallet</h3>
-      <p class="muted small" id="wallet-status" data-i18n="acc.wallet_body">Link a browser wallet to mirror your on-chain balances and DeFi positions — read-only: the wallet signs one login message, never a transaction.</p>
-      <div class="form-err" id="wallet-msg" aria-live="polite"></div>
-      <button class="btn btn--sm mt-2" id="wallet-link-btn" data-act="linkWalletToAccount" data-i18n="acc.wallet_link"><svg class="icon" style="width:14px;height:14px" aria-hidden="true"><use href="#icon-link"></use></svg> Link wallet</button>
-      <button class="btn btn--sm mt-2" id="wallet-qr-btn" data-act="showWalletQr" data-i18n="acc.wallet_phone"><svg class="icon" style="width:14px;height:14px" aria-hidden="true"><use href="#icon-phone"></use></svg> Link with phone</button>
-      <button class="btn btn--ghost btn--sm mt-2 hidden" id="wallet-unlink-btn" data-act="unlinkWalletFromAccount" data-i18n="acc.wallet_unlink">Unlink wallet</button>
-      <div id="wallet-qr-box" class="mt-3 hidden"></div>
-    </div>
-
-    <!-- Change / set password -->
-    <div id="pw-box" class="mt-4">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)" id="pw-title" data-i18n="acc.pw_title">Change password</h3>
-      <div class="field" id="pw-current-field"><label for="pw-current" data-i18n="acc.pw_current">Current password</label><input class="input" type="password" id="pw-current" autocomplete="current-password"></div>
-      <div class="field"><label for="pw-new" data-i18n="acc.pw_new">New password</label><input class="input" type="password" id="pw-new" placeholder="Min 10 characters" autocomplete="new-password" data-i18n-attr="placeholder:auth.pass_min_ph"></div>
-      <div class="field"><label for="pw-new2" data-i18n="acc.pw_confirm">Confirm new password</label><input class="input" type="password" id="pw-new2" autocomplete="new-password"></div>
-      <div class="form-err" id="pw-msg" aria-live="polite"></div>
-      <button class="btn btn--sm" data-act="doChangePassword" data-i18n="acc.pw_update">Update password</button>
-    </div>
-
-    <!-- Two-factor authentication -->
-    <div id="tfa-box" class="mt-4">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)" data-i18n="acc.tfa">Two-factor authentication</h3>
-      <p class="muted small" id="tfa-state" data-i18n="acc.tfa_checking">Checking…</p>
-      <div id="tfa-off" class="hidden">
-        <p class="muted small" data-i18n="acc.tfa_off_body">Protect your account (and your linked exchange keys) with an authenticator app.</p>
-        <button class="btn btn--sm mt-2" data-act="tfaSetup" data-i18n="acc.tfa_enable">Enable 2FA</button>
-      </div>
-      <div id="tfa-pending" class="hidden">
-        <p class="small" data-i18n="acc.tfa_step1">1. Add this secret to your authenticator app (Google Authenticator, Aegis, 1Password…):</p>
-        <div class="token-display" id="tfa-secret" data-act="copySelf" title="Click to copy"></div>
-        <p class="small mt-2" data-i18n="acc.tfa_step2">2. Enter the 6-digit code it shows to confirm:</p>
-        <div class="field"><label class="visually-hidden" for="tfa-code" data-i18n="a11y.tfa_code">Six-digit code from your authenticator app</label><input class="input" type="text" id="tfa-code" placeholder="123456" inputmode="numeric" autocomplete="one-time-code"></div>
-        <button class="btn btn--primary btn--sm" data-act="tfaEnable" data-i18n="acc.tfa_confirm">Confirm &amp; enable</button>
-      </div>
-      <div id="tfa-on" class="hidden">
-        <p class="small"><svg class="icon" style="width:14px;height:14px;color:var(--up)" aria-hidden="true"><use href="#icon-check"></use></svg> <span data-i18n-html="acc.tfa_on">2FA is <b>enabled</b>.</span> <span class="muted" id="tfa-backups"></span></p>
-        <!-- Shown ONLY when this account's stored seed is not encrypted, which
-             /2fa/setup already tells people at enrolment. The users it never
-             told are the ones enrolled before WEB_CREDS_KEY existed, and their
-             remedy is here: disabling and re-enrolling reseals the row. No
-             badge for the good case and none for a missing field — an absent
-             reading is not a measurement, and "encrypted ✓" earns nothing. -->
-        <p class="small hidden" id="tfa-at-rest" style="color:var(--text-2)"></p>
-        <div class="field mt-2"><label class="visually-hidden" for="tfa-disable-code" data-i18n="a11y.tfa_disable">Current authenticator code or a backup code</label><input class="input" type="text" id="tfa-disable-code" placeholder="Current code or backup code" autocomplete="one-time-code" data-i18n-attr="placeholder:acc.tfa_ph_disable"></div>
-        <button class="btn btn--ghost btn--sm" data-act="tfaDisable" data-i18n="acc.tfa_disable">Disable 2FA</button>
-      </div>
-      <div id="tfa-codes" class="hidden mt-2"></div>
-      <div class="form-err" id="tfa-msg" aria-live="polite"></div>
-    </div>
-
-    <!-- Delete account.
-         A route nobody can reach is indistinguishable from one that does not
-         work, and the privacy page now tells people this exists — so it needs
-         a door. Collapsed behind a toggle rather than hidden: findable when
-         looked for, not adjacent to "Change password" as a mis-click. -->
-    <div id="del-box" class="mt-4">
-      <h3 style="font-size:var(--fs-base);margin-bottom:var(--s1)" data-i18n="acc.del_title">Delete account</h3>
-      <p class="muted small" data-i18n="acc.del_lead">Erases your account here and everything the trading bot holds for you, including any exchange API keys. It cannot be undone.</p>
-      <button class="btn btn--ghost btn--sm mt-2" id="del-open" data-act="delOpen" data-i18n="acc.del_open">Delete my account…</button>
-      <div id="del-form" class="hidden mt-2">
-        <div class="field" id="del-pw-field"><label class="visually-hidden" for="del-pw" data-i18n="a11y.del_pw">Your password</label><input class="input" type="password" id="del-pw" placeholder="Your password" autocomplete="current-password" data-i18n-attr="placeholder:acc.del_ph_pw"></div>
-        <div class="field mt-2 hidden" id="del-code-field"><label class="visually-hidden" for="del-code" data-i18n="a11y.del_code">Authenticator code</label><input class="input" type="text" id="del-code" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code" data-i18n-attr="placeholder:acc.del_ph_code"></div>
-        <div class="field mt-2"><label class="visually-hidden" for="del-confirm" data-i18n="a11y.del_confirm">Type DELETE to confirm</label><input class="input" type="text" id="del-confirm" placeholder="Type DELETE to confirm" autocomplete="off" data-i18n-attr="placeholder:acc.del_ph_confirm"></div>
-        <button class="btn btn--ghost btn--sm mt-2" data-act="delGo" data-i18n="acc.del_go">Permanently delete</button>
-        <button class="btn btn--ghost btn--sm mt-2" data-act="delCancel" data-i18n="acc.del_cancel">Cancel</button>
-      </div>
-      <div class="form-err" id="del-msg" aria-live="polite"></div>
-    </div>
-    </details>
-
+    <p class="muted small mt-3" data-i18n="home.acct_note">Password, two-factor sign-in, linked sign-ins and account deletion are in the dashboard, under Account.</p>
+    <a class="btn btn--ghost btn--sm mt-2" id="account-settings" href="/dashboard#account" data-i18n="home.acct_link">Open account settings</a>
     <a href="/dashboard" class="btn btn--primary btn-block mt-4" id="account-dash" data-i18n="acc.open_dash">Open trading dashboard →</a>
   </div>
 </main>
 
-<!-- BOT Chain file-hash record. After the account form, so Trade and the
-     doors stay first. The two origin links are the href and the visible
-     text, with no trailing slash. A separate checker page is not linked
-     because it is not published. A deployed contract is not a finished
-     product flow. -->
-<section class="section" id="botchain" aria-labelledby="botchain-h">
-  <div class="section-head">
-    <p class="eyebrow" data-i18n="bc.kicker">Separate network · chain id 677</p>
-    <h2 id="botchain-h" data-i18n="bc.h">A file hash on BOT Chain</h2>
-  </div>
-  <ol class="bc-flow" data-i18n-attr="aria-label:bc.flow" aria-label="How a session becomes a file-hash commitment">
-    <li>
-      <span class="bc-flow-n" aria-hidden="true">1</span>
-      <span class="bc-flow-t" data-i18n="bc.s1">Somnia testnet session</span>
-      <span class="bc-flow-d" data-i18n="bc.s1n">Chain id 50383. One confirmed fill. The session ended early.</span>
-    </li>
-    <li>
-      <span class="bc-flow-n" aria-hidden="true">2</span>
-      <span class="bc-flow-t" data-i18n="bc.s2">Evidence JSON</span>
-      <span class="bc-flow-d" data-i18n="bc.s2n">A file that records that session. Not the session itself.</span>
-    </li>
-    <li>
-      <span class="bc-flow-n" aria-hidden="true">3</span>
-      <span class="bc-flow-t" data-i18n="bc.s3">Keccak-256 hash</span>
-      <span class="bc-flow-d" data-i18n="bc.s3n">The publisher hashed this file. Only the hash went on chain.</span>
-    </li>
-    <li>
-      <span class="bc-flow-n" aria-hidden="true">4</span>
-      <span class="bc-flow-t" data-i18n="bc.s4">BOT Chain commitment</span>
-      <span class="bc-flow-d" data-i18n="bc.s4n">Chain id 677. The contract stores the hash, not the file.</span>
-    </li>
-    <li>
-      <span class="bc-flow-n" aria-hidden="true">5</span>
-      <span class="bc-flow-t" data-i18n="bc.s5">Read-only check</span>
-      <span class="bc-flow-d" data-i18n="bc.s5n">No wallet and no signature.</span>
-    </li>
-  </ol>
-  <div data-i18n-html="bc.body">
-    <p>BOT Chain is not operated here. Its site and its explorer are its own. The session in the diagram was on Somnia testnet, not on BOT Chain.</p>
-    <p class="bc-links">
-      <a href="https://botchain.ai" target="_blank" rel="noopener">https://botchain.ai</a>
-      <a href="https://scan.botchain.ai" target="_blank" rel="noopener">https://scan.botchain.ai</a>
-    </p>
-    <p>BotChainSeal is deployed on chain id 677. The explorer reports the source as verified, which means the published source matches the bytecode. That match is not an audit. A stored hash is not proof that what the file says is true, and it is not a trading result.</p>
-    <p>Contract <a href="https://scan.botchain.ai/address/0x2554160560747dF51873171FBD838bbDEEdf9093" target="_blank" rel="noopener">0x2554160560747dF51873171FBD838bbDEEdf9093</a></p>
-    <p>Owner and first publisher <a href="https://scan.botchain.ai/address/0xd229cab8bE1a674802DA9Fa847CFEdD7eAb7f11F" target="_blank" rel="noopener">0xd229cab8bE1a674802DA9Fa847CFEdD7eAb7f11F</a>. The deploy transaction set both roles to this one address.</p>
-    <p>First receipt on BOT Chain <a href="https://scan.botchain.ai/tx/0x2a6e494dad3eb2798433d683cba83ac94fb9bb2a8dfe8f75d8a775d6befb57ed" target="_blank" rel="noopener">0x2a6e494dad3eb2798433d683cba83ac94fb9bb2a8dfe8f75d8a775d6befb57ed</a>. Evidence file from the Somnia session <a href="https://scan.botchain.ai/tx/0x7627bf71be3f1b54403ba88b9f901deeaa9ca5970374172b8361cd225fa58d5f" target="_blank" rel="noopener">0x7627bf71be3f1b54403ba88b9f901deeaa9ca5970374172b8361cd225fa58d5f</a>. On 6 November 2026 the contract log showed these two Anchored events.</p>
-    <p>That evidence file records one Somnia Tokyo testnet session, chain id 50383. The session ended early with one confirmed fill. It is not a six-hour run and it is not a profit proof.</p>
-    <p>Check a file at <a href="https://bohr-seal-verify.vercel.app/mainnet" target="_blank" rel="noopener">https://bohr-seal-verify.vercel.app/mainnet</a>. The page hashes the file on your machine. It does not upload the file, and it asks for no wallet and no signature.</p>
-  </div>
-</section>
-<script>
-/* Hide the fixed mobile signup bar while it would cover this section. */
-(function () {
-  var cta = document.querySelector('.mobile-cta');
-  var section = document.getElementById('botchain');
-  if (!cta || !section || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(function (entries) {
-    cta.classList.toggle('mobile-cta--clear', entries[0].isIntersecting && entries[0].intersectionRatio >= 0.12);
-  }, { threshold: [0, 0.12, 0.4] }).observe(section);
-})();
-</script>
 
+<!-- FOOTER: four columns of five. The thirty-one-link wall it replaces made
+     every page the same size, which a reviewer read as "nine of these do not
+     exist". Every page it no longer lists is on /explore, which the Learn
+     column links (the tool count sits on the door in How it works). -->
 <footer class="site-footer">
-  <div class="inner">
-    <!-- The domain is humanoid-traders.com and the product is RUNECLAW; until
-         now the two were never connected anywhere on the page, so a visitor
-         arriving from the domain met a name they had not heard of. Humanoid
-         Traders is the identity; RUNECLAW is its command core. -->
+  <div class="inner footer-cols">
+    <!-- The domain is humanoid-traders.com and the product is RUNECLAW:
+         Humanoid Traders is the identity; RUNECLAW is its command core. -->
     <div class="brand-block">
       <a class="brand" href="/" style="font-size:15px"><svg class="brand-mark" aria-hidden="true"><use href="#brand-mark"></use></svg>RUNECLAW</a>
       <p class="org-line muted small" data-i18n="lp.org_line">RUNECLAW is the command core of Humanoid Traders.</p>
     </div>
-    <div class="links">
-      <a href="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
-      <a href="/agents" data-i18n="nav.marketplace">Marketplace</a>
-      <a href="/strengthmap" data-i18n="nav.strengthmap">Strength Map</a>
-      <a href="/track" data-i18n="nav.track">Track record</a>
-      <a href="/proof" data-i18n="nav.proof">Proof of PnL</a>
-      <a href="/roots" data-i18n="nav.roots">Seal Roots</a>
-      <a href="/claw-record" data-i18n="cr.h1">The Claw Record</a>
-      <a href="/guardian" data-i18n="nav.guardian">Guardian</a>
-      <a href="/flight" data-i18n="nav.flight">Flight Recorder</a>
-      <a href="/stress" data-i18n="nav.stress">Stress Lab</a>
-      <a href="/sentinel" data-i18n="nav.sentinel">Risk Sentinel</a>
-      <a href="/firewall" data-i18n="nav.firewall">Firewall</a>
-      <a href="/escape" data-i18n="nav.escape">Escape Agent</a>
-      <a href="/leaderboard" data-i18n="nav.leaderboard">Leaderboard</a>
-      <a href="/letter" data-i18n="nav.letter">Agent Letter</a>
-      <a href="/developers" data-i18n="nav.developers">Developers</a>
-      <a href="/status" data-i18n="nav.status">Status</a>
-      <a href="/gas" data-i18n="nav.gas">Live Gas</a>
-      <a href="/a" data-i18n="nav.claimed_agents">Claimed agents</a>
-      <a href="/explore" data-i18n="ex.nav">Explore</a>
-      <a href="/learn" data-i18n="nav.learn">Study Room</a>
-      <a href="/command" data-i18n="nav.command">Command Deck</a>
-      <a href="/rune" data-i18n="nav.rune">Rune of Entry</a>
-      <a href="/duel" data-i18n="nav.duel">Daily Duel</a>
-      <a href="/approvals" data-i18n="nav.approvals">Allowance X-ray</a>
-      <a href="/guard" data-i18n="nav.guard">Claw Guard</a>
-      <a href="/scanner" data-i18n="nav.risk">Risk Scanner</a>
-      <a href="/intent" data-i18n="lp.g6_h">Intent Compiler</a>
-      <a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener" data-i18n="nav.tg_bot">Telegram bot</a>
-      <a href="https://t.me/+VRNgsmkR5pszZTdk" target="_blank" rel="noopener" data-i18n="nav.community">Community</a>
-      <a href="https://github.com/metafrogmeme-droid/001" target="_blank" rel="noopener">GitHub</a>
-      <a href="/docs" data-i18n="nav.docs">Docs</a>
-      <span id="footer-socials"></span>
+    <div class="footer-grid">
+      <nav class="footer-col" aria-labelledby="fc-trade">
+        <h2 id="fc-trade" data-i18n="nav.grp_trade">Trade</h2>
+        <a href="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
+        <a href="/arena" data-i18n="nav.arena">Arena</a>
+        <a href="/agents" data-i18n="nav.marketplace">Marketplace</a>
+        <a href="/strengthmap" data-i18n="nav.strengthmap">Strength Map</a>
+        <a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener" data-i18n="nav.tg_bot">Telegram bot</a>
+      </nav>
+      <nav class="footer-col" aria-labelledby="fc-evidence">
+        <h2 id="fc-evidence" data-i18n="nav.grp_evidence">Evidence</h2>
+        <a href="/track" data-i18n="nav.track">Track record</a>
+        <a href="/provable" data-i18n="home.cta_verify">Verify a call</a>
+        <a href="/roots" data-i18n="nav.roots">Seal Roots</a>
+        <a href="/proof" data-i18n="nav.proof">Proof of PnL</a>
+        <a href="/leaderboard" data-i18n="nav.leaderboard">Leaderboard</a>
+      </nav>
+      <nav class="footer-col" aria-labelledby="fc-protect">
+        <h2 id="fc-protect" data-i18n="doors.d4_h">Protection</h2>
+        <a href="/guardian" data-i18n="nav.guardian">Guardian</a>
+        <a href="/firewall" data-i18n="nav.firewall">Firewall</a>
+        <a href="/stress" data-i18n="nav.stress">Stress Lab</a>
+        <a href="/flight" data-i18n="nav.flight">Flight Recorder</a>
+        <a href="/escape" data-i18n="nav.escape">Escape Agent</a>
+      </nav>
+      <nav class="footer-col" aria-labelledby="fc-learn">
+        <h2 id="fc-learn" data-i18n="foot.col_learn">Learn</h2>
+        <a href="/docs" data-i18n="nav.docs">Docs</a>
+        <a href="/learn" data-i18n="nav.learn">Study Room</a>
+        <a href="/letter" data-i18n="nav.letter">Agent Letter</a>
+        <a href="/developers" data-i18n="nav.developers">Developers</a>
+        <a href="/explore" data-i18n="nav.explore_all">Everything RUNECLAW does</a>
+      </nav>
     </div>
+  </div>
+  <div class="footer-bottom">
+    <a href="/status" data-i18n="nav.status">Status</a>
+    <a href="https://t.me/+VRNgsmkR5pszZTdk" target="_blank" rel="noopener" data-i18n="nav.community">Community</a>
+    <a href="https://github.com/metafrogmeme-droid/001" target="_blank" rel="noopener">GitHub</a>
+    <span id="footer-socials"></span>
   </div>
   <div class="risk" data-i18n="foot.risk">Trading futures involves substantial risk of loss and is not suitable for every investor. RUNECLAW is a trading tool, not financial advice. Use withdrawal-disabled API keys and never risk more than you can afford to lose.</div>
 </footer>
@@ -1060,8 +702,8 @@
   </form>
 </section>
 
-<script src="/js/i18n-core.js?v=218"></script>
-<script src="/js/icons.js?v=6"></script>
+<script src="/js/i18n-core.js?v=219"></script>
+<script src="/js/icons.js?v=7"></script>
 <script src="/js/panel-error-model.js?v=7"></script>
 <script src="/js/app.js?v=18"></script>
 <script src="/js/copilot-review-model.js?v=3" defer></script>
@@ -1070,35 +712,7 @@
 <script src="/js/chat-caption.js?v=1" defer></script>
 <script src="/js/rr-words.js?v=1"></script>
 <script src="/js/chat.js?v=41" defer></script>
-<script src="/js/theater.js?v=3" defer></script>
-<!-- Before the inline script below: its catalogue fetch can answer before the
-     parser reaches a later tag, and the cards then painted with no painter. -->
-<script src="/js/agent-scorecard.js?v=11"></script>
-<!-- Undeferred, for the same reason: the hero strip below prints the record's
-     age with it, and the record can answer before a deferred tag has run. -->
-<script src="/js/record-age.js?v=1"></script>
 <script>
-// Hero email-capture: the primary conversion action lives above the fold. It
-// does NOT duplicate any auth logic — it prefills the real register form's email,
-// scrolls to it, switches to the Create-account tab, and drops the cursor on the
-// password field, so the actual signup still runs through doRegister() with full
-// validation.
-(function () {
-  var form = document.getElementById('heroSignup');
-  if (!form) return;
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var email = ((document.getElementById('hero-email') || {}).value || '').trim();
-    var regEmail = document.getElementById('reg-email');
-    if (regEmail) regEmail.value = email;
-    if (typeof window.switchTab === 'function') window.switchTab('register');
-    var panel = document.getElementById('auth-panel');
-    if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    var next = document.getElementById(email ? 'reg-pass' : 'reg-email');
-    if (next) setTimeout(function () { try { next.focus(); } catch (_) {} }, 350);
-  });
-})();
-
 // Landing mind-stream: last few real agent events + live SSE append.
 (function () {
   var RC = window.RC;
@@ -1189,204 +803,6 @@
   draw();
   setInterval(draw, 15000);
 })();
-
-// Leaderboard tease: top verified rows from the public board — handle,
-// profit factor, Sharpe, round trips. Size-agnostic by construction; the
-// section only appears when real published rows exist.
-(function () {
-  var section = document.getElementById('boardTease');
-  var body = document.getElementById('boardTeaseRows');
-  if (!section || !body) return;
-  var esc = (window.RC && RC.esc) || function (s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  };
-  fetch('/api/public/leaderboard').then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      var rows = ((d && d.rows) || []).slice(0, 5);
-      if (!rows.length) return;
-      body.innerHTML = rows.map(function (row, i) {
-        var pf = row.profit_factor === 'inf' ? '∞'
-          : (row.profit_factor != null ? String(row.profit_factor) : '—');
-        var hash = row.publish_hash
-          ? '<a href="/leaderboard" title="Re-derive the hash yourself"><code>'
-            + esc(String(row.publish_hash).slice(0, 10)) + '…</code></a>'
-          : '<span class="muted">—</span>';
-        return '<tr><td class="num">' + (i + 1) + '</td>'
-          + '<td><b>' + esc(row.handle || 'anon') + '</b> <span class="chip chip--up">✓ verified</span></td>'
-          + '<td class="num r">' + esc(pf) + '</td>'
-          + '<td class="num r">' + esc(String(row.sharpe != null ? row.sharpe : '—')) + '</td>'
-          + '<td class="num r">' + esc(String(row.round_trips != null ? row.round_trips : '—')) + '</td>'
-          + '<td>' + hash + '</td></tr>';
-      }).join('');
-      section.classList.remove('hidden');
-      section.hidden = false;
-    }).catch(function () {});
-})();
-
-// Marketplace preview: a live slice of the real strategy-agent catalogue, right
-// on the landing page. Each card links into the public /agents marketplace.
-// Percent/ratio only — never a dollar figure (§4). Best-effort: on any failure
-// the CTA below still points at the full marketplace.
-(function () {
-  var wrap = document.getElementById('marketplaceCards');
-  if (!wrap) return;
-  var esc = (window.RC && RC.esc) || function (s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  };
-  var pct = function (v) { return v == null ? '—' : (v >= 0 ? '+' : '') + Number(v).toFixed(1) + '%'; };
-  // Unknown is muted, never green. RC.pnlClass is the one that already
-  // gets this right; the local copy this replaced did not.
-  var cls = (window.RC && RC.pnlClass) || function () { return ''; };
-  // Direction is also stated in SHAPE, not colour alone — WCAG 1.4.1, and
-  // roughly one man in twelve cannot separate this red from this green.
-  var arrow = (function(v){return v==null||!isFinite(Number(v))?'':'<svg class="icon dir-arrow" aria-hidden="true"><use href="#icon-arrow-'+(Number(v)>=0?'up':'down')+'"></use></svg> ';});
-  var fallback = '<p class="muted small"><a class="how-link" href="/agents">Open the Strategy Agent Marketplace →</a></p>';
-  fetch('/api/public/strategies', { headers: { Accept: 'application/json' } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      var agents = (d && d.agents) || [];
-      if (!agents.length) { wrap.innerHTML = fallback; return; }
-      wrap.innerHTML = agents.slice(0, 6).map(function (a) {
-        var m = a.scorecard && a.scorecard.metrics;
-        var stats = (a.scorecard && a.scorecard.omitted)
-          ? '<p class="muted small">' + esc(a.scorecard.omitted) + '</p>'
-          : m ? '<div class="mkt-stats">'
-          + '<div class="mkt-stat"><span class="k">Return</span><span class="v ' + cls(m.total_return_pct) + '">'
-          + arrow(m.total_return_pct) + esc(pct(m.total_return_pct)) + '</span></div>'
-          + '<div class="mkt-stat"><span class="k">Win rate</span><span class="v">' + (m.win_rate == null ? '—' : (m.win_rate * 100).toFixed(0) + '%') + '</span></div>'
-          + '<div class="mkt-stat"><span class="k">PF</span><span class="v">' + (m.profit_factor == null ? '—' : Number(m.profit_factor).toFixed(2)) + '</span></div>'
-          + '<div class="mkt-stat"><span class="k">Trades</span><span class="v" data-trades>'
-          + esc(window.AgentScorecard ? AgentScorecard.tradesText(a.scorecard) : '—') + '</span></div>'
-          + '<div class="mkt-stat"><span class="k">Folds</span><span class="v">'
-          + (window.AgentScorecard ? AgentScorecard.foldHtml(a.scorecard && a.scorecard.folds) : '<span data-folds="unmeasured">Folds unmeasured</span>')
-          + '</span></div>'
-          + (window.AgentScorecard ? AgentScorecard.discoveryHtml(a.scorecard && a.scorecard.data_mark) : '')
-          + (window.AgentScorecard ? AgentScorecard.breakerHtml(a.scorecard && a.scorecard.breaker, true) : '')
-          + '</div>' : '';
-        return '<a class="feature mkt-card" href="/agents/' + encodeURIComponent(a.id) + '">'
-          + '<div class="mkt-h"><span class="mkt-emo">'
-          + (a.icon ? esc(a.icon)
-            : '<svg class="icon" aria-hidden="true"><use href="#icon-robot"></use></svg>')
-          + '</span><h3>' + esc(a.name) + '</h3></div>'
-          + (a.tagline ? '<p>' + esc(a.tagline) + '</p>' : '')
-          + stats + '</a>';
-      }).join('');
-    }).catch(function () { wrap.innerHTML = fallback; });
-})();
-
-// Honest hero: the eyebrow and a live proof strip come from the RECORDED
-// track record. Percent and counts only — never a dollar figure on this
-// public page (§4). If the engine is paper-trading, the hero says so.
-(function () {
-  var RC = window.RC; if (!RC) return;
-  var host = document.getElementById('heroStats');
-  // Structure on first paint without a single fake number (§4 + honesty): a
-  // shimmer stands in until the real verified track record arrives, then is
-  // replaced. Cleared on empty/failure so we never strand an empty skeleton.
-  if (host) {
-    host.innerHTML = '<span class="hero-stat-skel"></span><span class="hero-stat-skel"></span>'
-      + '<span class="hero-stat-skel"></span><span class="hero-stat-skel"></span>';
-    host.hidden = false; host.style.display = 'flex';
-  }
-  function clearSkel() { if (host) { host.innerHTML = ''; host.hidden = true; host.style.display = ''; } }
-  /**
-   * The strip above the fold. A NAMED PURE FUNCTION so it can be tested —
-   * app/test/hero_eyebrow.test.js slices it out and runs it, which is the only
-   * way to know what an inline renderer actually prints.
-   *
-   * THE FIRST THING A VISITOR READ SAID ONE EXCHANGE. Eight are connectable and
-   * the section further down says so, but this line overwrote the static copy
-   * with a hardcoded "Bitget USDT-M futures" — so the page contradicted itself
-   * above the fold, and the product looked like a single-venue bot to anyone
-   * who read no further.
-   *
-   * TWO FACTS, KEPT APART exactly as the payload keeps them. `venue` is where
-   * THIS RECORD was traded — the operator's own account, genuinely Bitget, and
-   * broadening it would misdescribe the trades it decorates. `venues_connectable`
-   * is how many venues a visitor could link, which is one-per-account and not a
-   * claim about routing across eight at once.
-   *
-   * Nothing here is invented: a segment whose field is missing is OMITTED, so a
-   * payload without the count reads as it did before rather than announcing
-   * "0 venues".
-   */
-  function heroEyebrow(d) {
-    var mode = d.mode === 'LIVE' ? 'Live' : 'Paper mode';
-    // Joined, not a separate segment: "Live · on Bitget" reads as two facts
-    // where it is one.
-    var bits = [d.venue ? mode + ' on ' + d.venue : mode];
-    if (typeof d.venues_connectable === 'number'
-        && isFinite(d.venues_connectable) && d.venues_connectable > 1) {
-      // Linkable venues, one account at a time. Not the perpetual count
-      // on the strip below — that list excludes balances-only venues.
-      bits.push(d.venues_connectable + ' venues connectable, one at a time');
-    }
-    bits.push('every trade recorded');
-    return bits.join(' · ');
-  }
-  RC.fetchJSON('/api/public/track-record', { auth: false }).then(function (r) {
-    var d = r && r.ok && r.data; if (!d) return clearSkel();
-    var eb = document.querySelector('.hero .eyebrow span');
-    if (eb && d.mode) {
-      eb.removeAttribute('data-i18n');   // honest mode beats the static copy
-      eb.textContent = heroEyebrow(d);
-      eb.title = 'Linkable venues, one account at a time. The perpetual venues are the separate row further down the page.';
-    }
-    var s = d.stats || {};
-    if (!host) return;
-    function stat(v, k, tip) {
-      return v == null ? '' :
-        '<span style="display:inline-flex;gap:6px;align-items:baseline" title="' + RC.esc(tip) + '">'
-        + '<b class="num" style="color:var(--text)">' + RC.esc(String(v)) + '</b>'
-        + '<span>' + RC.esc(k) + '</span></span>';
-    }
-    var rows = [
-      stat(s.trades, 'recorded trades', 'Closed trades on the public track record.'),
-      stat(s.win_rate_pct != null ? Number(s.win_rate_pct).toFixed(0) + '%' : null, 'win rate', 'Wins divided by priced closes. An unpriced close is not a loss, and this is not the engine card.'),
-      stat(s.profit_factor != null ? Number(s.profit_factor).toFixed(2) : null, 'profit factor', 'Gross wins divided by gross losses, over priced closes. Below 1 means losses outweighed wins.'),
-      stat(s.max_drawdown_pct != null ? Number(s.max_drawdown_pct).toFixed(1) + '%' : null, 'max drawdown', 'Largest peak-to-trough drop on the indexed public curve.'),
-    ].filter(Boolean);
-    if (!rows.length) return clearSkel();
-    function dayLabel(v) {
-      if (v == null || v === '') return '';
-      var t = typeof v === 'number' ? v : Date.parse(v);
-      if (!isFinite(t)) return '';
-      var d = new Date(t);
-      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      return d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
-    }
-    var fromDay = dayLabel(s.first_trade_at);
-    var toDay = dayLabel(s.last_trade_at);
-    var windowText = fromDay && toDay
-      ? (fromDay === toDay ? fromDay + ' UTC' : fromDay + ' – ' + toDay + ' UTC')
-      : (fromDay || toDay ? (fromDay || toDay) + ' UTC' : '');
-    // How old the newest close is, from the server's one reading
-    // (stats.last_close_age_days), in the sentence /track prints too. The
-    // strip used to show a record 54 days old with nothing saying so. No age,
-    // or no script to word it, prints nothing rather than a guess, and it is
-    // muted like the window it follows: an age is a fact, not a verdict.
-    var RA = window.RecordAge;
-    var ageText = RA ? RA.lastCloseText(s.last_close_age_days) : '';
-    // The numbers stay, including a profit factor below 1. The chip is not
-    // green: a recorded sample is not a verdict that the record won. The
-    // window is the readable UTC span when the dates parse. The wording next
-    // to it says these are recorded closes, priced for the win rate, not a
-    // profit stamp. The link is how the record is measured.
-    host.innerHTML = '<span class="chip" style="align-self:center" title="These figures are the public recorded closes, not a profit stamp.">' + RC.esc(T('hero.recorded', 'recorded')) + '</span>'
-      + rows.join('<span aria-hidden="true">·</span>')
-      + '<span class="muted small" title="Public track record only. The engine card is a different book.">all recorded closes'
-      + (windowText ? ' · ' + RC.esc(windowText) : '')
-      + (ageText ? ' · ' + RC.esc(ageText) : '')
-      + ' · win rate over priced closes</span>'
-      + '<a class="small" href="/track">' + RC.esc(T('hero.measured', 'how this is measured')) + '</a>';
-    host.hidden = false;
-    host.style.display = 'flex';   // inline display would defeat [hidden]
-  }).catch(function () { clearSkel(); });
-})();
 </script>
 <script>
 const API='/api';
@@ -1402,8 +818,10 @@ if(REF){
   if(_rs){const _n=document.createElement('p');_n.className='muted small';_n.id='inviteNote';_n.style.marginBottom='var(--s2)';_n.innerHTML=GIFT_ICON+'<span data-i18n="ref.friend_note"></span>';_n.lastChild.textContent=T('ref.friend_note','A friend invited you — create your account to get started.');_rs.insertBefore(_n,_rs.firstChild);}
   // UX-3: the recognition also belongs in the HERO — the register card sits
   // several screens down, so invited visitors used to land on an unchanged page.
+  // Inserted beside the h1 in the h1's own parent: the h1 sits inside
+  // .hero-copy, and insertBefore on any other node throws.
   const _hero=document.querySelector('.hero');
-  if(_hero){const _b=document.createElement('div');_b.id='inviteHero';_b.className='muted small';_b.style.marginBottom='var(--s3)';_b.innerHTML=GIFT_ICON+'<span data-i18n="ref.friend_hero"></span>';_b.lastChild.textContent=T('ref.friend_hero','A friend invited you — your signup credits them.');const _h1=_hero.querySelector('h1');if(_h1)_hero.insertBefore(_b,_h1);}
+  if(_hero){const _b=document.createElement('div');_b.id='inviteHero';_b.className='muted small';_b.style.marginBottom='var(--s3)';_b.innerHTML=GIFT_ICON+'<span data-i18n="ref.friend_hero"></span>';_b.lastChild.textContent=T('ref.friend_hero','A friend invited you — your signup credits them.');const _h1=_hero.querySelector('h1');if(_h1)_h1.parentNode.insertBefore(_b,_h1);}
   // Recognition upgrade: when the referrer chose a PUBLIC leaderboard handle,
   // name them by it (the only fact the invite endpoint ever reveals). An
   // invalid/expired code quietly keeps the generic note — never an error.
@@ -1521,15 +939,12 @@ function showAccount(data, opts){
   document.getElementById('d-tg-status').innerHTML=linked
     ?'<span class="chip chip--up">✓ Linked</span>'
     :'<span class="chip">Not linked</span>';
-  document.getElementById('linked-ok').classList.toggle('hidden',!linked);
-  document.getElementById('link-box').classList.toggle('hidden',linked);
   // The token is NOT stored. It arrives as an HttpOnly cookie the page
   // cannot read, which is the entire point of M14's second half; keeping a
   // readable copy here would hand it straight back to any script that runs.
   // Only the user id is kept, and only so a reload knows whom to greet.
   localStorage.setItem('rc_session',JSON.stringify({user_id:data.user_id}));
   renderAccountMeta(data);
-  tfaRefresh();
   // Fetch authoritative flags (has_password, email_verified) from /me.
   refreshAccountMeta();
 }
@@ -1545,75 +960,10 @@ async function apiAuth(path,body,method){
 async function refreshAccountMeta(){
   if(!SESSION)return;
   try{const me=await apiAuth('/auth/me',null,'GET');if(!me.error)renderAccountMeta(me);}catch{/* offline */}
-  tfaRefresh();
 }
-// ── Two-factor auth ──
-function tfaShow(state){
-  for(const id of ['tfa-off','tfa-pending','tfa-on'])
-    document.getElementById(id).classList.toggle('hidden',id!=='tfa-'+state);
-}
-// What the account page says about where THIS account's seed is stored.
-// Pure and named so it can be driven with each of the four readings, rather
-// than pinned by grepping the page that builds it — the inline engine-status
-// chip is the standing lesson there.
-//
-// STRICTLY false. `null` means no secret is stored and `undefined` means the
-// server did not say; neither of those is "your seed is in the clear", and
-// painting that warning from an absent reading would be the same defect one
-// level up from the one it warns about. Silence for the sealed case too: an
-// "encrypted ✓" badge earns nothing and trains people past the line that does.
-function tfaAtRestNote(encryptedAtRest){
-  return encryptedAtRest===false
-    ?'Your authenticator seed is stored unencrypted on this deployment. '
-      +'Disabling and re-enrolling 2FA will store it encrypted.'
-    :'';
-}
-async function tfaRefresh(){
-  try{
-    const s=await apiAuth('/auth/2fa/status',null,'GET');
-    document.getElementById('tfa-state').textContent='';
-    if(s.enabled){
-      tfaShow('on');
-      document.getElementById('tfa-backups').textContent=
-        s.backup_codes_remaining!=null?`${s.backup_codes_remaining} backup codes left.`:'';
-      const ar=document.getElementById('tfa-at-rest');
-      const note=tfaAtRestNote(s.encrypted_at_rest);
-      ar.textContent=note;
-      ar.classList.toggle('hidden',!note);
-    }else{tfaShow('off');}
-  }catch{document.getElementById('tfa-state').textContent='2FA status unavailable.';}
-}
-async function tfaSetup(){
-  setErr('tfa-msg','');
-  const r=await apiAuth('/auth/2fa/setup',{});
-  if(r.error){setErr('tfa-msg',r.error);return;}
-  document.getElementById('tfa-secret').textContent=r.secret;
-  tfaShow('pending');
-}
-async function tfaEnable(){
-  setErr('tfa-msg','');
-  const code=document.getElementById('tfa-code').value.trim();
-  if(!code){setErr('tfa-msg','Enter the 6-digit code from your app.');return;}
-  const r=await apiAuth('/auth/2fa/enable',{code});
-  if(r.error){setErr('tfa-msg',r.error);return;}
-  const box=document.getElementById('tfa-codes');
-  box.classList.remove('hidden');
-  box.innerHTML='<p class="small"><b>Backup codes — save them now, shown once:</b></p>'
-    +'<div class="token-display" style="text-align:left;line-height:1.8"></div>';
-  box.querySelector('.token-display').textContent=(r.backup_codes||[]).join('   ');
-  tfaRefresh();
-}
-async function tfaDisable(){
-  setErr('tfa-msg','');
-  const code=document.getElementById('tfa-disable-code').value.trim();
-  if(!code){setErr('tfa-msg','A current code (or backup code) is required.');return;}
-  const r=await apiAuth('/auth/2fa/disable',{code});
-  if(r.error){setErr('tfa-msg',r.error);return;}
-  document.getElementById('tfa-codes').classList.add('hidden');
-  tfaRefresh();
-}
+// Password, two-factor sign-in, linked sign-ins and account deletion moved
+// to the dashboard (js/account-security.js) in the 9 December 2026 redesign.
 function renderAccountMeta(data){
-  renderLinkSocial();
   const email=data.email||'';
   // Placeholder emails for providers that give none (Telegram/X/Discord).
   const placeholder=/\.runeclaw\.local$/.test(email);
@@ -1633,140 +983,6 @@ function renderAccountMeta(data){
   }
   var why=document.getElementById('verify-why');
   if(why) why.classList.toggle('hidden', data.email_verified!==false || placeholder);
-  // Password box: OAuth-only accounts SET a password (no current field).
-  if(data.has_password===false){
-    document.getElementById('pw-title').textContent='Set a password';
-    document.getElementById('pw-current-field').classList.add('hidden');
-  }else{
-    document.getElementById('pw-title').textContent='Change password';
-    document.getElementById('pw-current-field').classList.remove('hidden');
-  }
-  renderWalletBox(data);
-}
-async function doChangePassword(){
-  setErr('pw-msg','');
-  const cur=document.getElementById('pw-current').value;
-  const nw=document.getElementById('pw-new').value;
-  const nw2=document.getElementById('pw-new2').value;
-  if(nw.length<10){setErr('pw-msg','New password must be at least 10 characters.');return;}
-  if(nw!==nw2){setErr('pw-msg','New passwords do not match.');return;}
-  const res=await apiAuth('/auth/change-password',{current_password:cur,new_password:nw});
-  if(res.error){setErr('pw-msg',res.error);return;}
-  setErr('pw-msg','✓ Password updated.');
-  document.getElementById('pw-current').value='';document.getElementById('pw-new').value='';document.getElementById('pw-new2').value='';
-  refreshAccountMeta();
-}
-// ── Delete account ──
-//
-// THE SERVER DECIDES, THIS FORM ONLY COLLECTS. The password, the 2FA code and
-// the typed phrase are all re-checked server-side; nothing here is a gate.
-// The 2FA field is shown when the account has 2FA enrolled, and hiding it is a
-// convenience — an account with 2FA that somehow never saw the field still
-// gets a 401 asking for a code rather than a deletion.
-function delOpen(){
-  document.getElementById('del-form').classList.remove('hidden');
-  document.getElementById('del-open').classList.add('hidden');
-  setErr('del-msg','');
-  // Reuse what the 2FA box already knows rather than asking /me again.
-  const on=document.getElementById('tfa-on');
-  if(on&&!on.classList.contains('hidden'))
-    document.getElementById('del-code-field').classList.remove('hidden');
-  // A password-less account (OAuth / wallet / Telegram) has none to re-enter.
-  if(document.getElementById('pw-current-field').classList.contains('hidden'))
-    document.getElementById('del-pw-field').classList.add('hidden');
-}
-function delCancel(){
-  document.getElementById('del-form').classList.add('hidden');
-  document.getElementById('del-open').classList.remove('hidden');
-  document.getElementById('del-pw').value='';
-  document.getElementById('del-code').value='';
-  document.getElementById('del-confirm').value='';
-  setErr('del-msg','');
-}
-async function delGo(){
-  setErr('del-msg','');
-  const confirm=document.getElementById('del-confirm').value;
-  if(confirm.trim().toUpperCase()!=='DELETE'){
-    setErr('del-msg','Type DELETE in the last box to confirm.');return;
-  }
-  setErr('del-msg','Deleting…');
-  const res=await apiAuth('/auth/account',{
-    password:document.getElementById('del-pw').value,
-    totp_code:document.getElementById('del-code').value,
-    confirm:confirm,
-  },'DELETE');
-  // The error text is the SERVER'S, verbatim. A 502 here means the bot did not
-  // confirm and NOTHING was deleted anywhere, and a 500 with partial:true means
-  // some of it was — three different outcomes that must not be flattened into
-  // one "something went wrong".
-  if(res.error){setErr('del-msg',res.error);return;}
-  if(!res.deleted){setErr('del-msg','The server did not confirm the deletion. Nothing has been changed.');return;}
-  try{localStorage.removeItem('rc_session');}catch(e){}
-  SESSION=null;
-  document.body.innerHTML='<main class="wrap" style="padding:var(--s6) var(--s3)">'
-    +'<h1 style="font-size:var(--fs-xl)">Your account has been deleted.</h1>'
-    +'<p class="muted mt-2">'+String(res.note||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p>'
-    +'<p class="mt-4"><a class="btn btn--ghost btn--sm" href="/">Back to the homepage</a></p></main>';
-}
-// Wallet link on the account card — same SIWE-style proof as wallet login,
-// attached to the LOGGED-IN account. Read-only: unlocks balance mirroring only.
-function renderWalletBox(data){
-  const box=document.getElementById('wallet-box');if(!box)return;
-  if(!window.__RC_WALLET_LOGIN||!SESSION){box.classList.add('hidden');return;}
-  box.classList.remove('hidden');
-  const linked=data&&data.wallet_address;
-  const st=document.getElementById('wallet-status');
-  if(linked){
-    const a=data.wallet_address;
-    st.textContent='✓ Wallet '+a.slice(0,6)+'…'+a.slice(-4)+' is linked — balances and DeFi positions mirror into the dashboard (read-only).';
-    document.getElementById('wallet-link-btn').classList.add('hidden');
-    document.getElementById('wallet-unlink-btn').classList.remove('hidden');
-  }else{
-    st.textContent='Link a browser wallet to mirror your on-chain balances and DeFi positions — read-only: the wallet signs one login message, never a transaction.';
-    document.getElementById('wallet-link-btn').classList.remove('hidden');
-    document.getElementById('wallet-unlink-btn').classList.add('hidden');
-  }
-}
-async function linkWalletToAccount(){
-  setErr('wallet-msg','');
-  const eth=await RCWalletPicker.pick();
-  if(!eth){setErr('wallet-msg',T('auth.no_wallet_phone','No wallet detected — install MetaMask, or use "Link with phone" below.'));return;}
-  try{
-    const accounts=await eth.request({method:'eth_requestAccounts'});
-    const address=(accounts&&accounts[0]||'').trim();
-    if(!address){setErr('wallet-msg','No wallet account was shared.');return;}
-    const nres=await apiCall('/auth/wallet/nonce',{address});
-    if(nres.error||!nres.message){setErr('wallet-msg',nres.error||'Could not start wallet linking.');return;}
-    const signature=await eth.request({method:'personal_sign',params:[nres.message,address]});
-    const vres=await apiAuth('/auth/wallet/link',{address,signature});
-    if(vres.error){setErr('wallet-msg',vres.error);return;}
-    setErr('wallet-msg','✓ Wallet linked.');
-    refreshAccountMeta();
-  }catch(e){
-    setErr('wallet-msg','Wallet linking was cancelled.');
-  }
-}
-async function unlinkWalletFromAccount(){
-  const res=await apiAuth('/auth/wallet/unlink',{});
-  setErr('wallet-msg',res.error||'Wallet unlinked.');
-  refreshAccountMeta();
-}
-// Phone linking: single-use QR → sign in the phone wallet's browser.
-var _qrPoll=null;
-async function showWalletQr(){
-  setErr('wallet-msg','');
-  const res=await apiAuth('/auth/wallet/link-code',{});
-  if(res.error||!res.url){setErr('wallet-msg',res.error||'Could not create a phone-link code.');return;}
-  const box=document.getElementById('wallet-qr-box');
-  box.classList.remove('hidden');
-  box.innerHTML=(res.svg||'')+'<p class="muted small mt-2">Scan with your phone, open the link <b>inside your wallet app\'s browser</b> (MetaMask → Browser, Trust → Discover), sign once. Code works once, expires in '+Math.round((res.expires_in_sec||600)/60)+' min.</p>';
-  if(_qrPoll)clearInterval(_qrPoll);
-  var polls=0;
-  _qrPoll=setInterval(async function(){
-    if(++polls>24){clearInterval(_qrPoll);return;}
-    const me=await apiAuth('/auth/me',null,'GET');
-    if(me&&me.wallet_address){clearInterval(_qrPoll);box.innerHTML='';box.classList.add('hidden');renderAccountMeta(me);setErr('wallet-msg','✓ Wallet linked from your phone.');}
-  },5000);
 }
 async function resendVerification(){
   const res=await apiAuth('/auth/send-verification',{});
@@ -1782,23 +998,6 @@ async function resendVerification(){
   t.textContent=T('acc.verify_no_smtp','Email delivery is not configured yet, so this cannot be sent. The operator has to set up SMTP first \u2014 nothing you press here will change that.');
   if(btn){btn.disabled=true;btn.classList.add('is-disabled');btn.setAttribute('aria-disabled','true');}
 }
-async function getToken(){
-  if(!SESSION)return;
-  const res=await fetch(API+'/auth/link-token',{method:'POST',credentials:'same-origin',
-    headers:{'Content-Type':'application/json',
-      ...(SESSION?.token?{'Authorization':'Bearer '+SESSION.token}:{})}}).then(r=>r.json());
-  if(res.error){alert(res.error);return;}
-  document.getElementById('token-area').innerHTML=`
-    <p class="muted small" style="margin-bottom:4px">Your link token (valid 10 min) — click to copy:</p>
-    <div class="token-display" id="tok-box" data-act="copyToken">${res.token}</div>
-    <p class="muted small" style="margin-top:6px">Send to the bot: <code>/link ${res.token}</code></p>
-    <button class="btn btn--ghost btn--sm mt-2" data-act="getToken">Generate new token</button>`;
-}
-function copyToken(){
-  const tok=document.getElementById('tok-box');
-  navigator.clipboard.writeText(tok.textContent.trim());
-  tok.classList.add('copied');setTimeout(()=>tok.classList.remove('copied'),2000);
-}
 // --- Social sign-in (Google + Telegram); buttons both CREATE and LOG IN ---
 async function socialLogin(path,body){
   setErr('social-err','');
@@ -1812,18 +1011,10 @@ function handleGoogleCredential(resp){
 }
 // Telegram Login Widget callback (global — the widget calls it by name).
 function onTelegramAuth(user){ if(user)socialLogin('/auth/telegram',user); }
-// Redirect-based providers (Discord, X). Login: go straight to the start URL.
-// Link (logged in): mint a one-time link key first so the callback attaches the
-// identity to THIS account instead of creating a new one.
+// Redirect-based providers (Discord, X, Pi): go straight to the start URL.
+// Linking one to a signed-in account is in the dashboard (account-security.js).
 const OAUTH_META={discord:{label:'Continue with Discord',bg:'#5865F2'},x:{label:'Continue with X',bg:'#000'},pi:{label:'Continue with Pi',bg:'#6B3FA0'}};
 function oauthStartUrl(provider){return API+'/auth/oauth/'+provider+'/start';}
-async function oauthLink(provider){
-  if(!SESSION)return;
-  try{
-    const r=await apiAuth('/auth/oauth-link-token',{});
-    if(r.link_key)location.href=oauthStartUrl(provider)+'?link='+encodeURIComponent(r.link_key);
-  }catch{/* offline */}
-}
 function renderOauthButtons(providers){
   const box=document.getElementById('oauth-btns');if(!box)return;
   box.innerHTML='';
@@ -1863,22 +1054,6 @@ async function doWalletLogin(){
     setErr('social-err','Wallet sign-in was cancelled.');
   }
 }
-// Account panel: "Link <provider>" buttons for redirect providers.
-function renderLinkSocial(){
-  const providers=window.__RC_OAUTH||[];
-  const wrap=document.getElementById('link-social');
-  const box=document.getElementById('link-social-btns');
-  if(!wrap||!box)return;
-  if(!providers.length){wrap.classList.add('hidden');return;}
-  wrap.classList.remove('hidden');box.innerHTML='';
-  providers.forEach(p=>{
-    const m=OAUTH_META[p];if(!m)return;
-    const b=document.createElement('button');
-    b.className='btn btn--sm btn-block';b.textContent='Link '+p.charAt(0).toUpperCase()+p.slice(1);
-    b.onclick=()=>oauthLink(p);
-    box.appendChild(b);
-  });
-}
 // Footer: append operator-configured social links (X, Discord) when present.
 function renderFooterSocials(links){
   const box=document.getElementById('footer-socials');
@@ -1888,8 +1063,8 @@ function renderFooterSocials(links){
   add(links.discord,'Discord');
 }
 // #join: the sign-up door every locked teaser links to (lib/signal_access.js
-// JOIN_HREF). It opens the create-account tab and brings it into view, the
-// same steps the hero form takes, so the sign-up still runs doRegister().
+// JOIN_HREF), and the hero's "Paper trade free". It opens the create-account
+// tab and brings it into view, so the sign-up still runs doRegister().
 (function joinDoor(){
   function open(){
     if((location.hash||'')!=='#join')return;
@@ -1944,12 +1119,7 @@ function renderFooterSocials(links){
   document.getElementById('social-auth').classList.remove('hidden');
   renderOauthButtons(cfg.oauth_providers);
   if(cfg.wallet_login)renderWalletButton();
-  window.__RC_WALLET_LOGIN=!!cfg.wallet_login; // account card gates its wallet box on this
-  if(SESSION)refreshAccountMeta();             // re-render the box now that the flag is known
-  window.__RC_OAUTH=cfg.oauth_providers||[]; // account panel reads this for Link buttons
   renderFooterSocials(cfg.social_links);
-  // If the account panel is already open (returning session), fill Link buttons.
-  if(SESSION)renderLinkSocial();
   // Google Identity Services is not loaded. script-src does not allow
   // accounts.google.com, and the client (gsi/client) is rewritten in place
   // with no published digest and no CORS header a hash can be checked
@@ -2011,9 +1181,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
    re-opens a weaker form of the same hole. So every former onclick="fn()"
    is now data-act="fn" and is dispatched here.
 
-   Delegated on `document`, not bound per element: the token box and its
-   buttons are injected by getToken() long after this runs, and a per-element
-   binding would miss precisely those two.
+   Delegated on `document`, not bound per element, so a control injected
+   after this runs is still reached.
 
    Resolved off `window` by name, exactly as `onclick="doLogin()"` resolved
    it, so the handlers keep working wherever their block defines them — but
@@ -2021,18 +1190,12 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
    arbitrary global. */
 (function(){
   var ALLOWED = ['switchTab','showForgot','doRegister','doLogin','doForgot',
-    'doLogout','getToken','copyToken','resendVerification','linkWalletToAccount',
-    'unlinkWalletFromAccount','showWalletQr','doChangePassword','tfaSetup',
-    'tfaEnable','tfaDisable','delOpen','delCancel','delGo'];
-  function copySelf(){
-    if(navigator.clipboard) navigator.clipboard.writeText(this.textContent);
-  }
+    'doLogout','resendVerification'];
   document.addEventListener('click', function(e){
     var el = e.target.closest && e.target.closest('[data-act]');
     if(!el) return;
     var name = el.getAttribute('data-act');
     if(el.hasAttribute('data-prevent')) e.preventDefault();
-    if(name === 'copySelf') return copySelf.call(el);
     if(ALLOWED.indexOf(name) === -1) return;
     var fn = window[name];
     if(typeof fn === 'function') fn.call(el, el.getAttribute('data-arg'));
@@ -2066,93 +1229,98 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
 })();
 </script>
 <script>
-// Latest sealed call: one real receipt on the front door.
+// Latest sealed call: one real receipt in the hero.
 //
-// REAL OR NOTHING, the same contract #proofStrip holds. Every path that is
-// not "a complete receipt arrived" leaves the box hidden — a non-200, a
-// reject, a body missing the seal, a seal that is not 64 hex, a payload we
-// cannot parse. There is deliberately no partial render and no placeholder,
-// because a receipt-shaped card containing nothing verifiable is a stronger
-// claim than showing nothing at all, and a false one.
-//
-// IT NO LONGER HAS TO SIT ANYWHERE IN PARTICULAR. This block used to be placed
-// below the mind-stream marker because hero_signup.test.js sliced from
-// id="heroSignup" to that comment and forbade a fetch( anywhere inside — so a
-// real feature was positioned on the page to stay outside a test's
-// comment-delimited window. That test now bounds itself to the hero IIFE, and
-// the constraint is gone. Left recorded rather than deleted: "the ordering here
-// is arbitrary" is worth knowing, and the next person to move this block should
-// not go looking for the reason it was pinned.
+// THREE STATES, NEVER TWO. A receipt that arrived, a measured absence (the
+// server answered 404: nothing has been sealed yet) and a read that failed are
+// three different facts with three different sentences. A 200 whose body is
+// not a complete receipt is the third, not the second: a reply we cannot read
+// says nothing about whether a call exists. Nothing here ever prints a
+// placeholder hash: a receipt-shaped card with nothing verifiable in it is a
+// stronger claim than a sentence, and a false one.
 (function () {
   var box = document.getElementById('latestCall');
   if (!box) return;
+  var status = document.getElementById('lcStatus');
+  var body = document.getElementById('lcBody');
   var HEX64 = /^[0-9a-f]{64}$/;
+  var tr = function (k, en) { return window.T ? window.T(k, en) : en; };
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
-  fetch('/api/call/latest', { signal: AbortSignal.timeout(8000) })
-    .then(function (r) { if (!r.ok) throw new Error('no'); return r.json(); })
-    .then(function (d) {
-      var cur = d && d.current;
-      if (!d || !HEX64.test(String(d.seal || '')) || !cur || !cur.signal_key) return;
-      // A live call, to a visitor: its market and its seal, and where to see
-      // the rest (app/lib/signal_access.js). The seal is the front door's
-      // claim, and it is public from the start.
-      if (d.locked === true && cur.symbol) {
-        document.getElementById('lcSym').textContent = String(cur.symbol);
-        var ld = document.getElementById('lcDir');
-        ld.textContent = '🔒';
-        ld.className = 'muted';
-        document.getElementById('lcLevels').textContent = window.T
-          ? window.T('sig.lock_row', 'Live call — sign in to see the side and levels')
-          : 'Live call — sign in to see the side and levels';
-        document.getElementById('lcSeal').textContent = d.seal;
-        document.getElementById('lcVerify').href = '/call/' + encodeURIComponent(cur.signal_key);
-        box.hidden = false;
-        return;
-      }
-      if (!cur.symbol || !cur.direction) return;
+  function say(state, key, en) {
+    box.setAttribute('data-state', state);
+    body.hidden = true;
+    status.hidden = false;
+    status.setAttribute('data-i18n', key);
+    status.textContent = tr(key, en);
+  }
+  function none() { say('none', 'home.lc_none', 'No sealed call has been published yet.'); }
+  function unreadable() {
+    say('unreadable', 'home.lc_unread',
+      'The latest sealed call could not be read right now. That is a connection problem, not an empty record.');
+  }
+  function shown() {
+    box.setAttribute('data-state', 'call');
+    status.hidden = true;
+    body.hidden = false;
+  }
+  function render(d) {
+    var cur = d && d.current;
+    if (!d || !HEX64.test(String(d.seal || '')) || !cur || !cur.signal_key) return unreadable();
+    var verify = document.getElementById('lcVerify');
+    // A live call, to a visitor: its market and its seal, and where to see
+    // the rest (app/lib/signal_access.js). The seal is public from the start.
+    if (d.locked === true && cur.symbol) {
       document.getElementById('lcSym').textContent = String(cur.symbol);
-      var dir = String(cur.direction).toUpperCase();
-      var d1 = document.getElementById('lcDir');
-      d1.textContent = dir;
-      // Colour is a claim, and the only claim here is direction — never
-      // profit. LONG is not "winning"; the outcome does not exist yet.
-      d1.className = 'muted';
-      // Each level is omitted individually when it is not a real number, so
-      // one missing field cannot blank the others and cannot print as 0.
-      var parts = [];
-      var lv = [['lc.entry', 'entry', cur.entry_price],
-                ['lc.stop', 'stop', cur.stop_loss],
-                ['lc.target', 'target', cur.take_profit]];
-      for (var i = 0; i < lv.length; i++) {
-        var v = num(lv[i][2]);
-        if (v !== null && v !== 0) {
-          parts.push((window.T ? window.T(lv[i][0], lv[i][1]) : lv[i][1]) + ' ' + v);
-        }
-      }
-      // The signal row's confidence is on a 0-1 scale (the bot sends
-      // `displayed_confidence(idea).value`), and `Math.round(conf) + '%'`
-      // printed a sealed 0.72 as "1%". It is a score no curve has mapped to
-      // outcomes, so RCConfidenceScore words it; without that script the
-      // figure is omitted like any other unread part.
-      var conf = num(cur.confidence);
-      var CS = window.RCConfidenceScore;
-      var confText = CS ? CS.text(conf) : null;
-      if (conf !== null && conf > 0 && confText !== null) {
-        parts.push((window.T ? window.T('lc.conf', 'confidence') : 'confidence')
-          + ' ' + confText);
-      }
-      document.getElementById('lcLevels').textContent = parts.join(' · ');
+      var ld = document.getElementById('lcDir');
+      ld.textContent = '🔒';
+      ld.className = 'muted';
+      document.getElementById('lcLevels').textContent =
+        tr('sig.lock_row', 'Live call — sign in to see the side and levels');
       document.getElementById('lcSeal').textContent = d.seal;
-      document.getElementById('lcVerify').href = '/call/' + encodeURIComponent(cur.signal_key);
-      var t = Date.parse(cur.created_at);
-      if (isFinite(t)) {
-        var mins = Math.max(0, Math.round((Date.now() - t) / 60000));
-        document.getElementById('lcAgo').textContent = mins < 60
-          ? '· ' + mins + 'm' : '· ' + Math.round(mins / 60) + 'h';
-      }
-      box.hidden = false;
+      verify.href = '/call/' + encodeURIComponent(cur.signal_key);
+      return shown();
+    }
+    if (!cur.symbol || !cur.direction) return unreadable();
+    document.getElementById('lcSym').textContent = String(cur.symbol);
+    var d1 = document.getElementById('lcDir');
+    d1.textContent = String(cur.direction).toUpperCase();
+    // Colour is a claim, and the only claim here is direction, never profit.
+    // LONG is not "winning"; the outcome does not exist yet.
+    d1.className = 'muted';
+    // Each level is omitted individually when it is not a real number, so one
+    // missing field cannot blank the others and cannot print as 0.
+    var parts = [];
+    var lv = [['lc.entry', 'entry', cur.entry_price],
+              ['lc.stop', 'stop', cur.stop_loss],
+              ['lc.target', 'target', cur.take_profit]];
+    for (var i = 0; i < lv.length; i++) {
+      var v = num(lv[i][2]);
+      if (v !== null && v !== 0) parts.push(tr(lv[i][0], lv[i][1]) + ' ' + v);
+    }
+    // The signal row's confidence is on a 0-1 scale and no curve maps it to
+    // outcomes, so RCConfidenceScore words it; without that script it is
+    // omitted like any other unread part.
+    var conf = num(cur.confidence);
+    var CS = window.RCConfidenceScore;
+    var confText = CS ? CS.text(conf) : null;
+    if (conf !== null && conf > 0 && confText !== null) parts.push(tr('lc.conf', 'confidence') + ' ' + confText);
+    document.getElementById('lcLevels').textContent = parts.join(' · ');
+    document.getElementById('lcSeal').textContent = d.seal;
+    verify.href = '/call/' + encodeURIComponent(cur.signal_key);
+    var t = Date.parse(cur.created_at);
+    if (isFinite(t)) {
+      var mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+      document.getElementById('lcAgo').textContent = mins < 60 ? '· ' + mins + 'm' : '· ' + Math.round(mins / 60) + 'h';
+    }
+    shown();
+  }
+  fetch('/api/call/latest', { signal: AbortSignal.timeout(8000) })
+    .then(function (r) {
+      if (r.status === 404) return none();
+      if (!r.ok) return unreadable();
+      return r.json().then(render, unreadable);
     })
-    .catch(function () { /* stays hidden — absent beats invented */ });
+    .catch(unreadable);
 })();
 
 // Live tape strip — the Arena's REAL latest closes on the front door
@@ -2222,112 +1390,61 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
     })
     .catch(function () { /* digest is decoration on the band */ });
 })();
-
-// Provable Calls — the LATEST daily seal root on the front door. Real hash or
-// nothing: the strip stays hidden until a completed day actually has a root
-// (no placeholder, no invented history).
+// The latest COMPLETED day's seal root, in step 2 of "How it works".
+// Real hash or nothing: the strip stays hidden until a row with a 64-hex root
+// and a real day has loaded. A count is printed only when it IS one, and the
+// window total only when every row carried its count: a sum that silently
+// skipped an unreadable row would be a partial total printed as whole.
 (function () {
-  fetch('/api/roots', { headers: { Accept: 'application/json' } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      var row = d && d.roots && d.roots[0];
-      if (!row || !row.root) return;
-      var head = document.getElementById('rootStripHead');
-      var hash = document.getElementById('rootStripHash');
-      if (!head || !hash) return;
-      var tpl = (typeof T === 'function')
-        ? T('sec.prov_root_head', 'Sealed on {day} · {n} calls committed to this one hash')
-        : 'Sealed on {day} · {n} calls committed to this one hash';
-      head.textContent = tpl.replace('{day}', row.day).replace('{n}', Number(row.seal_count) || 0);
-      hash.textContent = row.root;
-      // Window totals — computed from the same feed rows the strip shows,
-      // so the numbers can be re-derived from /api/roots by anyone. The
-      // anchored clause appears only when a day is actually anchored: a zero
-      // is honest but "not yet anchored" is already covered by mirroring.
-      var totals = document.getElementById('rootStripTotals');
-      if (totals) {
-        var seals = 0, anchored = 0;
-        for (var ri = 0; ri < d.roots.length; ri++) {
-          seals += Number(d.roots[ri].seal_count) || 0;
-          if (d.roots[ri].anchor_tx) anchored++;
-        }
-        var tt = (typeof T === 'function')
-          ? T('sec.prov_totals', '{s} sealed calls across {d} published daily roots')
-          : '{s} sealed calls across {d} published daily roots';
-        var line = tt.replace('{s}', seals).replace('{d}', d.roots.length);
-        if (anchored > 0) {
-          var ta = (typeof T === 'function')
-            ? T('sec.prov_totals_anch', '{a} of those days anchored on Base')
-            : '{a} of those days anchored on Base';
-          line += ' \u00b7 ' + ta.replace('{a}', anchored);
-        }
-        totals.textContent = line;
-      }
-      document.getElementById('rootStrip').hidden = false;
-    })
-    .catch(function () { /* the strip is proof, not chrome — silence is honest */ });
-})();
-</script>
-<!-- Perf + a11y: the 3D hero statically imports three.js (~150KB+). Load it via
-     a guarded dynamic import so (a) visitors who prefer reduced motion never
-     download it at all, and (b) it's deferred to idle so it never competes with
-     first paint / LCP. mascot3d self-mounts on import (autoMount at module end).
-     The importmap in <head> is already parsed by the time this runs. -->
-<script>
-(function () {
-    try {
-      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var load = function () { import('/js/mascot3d.js?v=7').catch(function () {}); };
-      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2500 });
-      else setTimeout(load, 1200);
-    } catch (e) { /* no-JS-modules / old browser — hero just stays 2D */ }
-  })();
-</script>
-<script src="/js/palette.js?v=3" defer></script>
-
-<script>
-/* Proof strip — the hero's one factual claim, fetched not asserted.
-   Shown ONLY after a real root arrives. Every failure path leaves it hidden:
-   a placeholder hash under a "verify us" headline is worse than no strip, and
-   a reader who copies a fabricated root and finds it doesn't match concludes
-   the opposite of what the block is for. */
-(function () {
-  var box = document.getElementById('proofStrip');
-  if (!box) return;
+  var strip = document.getElementById('rootStrip');
+  if (!strip) return;
   var HEX64 = /^[0-9a-f]{64}$/;
+  var tr = function (k, en) { return (typeof T === 'function') ? T(k, en) : en; };
+  var isCount = function (n) { return typeof n === 'number' && isFinite(n) && n >= 0; };
   fetch('/api/roots', { headers: { Accept: 'application/json' } })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
-      var row = d && Array.isArray(d.roots) ? d.roots[0] : null;
-      // Every field is checked before anything renders. A row whose root is not
-      // a 64-hex digest is not a root, and printing it would be inventing one.
+      var rows = d && Array.isArray(d.roots) ? d.roots : [];
+      var row = rows[0];
       if (!row || !HEX64.test(String(row.root || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(row.day || ''))) return;
-      document.getElementById('psRoot').textContent = row.root;
-      document.getElementById('psDay').textContent = row.day;
-      var n = row.seal_count;
-      // A count is shown only when it IS one. `.seal_count || 0` would print
-      // "0 calls sealed" for a row that simply did not carry the field.
-      if (typeof n === 'number' && isFinite(n)) {
-        var el = document.getElementById('psCount');
-        el.textContent = '· ' + n + ' ' + (window.T ? window.T('ps.sealed', 'calls sealed') : 'calls sealed');
-      }
+      document.getElementById('rootStripHead').textContent = isCount(row.seal_count)
+        ? tr('sec.prov_root_head', 'Sealed on {day} · {n} calls committed to this one hash')
+            .replace('{day}', row.day).replace('{n}', row.seal_count)
+        : row.day;
+      document.getElementById('rootStripHash').textContent = row.root;
       document.getElementById('psCmd').textContent =
         'curl -s ' + location.origin + '/api/roots > runeclaw-roots-' + row.day + '.json';
-      box.hidden = false;
+      var totals = document.getElementById('rootStripTotals');
+      if (rows.every(function (x) { return isCount(x.seal_count); })) {
+        var seals = 0, anchored = 0;
+        rows.forEach(function (x) { seals += x.seal_count; if (x.anchor_tx) anchored++; });
+        var line = tr('sec.prov_totals', '{s} sealed calls across {d} published daily roots')
+          .replace('{s}', seals).replace('{d}', rows.length);
+        // The anchored clause appears only when a day actually is anchored.
+        if (anchored > 0) {
+          line += ' · ' + tr('sec.prov_totals_anch', '{a} of those days anchored on Base').replace('{a}', anchored);
+        }
+        totals.textContent = line;
+        totals.hidden = false;
+      } else {
+        totals.hidden = true;
+      }
+      strip.hidden = false;
     })
-    .catch(function () { /* stays hidden — asserts nothing */ });
+    .catch(function () { /* the strip is proof, not chrome: silence is honest */ });
 
   var btn = document.getElementById('psCopy');
   if (btn) btn.addEventListener('click', function () {
-    var v = document.getElementById('psRoot').textContent;
-    if (!v) return;
-    navigator.clipboard && navigator.clipboard.writeText(v).then(function () {
+    var v = document.getElementById('rootStripHash').textContent;
+    if (!v || !navigator.clipboard) return;
+    navigator.clipboard.writeText(v).then(function () {
       var was = btn.textContent;
-      btn.textContent = window.T ? window.T('ps.copied', 'copied') : 'copied';
+      btn.textContent = tr('ps.copied', 'copied');
       setTimeout(function () { btn.textContent = was; }, 1400);
     });
   });
 })();
 </script>
+<script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

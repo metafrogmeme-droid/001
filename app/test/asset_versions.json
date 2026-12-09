@@ -3,6 +3,10 @@
     "v": 20,
     "sha": "21330e5cc15bf42d"
   },
+  "js/account-security.js": {
+    "v": 1,
+    "sha": "4400d34c09e2da83"
+  },
   "js/admin.js": {
     "v": 3,
     "sha": "f68d9fa4aa93124e"
@@ -16,8 +20,8 @@
     "sha": "57210c73a86e7dea"
   },
   "js/agent-scorecard.js": {
-    "v": 11,
-    "sha": "ed305523fe6e5986"
+    "v": 12,
+    "sha": "a604053fff253e1f"
   },
   "js/ambient.js": {
     "v": 3,
@@ -48,8 +52,8 @@
     "sha": "c1f91b4659859e7c"
   },
   "js/arena_engine.js": {
-    "v": 2,
-    "sha": "30394ff33798ce55"
+    "v": 3,
+    "sha": "2089dc0af8359970"
   },
   "js/basis-note.js": {
     "v": 1,
@@ -84,8 +88,8 @@
     "sha": "8c79f05320d03c22"
   },
   "js/chat.js": {
-    "v": 40,
-    "sha": "c714e0d37fa78d3d"
+    "v": 41,
+    "sha": "17a56547beda0133"
   },
   "js/claw-record.js": {
     "v": 1,
@@ -116,8 +120,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 261,
-    "sha": "e68d3c194e6e93c9"
+    "v": 263,
+    "sha": "7903177d9bd5a582"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -196,8 +200,8 @@
     "sha": "698644e78976a6da"
   },
   "js/firewall-model.js": {
-    "v": 2,
-    "sha": "d5ea890fd08470c8"
+    "v": 3,
+    "sha": "760db705683be906"
   },
   "js/fvb-page.js": {
     "v": 2,
@@ -220,12 +224,12 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 217,
-    "sha": "89269d03380c4157"
+    "v": 219,
+    "sha": "ce3b004973d1f4db"
   },
   "js/icons.js": {
-    "v": 6,
-    "sha": "8d0275ac65342f24"
+    "v": 7,
+    "sha": "1a067d46e9ca5d9c"
   },
   "js/instrument-row-model.js": {
     "v": 1,

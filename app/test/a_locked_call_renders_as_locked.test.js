@@ -153,8 +153,11 @@ test('the receipt page draws no verdict over a payload it was not sent', () => {
 });
 
 test('the landing receipt shows a live call\'s market and seal rather than hiding', () => {
+  // The receipt became the hero's sealed-call card on 9 Dec 2026; its
+  // renderer is render(d), and latest_sealed_call.test.js drives a locked
+  // receipt through it. The order is pinned here, bounded by the renderer.
   const page = read('index.html');
-  const block = blockBetween(page, "fetch('/api/call/latest'", '.catch(function () { /* stays hidden');
-  assert.ok(block.indexOf('d.locked === true') < block.indexOf('!cur.direction'),
+  const block = blockBetween(page, 'function render(d) {', 'if (!cur.symbol || !cur.direction) return unreadable();');
+  assert.ok(block.includes('d.locked === true'),
     'a locked receipt fell through to the side check and hid the front door\'s receipt');
 });

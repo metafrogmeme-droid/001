@@ -14,8 +14,10 @@
  *
  *  2 · NOTHING MAY BECOME UNREACHABLE. Six routes — /approvals /command /duel
  *      /intent /learn /rune — were linked ONLY from the moved sections. The
- *      reachability guard caught that before the move shipped; they are in the
- *      landing footer now, and this keeps them there.
+ *      reachability guard caught that before the move shipped; they went into
+ *      the landing footer. The 9 Dec 2026 footer trim (four columns of five,
+ *      owner-approved) moved most of them to this page's own footer instead:
+ *      one hop through the catalogue, which the homepage links.
  *
  * WHY THESE SIX AND NOT EIGHT. `marketplaceTease` and `arenaTease` stayed.
  * Their markup is driven by inline loaders that also drive the hero, the
@@ -40,6 +42,9 @@ const i18n = read(path.join('js', 'i18n.js'));
 
 const MOVED = ['strengthTease', 'guardianTease', 'duelTease', 'pathTease',
   'featuresTease', 'loopTease'];
+// The sections that did NOT come here when /explore was split out. Where each
+// lives since the 9 Dec 2026 homepage is landing_doors.test.js's ledger (one
+// ledger, not two); this file checks only that none was copied onto /explore.
 const STAYED = ['whyTease', 'provableTease', 'doorsTease', 'theaterSection',
   'boardTease', 'marketplaceTease', 'arenaTease'];
 
@@ -53,11 +58,12 @@ test('every moved section is here, and is no longer there', () => {
   }
 });
 
-test('every section that stayed is still on the landing page', () => {
+test('no section that stayed off /explore was copied onto it', () => {
   for (const id of STAYED) {
-    assert.ok(landing.includes(`id="${id}"`), `${id} vanished from the landing page`);
     assert.ok(!explore.includes(`id="${id}"`), `${id} was copied to /explore`);
   }
+  // The live Arena section is still the homepage's (inside "Try it").
+  assert.ok(landing.includes('id="arenaTease"'), 'arenaTease vanished from the landing page');
 });
 
 test('the live-data sections stayed with the loaders that drive them', () => {
@@ -76,8 +82,10 @@ test('the live-data sections stayed with the loaders that drive them', () => {
 // ── 2 · nothing became unreachable ────────────────────────────────────────
 
 test('the six routes that lived only in the moved sections are still linked', () => {
+  // From the homepage, or from this page, which the homepage links.
+  assert.ok(landing.includes('href="/explore"'), 'the homepage no longer links /explore');
   for (const r of ['/approvals', '/command', '/duel', '/intent', '/learn', '/rune']) {
-    assert.ok(landing.includes(`href="${r}"`),
+    assert.ok(landing.includes(`href="${r}"`) || explore.includes(`href="${r}"`),
       `${r} was linked only from a moved section and is now orphaned`);
   }
 });

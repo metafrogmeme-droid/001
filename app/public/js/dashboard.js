@@ -6122,6 +6122,7 @@
     container.insertAdjacentHTML('beforeend', `
       <div class="stack">
         <section class="panel" id="p-aprof"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.aprof">Profile</span></h2><div id="c-aprof"><div class="skel"></div></div></section>
+        <section class="panel" id="p-asec"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span data-i18n="dp.asec">Sign-in and security</span> <span class="right muted small" data-i18n="dp.asec_sub">password, 2FA, deletion</span></h2><div id="c-asec"><div class="skel"></div></div></section>
         <section class="panel" id="p-aplan"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><span data-i18n="dp.aplan">Membership</span></h2><div id="c-aplan"><div class="skel"></div></div></section>
         <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — trade alerts and chat</span></h2><div id="c-atg"><div class="skel"></div></div></section>
         <section class="panel" id="p-awallet"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg><span data-i18n="dp.awallet">Wallet link</span> <span class="right muted small">read-only balance mirror</span></h2><div id="c-awallet"><div class="skel"></div></div></section>
@@ -6139,6 +6140,30 @@
     // anyone else. The plan is the website's reading of who that is (the
     // same one lib/operator_view.js reads; /me answers it from the database).
     const admin = me?.data?.plan === 'admin';
+
+    // Password, two-factor sign-in, linked sign-ins and account deletion.
+    // They sat on the public homepage until the 9 December 2026 redesign;
+    // js/account-security.js is that code, moved, and the homepage's account
+    // card links here. An unread /me is said, not painted as a blank form:
+    // "Set a password" over an account that has one would mislead.
+    {
+      const host = C('asec');
+      if (host && !me?.ok) {
+        host.innerHTML = `<p class="muted small">${esc(T('dd.asec_unread', 'Your account could not be read, so these settings are not shown. Reload to try again.'))}</p>`;
+      } else if (host && !self.AccountSecurity) {
+        host.innerHTML = `<p class="muted small">${esc(T('dd.asec_missing', 'The security settings did not load. Reload to try again.'))}</p>`;
+      } else if (host) {
+        host.innerHTML = self.AccountSecurity.html(T);
+        // Which sign-in providers can be linked. Unread is "none offered",
+        // which hides only the Link buttons; every other setting stands.
+        const cfg = await fetchJSON('/api/auth/config', { auth: false }).catch(() => null);
+        const providers = (cfg?.ok && Array.isArray(cfg.data?.oauth_providers)) ? cfg.data.oauth_providers : [];
+        self.AccountSecurity.mount(host, {
+          me: me.data || {}, T, oauthProviders: providers,
+          authHeaders: RC.authHeaders,
+        });
+      }
+    }
 
     // Yield radar — OPERATOR report (real account idle balances), so the
     // panel only exists for admin-plan users; the API re-checks server-side.
@@ -6825,6 +6850,7 @@
           <li>${esc(T('dd.tg_step2', 'Generate your personal link token below'))}</li>
           <li>${TF('dd.tg_step3', 'Send the bot {cmd}', { cmd: '<code>/link &lt;token&gt;</code>' })}</li>
         </ol>
+        <p class="muted small mt-2">${esc(T('acc.safety', 'We never message you first, and we never ask for your keys, your seed phrase or a deposit. The only bot is @HTRUNECLAW_bot.'))}</p>
         <div class="row mt-3" style="gap:8px;flex-wrap:wrap">
           <button class="btn btn--primary btn--sm" id="tgGenTok" type="button">${esc(T('dd.tg_gen', 'Generate link token'))}</button>
           <a class="btn btn--ghost btn--sm" href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener">${esc(TF('dd.tg_open_bot', 'Open {bot}', { bot: '@HTRUNECLAW_bot' }))} ↗</a>

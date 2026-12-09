@@ -1,60 +1,72 @@
-// The IA audit found the register form buried at landing position #7. The hero
-// now carries an email-capture above the fold that hands off to the real form
-// (no auth-logic duplication). These lock the surfacing + the safe hand-off.
+// The IA audit found the register form buried at landing position #7, so the
+// hero carried an email capture that handed off to the real form. The owner-
+// approved homepage of 9 Dec 2026 removed that field (and its "This email
+// continues in the account form" line): the hero has one primary button,
+// "Paper trade free", and one secondary, "Verify a call". The primary still
+// hands off to the real register form, with no second auth path. These lock
+// the surfacing and the hand-off.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'public', p), 'utf8');
+const html = read('index.html');
+const hero = html.slice(html.indexOf('<header class="hero'), html.indexOf('</header>'));
 
-test('hero has an email-capture form above the fold', () => {
-  const html = read('index.html');
-  const hero = html.slice(html.indexOf('<header class="hero">'), html.indexOf('</header>'));
-  assert.match(hero, /id="heroSignup"/, 'hero signup form missing');
-  const input = hero.match(/<input[^>]*id="hero-email"[^>]*>/);
-  assert.ok(input, 'hero email input missing');
-  assert.match(input[0], /type="email"/, 'hero email input must be type=email');
+test('the hero has exactly the two approved calls to action, and no email field', () => {
+  assert.ok(hero.length > 500, 'the hero header is gone');
+  const cta = hero.slice(hero.indexOf('<div class="hero-cta">'), hero.indexOf('</div>', hero.indexOf('<div class="hero-cta">')));
+  const links = [...cta.matchAll(/<a class="([^"]+)" href="([^"]+)" data-i18n="([^"]+)">([^<]+)<\/a>/g)]
+    .map((m) => ({ cls: m[1], href: m[2], key: m[3], text: m[4] }));
+  assert.deepStrictEqual(links, [
+    { cls: 'btn btn--primary', href: '#join', key: 'home.cta_paper', text: 'Paper trade free' },
+    { cls: 'btn btn--ghost', href: '/provable', key: 'home.cta_verify', text: 'Verify a call' },
+  ]);
+  assert.doesNotMatch(hero, /<input|id="heroSignup"|hero\.free_note|This email continues/,
+    'the hero email field (or its hand-off line) is back');
 });
 
-test('hero hand-off reuses the real register form, not a duplicate auth path', () => {
-  const html = read('index.html');
-  // It prefills the real form field and defers to the existing register flow.
-  assert.match(html, /getElementById\('reg-email'\)/, 'must prefill the real reg-email');
-  assert.match(html, /switchTab\('register'\)/, 'must switch to the register tab');
-  // It must NOT re-implement the account-creation POST itself.
-  //
-  // THE WINDOW USED TO RUN FROM THE FORM MARKUP TO A COMMENT — from
-  // `id="heroSignup"` (line 194, the <form>) all the way to
-  // `indexOf('Landing mind-stream')` (line ~1790). Fifteen hundred lines of
-  // unrelated page, bounded at one end by prose.
-  //
-  // THAT BOUNDARY WAS SHAPING THE PRODUCTION CODE. index.html carried a
-  // comment above the /api/call/latest block reading "It sits below the
-  // mind-stream marker because hero_signup.test.js slices from id=heroSignup
-  // to this comment and forbids a fetch( inside that window". A real feature
-  // was positioned on the page to stay outside a test's comment-delimited
-  // span. The test was not measuring the hero handler; it was measuring
-  // distance, and the codebase was arranging itself around the measurement.
-  //
-  // The window is now the hero IIFE itself — from the line that looks the form
-  // up to the `})();` that closes it. Nothing else can wander in, and nothing
-  // else has to stay out.
-  const at = html.indexOf("getElementById('heroSignup')");
-  assert.ok(at > 0, 'the hero handler no longer looks the form up');
-  const rest = html.slice(at);
-  const close = rest.indexOf('})();');
-  assert.ok(close > 0, 'the hero handler is no longer a self-contained IIFE');
-  const handler = rest.slice(0, close);
-  assert.ok(handler.includes('addEventListener'), 'the hero handler window is empty');
-  assert.doesNotMatch(handler, /fetch\(/, 'hero handler must not POST directly');
+/** Run the #join door as the page ships it, with `hash` as the location. */
+function runJoin(hash) {
+  const start = html.indexOf('(function joinDoor(){');
+  assert.ok(start > 0, 'the #join hand-off is gone');
+  const end = html.indexOf('})();', start) + 5;
+  const src = html.slice(start, end);
+  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest/, 'the hand-off must not POST directly');
+  const seen = [];
+  const reg = { focus() { seen.push('focus reg-email'); } };
+  const panel = { scrollIntoView() { seen.push('scroll auth-panel'); } };
+  const ctx = {
+    location: { hash },
+    document: {
+      readyState: 'complete',
+      getElementById: (id) => ({ 'auth-panel': panel, 'reg-email': reg }[id] || null),
+      addEventListener() {},
+    },
+    setTimeout: (fn) => fn(),
+  };
+  ctx.window = { switchTab: (t) => seen.push(`switchTab ${t}`), addEventListener() {} };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return seen;
+}
+
+test('"Paper trade free" hands off to the real register form, not a duplicate auth path', () => {
+  assert.deepStrictEqual(runJoin('#join'),
+    ['switchTab register', 'scroll auth-panel', 'focus reg-email']);
+  // The other arm: any other hash leaves the page alone.
+  assert.deepStrictEqual(runJoin(''), []);
+  assert.deepStrictEqual(runJoin('#forgot'), []);
+  // The form it lands on is the one that registers.
+  assert.match(html, /<input class="input" type="email" id="reg-email"/);
+  assert.match(html, /data-act="doRegister"/);
 });
 
-test('hero.free_note exists in all six languages', () => {
-  const i18n = read('js/i18n.js');
-  const line = i18n.split('\n').find((l) => l.includes("'hero.free_note'"));
-  assert.ok(line, 'hero.free_note missing');
-  for (const lang of ['en', 'es', 'zh', 'pt', 'fr', 'ar']) {
-    assert.match(line, new RegExp(`${lang}:\\s*'`), `hero.free_note missing ${lang}`);
+test('the hero CTA labels exist in every language', () => {
+  const { STRINGS, LANGS } = require('../public/js/i18n.js');
+  for (const key of ['home.cta_paper', 'home.cta_verify']) {
+    for (const { code } of LANGS) assert.ok(STRINGS[key] && STRINGS[key][code], `${key} missing ${code}`);
   }
 });

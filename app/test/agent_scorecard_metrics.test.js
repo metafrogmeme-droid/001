@@ -460,12 +460,23 @@ test('the landing page loads the painter before the script that fetches the cata
   // tag: the cards then painted "Trades —" and "Folds unmeasured" and were
   // never painted again. A synchronous tag before the inline script is
   // loaded and run before that script starts.
+  //
+  // Since the 9 Dec 2026 homepage the landing page renders no agent cards
+  // (the marketplace preview left with the other homepage figures), so it
+  // neither fetches the catalogue nor loads the painter. Both arms are held:
+  // the page is checked to be card-free now, and the ordering rule is checked
+  // on the day a fetch comes back.
   const index = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
   const painter = index.indexOf('<script src="/js/agent-scorecard.js');
   const fetchAt = index.indexOf("fetch('/api/public/strategies'");
-  assert.ok(painter > 0 && fetchAt > painter, 'the painter tag must precede the fetch');
-  const tag = index.slice(painter, index.indexOf('>', painter) + 1);
-  assert.doesNotMatch(tag, /\b(defer|async)\b/, 'a deferred painter runs after the inline script');
+  assert.strictEqual(fetchAt, -1, 'the landing page fetches the catalogue again: '
+    + 'load the painter, undeferred, before that script (and update this test)');
+  assert.strictEqual(painter, -1, 'the landing page loads a painter it has no cards for');
+  if (fetchAt >= 0) {
+    assert.ok(painter > 0 && fetchAt > painter, 'the painter tag must precede the fetch');
+    const tag = index.slice(painter, index.indexOf('>', painter) + 1);
+    assert.doesNotMatch(tag, /\b(defer|async)\b/, 'a deferred painter runs after the inline script');
+  }
 });
 
 test('a refused eligibility record is said as refused, not as none', () => {
@@ -527,13 +538,13 @@ test('the compact cards carry the same reading as a chip', () => {
   assert.equal(Score.breakerHtml({ reset_bars: 24, trips: 0 }, true),
     '<span class="chip" data-breaker-trips="0">Breaker never tripped</span>');
   assert.equal(Score.breakerHtml(undefined, true), '');
-  // The Agents grid, the landing page and Compare render inline in their
-  // pages; the shape a drive does not reach is that each hands the card's own
-  // block to the shared reading.
+  // The Agents grid and Compare render inline in their pages; the shape a
+  // drive does not reach is that each hands the card's own block to the
+  // shared reading. (The landing page's compact cards left with the 9 Dec
+  // 2026 homepage; the test above holds it card-free.)
   const { codeOnly } = require('./helpers/code_only');
   for (const [file, call] of [
     ['agents.html', 'AgentScorecard.breakerHtml(cardSc.breaker, true)'],
-    ['index.html', 'AgentScorecard.breakerHtml(a.scorecard && a.scorecard.breaker, true)'],
     ['compare.html', 'AgentScorecard.breakerHtml(sc.breaker, true)'],
   ]) {
     const src = codeOnly(fs.readFileSync(path.join(APP, 'public', file), 'utf8'));

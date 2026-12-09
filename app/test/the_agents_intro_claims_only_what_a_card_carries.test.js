@@ -61,8 +61,14 @@ test('the agents lede and the landing blurb name no backtest for every agent', (
 test('the inline fallbacks say what the English string says', () => {
   const lede = elementText(read('agents.html'), 'data-i18n-html', 'ag.lede');
   assert.equal(flat(lede), flat(i18n.STRINGS['ag.lede'].en));
-  const blurb = elementText(read('index.html'), 'data-i18n', 'sec.mkt_p');
-  assert.equal(flat(blurb), flat(i18n.STRINGS['sec.mkt_p'].en));
+  // The landing blurb left with the homepage's marketplace preview on
+  // 9 Dec 2026. The homepage must not grow the universal claim back in any
+  // other sentence, and its gate section must not say every agent has a sheet.
+  const home = read('index.html');
+  assert.equal(home.indexOf('data-i18n="sec.mkt_p"'), -1, 'the landing blurb is back: hold its fallback to the English');
+  assert.ok(!claimsEvery(home.replace(/<!--[\s\S]*?-->/g, '')), 'the homepage claims a backtest for every agent');
+  assert.match(home, /data-i18n="test\.link_note">[^<]*once the lab publishes one\.</,
+    'the gate section must say a sheet appears when one is published, not that every agent has one');
 });
 
 test('every language carries the rewritten lede, not a stale translation', () => {
