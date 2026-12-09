@@ -498,6 +498,9 @@ app.use('/api/public/strategies', require('./routes/public_strategies'));
 app.use('/api/public/studies', require('./routes/public_studies'));
 // The weekly public record (benchmark/record/, served from app/content).
 app.use('/api/public/record', require('./routes/public_record'));
+// The Sealed Gate Passport: an agent's sealed calls with their day roots, and
+// its gate sheet (benchmark/gate-sheets/, served from app/content).
+app.use('/api/public/gate-passport', require('./routes/gate_passport'));
 app.use('/api/public/letter', require('./routes/public_letter'));
 app.use('/api/public/agent', require('./routes/public_agent'));
 app.use('/api/public/invite', require('./routes/public_invite'));

@@ -40,6 +40,7 @@
     "get_dex_compare",
     "get_flight_record",
     "get_gas",
+    "get_gate_sheet",
     "get_leaderboard",
     "get_meme_radar",
     "get_paper_leaderboard",

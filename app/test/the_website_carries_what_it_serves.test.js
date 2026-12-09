@@ -72,6 +72,10 @@ test('the drift check names a missing copy, a changed copy and a stray', () => {
   // The weekly record's folder, with its README and no week yet: nothing to copy.
   fs.mkdirSync(path.join(repo, 'benchmark', 'record'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'benchmark', 'record', 'README.md'), '# record\n');
+  // The gate sheets' folder: its README stays home, a sheet is copied.
+  fs.mkdirSync(path.join(repo, 'benchmark', 'gate-sheets'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'benchmark', 'gate-sheets', 'README.md'), '# gate sheets\n');
+  fs.writeFileSync(path.join(repo, 'benchmark', 'gate-sheets', 'scalper.json'), '{"slug":"scalper"}\n');
   fs.mkdirSync(path.join(repo, 'contracts', 'memeclaw', 'compiled'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'contracts', 'memeclaw', 'compiled', 'MemeclawFactory.json'), '{"contracts":{}}\n');
   fs.writeFileSync(path.join(repo, 'docs', 'learn', '01-x.md'), '# X\n');
@@ -85,11 +89,15 @@ test('the drift check names a missing copy, a changed copy and a stray', () => {
   const content = tmp('content-');
 
   const before = sync.drift({ repo, content });
-  assert.strictEqual(before.length, 8, before.join('\n'));
+  assert.strictEqual(before.length, 9, before.join('\n'));
   assert.ok(before.every((l) => l.startsWith('missing ')));
+  assert.ok(before.includes('missing app/content/gate-sheets/scalper.json (copy of benchmark/gate-sheets/scalper.json)'),
+    before.join('\n'));
 
   sync.write({ repo, content });
   assert.deepStrictEqual(sync.drift({ repo, content }), []);
+  assert.ok(fs.existsSync(path.join(content, 'gate-sheets', 'scalper.json')), 'the gate sheet was not copied');
+  assert.ok(!fs.existsSync(path.join(content, 'gate-sheets', 'README.md')), 'the README stays home');
 
   fs.writeFileSync(path.join(content, 'rclaw.mainnet.json'), '{"a":2}\n');
   fs.writeFileSync(path.join(content, 'learn', '99-stray.md'), '# Stray\n');

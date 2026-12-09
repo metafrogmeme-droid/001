@@ -52,6 +52,8 @@ const firewall = require('../public/js/firewall-model.js');
 const intent = require('../public/js/intent-model.js');
 const escape = require('../public/js/escape-model.js');
 const stress = require('../public/js/stress-model.js');
+// The strategy lab's gates, as the homepage and the gate sheets name them.
+const { GATES: STRATEGY_GATES } = require('../public/js/strategy-gates.js');
 
 const router = express.Router();
 
@@ -427,6 +429,44 @@ const TOOLS = {
         anchor_payload_format: 'hex(utf8("RCROOT1:<day>:<root>")) as calldata '
           + 'of a zero-value Base transaction',
         roots,
+      };
+    },
+  },
+
+  // The Sealed Gate Passport, the object GET /api/public/gate-passport/:slug
+  // answers (lib/gate_passport.js), so the page and this tool cannot differ.
+  get_gate_sheet: {
+    // The gate names are read from the list the homepage and the gate sheets
+    // use, so this description cannot name a gate the sheets do not report.
+    description: 'A strategy agent’s Sealed Gate Passport, read-only. Two '
+      + 'parts, each with its own state. gate_sheet: what the strategy lab '
+      + 'published for this agent, one row per gate, each with its date and '
+      + 'lab commit. Blocking gates report pass or fail: '
+      + STRATEGY_GATES.filter((g) => g.blocking).map((g) => g.label).join(', ')
+      + '. Information-only gates report info: '
+      + STRATEGY_GATES.filter((g) => !g.blocking).map((g) => g.label).join(', ')
+      + '. State "absent" means no sheet is published yet, which is not a '
+      + 'fail, and a gate the sheet leaves out is reported: false. seals: the '
+      + 'agent’s newest sealed calls (trade keys and seal hashes, sealed '
+      + 'before their outcome) with the Merkle root of each completed UTC day '
+      + 'they were sealed on; today has no root yet. Verify any call with '
+      + 'verify_call. Does not check that the slug names an agent.',
+    inputSchema: {
+      type: 'object',
+      properties: { slug: { type: 'string', minLength: 1, maxLength: 64,
+        description: 'the agent’s slug, as in /agents/<slug>' } },
+      required: ['slug'],
+      additionalProperties: false,
+    },
+    handler: async (args) => {
+      const { SLUG_RE } = require('../lib/gate_sheets');
+      const slug = String((args && args.slug) || '').toLowerCase();
+      if (!SLUG_RE.test(slug)) throw new Error('slug must be lowercase letters, digits and dashes');
+      const { passportFor } = require('../lib/gate_passport');
+      return {
+        ...(await passportFor(slug)),
+        gates: STRATEGY_GATES.map((g) => ({ id: g.id, label: g.label, blocking: g.blocking, what: g.what })),
+        page: `/agents/${slug}`,
       };
     },
   },

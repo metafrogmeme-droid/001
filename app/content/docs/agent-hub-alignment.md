@@ -28,7 +28,7 @@ RUNECLAW serves MCP at `POST /mcp` (`app/routes/mcp.js`, at `https://www.humanoi
 | Area | Tools on `POST /mcp` (a sample) |
 |---|---|
 | Market | `get_signals`, `get_systemic_risk`, `get_dex_compare` |
-| Track record | `get_track_record`, `get_proof_of_pnl`, `verify_call` |
+| Track record | `get_track_record`, `get_proof_of_pnl`, `verify_call`, `get_gate_sheet` (an agent's Sealed Gate Passport) |
 | Protection (Guardian) | `scan_transaction`, `xray_transaction`, `stress_portfolio`, `plan_escape` |
 | Execution | `arena_open` / `arena_close`, paper only. No tool places a live order. |
 
