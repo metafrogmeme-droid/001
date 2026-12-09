@@ -1572,7 +1572,11 @@ no fee, revenue share or payout for a published strategy or a followed agent.
 
 A builder of an AI agent can use RUNECLAW today with no operator involvement.
 Point any MCP client at POST /mcp (mounted `app/server.js::use('/mcp')`, unauthenticated,
-per-IP limited) and get 31 read tools. The ones carrying `computesOnInput` run
+per-IP limited) and get 32 read tools. One of them, get_gate_sheet
+(`app/routes/mcp.js::TOOLS.get_gate_sheet`), returns a strategy agent's Sealed
+Gate Passport: its recent sealed calls with their daily roots, and its lab gate
+sheet, or the state "absent" until one is published
+(`app/lib/gate_sheets.js::readGateSheet`). The ones carrying `computesOnInput` run
 over input the caller supplies rather than over RUNECLAW's data —
 scan_transaction (prompt-injection/drain/approval/address-poisoning flags),
 xray_transaction (calldata decoded to the known selector set, UNKNOWN outside

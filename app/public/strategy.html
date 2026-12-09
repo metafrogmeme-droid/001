@@ -38,6 +38,34 @@
   .cta-row { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s4); }
   .disc { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; margin-top: var(--s4); }
   .empty { text-align: center; color: var(--text-3); padding: var(--s6) var(--s4); }
+  /* Gate Passport (js/gate-passport.js) */
+  .gp-title { font-family: var(--font-display); letter-spacing: .04em; font-size: var(--fs-lg); margin: 0 0 var(--s1); }
+  .gp-intro { font-size: var(--fs-sm); margin: 0 0 var(--s3); }
+  .gp-h { font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-3); margin: var(--s4) 0 var(--s2); font-weight: 600; }
+  .gp-empty { font-size: var(--fs-sm); color: var(--text-2); margin: 0; }
+  .gp-meta { font-size: var(--fs-xs); margin: 0 0 var(--s2); }
+  .gp-verdict { font-size: var(--fs-sm); font-weight: 600; margin: 0 0 var(--s2); }
+  .gp-scroll { overflow-x: auto; }
+  .gp-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  .gp-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-3); font-weight: 600; padding: 4px 8px 4px 0; }
+  .gp-table td { border-top: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+  .gp-tag { font-size: 10px; }
+  .gp-note { font-size: var(--fs-xs); margin-top: 2px; }
+  .gp-badge { font-weight: 600; white-space: nowrap; }
+  .gp-mono { font-family: var(--font-data); font-size: var(--fs-xs); word-break: break-all; }
+  .gp-date, .gp-commit { word-break: normal; white-space: nowrap; }
+  /* On a phone each gate is one stacked row: its name, then result, date and
+     commit on one line, each named, since the column heads are hidden. */
+  @media (max-width: 560px) {
+    .gp-table thead { display: none; }
+    .gp-table tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
+    .gp-table td { display: inline-block; border-top: 0; padding: 0 12px 0 0; }
+    .gp-table td:first-child { display: block; padding-bottom: 2px; }
+    .gp-table td[data-label]::before { content: attr(data-label) " "; color: var(--text-3); font-family: var(--font-ui); }
+  }
+  .gp-calls { list-style: none; margin: 0; padding: 0; }
+  .gp-calls li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+  .gp-calls li a { margin-left: auto; font-size: var(--fs-xs); }
 </style>
 </head>
 <body>
@@ -56,6 +84,7 @@
 <script src="/js/api-retry.js?v=3"></script>
 <script src="/js/agent-scorecard.js?v=12"></script>
 <script src="/js/strategy-scan.js?v=4"></script>
+<script src="/js/gate-passport.js?v=1"></script>
 <script>
 (function () {
   var esc = function (s) {
@@ -212,6 +241,9 @@
       + (a.community ? rulesBlock(a.rules, a.risk_profile) : scoreBlock(a.scorecard))
       + (window.StrategyScan ? window.StrategyScan.blockHtml(a) : '')
       + '<div id="liveRecord"></div>'
+      // The Sealed Gate Passport: sealed calls with their day roots, and the
+      // strategy lab's gate sheet, or "No gate sheet published yet".
+      + '<div id="gatePassport"></div>'
       + '<div class="cta-row">'
       + (a.community
         // A member config — no frozen backtest to reproduce. Fork it into your
@@ -241,6 +273,9 @@
               + '<a href="/leaderboard">leaderboard</a>. Nothing here is financial advice.'
             : 'No track record published. Nothing here is financial advice.'))) + '</p>'
       + '</article>';
+    if (window.GatePassport) {
+      window.GatePassport.load(document.getElementById('gatePassport'), slug, window.fetch.bind(window));
+    }
     var scanBtn = document.getElementById('scanBtn');
     if (scanBtn) scanBtn.addEventListener('click', function () {
       window.StrategyScan.run(a.id, document.getElementById('scanOut'), window.fetch.bind(window));
@@ -303,7 +338,7 @@
     .catch(function () { tryCommunity(false); });
 })();
 </script>
-<script src="/js/i18n-core.js?v=220"></script>
+<script src="/js/i18n-core.js?v=221"></script>
 <script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

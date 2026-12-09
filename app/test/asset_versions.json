@@ -207,6 +207,10 @@
     "v": 2,
     "sha": "20d58329b49e89a0"
   },
+  "js/gate-passport.js": {
+    "v": 1,
+    "sha": "1c85e4d1cc0ec2a0"
+  },
   "js/guard-page.js": {
     "v": 3,
     "sha": "1e0e9008126d5ab4"
@@ -224,8 +228,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 220,
-    "sha": "151be2ffa644064e"
+    "v": 221,
+    "sha": "03008d521961fd0c"
   },
   "js/icons.js": {
     "v": 7,

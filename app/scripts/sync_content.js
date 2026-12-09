@@ -46,6 +46,9 @@
  * So is the weekly public record (`benchmark/record/`): after
  * `scripts/weekly_record.py` writes a week, run this script, then commit both.
  *
+ * So are the strategy lab's gate sheets (`benchmark/gate-sheets/`): after the
+ * lab writes or replaces one, run this script, then commit both.
+ *
  * So is Memeclaw's compiled factory: after `npm run build` in
  * contracts/memeclaw, run this script too.
  */
@@ -96,6 +99,10 @@ const MIRRORS = [
   // The weekly public record (scripts/weekly_record.py), which /record serves
   // (app/lib/weekly_record.js). One file per ISO week; the README stays home.
   ['benchmark/record', 'record', /^\d{4}-W\d{2}\.json$/],
+  // The strategy lab's gate sheets, one per strategy agent, which the agent
+  // page's Gate Passport serves (app/lib/gate_sheets.js). The README, which
+  // documents the format, stays home.
+  ['benchmark/gate-sheets', 'gate-sheets', /^[a-z0-9][a-z0-9-]{0,63}\.json$/],
 ];
 
 /** [source relative to the repo, copy relative to app/content]. One reading. */
