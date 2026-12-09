@@ -31884,6 +31884,14 @@ stored, typed or linked old name reaches the same preset and its gates
 (`tests/test_a_renamed_preset_keeps_its_old_selections.py`). The scorecard
 was regenerated under the new key and its figures are unchanged.
 
+**A served copy is edited in its original.** The FAQ's real-money answer
+lives in `docs/gitbook/faq.md`; `app/content/docs/faq.md` is the copy
+`app/scripts/sync_content.js` writes, and an edit to the copy alone fails
+`app/test/the_website_carries_what_it_serves.test.js`. The marketing site
+(`site/`, built into `website/` and served by `api_bridge.py`) said the same
+thing four times and is rebuilt here; `site/test/site_honesty.test.js` now
+asserts the owner's sentence on its built homepage.
+
 **What it does not cover.** The Scam or Safe game keeps its name behind its
 flag, off by default, until the owner renames it. Copy subscriptions and
 agent-record rows stored under the slug `safe-scalper` were not migrated.
