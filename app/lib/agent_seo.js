@@ -123,9 +123,10 @@ function injectAgentMeta(html, agent, origin, slug) {
 
 /**
  * Agents renamed after their page was shared: old public slug -> new slug.
- * GET /agents/<old> answers 301 to /agents/<new> (server.js), so a link made
- * before the rename still lands, and search engines move the page's standing
- * to the new address. The bot's catalogue no longer knows the old slug; the
+ * GET /agents/<old> answers a navigation page to /agents/<new> (server.js,
+ * lib/navigate.js: a meta refresh, never a 3xx, which the live host would
+ * follow itself), so a link made before the rename still lands. A refresh
+ * with no delay is read by search engines as a permanent move. The bot's catalogue no longer knows the old slug; the
  * bot reads the same rename for a stored selection
  * (bot/core/user_strategy_store.py RENAMED_KEYS).
  */
