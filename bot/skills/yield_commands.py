@@ -338,8 +338,9 @@ class YieldCommands:
         Flexible products redeem instantly; fixed terms LOCK funds until the
         term ends and therefore require a second confirmation that shows the
         lock END date (SPOT-2 hard line). The margin reserve always stays
-        free. The role gate is `stake`, held by trader and admin: a
-        self-admitted paper user is refused before any account is resolved."""
+        free. The role gate is `stake`, held by admin alone (ordinary users
+        paper trade, and there is no paper Earn): a trader or a self-admitted
+        paper user is refused before any account is resolved."""
         acct = self._earn_account(update)
         if not acct.usable:
             await self._send(update, earn_refusal(acct))

@@ -21,8 +21,9 @@ the margin and the leverage. On the OK the whole gate runs again on fresh
 readings, and anything bound that reads differently now is a refusal: the
 OK is for the order that was shown, not for whatever the market has become.
 
-Whose book and whose key: the id handed in, checked against the admin
-allowlist here as well as at the door. A key is the one stored for that id
+Whose book and whose key: the id handed in, checked against the bot's admin
+rule (a user-store role ``admin`` or ``ADMIN_TELEGRAM_IDS``) here as well as
+at the door. A key is the one stored for that id
 (``exchange_credentials``); there is no fallback to anyone else's, and a key
 that opens the operator's own account is refused, because the bot already
 trades that account. A key is read when it is needed and is never kept on a
@@ -109,15 +110,39 @@ def _random_ticket() -> str:
     return "".join(secrets.choice(_TICKET_ALPHABET) for _ in range(8))
 
 
-def on_admin_allowlist(admin_id: str) -> bool:
-    """Whether an id is in ``ADMIN_TELEGRAM_IDS``.
+def on_admin_allowlist(admin_id: str, store: Any = None) -> bool:
+    """Whether an id is an admin by the bot's one rule: a user-store role
+    ``admin`` OR an entry in ``ADMIN_TELEGRAM_IDS``.
 
-    The list the owner writes, and only that list: an admin role granted at
-    runtime in the user store does not open this path, which is why the
-    store handed over here is an empty one.
+    The rule ``TelegramHandler._is_admin_id`` and the gateway's
+    ``_is_admin_id`` apply at the two doors of this path (``/v21trade`` and
+    the website). This used to ask the list alone, with an empty store, so an
+    admin the door let in was refused here; the server's list is empty.
+
+    ``store`` is the engine's ``UserStore``. None reads ``data/users.json``
+    and writes nothing. Fails closed: a store that failed to load, a file
+    that cannot be read, or any raise admits nobody, a listed id included,
+    and with no stored admin and an empty list nobody is an admin.
     """
-    from bot.admin_preview import telegram_admin
-    return telegram_admin(admin_id, store={}) is True
+    from bot.admin_preview import stored_users, telegram_admin
+    try:
+        if store is None:
+            store = stored_users()
+        else:
+            probe = getattr(store, "load_failed", None)
+            if callable(probe) and probe() is not False:
+                return False
+        return telegram_admin(admin_id, store=store) is True
+    except Exception:
+        return False
+
+
+def _admin_rule(holder: Any) -> Callable[[str], bool]:
+    """The admin rule over ``holder``'s own user store, read at each ask (the
+    handler wires ``engine._user_store`` after the engine is built)."""
+    def _is_admin(admin_id: str) -> bool:
+        return on_admin_allowlist(admin_id, store=getattr(holder, "_user_store", None))
+    return _is_admin
 
 
 def _process_on_demo() -> bool | None:
@@ -164,7 +189,7 @@ class Deps:
 
     #: The v2.1 snapshot the signal feed holds, or None.
     snapshot: Callable[[], dict | None]
-    #: Whether an id is on the admin allowlist.
+    #: Whether an id is an admin: a user-store role or ``ADMIN_TELEGRAM_IDS``.
     is_admin: Callable[[str], bool] = on_admin_allowlist
     #: The Bitget key stored for an id. Nobody else's, ever.
     keys: Callable[[str], dict | None] = _stored_keys
@@ -247,7 +272,7 @@ def desk_for(holder: Any) -> Desk:
     held = getattr(holder, "_v21_trade_desk", None)
     if not isinstance(held, Desk):
         from bot.core.v21.feed import held_snapshot
-        held = Desk(Deps(snapshot=lambda: held_snapshot(holder)))
+        held = Desk(Deps(snapshot=lambda: held_snapshot(holder), is_admin=_admin_rule(holder)))
         holder._v21_trade_desk = held
     return held
 
@@ -265,7 +290,7 @@ def _mode(desk: Desk) -> flags.Mode:
 
 
 def _admin(desk: Desk, admin_id: Any) -> str | None:
-    """The admin's id as text, or None when the caller is not an allowlisted admin."""
+    """The admin's id as text, or None when the caller is not an admin."""
     text = str(admin_id).strip() if admin_id is not None else ""
     if not text or not text.isascii() or not text.isdigit():
         return None
@@ -810,7 +835,7 @@ async def _keep_admin(desk: Desk, admin: str, mode: str, *, shut: bool = False) 
     if shut:
         return [{"admin": admin, "word": WORD_VENUE_SHUT}]
     if _admin(desk, admin) is None:
-        # Off the allowlist: this path no longer signs with that key. The stop
+        # No longer an admin: this path no longer signs with that key. The stop
         # it placed stays at the venue.
         return [{"admin": admin, "word": WORD_NOT_ON_ALLOWLIST}]
     fields, _why = _own_keys(desk, admin)

@@ -53,16 +53,20 @@ ROLES = ("admin", "trader", "paper", "viewer", "pending")
 # a refactor bought with no safety.
 OPERATOR_CONTROL_PERMISSIONS = frozenset({"halt", "reset", "mode"})
 
-# The OTHER kind of trader-only permission. `stake` reaches no shared state —
-# /stake and /unstake act on the caller's OWN linked exchange account, through
-# their own keys, on a confirm button — so the operator-control derivation
-# (tests/test_operator_controls_are_derived.py) would rightly refuse it in the
-# set above. It is withheld from the self-admission role for a different
-# reason: it moves real money through this bot, and nobody vouched for a
-# self-admitted user. A permission belongs here when it is the caller's own
-# real money and there; the two sets are pinned apart so neither reason can
-# be borrowed for the other.
-VOUCHED_ONLY_PERMISSIONS = frozenset({"stake"})
+# The OTHER kind of trader-only permission: one that reaches no shared state
+# (so the operator-control derivation in
+# tests/test_operator_controls_are_derived.py would rightly refuse it in the
+# set above) but is withheld from the self-admission role because it moves
+# the caller's own real money and nobody vouched for a self-admitted user. The
+# two sets are pinned apart so neither reason can be borrowed for the other.
+#
+# EMPTY since 8 December 2026. Its one entry was `stake`. The owner's rule
+# since then is that ordinary users paper trade and admins may trade live, and
+# /stake and /unstake move real funds on a linked Bitget Earn account with no
+# paper Earn path, so `trader` no longer holds `stake`: admin's wildcard does,
+# and `is_admin_only_permission("stake")` is what keeps it expiring
+# (tests/test_stake_is_admin_only.py).
+VOUCHED_ONLY_PERMISSIONS: frozenset[str] = frozenset()
 
 # A user who let themselves in through PAPER_AUTO_ACCEPT gets this role, and an
 # admin's /approve grants "trader". They were the SAME role, which is the whole
@@ -155,9 +159,10 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         # REFUSE that trader's confirms, touches nothing shared, so it belongs
         # to exactly the role that can confirm trades.
         "mystrategy",
-        # /stake and /unstake: the caller's OWN linked account, real money,
-        # confirm-gated. Vouched-for only — see VOUCHED_ONLY_PERMISSIONS.
-        "stake",
+        # NOT `stake`. /stake and /unstake move real money on a linked Bitget
+        # Earn account and there is no paper Earn, so they are admin-only
+        # under the owner's rule (ordinary users paper trade). See
+        # VOUCHED_ONLY_PERMISSIONS.
     },
     # Self-admission (PAPER_AUTO_ACCEPT). "trader" minus OPERATOR_CONTROL_
     # PERMISSIONS and VOUCHED_ONLY_PERMISSIONS, written out rather than

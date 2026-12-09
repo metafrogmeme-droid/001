@@ -157,12 +157,25 @@ test('a valid code clears the step-up on an answer that could not be read', asyn
   assert.ok(forwarded(), 'the code is the remedy, and it must work');
 });
 
-test('an account with no 2FA enrolled is never asked, whatever the probe would say', async () => {
+// Until 8 Dec 2026 an account with no 2FA enrolled was never probed and its
+// confirm always went out, live or not. The probe runs for every account now:
+// an answer that is not the explicit paper word refuses a non-enrolled
+// account (it has no factor to step up with), and the explicit paper word
+// still lets it through with no code. The full table is
+// webtrade_live_confirm_needs_2fa_enrolled.test.js.
+test('an account with no 2FA enrolled is probed too, and refused unless the probe says paper', async () => {
   const { token } = await account({ enrolled: false });
   probe = () => ({ status: 503, data: {} });
   calls.length = 0;
-  const r = await confirm(token, { trade_id: 'TI-probe0004' });
+  let r = await confirm(token, { trade_id: 'TI-probe0004' });
+  assert.ok(probed(), 'every account is probed now');
+  assert.equal(r.status, 403);
+  assert.equal(r.data.error, 'two_factor_enrollment_required');
+  assert.equal(forwarded(), false, 'an unreadable answer is not evidence the account is paper');
+
+  probe = () => ({ status: 200, data: { mode: 'PAPER', live_allowed: false } });
+  calls.length = 0;
+  r = await confirm(token, { trade_id: 'TI-probe0004' });
   assert.equal(r.status, 200);
-  assert.equal(probed(), false, 'nothing to gate, so nothing to probe');
-  assert.ok(forwarded());
+  assert.ok(forwarded(), 'a paper confirm stays one-tap');
 });

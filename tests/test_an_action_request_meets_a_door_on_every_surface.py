@@ -268,19 +268,19 @@ class TestTelegram:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("text", ["stake my usdc", "unstake my usdc"])
-    async def test_a_traders_stake_request_meets_the_notice_then_their_own_plan_card(self, bot, text):
-        # A vouched-for trader holds `stake`, so the notice is followed by the
-        # plan card over THEIR linked account (the command resolves whose;
-        # here it is a mock, so only the dispatch is visible). Never the
-        # positions card.
+    async def test_a_traders_stake_request_meets_the_notice_and_no_card(self, bot, text):
+        # Until 8 Dec 2026 a vouched-for trader held `stake` and the notice
+        # was followed by their plan card. Under the owner's rule (ordinary
+        # users paper trade, and there is no paper Earn) only admin holds it,
+        # so a trader gets exactly what a self-admitted user gets: the
+        # notice, and no card of any kind.
         await bot._handle_message(_update(TRADER, text), None)
-        plan = bot._cmd_unstake if stake_verb(text) == "unstake" else bot._cmd_stake
-        other = bot._cmd_stake if plan is bot._cmd_unstake else bot._cmd_unstake
-        assert plan.await_count == 1, text
-        other.assert_not_awaited()
+        bot._cmd_stake.assert_not_awaited()
+        bot._cmd_unstake.assert_not_awaited()
         bot._cmd_open_positions.assert_not_awaited()
         assert bot.registry.executed == [] and bot.registry.dispatched == []
         assert bot.sent[-1] == act_intent_notice("stake", None, "telegram", verb=stake_verb(text))
+        assert "Blocked by your rule:" in bot.sent[-1]
 
     @pytest.mark.asyncio
     async def test_the_operators_stake_request_gets_their_own_plan_card(self, bot):
@@ -353,14 +353,16 @@ class TestTheNotice:
         n = act_intent_notice("stake", None, surface, verb=verb)
         assert f"<code>/{verb}</code>" in n and "Confirm" in n
         # The door is over the account the caller LINKED, with the role gate
-        # named; the operator's account is the admin-without-keys case, and
-        # "admin-only" — the sentence before the money doors opened to linked
-        # traders — would now be a false refusal. HOW it was linked is the
+        # named: since 8 Dec 2026 that is admin alone (ordinary users paper
+        # trade, and there is no paper Earn), said in the owner's own words,
+        # and "the trader role" would now be a false permission. The
+        # operator's account is the admin-without-keys case. HOW it was linked is the
         # surface's own door: /connect on Telegram, the dashboard's step on
         # the web, where a slash command is a door painted on a wall (the
         # first draft of this pin asserted /connect on both surfaces, which is
         # the pin that let the web sentence name a command it cannot run).
-        assert "trader role" in n and "operator's account" in n
+        assert "Blocked by your rule: only admins stake" in n
+        assert "trader role" not in n and "operator's account" in n
         if surface == "web":
             assert "/connect" not in n and "Connect an exchange step" in n
         else:

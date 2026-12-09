@@ -6,10 +6,13 @@ margin cap, pause-to-paper). The web queues a `pending_controls` row; this PULLS
 it over the shared-secret channel and applies it via the bot's UserStore (the
 source of truth), then ACKs the APPLIED state back so the web UI mirrors it.
 
-Safety: enabling live only flips the user-store ``can_trade_live`` flag — the bot's
-``_can_trade_live`` gate STILL also requires the operator's env allowlist, so this
-can never grant live access the operator hasn't pre-approved. The ack reports
-``allowlisted`` separately so the UI can show "on, pending operator approval".
+LIVE IS NEVER TURNED ON FROM HERE (8 Dec 2026). Every queued row is the user's own
+request, and applying ``live_enabled = 1`` flipped their own ``can_trade_live``
+flag. Owner rule: ordinary users paper trade, admins may trade live, and a grant is
+an admin's ``/grant_live`` on Telegram. An enable is acked with the stored value and
+``live_rejected: "admin_only"``; a disable still applies, because it only de-risks
+and the website's Emergency stop relies on it. The ack reports ``allowlisted``
+separately, as before.
 
 PAUSE-TO-PAPER IS GATED THE SAME WAY, AND WAS NOT
 --------------------------------------------------
@@ -85,8 +88,25 @@ def process_pending_controls(rows, store,
             live = _coerce_bool(r.get("live_enabled"))
             paused = _coerce_bool(r.get("paused"))
             margin = r.get("max_margin")
+            live_rejected = None
             if live is not None:
-                store.set_live_trading(tg, live)
+                # ENABLING IS NEVER APPLIED FROM HERE. Every row is the user's
+                # own `POST /api/controls` (the table has no "requested by"
+                # column), so applying `True` let a web user grant themselves
+                # live trading. Owner rule since 8 Dec 2026: ordinary users
+                # paper trade, and a grant is an admin's act (`/grant_live` on
+                # Telegram). DISABLING still applies: it only de-risks, and the
+                # website's Emergency stop (/api/controls/stop) relies on it.
+                # The ack below re-reads the store, so it reports what the bot
+                # holds, never what was asked for.
+                if live:
+                    live_rejected = "admin_only"
+                    log.warning(
+                        "control pull: user %s asked the website to turn live "
+                        "trading ON — NOT applied; live access is granted by "
+                        "an admin with /grant_live", tg)
+                else:
+                    store.set_live_trading(tg, False)
             paused_rejected = None
             if paused is not None:
                 # Storing a True the engine will ignore is what made the website
@@ -136,6 +156,8 @@ def process_pending_controls(rows, store,
                 "venues_mode": _multi_venue_mode(),
                 "ok": True,
             }
+            if live_rejected:
+                ack["live_rejected"] = live_rejected
             if paused_rejected:
                 ack["paused_rejected"] = paused_rejected
             acks.append(ack)

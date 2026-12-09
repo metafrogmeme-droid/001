@@ -14,6 +14,15 @@ again at press time. The plan card names the account, the button carries
 its owner tag, and the sealed record names it — so a plan built over one
 book cannot execute against another, whoever taps.
 
+SINCE 8 DECEMBER 2026 THE CALLER IS AN ADMIN. The owner's rule is that
+ordinary users paper trade and admins may trade live; /stake moves real
+funds on a linked Bitget Earn account and there is no paper Earn, so
+`stake` is held by admin alone. The resolver still reads whose account a
+caller's action is over, and the presser here is an admin who is not the
+operator and linked their own keys (`LINKED_ADMIN`). A trader's press is
+refused by role before any account is resolved, asserted beside each money
+path (and across every door in tests/test_stake_is_admin_only.py).
+
 THE FIXTURE IS ASYMMETRIC ON PURPOSE. The operator's free margin is planted
 at $1,000 and the caller's at $250, the operator's client is built from one
 key and the caller's from another, and every card assertion reads the
@@ -48,6 +57,9 @@ from tests.test_free_text_obeys_the_role_gate import OPERATOR, STRANGER, TRADER,
 
 ROOT = Path(__file__).resolve().parent.parent
 CALLER_KEY, CALLER_SECRET = "caller-api-key", "caller-api-secret"
+#: An admin who is not the operator and linked their own Bitget keys: the
+#: caller whose own book a stake is over, now that only admin holds `stake`.
+LINKED_ADMIN = "7777"
 OP_CLIENT = SimpleNamespace(_api_key="operator-api-key", has_credentials=True)
 FP = "BG-1a2b…f9"
 
@@ -234,9 +246,13 @@ def _yield_class():
 
 
 class _Users:
-    """The store the mixin asks: who is revoked, who holds `stake`."""
+    """The store the mixin asks: who is revoked, who holds `stake`.
 
-    def __init__(self, role="trader", revoked=False, denial=None, raise_revoked=False):
+    Who holds a permission is read from the REAL role table, so the bare
+    host's gate answers what the product's gate answers; a planted `denial`
+    overrides it only where a test names one."""
+
+    def __init__(self, role="admin", revoked=False, denial=None, raise_revoked=False):
         self.role, self.revoked, self.denial, self.raise_revoked = role, revoked, denial, raise_revoked
 
     def live_trading_revoked(self, uid):
@@ -245,13 +261,17 @@ class _Users:
         return self.revoked
 
     def permission_denial(self, uid, command):
-        return self.denial
+        if self.denial is not None:
+            return self.denial
+        from bot.utils.user_store import ROLE_PERMISSIONS
+        perms = ROLE_PERMISSIONS.get(self.role, set())
+        return None if ("*" in perms or command in perms) else "role"
 
     def get(self, uid):
         return {"role": self.role}
 
 
-def _host(monkeypatch, store, *, uid=TRADER, is_admin=False, users=None,
+def _host(monkeypatch, store, *, uid=LINKED_ADMIN, is_admin=True, users=None,
           caller_balance=None, caller_fetch_raises=False, fallback_to_operator=False,
           op_client=OP_CLIENT, live=True):
     """Bind the real command group onto a bare host with an ASYMMETRIC world:
@@ -288,13 +308,20 @@ def _host(monkeypatch, store, *, uid=TRADER, is_admin=False, users=None,
     engine.balance_view_executor = _bve
 
     guarded: list[str] = []
+    users = users or _Users()
 
     async def _guard(update, command="", ctx=None):
+        # The role half of the real `_guard`: refuse, say so, run nothing.
         guarded.append(command)
+        denial = users.permission_denial(uid, command)
+        if denial:
+            from bot.formatters.onboarding import permission_denied_notice
+            sent.append((permission_denied_notice(command, users.role, denial), None))
+            return False
         return True
 
     host = SimpleNamespace(
-        engine=engine, users=users or _Users(), sent=sent, guarded=guarded,
+        engine=engine, users=users, sent=sent, guarded=guarded,
         _send=_send, _guard=_guard, _is_admin=lambda update: is_admin,
         _get_tg_id=lambda update: uid, _lang=lambda update: "en",
         _yield_client=lambda: op_client, caller_exec=caller_exec,
@@ -337,7 +364,16 @@ def _buttons(markup):
 
 class TestThePlanCard:
     @pytest.mark.asyncio
-    async def test_a_linked_traders_plan_is_over_their_own_book(self, monkeypatch):
+    async def test_a_linked_admins_plan_is_over_their_own_book_and_a_trader_gets_none(self, monkeypatch):
+        # The stricter arm first: a linked trader is refused by role, and no
+        # account, margin or plan is read for them.
+        refused = _host(monkeypatch, _linked(), uid=TRADER, is_admin=False,
+                        users=_Users(role="trader"))
+        seen = _plant_build(monkeypatch)
+        await refused._cmd_stake(*_update_obj())
+        assert refused.guarded == ["stake"] and "needs a higher role" in refused.sent[-1][0]
+        assert seen == [] and refused.engine.balance_view_calls == []
+
         host = _host(monkeypatch, _linked())
         seen = _plant_build(monkeypatch)
         await host._cmd_stake(*_update_obj())
@@ -347,8 +383,8 @@ class TestThePlanCard:
         assert "$250.00" in card and "1,000" not in card, card
         assert "the operator's" not in card
         assert seen == [(CALLER_KEY, 250.0)], "THE DEFECT: built over the operator's keys or margin"
-        assert host.engine.balance_view_calls == [TRADER]
-        assert "yld:s:USDT:" + TRADER in _buttons(markup)
+        assert host.engine.balance_view_calls == [LINKED_ADMIN]
+        assert "yld:s:USDT:" + LINKED_ADMIN in _buttons(markup)
         assert "yld:s:USDT:op" not in _buttons(markup)
 
     @pytest.mark.asyncio
@@ -407,14 +443,16 @@ class TestThePlanCard:
         assert seen == [(CALLER_KEY, 250.0)]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("store,is_admin,expect", [
-        (_Store("absent"), False, "/connect"),
-        (_Store("unreadable"), False, "cannot read them"),
-        (_linked(venue="bybit"), False, "Bitget-only"),
-        (_Store("absent", raise_on=("state",)), False, "could not be asked"),
+    # An admin with no link of their own and no operator keys replaces the
+    # trader told to /connect: since 8 Dec 2026 no trader reaches the card.
+    @pytest.mark.parametrize("store,op_client,expect", [
+        (_Store("absent"), None, "No operator Bitget keys"),
+        (_Store("unreadable"), OP_CLIENT, "cannot read them"),
+        (_linked(venue="bybit"), OP_CLIENT, "Bitget-only"),
+        (_Store("absent", raise_on=("state",)), OP_CLIENT, "could not be asked"),
     ])
-    async def test_a_refused_caller_has_nothing_read(self, monkeypatch, store, is_admin, expect):
-        host = _host(monkeypatch, store, is_admin=is_admin)
+    async def test_a_refused_caller_has_nothing_read(self, monkeypatch, store, op_client, expect):
+        host = _host(monkeypatch, store, op_client=op_client)
         seen = _plant_build(monkeypatch)
         await host._cmd_stake(*_update_obj())
         assert seen == [] and host.engine.balance_view_calls == []
@@ -423,7 +461,7 @@ class TestThePlanCard:
         assert host.sent[-1][1] is None, "a refusal carries no button"
 
     @pytest.mark.asyncio
-    async def test_a_revoked_trader_is_refused_before_any_read(self, monkeypatch):
+    async def test_a_revoked_admin_is_refused_before_any_read(self, monkeypatch):
         host = _host(monkeypatch, _linked(), users=_Users(revoked=True))
         seen = _plant_build(monkeypatch)
         await host._cmd_stake(*_update_obj())
@@ -444,7 +482,7 @@ class TestThePlanCard:
         card, markup = host.sent[-1]
         assert "your linked Bitget" in card and "$250.00" in card
         assert seen == [(CALLER_KEY, 250.0)]
-        assert f"yldf:1:USDT:fix90:90:{TRADER}" in _buttons(markup)
+        assert f"yldf:1:USDT:fix90:90:{LINKED_ADMIN}" in _buttons(markup)
 
     @pytest.mark.asyncio
     async def test_nothing_stakeable_still_names_the_account(self, monkeypatch):
@@ -487,16 +525,22 @@ class TestTheHoldingsCard:
         await host._cmd_unstake(*_update_obj())
         card, markup = host.sent[-1]
         assert "your linked Bitget" in card
-        assert f"yld:r:7001:{TRADER}" in _buttons(markup)
+        assert f"yld:r:7001:{LINKED_ADMIN}" in _buttons(markup)
 
     @pytest.mark.asyncio
     async def test_a_refused_caller_has_no_holdings_read(self, monkeypatch):
-        host = _host(monkeypatch, _Store("absent"))
+        host = _host(monkeypatch, _Store("absent"), op_client=None)
         asked = []
         monkeypatch.setattr("bot.core.yield_radar.fetch_savings_assets",
                             lambda client: asked.append(1))
         await host._cmd_unstake(*_update_obj())
-        assert asked == [] and "/connect" in host.sent[-1][0]
+        assert asked == [] and "No operator Bitget keys" in host.sent[-1][0]
+        # ...and a trader is refused by role before the store is asked at all.
+        store = _linked()
+        trader = _host(monkeypatch, store, uid=TRADER, is_admin=False, users=_Users(role="trader"))
+        await trader._cmd_unstake(*_update_obj())
+        assert asked == [] and store.asked == []
+        assert "needs a higher role" in trader.sent[-1][0]
 
 
 # ── the button: the presser's role, the presser's keys, the plan's tag ──────
@@ -505,7 +549,7 @@ class TestTheButtonAccount:
     @pytest.mark.asyncio
     async def test_the_plans_owner_may_press_it(self, monkeypatch):
         host = _host(monkeypatch, _linked())
-        acct = await host._earn_button_account(SimpleNamespace(), TRADER)
+        acct = await host._earn_button_account(SimpleNamespace(), LINKED_ADMIN)
         assert acct is not None and acct.state == "caller" and acct.client._api_key == CALLER_KEY
         assert host.sent == []
 
@@ -528,10 +572,12 @@ class TestTheButtonAccount:
         assert host2.sent[-1][0] == EARN_TAG_MISMATCH
 
     @pytest.mark.asyncio
-    async def test_a_presser_without_the_permission_is_refused_before_the_store_is_asked(self, monkeypatch):
+    @pytest.mark.parametrize("uid,role", [(STRANGER, "paper"), (TRADER, "trader")])
+    async def test_a_presser_without_the_permission_is_refused_before_the_store_is_asked(
+            self, monkeypatch, uid, role):
         store = _linked()
-        host = _host(monkeypatch, store, uid=STRANGER, users=_Users(role="paper", denial="role"))
-        acct = await host._earn_button_account(SimpleNamespace(), STRANGER)
+        host = _host(monkeypatch, store, uid=uid, is_admin=False, users=_Users(role=role))
+        acct = await host._earn_button_account(SimpleNamespace(), uid)
         assert acct is None
         assert "needs a higher role" in host.sent[-1][0]
         assert store.asked == [], "no account is resolved for a refused role"
@@ -539,7 +585,7 @@ class TestTheButtonAccount:
     @pytest.mark.asyncio
     async def test_a_presser_whose_keys_stopped_decrypting_is_told_so(self, monkeypatch):
         host = _host(monkeypatch, _Store("unreadable"))
-        acct = await host._earn_button_account(SimpleNamespace(), TRADER)
+        acct = await host._earn_button_account(SimpleNamespace(), LINKED_ADMIN)
         assert acct is None and "cannot read them" in host.sent[-1][0]
 
 
@@ -548,6 +594,8 @@ class TestTheButtonAccount:
 @pytest.fixture
 def bot(tmp_path):
     h = _handler(tmp_path)
+    h.users.register(LINKED_ADMIN, name="Linked admin")
+    h.users.authorize(LINKED_ADMIN, role="admin", by=OPERATOR)
     for mod in ("bot.skills.telegram_handler", "bot.core.engine"):
         mc = patch(f"{mod}.CONFIG").start()
         mc.telegram.chat_id = OPERATOR
@@ -610,14 +658,18 @@ def _arm(monkeypatch, bot, store):
 
 class TestTheTap:
     @pytest.mark.asyncio
-    async def test_a_traders_tap_executes_with_their_keys_and_the_record_names_them(self, monkeypatch, bot):
+    async def test_a_linked_admins_tap_executes_with_their_keys_and_the_record_names_them(self, monkeypatch, bot):
         records, moved = _arm(monkeypatch, bot, _linked())
+        # A linked TRADER's identical tap is refused by role and moves
+        # nothing (ordinary users paper trade, since 8 Dec 2026).
         await bot._handle_callback(_tap(TRADER, f"yld:s:USDT:{TRADER}"), None)
+        assert moved == [] and "needs a higher role" in bot.sent[-1]
+        await bot._handle_callback(_tap(LINKED_ADMIN, f"yld:s:USDT:{LINKED_ADMIN}"), None)
         assert moved == [("stake", CALLER_KEY, "USDT", 250.0)], moved
         msg, kw = next(r for r in records if kw_is(r[1], "earn_action"))
         assert kw["result"] == "OK"
-        assert kw["data"]["account"] == TRADER and kw["data"]["key"] == FP
-        assert kw["data"]["venue"] == EARN_VENUE and kw["data"]["by"] == TRADER
+        assert kw["data"]["account"] == LINKED_ADMIN and kw["data"]["key"] == FP
+        assert kw["data"]["venue"] == EARN_VENUE and kw["data"]["by"] == LINKED_ADMIN
         assert CALLER_KEY not in str(kw["data"]) and CALLER_SECRET not in str(kw["data"])
         assert "your linked Bitget" in bot.sent[-1] and "subscribed" in bot.sent[-1]
 
@@ -629,15 +681,18 @@ class TestTheTap:
         assert not any(kw_is(kw, "earn_action") for _m, kw in records)
 
     @pytest.mark.asyncio
-    async def test_a_trader_tapping_the_operators_button_moves_nothing(self, monkeypatch, bot):
+    async def test_a_linked_admin_tapping_the_operators_button_moves_nothing(self, monkeypatch, bot):
         _records, moved = _arm(monkeypatch, bot, _linked())
-        await bot._handle_callback(_tap(TRADER, "yld:s:USDT:op"), None)
+        await bot._handle_callback(_tap(LINKED_ADMIN, "yld:s:USDT:op"), None)
         assert moved == [] and bot.sent[-1] == EARN_TAG_MISMATCH
+        # A trader never reaches the tag check: the role gate refuses first.
+        await bot._handle_callback(_tap(TRADER, "yld:s:USDT:op"), None)
+        assert moved == [] and "needs a higher role" in bot.sent[-1]
 
     @pytest.mark.asyncio
     async def test_a_button_from_before_tags_existed_moves_nothing(self, monkeypatch, bot):
         _records, moved = _arm(monkeypatch, bot, _linked())
-        await bot._handle_callback(_tap(TRADER, "yld:s:USDT"), None)
+        await bot._handle_callback(_tap(LINKED_ADMIN, "yld:s:USDT"), None)
         assert moved == [] and bot.sent[-1] == EARN_TAG_MISMATCH
 
     @pytest.mark.asyncio
@@ -660,27 +715,31 @@ class TestTheTap:
     async def test_a_redeem_tap_is_the_same_gate(self, monkeypatch, bot):
         records, moved = _arm(monkeypatch, bot, _linked())
         await bot._handle_callback(_tap(TRADER, f"yld:r:7001:{TRADER}"), None)
+        assert moved == [] and "needs a higher role" in bot.sent[-1]
+        await bot._handle_callback(_tap(LINKED_ADMIN, f"yld:r:7001:{LINKED_ADMIN}"), None)
         assert moved == [("redeem", CALLER_KEY, "7001")]
-        await bot._handle_callback(_tap(TRADER, "yld:r:7001:op"), None)
+        await bot._handle_callback(_tap(LINKED_ADMIN, "yld:r:7001:op"), None)
         assert len(moved) == 1 and bot.sent[-1] == EARN_TAG_MISMATCH
 
     @pytest.mark.asyncio
     async def test_the_fixed_lock_step_two_executes_with_the_pressers_keys(self, monkeypatch, bot):
         records, moved = _arm(monkeypatch, bot, _linked())
         await bot._handle_callback(_tap(TRADER, f"yldf:2:USDT:fix90:90:{TRADER}"), None)
+        assert moved == [] and "needs a higher role" in bot.sent[-1]
+        await bot._handle_callback(_tap(LINKED_ADMIN, f"yldf:2:USDT:fix90:90:{LINKED_ADMIN}"), None)
         assert moved == [("fixed", CALLER_KEY, "USDT", "fix90", 90, 250.0)]
         _m, kw = next(r for r in records if kw_is(r[1], "earn_action_fixed"))
-        assert kw["data"]["account"] == TRADER and kw["data"]["key"] == FP
+        assert kw["data"]["account"] == LINKED_ADMIN and kw["data"]["key"] == FP
         assert "your linked Bitget" in bot.sent[-1]
 
     @pytest.mark.asyncio
     async def test_the_fixed_lock_step_one_carries_the_tag_forward(self, monkeypatch, bot):
         _records, moved = _arm(monkeypatch, bot, _linked())
         _plant_build(monkeypatch, fixed=True)
-        await bot._handle_callback(_tap(TRADER, f"yldf:1:USDT:fix90:90:{TRADER}"), None)
+        await bot._handle_callback(_tap(LINKED_ADMIN, f"yldf:1:USDT:fix90:90:{LINKED_ADMIN}"), None)
         assert moved == []
         assert "FINAL CONFIRM" in bot.sent[-1] and "your linked Bitget" in bot.sent[-1]
-        assert f"yldf:2:USDT:fix90:90:{TRADER}" in "\n".join(_kb_data(bot))
+        assert f"yldf:2:USDT:fix90:90:{LINKED_ADMIN}" in "\n".join(_kb_data(bot))
 
     @pytest.mark.asyncio
     async def test_a_fixed_tap_by_the_wrong_account_moves_nothing(self, monkeypatch, bot):
@@ -749,11 +808,18 @@ class TestTheReads:
 # ── the tables, the words, the shape ─────────────────────────────────────────
 
 class TestTheTables:
-    def test_stake_is_a_trader_permission_and_the_commands_carry_it(self):
-        from bot.utils.user_store import ROLE_PERMISSIONS, VOUCHED_ONLY_PERMISSIONS
-        assert "stake" in ROLE_PERMISSIONS["trader"] and "stake" in VOUCHED_ONLY_PERMISSIONS
-        for role in ("paper", "viewer", "pending"):
-            assert "stake" not in ROLE_PERMISSIONS[role]
+    def test_stake_is_admin_only_and_the_commands_carry_it(self):
+        from bot.utils.user_store import (
+            ROLE_PERMISSIONS,
+            VOUCHED_ONLY_PERMISSIONS,
+            is_admin_only_permission,
+        )
+        # Until 8 Dec 2026 trader held it. Ordinary users paper trade now,
+        # and there is no paper Earn, so admin's wildcard alone holds it.
+        assert "stake" not in VOUCHED_ONLY_PERMISSIONS
+        for role in ("trader", "paper", "viewer", "pending"):
+            assert "stake" not in ROLE_PERMISSIONS[role], role
+        assert ROLE_PERMISSIONS["admin"] == {"*"} and is_admin_only_permission("stake")
         src = (ROOT / "bot" / "skills" / "yield_commands.py").read_text(encoding="utf-8")
         tree = ast.parse(src)
         guards = {}
@@ -795,21 +861,24 @@ class TestTheTables:
             assert body.count("_earn_button_account(") == 1, prefix
             assert "earn.record()" in body, prefix
 
-    def test_the_catalogue_and_the_prompt_stopped_saying_admin_only(self):
+    def test_the_catalogue_and_the_prompt_say_admins_only_and_never_the_trader_role(self):
         from bot.skills.chat_runtime import _CHAT_CANNOT_ACT_RULE, act_intent_notice
         from bot.skills.command_catalog import all_entries
         entries = all_entries()
         for name in ("stake", "unstake"):
             title, audience, desc = entries[name]
-            assert audience == "user", (name, audience)
-            assert "operator" not in desc.lower()
-        assert "admin-only" not in _CHAT_CANNOT_ACT_RULE
+            # Listed for admins only: a non-admin's /help must not offer a
+            # command the role gate refuses them.
+            assert audience == "admin", (name, audience)
+            assert "operator" not in desc.lower(), "the admin's OWN linked account first"
+        assert "trader role" not in _CHAT_CANNOT_ACT_RULE
+        assert "admins only" in _CHAT_CANNOT_ACT_RULE
         assert "/connect" not in _CHAT_CANNOT_ACT_RULE, (
             "the rule is one string every surface reads — the linking door is "
             "the notice's, per surface, never the rule's")
         for surface in ("telegram", "web"):
             n = act_intent_notice("stake", None, surface, verb="stake")
-            assert "trader role" in n and "admin-only" not in n
+            assert "trader role" not in n and "Blocked by your rule: only admins stake" in n
         # The linking door is the SURFACE's own: /connect on Telegram; on the
         # web the dashboard's step, because the web chat cannot run /connect
         # and a slash command named to it is a door painted on a wall
