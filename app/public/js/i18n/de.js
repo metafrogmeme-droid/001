@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "Engine"],
   ["vh.engine.sub", "Die autonome RUNECLAW-Engine, live"],
   ["vh.account.title", "Konto"],
-  ["vh.account.sub", "Profil, Verbindungen und Live-Handelssteuerung"],
+  ["vh.account.sub", "Profil, Verbindungen und Handelssteuerung"],
   ["vh.leaderboard.title", "Bestenliste"],
   ["vh.leaderboard.sub", "Freiwillige Ränge nach Rendite % — anonyme Namen, keine Geldbeträge"],
   ["vh.lab.title", "Strategielabor"],

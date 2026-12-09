@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "엔진"],
   ["vh.engine.sub", "자율 RUNECLAW 엔진, 가동 중"],
   ["vh.account.title", "계정"],
-  ["vh.account.sub", "프로필, 연결, 실거래 설정"],
+  ["vh.account.sub", "프로필, 연결, 거래 설정"],
   ["vh.leaderboard.title", "순위표"],
   ["vh.leaderboard.sub", "선택 참여, 수익률 % 순 — 익명 핸들, 금액 비표시"],
   ["vh.lab.title", "전략 랩"],

@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "エンジン"],
   ["vh.engine.sub", "自律型 RUNECLAW エンジン、稼働中"],
   ["vh.account.title", "アカウント"],
-  ["vh.account.sub", "プロフィール、連携、ライブ取引の設定"],
+  ["vh.account.sub", "プロフィール、連携、取引の設定"],
   ["vh.leaderboard.title", "ランキング"],
   ["vh.leaderboard.sub", "参加は任意、収益率％順 — 匿名ハンドル、金額表示なし"],
   ["vh.lab.title", "ストラテジーラボ"],

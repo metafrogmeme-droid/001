@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "Motor"],
   ["vh.engine.sub", "O motor autônomo da RUNECLAW, ao vivo"],
   ["vh.account.title", "Conta"],
-  ["vh.account.sub", "Perfil, conexões e controles de trading real"],
+  ["vh.account.sub", "Perfil, conexões e controles de trading"],
   ["vh.leaderboard.title", "Classificação"],
   ["vh.leaderboard.sub", "Ranking opcional por % de retorno — apelidos anônimos, sem valores"],
   ["vh.lab.title", "Laboratório de estratégias"],

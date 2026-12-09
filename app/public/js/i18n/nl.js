@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "Motor"],
   ["vh.engine.sub", "De autonome RUNECLAW-motor, live"],
   ["vh.account.title", "Account"],
-  ["vh.account.sub", "Profiel, koppelingen en live-handelsinstellingen"],
+  ["vh.account.sub", "Profiel, koppelingen en handelsinstellingen"],
   ["vh.leaderboard.title", "Klassement"],
   ["vh.leaderboard.sub", "Vrijwillige rangschikking op rendement % — anonieme namen, geen bedragen"],
   ["vh.lab.title", "Strategielab"],

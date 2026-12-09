@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "Motor"],
   ["vh.engine.sub", "Otonom RUNECLAW motoru, canlı"],
   ["vh.account.title", "Hesap"],
-  ["vh.account.sub", "Profil, bağlantılar ve canlı işlem kontrolleri"],
+  ["vh.account.sub", "Profil, bağlantılar ve işlem kontrolleri"],
   ["vh.leaderboard.title", "Sıralama tablosu"],
   ["vh.leaderboard.sub", "İsteğe bağlı, yüzde getiriye göre sıralama — anonim rumuzlar, tutar gösterilmez"],
   ["vh.lab.title", "Strateji Laboratuvarı"],

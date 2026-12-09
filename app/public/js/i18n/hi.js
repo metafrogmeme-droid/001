@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "इंजन"],
   ["vh.engine.sub", "स्वायत्त RUNECLAW इंजन, लाइव"],
   ["vh.account.title", "खाता"],
-  ["vh.account.sub", "प्रोफ़ाइल, कनेक्शन और लाइव-ट्रेडिंग नियंत्रण"],
+  ["vh.account.sub", "प्रोफ़ाइल, कनेक्शन और ट्रेडिंग नियंत्रण"],
   ["vh.leaderboard.title", "लीडरबोर्ड"],
   ["vh.leaderboard.sub", "रिटर्न % के अनुसार ऑप्ट-इन रैंक — गुमनाम हैंडल, कोई डॉलर राशि नहीं"],
   ["vh.lab.title", "Strategy Lab"],

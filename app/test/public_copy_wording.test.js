@@ -629,15 +629,15 @@ const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\
 /** Each excused piece of copy: its file, a phrase it holds, and why. Two-way, like the lists above. */
 const LIVE_EXCEPTIONS = [
   { file: 'app/public/js/dashboard.js', has: 'Go live',
-    why: 'the checklist\'s live step, which the dashboard shows only to an account the operator approved '
-      + '(`approved`, from /controls/status allowlisted); every other member\'s ladder ends at Telegram.' },
+    why: 'the checklist\'s live step, which the dashboard shows only to an admin (`approved`, the plan /me '
+      + 'reads from the database); every other member\'s ladder ends at Telegram.' },
   { file: 'app/public/js/dashboard.js', has: 'Live-on-your-own-keys checklist',
     why: 'the Account view\'s readout of the bot\'s per-user live gate (/api/authority live_checklist): it '
       + 'reports each precondition the bot checks, and offers nothing.' },
   { file: 'app/public/js/dashboard.js', has: 'before any live trade on your own keys',
     why: 'the custody badge of that same readout: what the bot\'s per-user gate requires, not an offer of it.' },
   { file: 'app/public/js/dashboard.js', has: 'unlock exchange connections',
-    why: 'the checklist\'s Telegram hint for an approved account, whose next step (connect an exchange) needs '
+    why: 'the checklist\'s Telegram hint for an admin, whose next step (connect an exchange) needs '
       + 'Telegram first; every other member reads dd.chk_tg_h_paper, which offers alerts and chat only.' },
   { file: 'app/content/docs/getting-started.md', has: 'live',
     why: 'the guide to running your own copy of the bot: its operator goes live on their own install.' },
@@ -650,8 +650,8 @@ const LIVE_EXCEPTIONS = [
       + 'is conditional ("where the product offers live trading") and its wording is the owner\'s.' },
 ];
 const DICT_LIVE_EXCEPTIONS = {
-  'dd.chk_live_l': 'the checklist\'s "Go live" step label, shown only to an account the operator approved.',
-  'dd.chk_tg_h': 'the checklist\'s Telegram hint for an approved account only (exchange connections need Telegram first); '
+  'dd.chk_live_l': 'the checklist\'s "Go live" step label, shown only to an admin.',
+  'dd.chk_tg_h': 'the checklist\'s Telegram hint for an admin only (exchange connections need Telegram first); '
     + 'every other member reads dd.chk_tg_h_paper.',
 };
 /** The dictionary keys that carry the owner's sentence, and where in each it sits. */

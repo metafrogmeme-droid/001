@@ -2486,7 +2486,7 @@
   ["vh.engine.title", "引擎"],
   ["vh.engine.sub", "自主運行的 RUNECLAW 引擎，實時"],
   ["vh.account.title", "帳戶"],
-  ["vh.account.sub", "個人資料、連接與實盤交易控制"],
+  ["vh.account.sub", "個人資料、連接與交易控制"],
   ["vh.leaderboard.title", "排行榜"],
   ["vh.leaderboard.sub", "自願參與、按報酬率排名——匿名代號，不顯示金額"],
   ["vh.lab.title", "策略實驗室"],

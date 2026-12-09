@@ -1810,6 +1810,15 @@
       const traded = _haveTrades(pf) || (pf?.open_positions || []).length > 0;
       const liveReady = !!(ctl.data?.live_enabled && ctl.data?.allowlisted);
       const paused = !!ctl.data?.paused;
+      // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026). Every member
+      // paper trades; the bot places a live order for an admin alone. The
+      // exchange and live steps walked every member toward a live account
+      // the bot would not give them, so they are shown only to an admin
+      // (`plan`, which /me reads from the database: the reading
+      // lib/operator_view.js uses). Everyone else's ladder ends at Telegram,
+      // and says why. Not `allowlisted`: an approval the operator gave a
+      // member before 8 December does not make their confirms live.
+      const approved = me.data?.plan === 'admin';
 
       // Ordered onboarding ladder. `locked` steps can't be started until an
       // earlier prerequisite is met (Go live needs connected keys).
@@ -1825,8 +1834,8 @@
         // order sent users into a 409 dead-end).
         { key: 'tg', done: linked, label: T('dd.cta_tg', 'Link Telegram'),
           // Exchange connections need Telegram first, which matters only to an
-          // account that will see the exchange step (`approved`, below).
-          hint: ctl.data?.allowlisted === true
+          // account that will see the exchange step (`approved`, above).
+          hint: approved
             ? T('dd.chk_tg_h', 'Get trade alerts, chat with the agent — and unlock exchange connections.')
             : T('dd.chk_tg_h_paper', 'Get trade alerts and chat with the agent on Telegram.'),
           cta: { label: T('dd.cta_tg', 'Link Telegram'), href: '#account/atg' } },
@@ -1838,13 +1847,6 @@
             : T('dd.chk_live_off', 'Needs connected keys, your live toggle, and operator approval.'),
           cta: { label: T('dd.cta_live', 'Review live controls'), href: '#account/actl' } },
       ];
-      // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026). Every member
-      // paper trades; the bot places a live order for an admin alone. The
-      // exchange and live steps walked every member toward a live account
-      // the bot would not give them, so they are shown only to an account
-      // the operator has approved (`allowlisted`, read from /controls/status
-      // above). Everyone else's ladder ends at Telegram, and says why.
-      const approved = ctl.data?.allowlisted === true;
       const steps = approved ? ladder : ladder.filter((s) => s.key !== 'keys' && s.key !== 'live');
       const adminOnly = approved ? ''
         : `<p class="small muted mt-2" data-chk-admin-only>${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</p>`;
@@ -4203,7 +4205,7 @@
       if (!el) return;
       if (pf && pf.linked === false) {
         el.innerHTML = `<div class="section-note"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
-          Paper mode — trades execute on your paper portfolio. Live trading requires a linked Telegram account and operator approval.</div>`;
+          Paper mode — trades execute on your paper portfolio. ${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</div>`;
       }
     });
 
@@ -4594,7 +4596,7 @@
       const out = TC ? TC.outcome(r) : { kind: r.ok ? 'unread' : 'failed', text: (r.data && r.data.result_html) || '' };
       if (out.kind === 'failed') {
         const reason = r.data?.error === 'live_not_enabled'
-          ? `Live trading not enabled: ${r.data?.detail || 'your toggle + operator approval needed'}.`
+          ? `Live trading not enabled: ${r.data?.detail || 'live trading is admin-only'}.`
           : (r.data?.detail || r.data?.error || 'Confirm failed.');
         msg.innerHTML = `<span class="neg">${esc(reason)}</span>`;
         return;
@@ -6112,7 +6114,7 @@
 
   /* ═══════════════ ACCOUNT ═══════════════ */
   async function renderAccount() {
-    container.innerHTML = viewHead('Account', 'Profile, connections, and live-trading controls');
+    container.innerHTML = viewHead('Account', 'Profile, connections and trading controls');
     if (!LOGGED_IN) {
       container.insertAdjacentHTML('beforeend', `<section class="panel">${loginGate('Log in to manage your account and connections.')}</section>`);
       return;
@@ -6132,6 +6134,11 @@
     const me = await fetchJSON('/api/auth/me').catch(() => null);
     if (me?.data?.plan === 'admin') self.__rcAdmin = true;
     const linked = !!me?.data?.telegram_linked;
+    // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026): the bot places a
+    // live order for an admin alone, so nothing here offers or claims live to
+    // anyone else. The plan is the website's reading of who that is (the
+    // same one lib/operator_view.js reads; /me answers it from the database).
+    const admin = me?.data?.plan === 'admin';
 
     // Yield radar — OPERATOR report (real account idle balances), so the
     // panel only exists for admin-plan users; the API re-checks server-side.
@@ -6776,7 +6783,7 @@
     renderPanel(C('aprof'), async () => {
       mustRead(me);
       return `<div class="kv-row"><span>Email</span><b style="font-family:var(--font-ui)">${esc(me.data.email || '—')}</b></div>
-        <div class="kv-row"><span>Mode</span><b><span class="chip chip--paper">PAPER</span>${linked ? ' <span class="chip chip--gold">LIVE-CAPABLE</span>' : ''}</b></div>
+        <div class="kv-row"><span>Mode</span><b><span class="chip chip--paper">PAPER</span>${linked && admin ? ' <span class="chip chip--gold">LIVE-CAPABLE</span>' : ''}</b></div>
         <button class="btn btn--ghost btn--sm mt-3" id="logoutBtn">Log out</button>`;
     }, { empty: { text: 'Could not load your profile.' } });
 
@@ -7083,12 +7090,14 @@
       const liveEff = c.live_enabled && c.allowlisted;
       return `<div class="row mb-3">
           ${liveEff ? `<span class="chip chip--live">● ${esc(T('ctl.live_on', 'LIVE ON'))}</span>`
-            : c.live_enabled ? `<span class="chip chip--warn">⏳ ${esc(T('ctl.pending_approval', 'ON — pending operator approval'))}</span>`
+            // A member's toggle waits on no approval: live is admin-only, and
+            // without the allowlist the bot places nothing live for anyone.
+            : c.live_enabled && admin ? `<span class="chip chip--warn">⏳ ${esc(T('ctl.pending_approval', 'ON — pending operator approval'))}</span>`
             : `<span class="chip chip--paper">${esc(T('ctl.paper', 'PAPER'))}</span>`}
           ${c.pending ? `<span class="chip">${esc(T('ctl.applying', 'applying…'))}</span>` : ''}
         </div>
         <div class="stack">
-          <label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${esc(T('ctl.needs_approval', '(also needs operator approval)'))}</span></label>
+          <label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${admin ? esc(T('ctl.needs_approval', '(also needs operator approval)')) : esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</span></label>
           <label class="switch"><input type="checkbox" id="ctlPause" ${c.paused ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.pause', 'Pause — route everything to paper'))}</label>
           <div class="field" style="max-width:220px"><label for="ctlMargin">${esc(T('ctl.max_margin', 'Max margin per trade ($, 0 = no cap)'))}</label>
             <input class="input input--num" id="ctlMargin" type="number" min="0" step="1" value="${c.max_margin != null ? c.max_margin : ''}"></div>

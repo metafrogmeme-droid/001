@@ -2528,7 +2528,7 @@
     "vh.engine.title": { en: "Engine" },
     "vh.engine.sub": { en: "The autonomous RUNECLAW engine, live" },
     "vh.account.title": { en: "Account" },
-    "vh.account.sub": { en: "Profile, connections, and live-trading controls" },
+    "vh.account.sub": { en: "Profile, connections and trading controls" },
     "vh.leaderboard.title": { en: "Leaderboard" },
     "vh.leaderboard.sub": { en: "Opt-in ranks by return % — anonymous handles, no dollar amounts" },
     "vh.lab.title": { en: "Strategy Lab" },
@@ -2624,7 +2624,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"4ffe02db","zh":"6038d02d","pt":"61cc9a81","fr":"693bad09","de":"66785281","nl":"8633d5cc","ja":"be209d31","ko":"b37e74c9","ru":"30be76ca","tr":"a48513b4","it":"04ec4be3","hi":"db68c5c7","ar":"1448c08d"};
+  var CHUNKS = {"es":"3aa85995","zh":"a9a8c2e9","pt":"dacefa11","fr":"206d77ec","de":"b4de0886","nl":"6f86965c","ja":"7c516062","ko":"9db1e562","ru":"8a562aa3","tr":"077acf03","it":"eff649ed","hi":"dc93d059","ar":"8f617012"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

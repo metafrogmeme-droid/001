@@ -31846,8 +31846,13 @@ the public chat's greeting said to connect an exchange "to unlock live
 scans", and the Getting started checklist walked every member to "Connect an
 exchange" and "Go live". Every one of these now says "Paper
 trading for everyone. Live trading is admin-only.", in all fourteen
-languages, and the checklist shows those two steps only to an account
-`/api/controls/status` reports as `allowlisted`.
+languages. The checklist shows those two steps only to an admin (`plan`,
+which `/api/auth/me` reads from the database, the reading
+`app/lib/operator_view.js` uses), and the Account view's "LIVE-CAPABLE" chip,
+its "(also needs operator approval)" toggle note and its "pending operator
+approval" chip are an admin's alone. Not the allowlist: an approval the
+operator gave a member before 8 December does not make that member's
+confirms live.
 
 **The door decides what the copy may offer.** The copy was written when any
 member could arm live on their own keys, and nothing tied it to the flag
@@ -31857,9 +31862,10 @@ fails on one, or on a line saying a step unlocks live trading or an exchange
 connection, with named exceptions for the operator's own docs, the terms
 page and the authority envelope's readout. The admin-only line is read from
 the dictionary in each language, so a translation that drops it fails.
-`app/test/the_checklist_offers_live_only_to_an_approved_account.smoke.test.js`
-drives the real dashboard in both arms: a source scan cannot tell them apart,
-because both arms' text is in the bundle.
+`app/test/the_checklist_offers_live_only_to_an_admin.smoke.test.js` drives
+the real dashboard in both arms, with the plan and the allowlist crossed so
+the page cannot pass by reading the allowlist: a source scan cannot tell the
+arms apart, because both arms' text is in the bundle.
 
 **A card figure is the engine's figure.** The cap is 10x. The Arena's shared
 engine (`app/public/js/arena_engine.js` `MAX_LEVERAGE`) allowed 20x and the
