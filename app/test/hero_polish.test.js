@@ -1,10 +1,11 @@
 'use strict';
 /**
  * WEB3-POLISH surface 3 — the landing hero (public/index.html). Browser-only,
- * so source-asserted: the verified-track-record stat strip now paints an honest
- * number-free shimmer skeleton on first load (instead of a bare headline) and
- * clears it if there's nothing to show; the trust badges gain a staggered
- * entrance + hover lift. §4/honesty: the skeleton carries no numbers.
+ * so source-asserted. The record stat strip and its number-free shimmer
+ * skeleton left the hero on 9 Dec 2026 (the record is on /track); the latest
+ * sealed call took its place, and the same rule holds for it: its first paint
+ * carries no number and no placeholder hash, and no reply leaves it loading.
+ * The skeleton and trust-badge styles below stay in the shared stylesheet.
  */
 
 const test = require('node:test');
@@ -15,24 +16,34 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
 
-test('the hero stat strip paints a shimmer skeleton on first load', () => {
-  assert.match(html, /host\.innerHTML = '<span class="hero-stat-skel">/);
-  // skeleton is made visible immediately (defeats the [hidden] attribute)
-  assert.match(html, /host\.hidden = false; host\.style\.display = 'flex';/);
+test('the hero record strip and its skeleton are gone with the record', () => {
+  // The 9 Dec 2026 homepage replaced the record strip (trades, win rate, PF)
+  // with the latest sealed call; the record lives on /track. A skeleton left
+  // behind with no strip to fill would shimmer forever.
+  assert.ok(!html.includes('hero-stat-skel'), 'a hero-stat skeleton is back without its strip');
+  assert.ok(!html.includes('id="heroStats"'), 'the record strip is back on the homepage');
 });
 
-test('the skeleton clears on empty data and on fetch failure (no stranded shimmer)', () => {
-  assert.match(html, /function clearSkel\(\) \{ if \(host\) \{ host\.innerHTML = ''; host\.hidden = true;/);
-  assert.match(html, /var d = r && r\.ok && r\.data; if \(!d\) return clearSkel\(\);/);
-  assert.match(html, /if \(!rows\.length\) return clearSkel\(\);/);
-  assert.match(html, /\.catch\(function \(\) \{ clearSkel\(\); \}\);/);
+test('the sealed-call card ships in a number-free loading state', () => {
+  // Its first paint is a sentence, not a placeholder hash or a stand-in
+  // figure, and the receipt body stays hidden until a real one has loaded.
+  const card = html.slice(html.indexOf('<div class="sealed-call" id="latestCall"'),
+    html.indexOf('<a class="sc-record small"'));
+  assert.ok(card.length > 100, 'the sealed-call card is gone from the hero');
+  assert.match(card, /data-state="loading"/);
+  assert.match(card, /<p class="sc-status muted" id="lcStatus" data-i18n="home\.lc_loading">[^<0-9]+<\/p>/);
+  assert.match(card, /<div class="sc-body" id="lcBody" hidden>/);
+  assert.match(card, /<code class="sc-seal" id="lcSeal"><\/code>/,
+    'the seal ships empty: no placeholder hash before the read');
 });
 
-test('§4/honesty: the skeleton pills are empty (no numbers stand in for real data)', () => {
-  // The skeleton is built only from empty <span class="hero-stat-skel"></span>
-  // pills — there is no non-empty variant that could smuggle a fake figure.
-  assert.ok(html.includes('<span class="hero-stat-skel"></span>'), 'empty skeleton pill present');
-  assert.doesNotMatch(html, /<span class="hero-stat-skel">[^<]/, 'no skeleton pill carries content');
+test('the loading state cannot strand: every reply and every failure resolves it', () => {
+  // latest_sealed_call.test.js drives each arm; this pins that none is missing.
+  const src = html.slice(html.indexOf("var box = document.getElementById('latestCall');"));
+  assert.match(src, /if \(r\.status === 404\) return none\(\);/);
+  assert.match(src, /if \(!r\.ok\) return unreadable\(\);/);
+  assert.match(src, /return r\.json\(\)\.then\(render, unreadable\);/);
+  assert.match(src, /\.catch\(unreadable\);/);
 });
 
 test('the hero-stat skeleton is styled and reduced-motion safe', () => {

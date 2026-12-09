@@ -253,6 +253,57 @@
   </div>
 </section>
 
+<!-- MULTI-VENUE. Moved here from the homepage in the 9 December 2026
+     redesign. The site said "Bitget USDT-M futures" and nothing else, so
+     eight connectable venues and a cross-venue read looked like one exchange.
+
+     TWO CLAIMS, KEPT APART ON PURPOSE. You can CONNECT any one of the eight and
+     your live account trades there — that is per-user, one venue per account,
+     not eight at once, and saying otherwise would promise routing this does not
+     do. Separately, cross-venue funding (bot/core/cross_venue.py) pulls the
+     funding map from Bybit and Hyperliquid and merges it with Bitget's, so
+     crowd positioning is compared rather than assumed from one book.
+
+     THE SECOND CLAIM USED TO SAY "THE SCAN" DOES THAT, AND IT DOES NOT. Nothing
+     in bot/core/market_scanner.py, analyzer.py or engine.py imports
+     cross_venue; its only callers are _cmd_funding and _cmd_fundingscan, which
+     a user invokes. The copy said the engine reads several venues at once, in
+     fourteen languages, on a capability the scan has never had. It now says
+     what is true — compared when you ask for it — and names the THREE venues
+     the comparison actually covers rather than implying all eight.
+
+     The list is written out rather than fetched: it is indexable, it survives a
+     dead API, and app/test/venue_coverage.test.js derives the expected names
+     from app/lib/venues.js and fails if the two disagree — a count in prose is
+     the part that rots first. -->
+<section class="section section--dense reveal-on-scroll" id="venuesTease" aria-labelledby="venues-h">
+  <div class="section-head">
+    <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg> <span data-i18n="lp.venues_eyebrow">Multi-venue</span></div>
+    <h2 id="venues-h" data-i18n="lp.venues_h">Eight venues, not one exchange</h2>
+    <p class="muted" data-i18n="lp.venues_sub">Connect the exchange you already use. Funding across several of them, compared side by side.</p>
+  </div>
+  <ul class="venue-strip" aria-label="Supported venues" data-i18n-attr="aria-label:a11y.venues">
+      <li class="venue-chip" data-venue="bitget">Bitget</li>
+      <li class="venue-chip" data-venue="bybit">Bybit</li>
+      <li class="venue-chip" data-venue="bingx">BingX</li>
+      <li class="venue-chip" data-venue="okx">OKX</li>
+      <li class="venue-chip" data-venue="gate">Gate.io</li>
+      <li class="venue-chip" data-venue="kucoin">KuCoin Futures</li>
+      <li class="venue-chip" data-venue="hyperliquid">Hyperliquid (DEX)</li>
+      <li class="venue-chip" data-venue="paradex">Paradex (DEX)</li>
+  </ul>
+  <div class="venue-notes">
+    <p class="venue-note">
+      <svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg>
+      <span data-i18n="lp.venues_connect">Paper trading for everyone. Live trading is admin-only.</span>
+    </p>
+    <p class="venue-note">
+      <svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg>
+      <span data-i18n="lp.venues_read">Funding and positioning across Bitget, Bybit and Hyperliquid, compared side by side when you ask for it. When one book pays 0.01% and another pays 0.10%, the crowd is somewhere specific — a single-venue read cannot see that.</span>
+    </p>
+  </div>
+</section>
+
 <section class="section reveal-on-scroll" id="loopTease" aria-labelledby="how-h">
   <div class="section-head">
     <h2 id="how-h" data-i18n="lp.loop_h">One loop, running continuously</h2>
@@ -294,6 +345,10 @@
       <a href="/developers" data-i18n="nav.developers">Developers</a>
       <a href="/status" data-i18n="nav.status">Status</a>
       <a href="/gas" data-i18n="nav.gas">Live Gas</a>
+      <a href="/claw-record" data-i18n="cr.h1">The Claw Record</a>
+      <a href="/a" data-i18n="nav.claimed_agents">Claimed agents</a>
+      <a href="/guard" data-i18n="nav.guard">Claw Guard</a>
+      <a href="/scanner" data-i18n="nav.risk">Risk Scanner</a>
       <a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener" data-i18n="nav.tg_bot">Telegram bot</a>
       <a href="https://t.me/+VRNgsmkR5pszZTdk" target="_blank" rel="noopener" data-i18n="nav.community">Community</a>
       <a href="https://github.com/metafrogmeme-droid/001" target="_blank" rel="noopener">GitHub</a>
@@ -306,8 +361,8 @@
 
 
 
-<script src="/js/i18n-core.js?v=218"></script>
-<script src="/js/icons.js?v=6"></script>
+<script src="/js/i18n-core.js?v=220"></script>
+<script src="/js/icons.js?v=7"></script>
 <script src="/js/panel-error-model.js?v=7"></script>
 <script src="/js/app.js?v=18"></script>
 <script src="/js/ambient.js?v=3" defer></script>

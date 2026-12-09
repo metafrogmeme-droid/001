@@ -210,13 +210,19 @@ test('/2fa/status reports where THIS account\'s seed actually landed', async () 
   }
 });
 
-test('landing page carries the 2FA wiring', () => {
+test('landing page carries the 2FA log-in step; the dashboard carries enrolment', () => {
+  // Log-in stays on the homepage. Enrolment (setup, enable, backup codes,
+  // disable) moved with the account settings to the dashboard's Account view
+  // on 9 Dec 2026 (public/js/account-security.js, mounted by dashboard.js).
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const pub = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p), 'utf8');
+  const html = pub('index.html');
   assert.match(html, /login-2fa-box/, 'login second-step field');
   assert.match(html, /two_factor_required/, 'login handles the 2FA gate');
-  assert.match(html, /2fa\/setup/, 'account panel setup flow');
-  assert.match(html, /Backup codes — save them now/, 'backup codes shown once');
+  const settings = pub('js', 'account-security.js');
+  assert.match(settings, /2fa\/setup/, 'account settings setup flow');
+  assert.match(settings, /Backup codes — save them now/, 'backup codes shown once');
+  assert.match(pub('dashboard.html'), /<script src="\/js\/account-security\.js\?v=\d+" defer><\/script>/,
+    'the dashboard does not load the settings module');
 });

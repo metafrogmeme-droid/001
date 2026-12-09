@@ -95,6 +95,32 @@
     </section>
   </div>
 
+  <!-- Trade replay, moved here from the homepage in the 9 December 2026
+       redesign: it replays a trade from the same recorded history this page
+       aggregates. Ships hidden; js/theater.js reveals it only once a real
+       recorded trade has loaded. -->
+  <section class="section hidden section--tight" id="theaterSection" hidden aria-labelledby="theater-h">
+    <div class="section-head">
+      <h2 id="theater-h" data-i18n="lp.replay_h">Watch a real trade unfold</h2>
+      <p data-i18n="lp.replay_p">Replayed frame by frame from the engine's recorded log — a real entry, a real exit, real PnL. Wins and losses alike.</p>
+    </div>
+    <div class="card" id="theaterCard">
+      <div class="row" style="gap:var(--s2);flex-wrap:wrap;align-items:center;margin-bottom:var(--s2)">
+        <span class="badge" id="theaterBadge" data-i18n="lp.replay_badge">REAL RECORDED TRADE</span>
+        <b id="theaterTitle"></b>
+        <span class="muted small" id="theaterWhen"></span>
+        <button class="btn btn--sm" id="theaterReplay" type="button" style="margin-left:auto" data-i18n="lp.replay_btn">↺ Replay</button>
+      </div>
+      <div id="theaterStage" style="position:relative"></div>
+      <div class="row" style="gap:var(--s4);flex-wrap:wrap;margin-top:var(--s2)">
+        <span><span data-i18n="arena.th_entry">Entry</span> <b class="num" id="theaterEntry"></b></span>
+        <span><span data-i18n="arena.th_exit">Exit</span> <b class="num" id="theaterExit"></b></span>
+        <span><span data-i18n="lp.replay_return">Return</span> <b class="num" id="theaterPnl"></b></span>
+      </div>
+      <p class="muted small" style="margin-top:var(--s2)" data-i18n-html="lp.replay_note">From the same recorded history behind the <a href="/track">public track record</a>. Past results ≠ future results.</p>
+    </div>
+  </section>
+
   <section class="panel disclaimer">
     Past performance is not indicative of future results. Trading perpetual futures
     involves substantial risk of loss. This page reports the operator engine account
@@ -103,8 +129,9 @@
 </main>
 
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/icons.js?v=6"></script>
+<script src="/js/icons.js?v=7"></script>
 <script src="/js/record-age.js?v=1"></script>
+<script src="/js/theater.js?v=3" defer></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -130,8 +157,8 @@
   badge.textContent = d.mode || 'MODE UNKNOWN';
   if (d.mode === 'LIVE') badge.classList.add('live');
   // "updated" is when this copy of the record was made and says nothing about
-  // the trades in it, so the newest close's age goes beside it, worded as the
-  // landing page words it (record-age.js). No age prints nothing.
+  // the trades in it, so the newest close's age goes beside it, in the one
+  // sentence record-age.js words. No age prints nothing.
   const RA = window.RecordAge;
   const age = RA ? RA.lastCloseText(s.last_close_age_days) : '';
   $('genAt').textContent = 'updated ' + new Date(d.generated_at).toLocaleString()
@@ -205,7 +232,7 @@
   } else { $('recentEmpty').hidden = false; }
 })();
 </script>
-<script src="/js/i18n-core.js?v=218"></script>
+<script src="/js/i18n-core.js?v=220"></script>
 <script src="/js/palette.js?v=3" defer></script>
 </body>
 </html>

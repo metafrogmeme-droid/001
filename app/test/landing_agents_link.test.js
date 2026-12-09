@@ -3,8 +3,15 @@
  * Discoverability: the public Strategy-Agent marketplace (/agents) must be
  * reachable AND recognisable from the landing page. It's labelled "Marketplace"
  * (the word visitors look for), linked from both nav blocks + the footer, and
- * surfaced as a live preview section on the page body — not buried in the nav.
- * Source-asserted so it can't silently regress.
+ * linked from the page body — not buried in the nav. Source-asserted so it
+ * can't silently regress.
+ *
+ * Until 9 Dec 2026 the body link was a live preview section of agent cards
+ * with their return, win rate and profit factor. The owner-approved homepage
+ * of that day dropped figures from the homepage (the hero's record strip went
+ * the same way) and links the marketplace from two places in the body: the
+ * quick links under How it works, and How we test a strategy, whose gate
+ * sheets will live on each agent's page.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -34,37 +41,30 @@ test('the nav link reads "Marketplace" across every locale', () => {
   });
 });
 
-test('the landing body surfaces a live marketplace preview section', () => {
-  assert.match(index, /id="marketplaceTease"/);
-  assert.match(index, /id="marketplaceCards"/);
-  // it fetches the real catalogue and links each card into /agents/:slug
-  assert.match(index, /\/api\/public\/strategies/);
-  assert.match(index, /href="\/agents\/'\s*\+\s*encodeURIComponent\(a\.id\)/);
-  // a clear CTA into the full marketplace
-  assert.match(index, /href="\/agents"[^>]*data-i18n="sec\.mkt_cta"/);
+const body = index.slice(index.indexOf('</header>'), index.indexOf('<footer class="site-footer">'));
+
+test('the landing body links the marketplace, not only the nav', () => {
+  assert.ok(body.length > 2000, 'the body slice is empty');
+  assert.match(body, /<a class="btn btn--ghost btn--sm" href="\/agents">[^\n]*data-i18n="hero\.explore_market">Marketplace<\/span><\/a>/,
+    'the quick links under How it works no longer open the marketplace');
+  const test_ = body.slice(body.indexOf('id="howWeTest"'), body.indexOf('</section>', body.indexOf('id="howWeTest"')));
+  assert.match(test_, /<a href="\/agents" data-i18n="test\.link">/,
+    'How we test a strategy no longer links the agents it describes');
 });
 
-test('the marketplace section strings are translated across locales', () => {
-  ['sec.mkt_h', 'sec.mkt_p', 'sec.mkt_cta'].forEach(function (key) {
-    const re = new RegExp("'" + key.replace('.', '\\.') + "':\\s*\\{([^}]*)\\}");
-    const m = i18n.match(re);
-    assert.ok(m, 'missing i18n key ' + key);
-    ['en', 'es', 'zh', 'pt', 'fr', 'ar'].forEach(function (loc) {
-      assert.ok(new RegExp(loc + ':').test(m[1]), key + ' missing locale ' + loc);
-    });
-  });
+test('the body\'s marketplace labels are translated across every locale', () => {
+  const { STRINGS, LANGS } = require('../public/js/i18n.js');
+  for (const key of ['hero.explore_market', 'test.link']) {
+    assert.ok(STRINGS[key], 'missing i18n key ' + key);
+    for (const { code } of LANGS) assert.ok(STRINGS[key][code], `${key} missing locale ${code}`);
+  }
 });
 
-test('the marketplace preview shows percent/ratio only — never a dollar figure (§4)', () => {
-  // isolate just the marketplace preview IIFE (comment marker → next IIFE) and
-  // assert no dollar formatting leaks into it.
-  const start = index.indexOf('// Marketplace preview:');
-  const end = index.indexOf('// Honest hero:', start);
-  assert.ok(start > 0 && end > start, 'could not locate the marketplace preview block');
-  const block = index.slice(start, end);
-  assert.ok(!/\$\s*[0-9]|fmtMoney|toLocaleString/.test(block), 'no dollar figures in the marketplace preview');
-  // it renders percent + ratio metrics
-  assert.match(block, /Return|Win rate|PF/);
+test('the homepage prints no agent figures (§4 and the no-figures hero)', () => {
+  // The preview fetched /api/public/strategies and printed return, win rate
+  // and PF per agent. Those figures live on /agents and each agent's page.
+  assert.doesNotMatch(index, /\/api\/public\/strategies/);
+  assert.doesNotMatch(index, /id="marketplaceCards"/);
 });
 
 test('the i18n cache-buster was bumped so the new labels ship', () => {

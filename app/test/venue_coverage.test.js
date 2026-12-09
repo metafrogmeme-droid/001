@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The landing page's venue list must be the venue list.
+ * The site's venue list must be the venue list.
  *
  * Until 2026-08-17 the site said "Live · Bitget USDT-M futures" and nothing
  * else, while `app/lib/venues.js` had carried eight connectable venues and
@@ -12,10 +12,10 @@
  * TWO CLAIMS THAT MUST NOT MERGE. They are different in kind and only one of
  * them is "at once":
  *
- *   CONNECT   one venue per account. You link your own keys to one of the
- *             eight and your live account trades there. Not eight at once, and
- *             no routing between them — claiming either would be inventing a
- *             feature out of a list.
+ *   CONNECT   one venue per account, and since 8 December 2026 a live
+ *             account is an admin's alone: everyone else paper trades. Not
+ *             eight at once, and no routing between them — claiming either
+ *             would be inventing a feature out of a list.
  *   READ      several venues simultaneously. cross_venue.py pulls the entire
  *             funding map from each of its venues per cache window and merges
  *             it with Bitget's, so positioning is compared rather than assumed.
@@ -24,6 +24,11 @@
  * typed twice: the count and every label are derived from app/lib/venues.js,
  * and the page is checked against them. Add a venue there and this fails until
  * the page and the fourteen translations catch up.
+ *
+ * WHERE THE STRIP LIVES. It was a homepage section until the 9 Dec 2026
+ * homepage (owner-approved) trimmed that page to seven sections; the section
+ * moved whole to /explore, which the homepage footer links. One copy only:
+ * the homepage must not grow a second strip that the checks here never read.
  */
 
 const test = require('node:test');
@@ -37,7 +42,8 @@ const { VENUES } = require('../lib/venues');
 // PERPS venues. Bybit EU (`market: 'spot'`) is connectable for balances, and
 // putting it on the strip, or in N, would say it lists perps. It does not.
 const PERPS = VENUES.filter((v) => v.market === 'perps');
-const index = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+const index = fs.readFileSync(path.join(PUB, 'explore.html'), 'utf8');
+const home = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const i18n = fs.readFileSync(path.join(PUB, 'js', 'i18n.js'), 'utf8');
 
 const LOCALES = ['en', 'hi', 'it', 'es', 'zh', 'pt', 'fr', 'de', 'nl', 'ja',
@@ -53,12 +59,20 @@ function chipsOnPage() {
     .map((m) => ({ id: m[1], label: m[2] }));
 }
 
-test('every connectable perps venue appears on the landing page', () => {
+test('the strip is on /explore, once, and the homepage links there', () => {
+  assert.strictEqual(index.split('<ul class="venue-strip"').length, 2,
+    '/explore should carry exactly one venue strip');
+  assert.strictEqual(home.indexOf('venue-strip'), -1,
+    'the homepage grew a second venue strip: one reading per quantity');
+  assert.match(home, /<a href="\/explore"/, 'the homepage no longer links /explore');
+});
+
+test('every connectable perps venue appears on the explore page', () => {
   const chips = chipsOnPage();
   const onPage = chips.map((c) => c.id);
   const known = PERPS.map((v) => v.id);
   assert.deepStrictEqual(onPage, known,
-    'the landing page and app/lib/venues.js disagree about which venues '
+    '/explore and app/lib/venues.js disagree about which venues '
     + `exist.\n  page:      ${onPage.join(', ')}\n  venues.js: ${known.join(', ')}`);
 });
 

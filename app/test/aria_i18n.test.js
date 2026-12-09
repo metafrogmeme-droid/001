@@ -56,13 +56,26 @@ test('every aria-label key resolves in all twelve languages', () => {
 });
 
 test('wiring an aria-label never drops a sibling attribute mapping', () => {
-  // One element already mapped its placeholder; merging must keep both. A lost
-  // placeholder would be a silent regression for sighted users.
+  // One element mapped its placeholder AND its aria-label: the hero email
+  // input, which left the homepage on 9 Dec 2026. The property it pinned is
+  // general, so it is checked on every mapping the homepage ships: each pair
+  // is attr:key, no attribute is mapped twice on one element (the second
+  // would silently win), and every key reaches the dictionary in every
+  // language, so no sibling mapping can be lost to a typo either.
   const idx = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  const m = idx.match(/id="hero-email"[^>]*data-i18n-attr="([^"]+)"/);
-  assert.ok(m, 'the hero email input still declares its attribute mappings');
-  assert.match(m[1], /aria-label:a11y\.email/, 'the new aria-label mapping is present');
-  assert.match(m[1], /placeholder:auth\.email_ph/, 'the original placeholder mapping survived');
+  const specs = [...idx.matchAll(/data-i18n-attr="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(specs.length >= 10, `only ${specs.length} attribute mappings found on the homepage`);
+  const codes = i18n.LANGS.map((l) => l.code);
+  for (const spec of specs) {
+    const pairs = spec.split(';').map((p) => p.trim()).filter(Boolean);
+    const attrs = pairs.map((p) => p.slice(0, p.indexOf(':')));
+    assert.strictEqual(new Set(attrs).size, attrs.length, `"${spec}" maps one attribute twice`);
+    for (const p of pairs) {
+      assert.match(p, /^[a-z-]+:[a-z0-9_]+\.[a-z0-9_]+$/, `"${p}" is not attr:key`);
+      const key = p.slice(p.indexOf(':') + 1);
+      for (const c of codes) assert.ok(i18n.STRINGS[key] && i18n.STRINGS[key][c], `${key} is missing ${c}`);
+    }
+  }
 });
 
 test('only wirings that actually reach the engine are shipped', () => {

@@ -3,6 +3,10 @@
     "v": 20,
     "sha": "21330e5cc15bf42d"
   },
+  "js/account-security.js": {
+    "v": 1,
+    "sha": "4400d34c09e2da83"
+  },
   "js/admin.js": {
     "v": 3,
     "sha": "f68d9fa4aa93124e"
@@ -116,8 +120,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 262,
-    "sha": "55d02f9f71cc9ce6"
+    "v": 263,
+    "sha": "7903177d9bd5a582"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -220,12 +224,12 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 218,
-    "sha": "988868774c329900"
+    "v": 220,
+    "sha": "151be2ffa644064e"
   },
   "js/icons.js": {
-    "v": 6,
-    "sha": "8d0275ac65342f24"
+    "v": 7,
+    "sha": "1a067d46e9ca5d9c"
   },
   "js/instrument-row-model.js": {
     "v": 1,

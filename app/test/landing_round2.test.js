@@ -25,32 +25,63 @@ test('market strip exists, feeds from the cached tickers API, refreshes', () => 
   assert.match(landing, /replace\(\/\[\^A-Z0-9\]\/gi, ''\)/);
 });
 
-test('leaderboard tease renders percent/ratio fields only — never dollars', () => {
-  assert.ok(landing.includes('id="boardTease"'));
-  assert.match(landing, /fetch\('\/api\/public\/leaderboard'\)/);
-  // BOTH ANCHORS WERE COMMENTS — `Leaderboard tease` and `Honest hero` are
-  // section headings. The window they bound carries a §4 dollar check, so
-  // rewording either heading either shrinks it to nothing (the check passes
-  // over an empty string) or grows it into the next block (it fails on code
-  // that was never in scope). Bounded by the tease IIFE's own lookup and its
-  // close now.
-  const at = landing.indexOf("getElementById('boardTease')");
-  assert.ok(at > 0, 'the leaderboard tease no longer looks its section up');
-  const close = landing.indexOf('})();', at);
-  assert.ok(close > at, 'the tease is no longer a self-contained IIFE');
-  const tease = landing.slice(at, close);
-  assert.ok(tease.includes('profit_factor') && tease.includes('sharpe')
-    && tease.includes('round_trips'));
-  assert.ok(!/pnl_usd|equity_usd|net_pnl/.test(tease),
-    'no dollar field may reach the public tease');
+test('the leaderboard is linked, not teased, and the board renders no dollar field', () => {
+  // The homepage's five-row board tease left with the 9 Dec 2026 trim; the
+  // homepage reads no board rows now and links the board instead. The §4
+  // check follows the rows to the page that renders them.
+  assert.ok(!landing.includes('id="boardTease"'), 'the board tease is back: re-add its §4 check here');
+  assert.doesNotMatch(landing, /\/api\/public\/leaderboard/);
+  assert.ok(landing.includes('href="/leaderboard"'), 'the homepage no longer links the board');
+  const board = fs.readFileSync(path.join(__dirname, '..', 'public', 'leaderboard.html'), 'utf8');
+  assert.match(board, /pf\(r\.profit_factor\)/);
+  assert.ok(!/pnl_usd|equity_usd|net_pnl/.test(board), 'no dollar field may reach the public board');
   // Handles are escaped — they are user-chosen strings.
-  assert.match(tease, /esc\(row\.handle/);
+  assert.match(board, /esc\(/);
 });
 
 test('invited visitors are recognized in the hero, register note kept', () => {
   assert.ok(landing.includes("_b.id='inviteHero'"));
   // Inserted before the hero h1 — first thing an invited visitor sees.
-  assert.match(landing, /_hero\.insertBefore\(_b,_h1\)/);
+  // DRIVEN against the hero's real nesting: this was a source match on
+  // `_hero.insertBefore(_b,_h1)`, which kept passing when the 9 Dec 2026 hero
+  // moved the h1 into .hero-copy, where that call throws NotFoundError and
+  // takes the rest of the invite script with it.
+  const at = landing.indexOf("const _hero=document.querySelector('.hero');");
+  assert.ok(at > 0, 'the hero invite banner is gone');
+  const end = landing.indexOf('\n', landing.indexOf('if(_hero){', at));
+  const src = landing.slice(at, end);
+  function node(tag) {
+    return {
+      tag, children: [], parentNode: null, style: {}, lastChild: { textContent: '' },
+      appendChild(n) { n.parentNode = this; this.children.push(n); return n; },
+      insertBefore(n, ref) {
+        const i = this.children.indexOf(ref);
+        if (i < 0) throw new Error('NotFoundError: the reference node is not a child of this node');
+        n.parentNode = this; this.children.splice(i, 0, n); return n;
+      },
+      querySelector(sel) {
+        for (const c of this.children) {
+          if (c.tag === sel) return c;
+          const d = c.querySelector(sel);
+          if (d) return d;
+        }
+        return null;
+      },
+    };
+  }
+  const hero = node('header');
+  const copy = hero.appendChild(node('div'));
+  copy.appendChild(node('img'));
+  const h1 = copy.appendChild(node('h1'));
+  const vm = require('node:vm');
+  const ctx = {
+    document: { querySelector: (q) => (q === '.hero' ? hero : null), createElement: node },
+    GIFT_ICON: '', T: (k, en) => en,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  const banner = copy.children[copy.children.indexOf(h1) - 1];
+  assert.ok(banner && banner.id === 'inviteHero', 'the banner is not directly above the h1');
   // The original register-card note still exists.
   assert.ok(landing.includes("_n.id='inviteNote'"));
   // The handle upgrade reaches BOTH notes.

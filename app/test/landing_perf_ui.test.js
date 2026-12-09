@@ -1,8 +1,8 @@
 /**
  * Landing performance pass: the render-blocking wallet_picker script is now
- * deferred, and the heavy 3D hero (three.js ~150KB+) loads via a guarded
- * dynamic import — skipped entirely under prefers-reduced-motion and deferred
- * to idle so it never competes with first paint. Verified by source assertion.
+ * deferred, and the heavy 3D hero (three.js ~150KB+), which loaded through a
+ * reduced-motion-guarded, idle-deferred import, left the homepage on 9 Dec
+ * 2026 for a 56px still brand mark. Verified by source assertion.
  */
 
 const test = require('node:test');
@@ -23,8 +23,12 @@ test('the 3D hero is not a static eager module script anymore', () => {
   assert.doesNotMatch(html, /<script type="module" src="\/js\/mascot3d\.js/);
 });
 
-test('the 3D hero loads via a reduced-motion-guarded, idle-deferred dynamic import', () => {
-  assert.match(html, /prefers-reduced-motion: reduce/);
-  assert.match(html, /import\('\/js\/mascot3d\.js/);
-  assert.match(html, /requestIdleCallback/);
+test('the homepage loads no 3D hero at all: the brand mark is a small still image', () => {
+  // Stricter than the guarded, idle-deferred import it replaces. The 9 Dec
+  // 2026 homepage shows the product in the hero and keeps the mascot small as
+  // a brand mark; the 3D viewer lives on /agent. A dynamic import that came
+  // back here would need its reduced-motion and idle guards back too.
+  const code = html.replace(/<!--[\s\S]*?-->/g, '');
+  assert.doesNotMatch(code, /mascot3d|three(\.module)?\.js|data-rc-agent3d/);
+  assert.match(code, /<img class="hero-mark" src="\/mascot\/[^"]+\.webp\?v=\d+" alt="" width="56" height="56"/);
 });

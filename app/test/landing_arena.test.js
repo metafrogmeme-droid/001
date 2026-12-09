@@ -1,7 +1,8 @@
 'use strict';
 /**
- * Landing promotion for the Paper Trading Arena — the growth on-ramp gets a
- * hero explore link and its own section band, fully translated. §4: the band
+ * Landing promotion for the Paper Trading Arena — the growth on-ramp gets an
+ * explore link, the lead pillar and the "Arena sandbox" column of Try it,
+ * fully translated. §4: the band
  * sells the mechanism (same stake, percent ranking, anonymous handles) and
  * shows no dollar figures on this public surface.
  */
@@ -32,24 +33,32 @@ test('the explore row links the Arena', () => {
   assert.match(cut, /data-i18n="hero\.explore_arena"/);
 });
 
-test('an Arena section band sells the mechanism and links the tool', () => {
-  const sec = index.slice(index.indexOf('id="arenaTease"'));
-  const cut = sec.slice(0, sec.indexOf('</section>') + 10);
-  assert.match(cut, /data-i18n="sec\.arena_h"/);
-  assert.match(cut, /data-i18n="sec\.arena_p"/);
-  assert.match(cut, /data-i18n="sec\.arena_cta"/);
-  assert.match(cut, /href="\/arena"/);
-  // three mechanism cards, each translated
-  for (const k of ['f1h', 'f1p', 'f2h', 'f2p', 'f3h', 'f3p']) {
-    assert.ok(cut.includes(`data-i18n="sec.arena_${k}"`), `card key sec.arena_${k}`);
+test('the Arena sandbox sells the mechanism and links the tool', () => {
+  // Since 9 Dec 2026 the Arena band is the "Arena sandbox" column of "Try
+  // it", and the mechanism (one stake for everyone, the leverage cap,
+  // liquidations, following an agent) is the lead pillar's own fact list,
+  // directly under the hero; bento_claims.test.js derives its figures.
+  const at = index.indexOf('id="tryIt"');
+  assert.ok(at > 0, 'Try it is gone');
+  const cut = index.slice(at, index.indexOf('</section>', at));
+  const col = cut.slice(cut.indexOf('id="arenaTease"'));
+  assert.ok(cut.indexOf('id="arenaTease"') > 0, 'the Arena sandbox left Try it');
+  for (const k of ['try.arena_h', 'try.arena_p', 'try.arena_cta']) {
+    assert.ok(col.includes(`data-i18n="${k}"`), `the sandbox column lost ${k}`);
+  }
+  assert.match(col, /href="\/arena#sandboxPanel"/);
+  assert.match(col, /href="\/arena"/);
+  const bento = index.slice(index.indexOf('id="bento"'), index.indexOf('</section>', index.indexOf('id="bento"')));
+  for (const k of ['bento.arena_f1', 'bento.arena_f2', 'bento.arena_f3']) {
+    assert.ok(bento.includes(`data-i18n="${k}"`), `the lead pillar lost ${k}`);
   }
   // §4: the public band shows no dollar amounts
-  assert.ok(!/\$\s?\d/.test(cut), 'no $-amount in the arena band');
+  assert.ok(!/\$\s?\d/.test(cut) && !/\$\s?\d/.test(bento), 'no $-amount in the arena copy');
 });
 
 test('every arena key ships all six locales + cache-buster bumped', () => {
-  for (const key of ['hero.explore_arena', 'sec.arena_h', 'sec.arena_p', 'sec.arena_cta',
-    'sec.arena_f1h', 'sec.arena_f1p', 'sec.arena_f2h', 'sec.arena_f2p', 'sec.arena_f3h', 'sec.arena_f3p']) {
+  for (const key of ['hero.explore_arena', 'try.arena_h', 'try.arena_p', 'try.arena_cta', 'sec.arena_cta',
+    'bento.arena_f1', 'bento.arena_f2', 'bento.arena_f3']) {
     const line = i18n.split('\n').find(l => l.includes(`'${key}'`));
     assert.ok(line, `i18n has ${key}`);
     for (const loc of ['en:', 'es:', 'zh:', 'pt:', 'fr:', 'ar:']) {

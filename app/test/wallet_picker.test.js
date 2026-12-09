@@ -31,9 +31,10 @@ test('every connect entry point routes through the picker', () => {
     index.indexOf('async function doWalletLogin') + 400);
   assert.match(loginFn, /RCWalletPicker\.pick\(\)/);
   assert.ok(!loginFn.includes('window.ethereum'), 'login no longer races injection');
-  const linkFn = index.slice(index.indexOf('async function linkWalletToAccount'),
-    index.indexOf('async function linkWalletToAccount') + 400);
-  assert.match(linkFn, /RCWalletPicker\.pick\(\)/);
+  // Linking a wallet to a signed-in account was on the homepage's account
+  // card too; since 9 Dec 2026 the dashboard's Account view is its one home
+  // (checked below), so the homepage must not carry a second, unchecked copy.
+  assert.ok(!index.includes('linkWalletToAccount'), 'a second wallet-link path is back on the homepage');
 
   const dashHtml = fs.readFileSync(path.join(PUB, 'dashboard.html'), 'utf8');
   assert.match(dashHtml, /js\/wallet_picker\.js/, 'dashboard loads the picker');

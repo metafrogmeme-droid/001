@@ -19,6 +19,14 @@
  * whose own meta description promises "unreadable chains omitted, never
  * invented". It followed the house rule and was reachable from nowhere.
  *
+ * ONE HOP THROUGH THE CATALOGUE COUNTS. The 9 Dec 2026 homepage
+ * (owner-approved) trimmed a thirty-one-link footer to four columns of five,
+ * on the condition that every page stays reachable. The pages the footer no
+ * longer lists are on /explore, the catalogue, which the homepage links from
+ * its body, its footer and its menu. So a page is reachable when the homepage
+ * links it, or when /explore does and the homepage links /explore. A page on
+ * neither is still an orphan, and fails here.
+ *
  * The genuine exceptions live in `unlinked_routes.json` with reasons,
  * and that file is a ratchet in both directions: a new entry means somebody
  * just orphaned a page, and a stale entry must go in the commit that links it.
@@ -34,6 +42,13 @@ const read = (...p) => fs.readFileSync(path.join(APP, ...p), 'utf8');
 
 const SERVER = read('server.js');
 const LANDING = read('public', 'index.html');
+const EXPLORE = read('public', 'explore.html');
+
+/** Linked from the homepage, or from the catalogue the homepage links. */
+function reachable(r) {
+  if (LANDING.includes(`href="${r}"`)) return true;
+  return LANDING.includes('href="/explore"') && EXPLORE.includes(`href="${r}"`);
+}
 const BASELINE = JSON.parse(read('test', 'unlinked_routes.json'));
 
 /**
@@ -70,14 +85,16 @@ test('the route list is derived from the server, not transcribed', () => {
   for (const known of ['/arena', '/guardian', '/provable']) {
     assert.ok(PAGES.includes(known), `${known} should have been parsed`);
   }
+  // And the reachability check must be able to say no.
+  assert.strictEqual(reachable('/no-such-page-anywhere'), false);
 });
 
 test('every public page is reachable from the landing page', () => {
   const orphans = PAGES
     .filter((r) => !BASELINE.routes[r])
-    .filter((r) => !LANDING.includes(`href="${r}"`));
+    .filter((r) => !reachable(r));
   assert.deepStrictEqual(orphans, [],
-    'these pages are served but linked from nowhere on the landing page:\n'
+    'these pages are served but linked from neither the landing page nor /explore:\n'
     + orphans.map((r) => `  ${r}`).join('\n')
     + '\nLink each one, or add it to test/unlinked_routes.json with the reason.');
 });
@@ -89,7 +106,7 @@ test('a baselined route that IS linked must leave the baseline', () => {
   // describing anything — the same reason a passing entry in
   // known_failures.txt is a hard failure rather than a shrug.
   const stale = Object.keys(BASELINE.routes)
-    .filter((r) => LANDING.includes(`href="${r}"`));
+    .filter((r) => reachable(r));
   assert.deepStrictEqual(stale, [],
     `${stale.join(', ')} is linked now — delete it from unlinked_routes.json `
     + 'in this commit');
@@ -124,7 +141,7 @@ test('/gas is linked, and is not excused instead', () => {
   // Pinned by name because it is the one the sweep found. If a future refactor
   // drops the link, the sweep above catches it — unless somebody quiets the
   // sweep by baselining it, which this forbids.
-  assert.ok(LANDING.includes('href="/gas"'), '/gas lost its link');
+  assert.ok(reachable('/gas'), '/gas lost its link');
   assert.ok(!BASELINE.routes['/gas'],
     '/gas is a public market-facts page — link it, do not excuse it');
 });

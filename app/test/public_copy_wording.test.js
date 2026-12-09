@@ -370,11 +370,13 @@ test('the landing page calls its fourth door Protection, in every language', () 
   const door = STRINGS['doors.d4_h'];
   assert.strictEqual(door.en, 'Protection');
   for (const l of LANGS) assert.ok(door[l.code] && door[l.code].trim(), `doors.d4_h has no ${l.code}`);
+  // The five doors left with the 9 Dec 2026 homepage; the word lives on as
+  // the heading of the footer column that opens Guardian.
   const index = read(path.join(PUBLIC, 'index.html'));
-  const h = index.match(/<a class="feature" href="([^"]+)">[^\n]*?<h3 data-i18n="doors\.d4_h">([^<]*)<\/h3>/);
-  assert.ok(h, 'the fourth door is on the page');
-  assert.strictEqual(h[2], 'Protection', 'the page\'s own text, before the dictionary loads');
-  assert.strictEqual(h[1], '/guardian', 'the door still opens Guardian');
+  const h = index.match(/<h2 id="fc-protect" data-i18n="doors\.d4_h">([^<]*)<\/h2>\s*<a href="([^"]+)"/);
+  assert.ok(h, 'the Protection column is on the page');
+  assert.strictEqual(h[1], 'Protection', 'the page\'s own text, before the dictionary loads');
+  assert.strictEqual(h[2], '/guardian', 'the column still opens with Guardian');
 });
 
 // ── Rule 2: no token of ours ────────────────────────────────────────────────
@@ -726,11 +728,27 @@ test('the owner\'s sentence is in every key that replaced a live offer, translat
 });
 
 test('the landing page says the sentence before the dictionary loads', () => {
+  // Since the 9 Dec 2026 homepage the venue note is on /explore, the doors are
+  // gone, and the account card's linking lines are the dashboard's own
+  // (dd.tg_linked, checked below). The homepage's new admin-only lines join.
   const { STRINGS } = require('../public/js/i18n.js');
-  const index = read(path.join(PUBLIC, 'index.html'));
-  for (const key of ['lp.venues_connect', 'hero.body', 'lp.how_3p', 'doors.d3_p', 'auth.verify_why', 'acc.linked_ok', 'acc.link_tg_body']) {
-    const m = index.match(new RegExp(`data-i18n="${key.replace(/\./g, '\\.')}"[^>]*>([^<]*)<`));
-    assert.ok(m, `${key} is not on the landing page`);
-    assert.strictEqual(decode(m[1]), STRINGS[key].en, `${key}: the page's own English drifted from the dictionary's`);
+  const PAGES = {
+    'index.html': ['hero.body', 'lp.how_3p', 'auth.verify_why', 'con.cannot4', 'faq.a3', 'home.shot_cap'],
+    'explore.html': ['lp.venues_connect'],
+  };
+  for (const [file, keys] of Object.entries(PAGES)) {
+    const page = read(path.join(PUBLIC, file));
+    for (const key of keys) {
+      const m = page.match(new RegExp(`data-i18n="${key.replace(/\./g, '\\.')}"[^>]*>([^<]*)<`));
+      assert.ok(m, `${key} is not on ${file}`);
+      assert.strictEqual(decode(m[1]), STRINGS[key].en, `${key}: ${file}'s own English drifted from the dictionary's`);
+      assert.match(m[1], /Live trading is admin-only\./, `${key} on ${file} no longer says live trading is admin-only`);
+    }
   }
+  // The dashboard paints its Telegram line from a fallback before the
+  // dictionary loads; the fallback is the dictionary's English.
+  const dash = read(path.join(PUBLIC, 'js', 'dashboard.js'));
+  const f = dash.match(/T\('dd\.tg_linked', '([^']*)'\)/);
+  assert.ok(f, 'the dashboard no longer says Telegram is linked');
+  assert.strictEqual(f[1], STRINGS['dd.tg_linked'].en);
 });

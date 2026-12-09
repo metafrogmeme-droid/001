@@ -2,7 +2,8 @@
 /**
  * The first screenful may not contain a number the code cannot back.
  *
- * The bento is the at-a-glance layer: four cards, above everything else, read
+ * The bento is the at-a-glance layer: three cards (the owner-approved pillars
+ * of 9 Dec 2026: the paper Arena, sealed calls, Guardian), above everything else, read
  * by someone deciding in about eight seconds whether this is serious. That
  * makes it the worst possible place for a figure that has quietly stopped
  * being true — and the likeliest, because marketing copy is edited by people
@@ -81,7 +82,8 @@ test('those two are the ONLY numbers in the block', () => {
 test('every bento card links somewhere that exists', () => {
   const hrefs = [...bento().matchAll(/<a class="bento-card[^"]*" href="([^"]+)"/g)]
     .map((m) => m[1]);
-  assert.ok(hrefs.length >= 4, `only ${hrefs.length} bento cards found`);
+  assert.deepStrictEqual(hrefs, ['/arena', '/provable', '/guardian'],
+    'the three pillars are the paper Arena, sealed calls and Guardian, in that order');
   const { STATIC_PATHS } = require('../lib/sitemap');
   const known = new Set(STATIC_PATHS.map((s) => s.path));
   for (const h of hrefs) {
@@ -106,12 +108,16 @@ test('the lead card names the capability that was hardest to find', () => {
 });
 
 test('the block is above the long scroll, not buried in it', () => {
-  // Its entire job is to be seen before the fifteen-section catalogue. Placed
-  // after them it is just a sixteenth section.
-  const at = (s) => index.indexOf(s);
-  assert.ok(at('id="bento"') < at('id="howItWorks"'));
-  assert.ok(at('id="bento"') < at('id="doorsTease"'));
-  assert.ok(at('id="bento"') < at('id="pageIndex"'));
+  // Its entire job is to be seen first, directly under the hero. Placed after
+  // the other sections it is just one more.
+  const at = (s) => {
+    const i = index.indexOf(s);
+    assert.ok(i > 0, `${s} is missing`);
+    return i;
+  };
+  for (const id of ['howItWorks', 'howWeTest', 'tryIt', 'contract']) {
+    assert.ok(at('id="bento"') < at(`id="${id}"`), `#bento sits below #${id}`);
+  }
 });
 
 test('the sticky mobile CTA reserves the space it covers', () => {
@@ -145,8 +151,9 @@ test('the tool count matches what /explore actually lists', () => {
   // explore.html and nobody thinks of a sentence on the landing page. It counts
   // links to real sitemap paths, so a typo'd href drops the count rather than
   // inflating it.
-  const m = index.match(/data-rc-tool-count>(\d+)</);
-  assert.ok(m, 'the tool count is not marked with data-rc-tool-count');
+  const all = [...index.matchAll(/data-rc-tool-count>(\d+)</g)];
+  assert.strictEqual(all.length, 1, `the tool count is printed ${all.length} times: one reading per quantity`);
+  const m = all[0];
   const ex = fs.readFileSync(path.join(PUB, 'explore.html'), 'utf8');
   const { STATIC_PATHS } = require('../lib/sitemap');
   const known = new Set(STATIC_PATHS.map((s) => s.path));
@@ -163,8 +170,8 @@ test('the count is markup, not translated copy', () => {
   // A figure inside a translated string is fourteen places to update it and
   // fourteen chances for one to keep the old number.
   const i18n = fs.readFileSync(path.join(PUB, 'js', 'i18n.js'), 'utf8');
-  const m = i18n.match(/'doors\.all_note':\s*\{([^}]*)\}/);
-  assert.ok(m, 'doors.all_note is missing');
+  const m = i18n.match(/'nav\.explore_all':\s*\{([^}]*)\}/);
+  assert.ok(m, 'nav.explore_all is missing');
   assert.ok(!/\d/.test(m[1].replace(/[a-z]{2}:/g, '')),
     `a number leaked into the translated copy: ${m[1].slice(0, 120)}`);
 });
@@ -173,9 +180,10 @@ test('the catalogue has a door outside the footer and the More menu', () => {
   // The whole finding: all 25 pages were linked, but 14 only from the footer's
   // wall of 28. /explore lists every one of them and lived in three places you
   // only look if you already suspect it exists.
-  const doors = index.slice(index.indexOf('id="doorsTease"'));
-  const block = doors.slice(0, doors.indexOf('<!-- Page index'));
-  assert.match(block, /class="doors-all"/,
-    'the five-doors block no longer offers a route to the full catalogue');
-  assert.match(block, /href="\/explore"/);
+  // The five doors carried it until the 9 Dec 2026 homepage; it now sits in
+  // How it works, beside the quick links, with the tool count on it.
+  const start = index.indexOf('id="howItWorks"');
+  const block = index.slice(start, index.indexOf('</section>', start));
+  assert.match(block, /<a class="btn btn--ghost btn--sm" id="catalogueDoor" href="\/explore"><span data-i18n="nav\.explore_all">[^<]+<\/span>&nbsp;<b class="num" data-rc-tool-count>\d+<\/b><\/a>/,
+    'How it works no longer offers a route to the full catalogue');
 });

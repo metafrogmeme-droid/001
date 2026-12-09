@@ -2,8 +2,11 @@
 /**
  * The hero's one factual claim, and the ways it could become a lie.
  *
- * The proof strip publishes a real Merkle root over a real day's sealed calls.
- * That makes it the most load-bearing block on the site — and the most
+ * The root strip publishes a real Merkle root over a real day's sealed calls.
+ * It sat under the hero headline until the 9 Dec 2026 homepage, which merged
+ * the page's three "sealed" blocks into step 2 of "How it works"; the strip
+ * went with them and keeps every refusal below. It is still the most
+ * load-bearing block on the site — and the most
  * dangerous, because a "verify us" headline sitting above a fabricated or
  * placeholder hash produces the exact opposite of trust: a reader copies it,
  * finds it doesn't match, and concludes the whole page is theatre.
@@ -28,10 +31,11 @@ const vm = require('vm');
 const html = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
-const START = "(function () {\n  var box = document.getElementById('proofStrip');";
+const START = "(function () {\n  var strip = document.getElementById('rootStrip');";
 function source() {
   const i = html.indexOf(START);
-  assert.ok(i > 0, 'proof-strip IIFE not found — did the block move?');
+  assert.ok(i > 0, 'root-strip IIFE not found — did the block move?');
+  assert.strictEqual(html.indexOf(START, i + 1), -1, 'two root-strip blocks: which one is tested?');
   const end = html.indexOf('</script>', i);
   return html.slice(i, end);
 }
@@ -39,10 +43,10 @@ function source() {
 /** Run the strip against a given /api/roots response. */
 async function run(payload, { ok = true, reject = false } = {}) {
   const els = {
-    proofStrip: { hidden: true },
-    psRoot: { textContent: '' },
-    psDay: { textContent: '' },
-    psCount: { textContent: '' },
+    rootStrip: { hidden: true },
+    rootStripHead: { textContent: '' },
+    rootStripHash: { textContent: '' },
+    rootStripTotals: { textContent: '', hidden: true },
     psCmd: { textContent: '' },
     psCopy: { textContent: 'copy', addEventListener() {} },
   };
@@ -69,9 +73,9 @@ const GOOD = {
 
 test('a real root renders and reveals the strip', async () => {
   const els = await run(GOOD);
-  assert.strictEqual(els.proofStrip.hidden, false);
-  assert.strictEqual(els.psRoot.textContent, 'a'.repeat(64));
-  assert.strictEqual(els.psDay.textContent, '2026-08-10');
+  assert.strictEqual(els.rootStrip.hidden, false);
+  assert.strictEqual(els.rootStripHash.textContent, 'a'.repeat(64));
+  assert.match(els.rootStripHead.textContent, /^Sealed on 2026-08-10 · 352 calls\b/);
 });
 
 test('the command names the day the SERVER reported', async () => {
@@ -83,49 +87,49 @@ test('the command names the day the SERVER reported', async () => {
 
 test('a dead feed leaves the strip hidden and prints no root', async () => {
   const els = await run(null, { reject: true });
-  assert.strictEqual(els.proofStrip.hidden, true);
-  assert.strictEqual(els.psRoot.textContent, '');
+  assert.strictEqual(els.rootStrip.hidden, true);
+  assert.strictEqual(els.rootStripHash.textContent, '');
 });
 
 test('a non-200 leaves it hidden', async () => {
   const els = await run(GOOD, { ok: false });
-  assert.strictEqual(els.proofStrip.hidden, true);
+  assert.strictEqual(els.rootStrip.hidden, true);
 });
 
 test('an empty roots feed shows nothing rather than an empty hash', async () => {
   const els = await run({ roots: [] });
-  assert.strictEqual(els.proofStrip.hidden, true);
-  assert.strictEqual(els.psRoot.textContent, '');
+  assert.strictEqual(els.rootStrip.hidden, true);
+  assert.strictEqual(els.rootStripHash.textContent, '');
 });
 
 test('a malformed root is refused, not displayed', async () => {
   for (const root of ['', 'not-a-hash', 'abc', 'A'.repeat(64), 'a'.repeat(63)]) {
     const els = await run({ roots: [{ day: '2026-08-10', root, seal_count: 3 }] });
-    assert.strictEqual(els.proofStrip.hidden, true,
+    assert.strictEqual(els.rootStrip.hidden, true,
       `rendered a root that is not a 64-hex digest: ${JSON.stringify(root)}`);
   }
 });
 
 test('a malformed day is refused too', async () => {
   const els = await run({ roots: [{ day: 'yesterday', root: 'a'.repeat(64) }] });
-  assert.strictEqual(els.proofStrip.hidden, true);
+  assert.strictEqual(els.rootStrip.hidden, true);
 });
 
 test('a missing seal count is omitted, never printed as zero', async () => {
   const els = await run({ roots: [{ day: '2026-08-10', root: 'b'.repeat(64) }] });
-  assert.strictEqual(els.proofStrip.hidden, false, 'the root itself is still good');
-  assert.strictEqual(els.psCount.textContent, '',
-    '"0 calls sealed" is a measurement nobody made');
+  assert.strictEqual(els.rootStrip.hidden, false, 'the root itself is still good');
+  assert.strictEqual(els.rootStripHead.textContent, '2026-08-10',
+    '"0 calls sealed" is a measurement nobody made: the day alone, no count');
 });
 
 test('a real zero count IS shown', async () => {
   const els = await run({ roots: [{ day: '2026-08-10', root: 'c'.repeat(64), seal_count: 0 }] });
-  assert.match(els.psCount.textContent, /\b0\b/,
+  assert.match(els.rootStripHead.textContent, / · 0 calls\b/,
     'a day that genuinely sealed nothing is a reading, not an absence');
 });
 
 test('the markup ships hidden so nothing flashes before the fetch resolves', () => {
-  assert.match(html, /<div class="proof-strip" id="proofStrip" hidden>/);
+  assert.match(html, /<div class="root-strip" id="rootStrip" hidden>/);
 });
 
 test('the strip points at the page that verifies a single call', () => {

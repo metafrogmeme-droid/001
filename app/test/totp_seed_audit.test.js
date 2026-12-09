@@ -450,17 +450,17 @@ test('the default is the run that changes nothing', async () => {
 });
 
 test('the account page warns only when the seed is MEASURED unencrypted', () => {
-  // Driven, not grepped. `tfaAtRestNote` is inline in index.html, and the
+  // Driven, not grepped. `tfaAtRestNote` was inline in index.html, and the
   // standing lesson from the engine-status chip is that a source window over
   // an inline renderer passes with the literal present and the logic inverted.
-  const vm = require('node:vm');
-  const { blockBetween } = require('./helpers/block');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const fn = blockBetween(html, 'function tfaAtRestNote', 'async function tfaRefresh',
-    { label: 'tfaAtRestNote' });
-  const ctx = { out: null };
-  vm.createContext(ctx);
-  vm.runInContext(`${fn}\nout = tfaAtRestNote;`, ctx);
+  // It moved with the account settings to public/js/account-security.js on
+  // 9 Dec 2026, which exports it, so the shipped function is called directly.
+  const settings = require('../public/js/account-security.js');
+  const ctx = { out: settings.tfaAtRestNote };
+  // And the panel paints exactly that function's sentence.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'account-security.js'), 'utf8');
+  assert.match(src, /tfaAtRestNote\(s\.encrypted_at_rest\)/,
+    'the 2FA panel no longer asks tfaAtRestNote for its sentence');
 
   const bare = ctx.out(false);
   assert.match(bare, /stored unencrypted/);

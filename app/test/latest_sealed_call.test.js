@@ -1,22 +1,29 @@
 'use strict';
 /**
- * One real sealed call on the front door — and every way it could become a lie.
+ * One real sealed call in the hero, and every way it could become a lie.
  *
  * The day-root strip proves a SET: every call sealed on a finished day folds
- * into one hash. This proves a single DECISION — symbol, direction, three
- * prices — with a hash fixed at the moment the call was made. That is the
- * sentence the hero actually makes, and it is the site's whole moat: nobody
- * can copy it without building the same machinery.
+ * into one hash. This proves a single DECISION (symbol, direction, three
+ * prices) with a hash fixed at the moment the call was made. That is the
+ * sentence the headline makes, and the card is how a visitor checks it.
  *
- * Which is exactly why a fabricated-looking hash here is worse than no widget
- * at all. A visitor who copies it, checks it, and finds it does not verify
- * does not conclude "one card is broken" — they conclude the whole page is
- * theatre, including the parts that are true.
+ * Which is exactly why a fabricated-looking hash here is worse than no card.
+ * A visitor who copies it, checks it, and finds it does not verify does not
+ * conclude "one card is broken": they conclude the whole page is theatre.
  *
- * So the contract is REAL OR NOTHING, the same one #proofStrip holds, and
- * almost every test below is a failure path that must render nothing. The
- * planted red herring is the important one: a body that looks like a receipt
- * in every respect except that its seal is not a sha256.
+ * THREE STATES, THREE SENTENCES (9 December 2026 redesign). The card used to
+ * be "real or nothing": every failure hid it. In the hero, an absent card
+ * reads as "nothing is sealed", which a failed read has no right to say. So:
+ *
+ *   call        a complete receipt arrived: the receipt, its seal, Verify
+ *   none        the server answered 404 ("No sealed call yet"): said so
+ *   unreadable  anything else (a dead feed, a 5xx, a body that is not a
+ *               complete receipt): said to be unreadable, never "none"
+ *
+ * In none and unreadable nothing receipt-shaped is written: no seal, no
+ * symbol, the body stays hidden. The planted red herring is still the
+ * important case: a body that looks like a receipt in every respect except
+ * that its seal is not a sha256.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -32,12 +39,26 @@ const START = "(function () {\n  var box = document.getElementById('latestCall')
 function source() {
   const i = html.indexOf(START);
   assert.ok(i > 0, 'latest-call IIFE not found — did the block move?');
-  return html.slice(i, html.indexOf('</script>', i));
+  // Bounded by the IIFE's own close, not by the next tag: the tape block
+  // shares this <script>.
+  return html.slice(i, html.indexOf('\n})();\n', i) + 6);
 }
 
-async function run(payload, { ok = true, reject = false, score = true } = {}) {
+function el(extra) {
+  const attrs = {};
+  return Object.assign({
+    hidden: false,
+    textContent: '',
+    setAttribute(k, v) { attrs[k] = String(v); },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+  }, extra);
+}
+
+async function run(payload, { ok = true, status, reject = false, score = true } = {}) {
   const els = {
-    latestCall: { hidden: true },
+    latestCall: el(),
+    lcStatus: el(),
+    lcBody: el({ hidden: true }),
     lcSym: { textContent: '' },
     lcDir: { textContent: '', className: '' },
     lcLevels: { textContent: '' },
@@ -56,7 +77,10 @@ async function run(payload, { ok = true, reject = false, score = true } = {}) {
     AbortSignal: { timeout: () => null },
     fetch: () => (reject
       ? Promise.reject(new Error('network down'))
-      : Promise.resolve({ ok, json: () => Promise.resolve(payload) })),
+      : Promise.resolve({
+        ok, status: status != null ? status : (ok ? 200 : 503),
+        json: () => (payload instanceof Error ? Promise.reject(payload) : Promise.resolve(payload)),
+      })),
   };
   // The page loads confidence-score.js before this block; `score: false`
   // drives the page where it did not load.
@@ -64,8 +88,21 @@ async function run(payload, { ok = true, reject = false, score = true } = {}) {
   vm.createContext(ctx);
   vm.runInContext(source(), ctx);
   for (let i = 0; i < 8; i++) await Promise.resolve();
+  els.state = els.latestCall.getAttribute('data-state');
   return els;
 }
+
+// Nothing receipt-shaped was written, and the sentence is the one for `state`.
+function saidOnly(e, state, key, why = '') {
+  const at = why ? ` (${why})` : '';
+  assert.strictEqual(e.state, state, `state${at}`);
+  assert.strictEqual(e.lcBody.hidden, true, `the receipt body stays hidden${at}`);
+  assert.strictEqual(e.lcStatus.hidden, false, `a sentence is shown instead${at}`);
+  assert.strictEqual(e.lcStatus.getAttribute('data-i18n'), key, `the sentence${at}`);
+  assert.strictEqual(e.lcSeal.textContent, '', `no seal was written${at}`);
+  assert.strictEqual(e.lcSym.textContent, '', `no symbol was written${at}`);
+}
+const unreadable = (e, why) => saidOnly(e, 'unreadable', 'home.lc_unread', why);
 
 const SEAL = 'a3f'.repeat(21) + 'b';           // 64 hex
 const GOOD = {
@@ -84,9 +121,30 @@ const GOOD = {
 
 // ── the happy path ────────────────────────────────────────────────────────
 
-test('a real receipt renders and reveals the card', async () => {
+test('a live call shown to a visitor: its market and its seal, never a side or a level', async () => {
+  // app/lib/signal_access.js withholds the side and levels of a live call
+  // from a visitor and keeps the seal public. The card shows what it got.
+  const locked = { kind: 'signal', locked: true, seal: SEAL,
+    current: { signal_key: 'sig:btc:9', symbol: 'BTC/USDT', created_at: GOOD.current.created_at } };
+  const e = await run(locked);
+  assert.strictEqual(e.state, 'call');
+  assert.strictEqual(e.lcBody.hidden, false);
+  assert.strictEqual(e.lcSym.textContent, 'BTC/USDT');
+  assert.strictEqual(e.lcDir.textContent, '🔒');
+  assert.strictEqual(e.lcSeal.textContent, SEAL);
+  assert.match(e.lcLevels.textContent, /sign in to see the side and levels/);
+  assert.strictEqual(e.lcVerify.href, '/call/sig%3Abtc%3A9');
+  assert.doesNotMatch(e.lcLevels.textContent + e.lcDir.textContent, /LONG|SHORT|entry|stop|target/);
+  // The other arm: "locked" with no market to show is not a receipt.
+  unreadable(await run({ ...locked, current: { signal_key: 'sig:btc:9' } }), 'locked, no symbol');
+});
+
+
+test('a real receipt renders, and the sentence gives way to it', async () => {
   const e = await run(GOOD);
-  assert.strictEqual(e.latestCall.hidden, false);
+  assert.strictEqual(e.state, 'call');
+  assert.strictEqual(e.lcBody.hidden, false);
+  assert.strictEqual(e.lcStatus.hidden, true);
   assert.strictEqual(e.lcSym.textContent, 'BTC/USDT');
   assert.strictEqual(e.lcDir.textContent, 'LONG');
   assert.strictEqual(e.lcSeal.textContent, SEAL);
@@ -99,7 +157,7 @@ test('the confidence is a score, and without its wording it is left out', async 
   // A probability's spelling is never printed; the page that could not load
   // the wording omits the part like any other unread one.
   const e = await run(GOOD, { score: false });
-  assert.strictEqual(e.latestCall.hidden, false);
+  assert.strictEqual(e.state, 'call');
   assert.match(e.lcLevels.textContent, /64210/);
   assert.doesNotMatch(e.lcLevels.textContent, /confidence/);
   assert.doesNotMatch(e.lcLevels.textContent, /%/);
@@ -119,20 +177,32 @@ test('direction is never coloured as profit', async () => {
   assert.ok(!/up|pos|green|win/i.test(e.lcDir.className));
 });
 
-// ── real or nothing ───────────────────────────────────────────────────────
+// ── read, absent, unreadable ──────────────────────────────────────────────
 
-test('a dead feed leaves the card hidden', async () => {
-  assert.strictEqual((await run(null, { reject: true })).latestCall.hidden, true);
+test('a dead feed is said to be unreadable', async () => {
+  unreadable(await run(null, { reject: true }));
 });
 
-test('a non-200 leaves it hidden', async () => {
-  assert.strictEqual((await run(GOOD, { ok: false })).latestCall.hidden, true);
+test('a 5xx is unreadable, not "no call"', async () => {
+  for (const status of [500, 502, 503]) unreadable(await run(GOOD, { ok: false, status }));
 });
 
-test('a 404 "no sealed call yet" renders nothing, not an empty receipt', async () => {
-  const e = await run({ error: 'No sealed call yet' }, { ok: false });
-  assert.strictEqual(e.latestCall.hidden, true);
-  assert.strictEqual(e.lcSeal.textContent, '');
+test('a 200 whose body does not parse is unreadable', async () => {
+  unreadable(await run(new SyntaxError('Unexpected token <')));
+});
+
+test('a 404 "no sealed call yet" says so, and writes no empty receipt', async () => {
+  const e = await run({ error: 'No sealed call yet' }, { ok: false, status: 404 });
+  saidOnly(e, 'none', 'home.lc_none');
+  assert.match(e.lcStatus.textContent, /No sealed call has been published yet/);
+});
+
+test('the three sentences are three different sentences', async () => {
+  const none = await run({ error: 'No sealed call yet' }, { ok: false, status: 404 });
+  const dead = await run(null, { reject: true });
+  assert.notStrictEqual(none.lcStatus.textContent, dead.lcStatus.textContent);
+  assert.match(dead.lcStatus.textContent, /could not be read/);
+  assert.doesNotMatch(dead.lcStatus.textContent, /No sealed call/, 'a failed read never says nothing was sealed');
 });
 
 test('THE RED HERRING: a receipt-shaped body whose seal is not a sha256', async () => {
@@ -143,31 +213,28 @@ test('THE RED HERRING: a receipt-shaped body whose seal is not a sha256', async 
   for (const seal of ['', null, undefined, 'pending', 'A'.repeat(64),
     'a'.repeat(63), 'a'.repeat(65), 'z'.repeat(64), 0, SEAL + ' ']) {
     const e = await run({ ...GOOD, seal });
-    assert.strictEqual(e.latestCall.hidden, true, `seal=${JSON.stringify(seal)}`);
-    assert.strictEqual(e.lcSeal.textContent, '', 'and nothing was written');
+    unreadable(e, `seal=${JSON.stringify(seal)}`);
   }
 });
 
 test('a receipt with no key cannot be offered for verification', async () => {
   // The card's whole promise is "check this yourself". Without a key the
-  // verify link goes nowhere, so the card must not appear at all.
+  // verify link goes nowhere, so no receipt is shown.
   for (const k of [undefined, null, '']) {
-    const e = await run({ ...GOOD, current: { ...GOOD.current, signal_key: k } });
-    assert.strictEqual(e.latestCall.hidden, true, String(k));
+    unreadable(await run({ ...GOOD, current: { ...GOOD.current, signal_key: k } }), String(k));
   }
 });
 
 test('a receipt missing its symbol or direction is refused', async () => {
   for (const patch of [{ symbol: '' }, { symbol: null }, { direction: '' },
     { direction: null }]) {
-    const e = await run({ ...GOOD, current: { ...GOOD.current, ...patch } });
-    assert.strictEqual(e.latestCall.hidden, true, JSON.stringify(patch));
+    unreadable(await run({ ...GOOD, current: { ...GOOD.current, ...patch } }), JSON.stringify(patch));
   }
 });
 
 test('a body with no current block is refused', async () => {
   for (const bad of [{ seal: SEAL }, { seal: SEAL, current: null }, {}, null]) {
-    assert.strictEqual((await run(bad)).latestCall.hidden, true, JSON.stringify(bad));
+    unreadable(await run(bad), JSON.stringify(bad));
   }
 });
 
@@ -180,7 +247,7 @@ test('an unreadable level is left out, and does not blank the others', async () 
   const e = await run({
     ...GOOD, current: { ...GOOD.current, stop_loss: null, take_profit: 0 },
   });
-  assert.strictEqual(e.latestCall.hidden, false, 'the card survives');
+  assert.strictEqual(e.state, 'call', 'the card survives');
   assert.match(e.lcLevels.textContent, /64210/, 'entry still shown');
   assert.ok(!/stop/.test(e.lcLevels.textContent), 'absent stop is omitted');
   assert.ok(!/\b0\b/.test(e.lcLevels.textContent), 'and never rendered as 0');
@@ -197,21 +264,35 @@ test('an undateable call shows no age rather than "0m"', async () => {
   for (const t of [null, undefined, 'soon', '']) {
     const e = await run({ ...GOOD, current: { ...GOOD.current, created_at: t } });
     assert.strictEqual(e.lcAgo.textContent, '', String(t));
-    assert.strictEqual(e.latestCall.hidden, false, 'but the receipt still shows');
+    assert.strictEqual(e.state, 'call', 'but the receipt still shows');
   }
 });
 
-// ── the markup ships hidden ───────────────────────────────────────────────
+// ── the markup ────────────────────────────────────────────────────────────
 
-test('the card ships hidden so nothing flashes before the fetch resolves', () => {
-  const markup = html.slice(html.indexOf('id="latestCall"'), html.indexOf('id="latestCall"') + 400);
-  assert.match(markup, /hidden/);
+function cardMarkup() {
+  const i = html.indexOf('<div class="sealed-call" id="latestCall"');
+  assert.ok(i > 0, 'the card is in the markup');
+  return html.slice(i, html.indexOf('</figure>', i));
+}
+
+test('the card ships saying it is reading, with the receipt body hidden', () => {
+  const markup = cardMarkup();
+  assert.match(markup, /data-state="loading"/);
+  assert.match(markup, /<div class="sc-body" id="lcBody" hidden>/);
   assert.ok(!/[0-9a-f]{64}/.test(markup), 'no placeholder hash in the markup');
-  assert.ok(!/—/.test(markup.slice(0, 200)), 'no em-dash placeholder row');
+  assert.ok(!/—/.test(markup), 'no em-dash placeholder row');
+});
+
+test('the card sits in the hero, links the full record and verifies the call', () => {
+  const hero = html.slice(html.indexOf('<header class="hero'), html.indexOf('</header>'));
+  assert.ok(hero.includes('id="latestCall"'), 'the sealed call is in the hero');
+  assert.match(cardMarkup(), /<a class="sc-record small" href="\/track" data-i18n="home\.lc_record">See the full record<\/a>/);
+  assert.match(cardMarkup(), /id="lcVerify"[^>]*data-i18n="home\.lc_verify">Verify this call</);
+  assert.match(cardMarkup(), /data-i18n="lp\.tb_sealed">Sealed before the outcome</);
 });
 
 test('no dollar figure reaches this public surface', () => {
-  const i = html.indexOf('id="latestCall"');
-  const block = html.slice(i, html.indexOf('</div>\n  <div class="feature-grid', i));
-  assert.ok(!/\$\s?\d/.test(block));
+  assert.ok(!/\$\s?\d/.test(cardMarkup()));
+  assert.ok(!/\$\s?\d/.test(source()));
 });

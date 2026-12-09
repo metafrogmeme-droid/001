@@ -17,9 +17,23 @@ const meta = (sel) => {
 };
 
 test('the Telegram steps are followed by the safety line, which names the one bot, in every language', () => {
-  const i = html.indexOf('data-i18n-html="acc.tg_step3"');
+  // The Telegram link steps moved to the dashboard's Account view on 9 Dec
+  // 2026 (the homepage account card no longer carries them), so the line
+  // follows them there, and the homepage keeps it where a visitor reads what
+  // the product will and will not do: the contract section.
+  const dash = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'public', 'js', 'dashboard.js'), 'utf8');
+  const i = dash.indexOf("TF('dd.tg_step3'");
+  const k = dash.indexOf("T('acc.safety'", i);
+  assert.ok(i > 0 && k > i && k - i < 400, 'the safety line sits right after the dashboard link steps');
+  const fallback = dash.slice(k).match(/^T\('acc\.safety', '((?:[^'\\]|\\.)*)'\)/);
+  assert.ok(fallback, 'the dashboard safety line has no English fallback');
+  const i18n0 = require('../public/js/i18n.js');
+  assert.strictEqual(fallback[1].replace(/\\'/g, "'"), i18n0.STRINGS['acc.safety'].en);
+  const con = html.indexOf('id="contract"');
   const j = html.indexOf('data-i18n="acc.safety"');
-  assert.ok(i > 0 && j > i && j - i < 400, 'the safety line sits right after the link steps');
+  assert.ok(con > 0 && j > con && j < html.indexOf('</section>', con),
+    'the homepage safety line sits in the contract section');
   const line = html.slice(j, html.indexOf('</p>', j));
   assert.match(line, /never message you first/);
   assert.match(line, /seed phrase/);
