@@ -1158,10 +1158,12 @@ async function agentBySlug(slug) {
   return null;
 }
 app.get('/agents/:slug', async (req, res) => {
-  // A renamed agent's old address moves permanently to its new one
-  // (lib/agent_seo RENAMED_SLUGS): /agents/safe-scalper -> /agents/scalper.
+  // A renamed agent's old address moves to its new one (lib/agent_seo
+  // RENAMED_SLUGS): /agents/safe-scalper -> /agents/scalper. A navigation
+  // page, never a 3xx: the live host follows a redirect itself and would
+  // serve the new page under the old address (lib/navigate.js).
   const moved = agentSeo.renamedAgentPath(req.params.slug, req.originalUrl);
-  if (moved) return res.redirect(301, moved);
+  if (moved) return navigate(res, moved);
   res.setHeader('Cache-Control', 'no-cache');
   const slug = String(req.params.slug || '').toLowerCase();
   let agent = null;

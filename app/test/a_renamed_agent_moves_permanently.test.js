@@ -1,19 +1,23 @@
 'use strict';
 /**
- * A RENAMED AGENT'S OLD ADDRESS MOVES PERMANENTLY (9 December 2026).
+ * A RENAMED AGENT'S OLD ADDRESS STILL LANDS (9 December 2026).
  *
  * The owner's public wording rule: the site never calls anything safe. The
  * marketplace agent once served at /agents/safe-scalper is "Scalper" now, at
  * /agents/scalper: its title, og:title and card come from the bot's catalogue,
  * which renamed the preset (bot/skills/skill_registry.py, with the stored-key
  * map in bot/core/user_strategy_store.py). A link shared before the rename
- * must still land, so the old address answers 301 to the new one, query
- * kept, and search engines carry the page's standing over.
+ * must still land, so the old address answers a navigation page to the new
+ * one, query kept. Not a 301: the live host follows a 3xx itself and would
+ * serve the new page under the old address (lib/navigate.js, and
+ * no_route_answers_a_redirect_the_host_would_follow.test.js). A meta refresh
+ * with no delay is what search engines read as a permanent move.
  *
- * Driven against the REAL server.js in a child process: the redirect lives in
+ * Driven against the REAL server.js in a child process: the move lives in
  * the /agents/:slug handler, and a unit test of the helper cannot see whether
  * the handler asks it. Both arms: the old slug moves, an ordinary slug is
- * served the agent page.
+ * served the agent page. Fetched with `redirect: 'manual'`, so a 3xx would be
+ * seen as one rather than followed.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -23,6 +27,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const seo = require('../lib/agent_seo');
+const { navigationTarget } = require('./helpers/navigation');
 
 const APP = path.join(__dirname, '..');
 let child;
@@ -85,16 +90,19 @@ test('the rename map names the one agent renamed, and its new slug is a slug', (
   assert.strictEqual(seo.renamedAgentPath('SAFE-SCALPER', '/agents/SAFE-SCALPER?ref=x'), '/agents/scalper?ref=x');
 });
 
-test('/agents/safe-scalper answers 301 to /agents/scalper', async () => {
-  const r = await get('/agents/safe-scalper');
-  assert.strictEqual(r.status, 301);
-  assert.strictEqual(r.headers.location, '/agents/scalper');
+test('/agents/safe-scalper sends the browser to /agents/scalper, with no 3xx', async () => {
+  const r = await fetch(`${base}/agents/safe-scalper`, { redirect: 'manual' });
+  assert.strictEqual(await navigationTarget(r), '/agents/scalper');
 });
 
 test('the query a shared link carried survives the move', async () => {
-  const r = await get('/agents/safe-scalper?utm_source=x&ref=7');
-  assert.strictEqual(r.status, 301);
-  assert.strictEqual(r.headers.location, '/agents/scalper?utm_source=x&ref=7');
+  const r = await fetch(`${base}/agents/safe-scalper?utm_source=x&ref=7`, { redirect: 'manual' });
+  assert.strictEqual(await navigationTarget(r), '/agents/scalper?utm_source=x&ref=7');
+});
+
+test('the old address is not served the agent page under its old name', async () => {
+  const r = await get('/agents/safe-scalper');
+  assert.doesNotMatch(r.body, /<div id="sa-root">/, 'the old address served the agent page itself');
 });
 
 test('the new address and an ordinary agent are served the agent page, not moved', async () => {
