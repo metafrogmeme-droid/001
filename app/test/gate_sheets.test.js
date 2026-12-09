@@ -171,7 +171,7 @@ test('a gate the sheet leaves out is not reported: neither a pass nor a fail', (
   const r = sheets.validate(s, 'scalper', { today: TODAY });
   assert.equal(r.ok, true);
   const row = (id) => r.sheet.gates.find((g) => g.id === id);
-  assert.deepEqual(row('delay_1bar'), { id: 'delay_1bar', label: '+1-bar delay check', blocking: true, reported: false });
+  assert.deepEqual(row('delay_1bar'), { id: 'delay_1bar', label: '+1-bar delay', blocking: true, reported: false });
   assert.equal(row('delay_1bar').status, undefined, 'a missing gate carries no status at all');
   assert.equal(row('regime_split').reported, false);
   assert.equal(row('cost_2x').reported, true);

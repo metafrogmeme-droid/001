@@ -38,7 +38,7 @@
       what: 'Nearby settings have to score close to the chosen ones. A lone peak is treated as luck.' }),
     Object.freeze({ id: 'cost_2x', label: '2x-cost net check', blocking: true,
       what: 'Fees and slippage doubled. The result has to stay positive after costs.' }),
-    Object.freeze({ id: 'delay_1bar', label: '+1-bar delay check', blocking: true,
+    Object.freeze({ id: 'delay_1bar', label: '+1-bar delay', blocking: true,
       what: 'Every entry and exit filled one bar late. The edge has to survive it.' }),
     Object.freeze({ id: 'best_trade_removed', label: 'Best-trade-removed check', blocking: true,
       what: 'The single best trade is taken out. The result must not depend on it.' }),

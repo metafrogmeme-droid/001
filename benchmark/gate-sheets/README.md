@@ -64,7 +64,7 @@ test a strategy" section is held to.
 | `g4_walk_forward_permutation` | G4 walk-forward permutation | yes |
 | `parameter_plateau` | Parameter plateau | yes |
 | `cost_2x` | 2x-cost net check | yes |
-| `delay_1bar` | +1-bar delay check | yes |
+| `delay_1bar` | +1-bar delay | yes |
 | `best_trade_removed` | Best-trade-removed check | yes |
 | `random_entry_baseline` | Random-entry baseline | no, information only |
 | `regime_split` | Regime split | no, information only |
