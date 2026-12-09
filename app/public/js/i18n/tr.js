@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "Hesabı güvenceye almak ve kurtarmayı açmak için adresini onayla."],
   ["dd.chk_paper_h", "Gerçek risk kapısı, sıfır risk — motorun icrasını izleyin."],
   ["dd.chk_tg_h", "İşlem uyarıları al, ajanla sohbet et — ve borsa bağlantılarının kilidini aç."],
+  ["dd.chk_tg_h_paper", "Telegram’da işlem uyarıları al ve ajanla sohbet et."],
   ["dd.chk_keys_l", "Borsa bağla"],
   ["dd.chk_keys_h", "Canlı işlem hazırlığı için Bitget, Bybit, BingX veya Hyperliquid anahtarlarını bağla."],
   ["dd.cta_keys", "Borsa bağla"],

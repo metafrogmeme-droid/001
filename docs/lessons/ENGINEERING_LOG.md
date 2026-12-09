@@ -31840,9 +31840,11 @@ fill, whatever keys they link). The public site still said the opposite in
 five places: "your live account trades on the venue you connect", "go live
 only on your own exchange keys" (How it works and the Trade door), and the
 account and Telegram panels' "live controls unlocked … live trades run on
-your own exchange keys". The welcome email, the FAQ and the dashboard's
-Getting started checklist said it too: the checklist walked every member to
-"Connect an exchange" and "Go live". Every one of these now says "Paper
+your own exchange keys". The welcome email, the FAQ and the dashboard said
+it too: the Telegram panel's header read "optional — unlocks live trading",
+the public chat's greeting said to connect an exchange "to unlock live
+scans", and the Getting started checklist walked every member to "Connect an
+exchange" and "Go live". Every one of these now says "Paper
 trading for everyone. Live trading is admin-only.", in all fourteen
 languages, and the checklist shows those two steps only to an account
 `/api/controls/status` reports as `allowlisted`.
@@ -31851,7 +31853,8 @@ languages, and the checklist shows those two steps only to an account
 member could arm live on their own keys, and nothing tied it to the flag
 that took that away. `app/test/public_copy_wording.test.js` rule 6 now reads
 every public surface for an offer of live trading on a member's own keys and
-fails on one, with named exceptions for the operator's own docs, the terms
+fails on one, or on a line saying a step unlocks live trading or an exchange
+connection, with named exceptions for the operator's own docs, the terms
 page and the authority envelope's readout. The admin-only line is read from
 the dictionary in each language, so a translation that drops it fails.
 `app/test/the_checklist_offers_live_only_to_an_approved_account.smoke.test.js`

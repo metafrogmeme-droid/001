@@ -1622,6 +1622,7 @@
     "dd.chk_verify_h": { en: "Confirm your address to secure the account and enable recovery." },
     "dd.chk_paper_h": { en: "Real fail-closed risk gate, zero risk — watch the engine execute." },
     "dd.chk_tg_h": { en: "Get trade alerts, chat with the agent — and unlock exchange connections." },
+    "dd.chk_tg_h_paper": { en: "Get trade alerts and chat with the agent on Telegram." },
     "dd.chk_keys_l": { en: "Connect an exchange" },
     "dd.chk_keys_h": { en: "Link Bitget, Bybit, BingX or Hyperliquid keys to prepare live trading." },
     "dd.cta_keys": { en: "Connect exchange" },
@@ -2623,7 +2624,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"3dd49646","zh":"57f366e9","pt":"9500aab9","fr":"8777e81d","de":"9099391e","nl":"a3444d61","ja":"6612f0d6","ko":"90927a2c","ru":"3ab173ab","tr":"9b7e8294","it":"8bc66469","hi":"60a1a3bd","ar":"a67dddca"};
+  var CHUNKS = {"es":"4ffe02db","zh":"6038d02d","pt":"61cc9a81","fr":"693bad09","de":"66785281","nl":"8633d5cc","ja":"be209d31","ko":"b37e74c9","ru":"30be76ca","tr":"a48513b4","it":"04ec4be3","hi":"db68c5c7","ar":"1448c08d"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "주소를 확인해 계정을 보호하고 복구를 활성화하세요."],
   ["dd.chk_paper_h", "실제 리스크 게이트, 위험은 제로 — 엔진의 실행을 지켜보세요."],
   ["dd.chk_tg_h", "거래 알림을 받고 에이전트와 대화하세요 — 거래소 연결도 잠금 해제됩니다."],
+  ["dd.chk_tg_h_paper", "Telegram에서 거래 알림을 받고 에이전트와 대화하세요."],
   ["dd.chk_keys_l", "거래소 연결"],
   ["dd.chk_keys_h", "Bitget, Bybit, BingX 또는 Hyperliquid 키를 연결해 실거래를 준비하세요."],
   ["dd.cta_keys", "거래소 연결"],

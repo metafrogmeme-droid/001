@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "Bestätige deine Adresse, um das Konto zu sichern und Wiederherstellung zu aktivieren."],
   ["dd.chk_paper_h", "Echtes Risiko-Gate, null Risiko — sieh der Engine bei der Ausführung zu."],
   ["dd.chk_tg_h", "Erhalte Trade-Alerts, chatte mit dem Agenten — und schalte Börsenverbindungen frei."],
+  ["dd.chk_tg_h_paper", "Erhalte Trade-Alerts und chatte mit dem Agenten auf Telegram."],
   ["dd.chk_keys_l", "Börse verbinden"],
   ["dd.chk_keys_h", "Verknüpfe Bitget-, Bybit-, BingX- oder Hyperliquid-Keys, um Live-Trading vorzubereiten."],
   ["dd.cta_keys", "Börse verbinden"],

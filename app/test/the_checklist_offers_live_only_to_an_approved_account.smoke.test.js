@@ -9,7 +9,9 @@
  *     /api/controls/status) sees no exchange or live step, and sees the line
  *     "Paper trading for everyone. Live trading is admin-only.";
  *   - an approved account (`allowlisted: true`) still sees both steps, and
- *     not that line.
+ *     not that line;
+ *   - the Telegram step's hint offers a member alerts and chat, and tells an
+ *     approved account that its exchange step needs Telegram first.
  *
  * A source scan cannot tell these apart: both arms' text is in the bundle.
  * Needs a Chromium binary; where there is none it SKIPS and says so (a skip
@@ -84,6 +86,9 @@ async function checklistFor(browser, base, allowlisted) {
     await page.waitForSelector('#c-next .checklist, #c-next .chk-done', { timeout: 15000 });
     return await page.$eval('#c-next', (el) => ({
       labels: [...el.querySelectorAll('.chk-label')].map((s) => s.textContent.trim()),
+      hints: Object.fromEntries([...el.querySelectorAll('.chk-item')].map((li) => [
+        (li.querySelector('.chk-label') || { textContent: '' }).textContent.trim(),
+        (li.querySelector('.chk-hint') || { textContent: '' }).textContent.trim()])),
       adminOnly: (el.querySelector('[data-chk-admin-only]') || { textContent: '' }).textContent.trim(),
     }));
   } finally {
@@ -100,11 +105,15 @@ test('the checklist offers the exchange and live steps only to an approved accou
     assert.ok(!member.labels.includes('Connect an exchange'), `a member is not walked to an exchange: ${JSON.stringify(member.labels)}`);
     assert.ok(!member.labels.includes('Go live'), `a member is not walked to live: ${JSON.stringify(member.labels)}`);
     assert.strictEqual(member.adminOnly, ADMIN_ONLY, 'a member is told who trades live');
+    assert.strictEqual(member.hints['Link Telegram'], 'Get trade alerts and chat with the agent on Telegram.',
+      'a member\'s Telegram step offers alerts and chat, not an exchange connection');
 
     const approved = await checklistFor(browser, base, true);
     assert.ok(approved.labels.includes('Connect an exchange'), `an approved account keeps the exchange step: ${JSON.stringify(approved.labels)}`);
     assert.ok(approved.labels.includes('Go live'), `an approved account keeps the live step: ${JSON.stringify(approved.labels)}`);
     assert.strictEqual(approved.adminOnly, '', 'an approved account is not told it cannot trade live');
+    assert.match(approved.hints['Link Telegram'], /unlock exchange connections/,
+      'an approved account is told Telegram comes before its exchange step');
   } finally {
     await browser.close();
     server.close();

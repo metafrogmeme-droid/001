@@ -620,8 +620,12 @@ test('no copy, in any language, offers leverage above the cap', () => {
  * keys" promised what the bot refuses.
  */
 const ADMIN_ONLY = 'Paper trading for everyone. Live trading is admin-only.';
-/** Copy that offers live trading on a member's own keys, or tells them to go live. */
-const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\b[^.;!?]{0,40}\bkeys?\b[^.;!?]{0,80}\blive\b|\bvenue you connect\b|\bgo(?:ing)? live\b/i;
+/**
+ * Copy that offers live trading on a member's own keys, tells them to go live,
+ * or says a step of theirs unlocks live trading or an exchange connection
+ * ("optional — unlocks live trading" sat on the dashboard's Telegram panel).
+ */
+const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\b[^.;!?]{0,40}\bkeys?\b[^.;!?]{0,80}\blive\b|\bvenue you connect\b|\bgo(?:ing)? live\b|\bunlocks?\b[^.;!?]{0,40}\b(?:live|exchange)\b|\bconnect (?:an|your) exchange to\b/i;
 /** Each excused piece of copy: its file, a phrase it holds, and why. Two-way, like the lists above. */
 const LIVE_EXCEPTIONS = [
   { file: 'app/public/js/dashboard.js', has: 'Go live',
@@ -632,6 +636,9 @@ const LIVE_EXCEPTIONS = [
       + 'reports each precondition the bot checks, and offers nothing.' },
   { file: 'app/public/js/dashboard.js', has: 'before any live trade on your own keys',
     why: 'the custody badge of that same readout: what the bot\'s per-user gate requires, not an offer of it.' },
+  { file: 'app/public/js/dashboard.js', has: 'unlock exchange connections',
+    why: 'the checklist\'s Telegram hint for an approved account, whose next step (connect an exchange) needs '
+      + 'Telegram first; every other member reads dd.chk_tg_h_paper, which offers alerts and chat only.' },
   { file: 'app/content/docs/getting-started.md', has: 'live',
     why: 'the guide to running your own copy of the bot: its operator goes live on their own install.' },
   { file: 'app/content/docs/live-trading.md', has: 'live',
@@ -644,6 +651,8 @@ const LIVE_EXCEPTIONS = [
 ];
 const DICT_LIVE_EXCEPTIONS = {
   'dd.chk_live_l': 'the checklist\'s "Go live" step label, shown only to an account the operator approved.',
+  'dd.chk_tg_h': 'the checklist\'s Telegram hint for an approved account only (exchange connections need Telegram first); '
+    + 'every other member reads dd.chk_tg_h_paper.',
 };
 /** The dictionary keys that carry the owner's sentence, and where in each it sits. */
 const ADMIN_ONLY_KEYS = {
@@ -655,10 +664,12 @@ const ADMIN_ONLY_KEYS = {
 test('the own-keys pattern matches the lines it replaced, and not the sentence that replaced them', () => {
   for (const t of ['Paper-trade free in your browser; go live only on your own exchange keys.',
     'Bring your own withdrawal-disabled keys on any one of them — your live account trades on the venue you connect',
-    'Live trades run on your own exchange keys, never ours.', 'Go live to place real exchange stops.']) {
+    'Live trades run on your own exchange keys, never ours.', 'Go live to place real exchange stops.',
+    'optional — unlocks live trading', 'Sign in and connect an exchange to unlock live scans and your own portfolio.']) {
     assert.ok(OWN_KEYS_LIVE.test(t), t);
   }
-  for (const t of [ADMIN_ONLY, 'We never ask for your keys.', 'no exchange keys, no setup', 'live market prices']) {
+  for (const t of [ADMIN_ONLY, 'We never ask for your keys.', 'no exchange keys, no setup', 'live market prices',
+    'optional — trade alerts and chat', 'Get trade alerts and chat with the agent on Telegram.']) {
     assert.ok(!OWN_KEYS_LIVE.test(t), t);
   }
 });

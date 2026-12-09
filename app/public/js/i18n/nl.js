@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "Bevestig je adres om het account te beveiligen en herstel mogelijk te maken."],
   ["dd.chk_paper_h", "Echte risicopoort, nul risico — zie de engine uitvoeren."],
   ["dd.chk_tg_h", "Ontvang trade-alerts, chat met de agent — en ontgrendel exchangekoppelingen."],
+  ["dd.chk_tg_h_paper", "Ontvang trade-alerts en chat met de agent op Telegram."],
   ["dd.chk_keys_l", "Koppel een exchange"],
   ["dd.chk_keys_h", "Koppel Bitget-, Bybit-, BingX- of Hyperliquid-sleutels om live handelen voor te bereiden."],
   ["dd.cta_keys", "Exchange koppelen"],

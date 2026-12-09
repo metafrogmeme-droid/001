@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "確認地址以保護帳戶並啟用救援。"],
   ["dd.chk_paper_h", "真實的風險閘門、零風險 — 看引擎實際執行。"],
   ["dd.chk_tg_h", "接收交易警報、與代理聊天 — 並解鎖交易所連接。"],
+  ["dd.chk_tg_h_paper", "在 Telegram 上接收交易警報並與代理聊天。"],
   ["dd.chk_keys_l", "連接交易所"],
   ["dd.chk_keys_h", "連結 Bitget、Bybit、BingX 或 Hyperliquid 金鑰，為實盤交易做準備。"],
   ["dd.cta_keys", "連接交易所"],

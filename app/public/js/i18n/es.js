@@ -1580,6 +1580,7 @@
   ["dd.chk_verify_h", "Confirma tu dirección para proteger la cuenta y habilitar la recuperación."],
   ["dd.chk_paper_h", "Gate de riesgo real, riesgo cero: mira al motor ejecutar."],
   ["dd.chk_tg_h", "Recibe alertas de operaciones, chatea con el agente y desbloquea las conexiones de exchange."],
+  ["dd.chk_tg_h_paper", "Recibe alertas de operaciones y chatea con el agente en Telegram."],
   ["dd.chk_keys_l", "Conecta un exchange"],
   ["dd.chk_keys_h", "Vincula claves de Bitget, Bybit, BingX o Hyperliquid para preparar el trading en vivo."],
   ["dd.cta_keys", "Conectar exchange"],

@@ -1824,7 +1824,11 @@
         // Telegram account, so the ladder must climb in that order (the old
         // order sent users into a 409 dead-end).
         { key: 'tg', done: linked, label: T('dd.cta_tg', 'Link Telegram'),
-          hint: T('dd.chk_tg_h', 'Get trade alerts, chat with the agent — and unlock exchange connections.'),
+          // Exchange connections need Telegram first, which matters only to an
+          // account that will see the exchange step (`approved`, below).
+          hint: ctl.data?.allowlisted === true
+            ? T('dd.chk_tg_h', 'Get trade alerts, chat with the agent — and unlock exchange connections.')
+            : T('dd.chk_tg_h_paper', 'Get trade alerts and chat with the agent on Telegram.'),
           cta: { label: T('dd.cta_tg', 'Link Telegram'), href: '#account/atg' } },
         { key: 'keys', done: connected, pending: credsPending, locked: !linked, label: T('dd.chk_keys_l', 'Connect an exchange'),
           hint: T('dd.chk_keys_h', 'Link Bitget, Bybit, BingX or Hyperliquid keys to prepare live trading.'),
@@ -6117,7 +6121,7 @@
       <div class="stack">
         <section class="panel" id="p-aprof"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.aprof">Profile</span></h2><div id="c-aprof"><div class="skel"></div></div></section>
         <section class="panel" id="p-aplan"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><span data-i18n="dp.aplan">Membership</span></h2><div id="c-aplan"><div class="skel"></div></div></section>
-        <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — unlocks live trading</span></h2><div id="c-atg"><div class="skel"></div></div></section>
+        <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — trade alerts and chat</span></h2><div id="c-atg"><div class="skel"></div></div></section>
         <section class="panel" id="p-awallet"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg><span data-i18n="dp.awallet">Wallet link</span> <span class="right muted small">read-only balance mirror</span></h2><div id="c-awallet"><div class="skel"></div></div></section>
         <section class="panel" id="p-apush"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-bolt"></use></svg><span data-i18n="dp.apush">Push notifications</span> <span class="right muted small">trades & alerts, straight to this device</span></h2><div id="c-apush"><div class="skel"></div></div></section>
         <section class="panel" id="p-ainvite"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.ainvite">Invite friends</span></h2><div id="c-ainvite"><div class="skel"></div></div></section>
