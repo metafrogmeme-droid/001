@@ -46,6 +46,18 @@ from bot.utils.json_store import StoreUnreadable, load_json_store, update_json_s
 
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
+#: Presets renamed after people had stored them: old key -> current key. The
+#: store holds the key a person chose, so a selection written under the old
+#: name reads under the new one, the same preset with the same gates; read as
+#: an unknown key it would refuse every confirm the person makes (fail closed).
+#: ``strategy_gate.resolve_key`` reads this map too, so an old spelling typed
+#: in Telegram or linked from the web (``safe-scalper``) reaches the same
+#: preset. One map, two readers.
+RENAMED_KEYS: dict[str, str] = {
+    # 9 December 2026: the public site never calls anything safe.
+    "safe scalper": "scalper",
+}
+
 #: What a person is told when the file will not read. Not "none selected" and
 #: not "nothing to clear": nobody read the file to say so. It names no command,
 #: so any surface can say it.
@@ -109,7 +121,9 @@ def get_entry(user_id):
     v = _selections().get(uid)
     if isinstance(v, dict) and v.get("kind") == "community" and v.get("slug"):
         return v
-    return str(v) if v else None
+    if not v:
+        return None
+    return RENAMED_KEYS.get(str(v), str(v))
 
 
 def set_pref(user_id, preset_key, valid_keys) -> Optional[str]:

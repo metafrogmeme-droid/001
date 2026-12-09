@@ -704,9 +704,11 @@ class TradingCommands:
             return
         if args:
             _raw = " ".join(args)
-            _key = _RS.ALIASES.get(_raw, _raw)
+            # The one resolver the web gate uses: key, alias or slug, and a
+            # renamed preset's old name ("safe scalper") reaches its new key.
+            _key = _RS._resolve(_raw)
             from bot.core.strategy_gate import arm_refusal, not_run_live
-            if _key not in _RS.PRESETS:
+            if _key is None or _key not in _RS.PRESETS:
                 _names = " · ".join(sorted(k for k in _RS.PRESETS
                                            if not not_run_live(_RS.PRESETS[k])))
                 await self._reply(update,
@@ -728,7 +730,7 @@ class TradingCommands:
             _cfg = _RS.PRESETS[_key]
             # The split the confirm gate enforces (describe_gates), not a
             # copy of it: a copy missed the side rule and RSI floor that
-            # Dip Sniper, Momentum Hunter and Safe Scalper carry.
+            # Dip Sniper, Momentum Hunter and Scalper carry.
             from bot.core.strategy_gate import backtest_gates, describe_gates, gate_words
             _enf, _scan = describe_gates(_cfg)
             _bt = backtest_gates(_cfg)

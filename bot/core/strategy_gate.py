@@ -111,14 +111,19 @@ def signal_clears_volume_min(signal: Any, minimum: Any) -> bool:
 def resolve_key(raw, presets, aliases) -> Optional[str]:
     """slug ('dip-sniper') | alias ('dip') | key ('dip sniper') → canonical
     preset key, or None. The web and Telegram surfaces speak different
-    spellings of the same catalogue; the store only ever holds the key."""
+    spellings of the same catalogue; the store only ever holds the key. A
+    renamed preset's old key or slug resolves to its current key
+    (``user_strategy_store.RENAMED_KEYS``)."""
+    from bot.core.user_strategy_store import RENAMED_KEYS
     r = str(raw or "").strip().lower()
     if not r:
         return None
     r = (aliases or {}).get(r, r)
+    r = RENAMED_KEYS.get(r, r)
     if r in (presets or {}):
         return r
     r2 = r.replace("-", " ")
+    r2 = RENAMED_KEYS.get(r2, r2)
     return r2 if r2 in (presets or {}) else None
 
 

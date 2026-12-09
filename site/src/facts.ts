@@ -66,14 +66,19 @@ export const SITE = {
    * tap" until the repo audit of 2026-11-07. "Human-confirmed" is closer to
    * true now, but the promise below still names only what the defaults decide.
    *
-   * What replaced it is the pair that IS true on shipped defaults:
-   *   bot/config.py:2142  simulation_mode: bool = _env_bool("SIMULATION_MODE", True)
-   *   bot/config.py:2143  live_trading_enabled: bool = _env_bool("LIVE_TRADING_ENABLED", False)
+   * What replaced it was the pair that is true on shipped defaults:
+   *   bot/config.py  simulation_mode: bool = _env_bool("SIMULATION_MODE", True)
+   *   bot/config.py  live_trading_enabled: bool = _env_bool("LIVE_TRADING_ENABLED", False)
+   *
+   * 9 DECEMBER 2026: "until you switch it on" read as if the visitor could.
+   * Since 8 December live trading is admin-only (`LIVE_ADMIN_ONLY`, on by
+   * default: a confirm by anyone who is not an operator is a paper fill), so
+   * the promise now says who trades live, in the owner's sentence.
    */
   promise:
-    'Simulation-first: paper is the default and live trading stays off until '
-    + 'you switch it on. Every call is hashed before the market moves, so the '
-    + 'record can be checked by someone who does not trust the operator.',
+    'Paper trading for everyone. Live trading is admin-only. Every call is '
+    + 'hashed before the market moves, so the record can be checked by someone '
+    + 'who does not trust the operator.',
 } as const
 
 /**
@@ -146,10 +151,10 @@ export const CAPABILITIES: readonly Claim[] = [
   },
   {
     text:
-      'Bring your own keys. Exchange credentials are validated read-only and '
-      + 'encrypted at rest, and live trading is switched on per user by the '
-      + 'operator — never by default.',
-    source: 'bot/core/exchange_credentials.py · bot/config.py PER_USER_LIVE_ENABLED',
+      'Paper trading for everyone. Live trading is admin-only: with '
+      + 'LIVE_ADMIN_ONLY on, the default, a confirm by anyone who is not an '
+      + 'operator is a paper fill, whatever keys they link.',
+    source: 'bot/config.py LIVE_ADMIN_ONLY · bot/core/exchange_credentials.py',
   },
   {
     text:

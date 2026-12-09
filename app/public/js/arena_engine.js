@@ -32,7 +32,9 @@
   const START_BALANCE = 10_000;   // vUSDT — identical for every account
   const MMR = 0.005;              // maintenance-margin ratio (matches stress model)
   const MIN_MARGIN = 10;          // vUSDT per position
-  const MAX_LEVERAGE = 20;
+  // The owner's cap (9 December 2026): 10x. Every Arena control, the
+  // season rules and the landing page's card read this one figure.
+  const MAX_LEVERAGE = 10;
   const MAX_OPEN = 5;             // open positions per account
   const SYMBOL_RE = /^[A-Z0-9]{2,20}$/;
 

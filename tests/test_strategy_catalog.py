@@ -75,10 +75,10 @@ def test_how_it_trades_is_derived_from_real_config():
         assert "short only" in how
     if cfg.get("confidence_threshold") is not None:
         assert f"{round(cfg['confidence_threshold'] * 100)}%" in how
-    # Safe Scalper trades the most-liquid pairs (top3_volume) — derived phrasing.
-    scalp = sc.get_agent("safe-scalper")
+    # Scalper trades the most-liquid pairs (top3_volume) — derived phrasing.
+    scalp = sc.get_agent("scalper")
     assert scalp is not None
-    if RunStrategySkill.PRESETS["safe scalper"].get("symbols") == "top3_volume":
+    if RunStrategySkill.PRESETS["scalper"].get("symbols") == "top3_volume":
         assert "most-liquid" in scalp["how"]
 
 
@@ -123,7 +123,7 @@ def test_copy_follow_shows_the_verdict_and_withholds_profit_factor_below_one(tmp
         assert score["metrics"]["profit_factor"] < 1
     # Re-recorded on the repaired majors window: neither took a trade. Their
     # ratios are not measured, and "no trades" is not "below 1".
-    for aid in ("momentum-hunter", "safe-scalper"):
+    for aid in ("momentum-hunter", "scalper"):
         card = cards[aid]
         assert card["copy_follow"] is False
         assert card["copy_follow_reason"] == "no_trades"
@@ -161,7 +161,7 @@ def test_copy_follow_shows_the_verdict_and_withholds_profit_factor_below_one(tmp
     again = {c["id"]: c for c in sc.catalog()}
     assert again["full-scan"]["copy_follow"] is True
     assert again["full-scan"]["copy_follow_reason"] == "offered"
-    assert again["safe-scalper"]["copy_follow"] is False
+    assert again["scalper"]["copy_follow"] is False
     assert read_eligibility("a" * 64, tmp_path).state == MISSING
 
 

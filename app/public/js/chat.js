@@ -396,7 +396,7 @@
     if (PUBLIC) {
       // Anonymous: no server-side history (nothing is stored). Just a welcome.
       if (!body.children.length) {
-        appendMsg('bot', 'Hey — I\'m <b>RUNECLAW</b>, the AI trading agent. Ask me anything about crypto, markets, or how RUNECLAW works. <b>Sign in</b> and connect an exchange to unlock live scans and your own portfolio.');
+        appendMsg('bot', 'Hey — I\'m <b>RUNECLAW</b>, the AI trading agent. Ask me anything about crypto, markets, or how RUNECLAW works. <b>Sign in</b> for your own paper account and portfolio.');
       }
       return;
     }

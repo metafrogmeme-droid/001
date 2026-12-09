@@ -1810,10 +1810,19 @@
       const traded = _haveTrades(pf) || (pf?.open_positions || []).length > 0;
       const liveReady = !!(ctl.data?.live_enabled && ctl.data?.allowlisted);
       const paused = !!ctl.data?.paused;
+      // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026). Every member
+      // paper trades; the bot places a live order for an admin alone. The
+      // exchange and live steps walked every member toward a live account
+      // the bot would not give them, so they are shown only to an admin
+      // (`plan`, which /me reads from the database: the reading
+      // lib/operator_view.js uses). Everyone else's ladder ends at Telegram,
+      // and says why. Not `allowlisted`: an approval the operator gave a
+      // member before 8 December does not make their confirms live.
+      const approved = me.data?.plan === 'admin';
 
       // Ordered onboarding ladder. `locked` steps can't be started until an
       // earlier prerequisite is met (Go live needs connected keys).
-      const steps = [
+      const ladder = [
         { key: 'verify', done: verified, label: T('dd.chk_verify_l', 'Verify your email'),
           hint: T('dd.chk_verify_h', 'Confirm your address to secure the account and enable recovery.'),
           cta: { label: T('dd.cta_verify', 'Resend verification'), href: '#account/aprof' } },
@@ -1824,7 +1833,11 @@
         // Telegram account, so the ladder must climb in that order (the old
         // order sent users into a 409 dead-end).
         { key: 'tg', done: linked, label: T('dd.cta_tg', 'Link Telegram'),
-          hint: T('dd.chk_tg_h', 'Get trade alerts, chat with the agent — and unlock exchange connections.'),
+          // Exchange connections need Telegram first, which matters only to an
+          // account that will see the exchange step (`approved`, above).
+          hint: approved
+            ? T('dd.chk_tg_h', 'Get trade alerts, chat with the agent — and unlock exchange connections.')
+            : T('dd.chk_tg_h_paper', 'Get trade alerts and chat with the agent on Telegram.'),
           cta: { label: T('dd.cta_tg', 'Link Telegram'), href: '#account/atg' } },
         { key: 'keys', done: connected, pending: credsPending, locked: !linked, label: T('dd.chk_keys_l', 'Connect an exchange'),
           hint: T('dd.chk_keys_h', 'Link Bitget, Bybit, BingX or Hyperliquid keys to prepare live trading.'),
@@ -1834,6 +1847,9 @@
             : T('dd.chk_live_off', 'Needs connected keys, your live toggle, and operator approval.'),
           cta: { label: T('dd.cta_live', 'Review live controls'), href: '#account/actl' } },
       ];
+      const steps = approved ? ladder : ladder.filter((s) => s.key !== 'keys' && s.key !== 'live');
+      const adminOnly = approved ? ''
+        : `<p class="small muted mt-2" data-chk-admin-only>${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</p>`;
       // Completion moment: a step that flipped to Done since the last render
       // (on this device) gets a brief pop, so progress is felt, not silent.
       try {
@@ -1852,7 +1868,7 @@
       if (doneN === steps.length) {
         return `${banner}<div class="chk-done"><span class="chip chip--up">✓ All set</span>`
           + `<p class="small" style="color:var(--text-2)">You're fully set up. Watch the engine or manage your risk caps any time.</p>`
-          + `<a class="btn btn--sm" href="#engine">Open Engine telemetry</a></div>`;
+          + `<a class="btn btn--sm" href="#engine">Open Engine telemetry</a>${adminOnly}</div>`;
       }
 
       const rows = steps.map((s) => {
@@ -1870,7 +1886,7 @@
       return `${banner}`
         + `<div class="chk-progress"><div class="chk-progressbar"><span style="width:${pct}%"></span></div>`
         + `<span class="chk-progress-label">${doneN} of ${steps.length} · ${pct}%</span></div>`
-        + `<ol class="checklist">${rows}</ol>`;
+        + `<ol class="checklist">${rows}</ol>${adminOnly}`;
     }, { empty: { text: 'All set.' } });
 
     refreshHomeSignals();
@@ -1929,7 +1945,7 @@
     if (d.live && unp > 0) banner = `<div class="lpos-alert lpos-alert--bad">⚠️ <b>${unp} live position${unp === 1 ? '' : 's'} without an exchange stop.</b> The bot keeps re-arming the stop, but until it's placed the exchange itself won't auto-close it. Review below.</div>`;
     else if (d.live && unk > 0) banner = `<div class="lpos-alert lpos-alert--bad">🛑 <b>Stop-loss state unknown for ${unk} live position${unk === 1 ? '' : 's'}.</b> The exchange could not be read, so whether these are protected is not known — this is not the same as "protected". Check the venue directly.</div>`;
     else if (d.live) banner = `<div class="lpos-alert lpos-alert--ok">🛡️ All ${prot} live position${prot === 1 ? '' : 's'} have their stop-loss on the exchange.</div>`;
-    else banner = `<div class="lpos-alert">${esc(T('ctl.paper_stops', 'Paper — stops are bot-managed in-sim (no exchange order). Go live to place real exchange stops.'))}</div>`;
+    else banner = `<div class="lpos-alert">${esc(T('ctl.paper_stops', 'Paper — stops are bot-managed in-sim (no exchange order). Paper trading for everyone. Live trading is admin-only.'))}</div>`;
     const shown = opts.limit ? rows.slice(0, opts.limit) : rows;
     const body = shown.map((p) => {
       const dist = (p.sl_dist_pct != null && p.sl_dist_pct > 0) ? ` <span class="muted small">(${p.sl_dist_pct}% away)</span>` : '';
@@ -4189,7 +4205,7 @@
       if (!el) return;
       if (pf && pf.linked === false) {
         el.innerHTML = `<div class="section-note"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
-          Paper mode — trades execute on your paper portfolio. Live trading requires a linked Telegram account and operator approval.</div>`;
+          Paper mode — trades execute on your paper portfolio. ${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</div>`;
       }
     });
 
@@ -4555,7 +4571,7 @@
       <div class="kv-row"><span>Risk : reward</span><b>${rrText(pt.rr, pt)}</b></div>
       <div class="kv-row"><span>Margin</span><b>${pt.margin_usd ? fmtMoney(pt.margin_usd, 0) : 'auto (risk-sized)'}</b></div>
       ${live ? '' : '<p class="muted small mt-2">Executes on your paper portfolio. The risk engine re-checks everything now.</p>'}
-      ${(!live && pt.live_reason) ? `<p class="muted small mt-2">🔓 To trade live on your own account: ${esc(pt.live_reason)}.</p>` : ''}
+      ${(!live && pt.live_reason) ? `<p class="muted small mt-2">Why this is paper: ${esc(pt.live_reason)}.</p>` : ''}
       <div class="mt-2">${copilotReviewHtml(pt.copilot)}</div>`;
     modal.classList.remove('hidden');
     modal.hidden = false;
@@ -4580,7 +4596,7 @@
       const out = TC ? TC.outcome(r) : { kind: r.ok ? 'unread' : 'failed', text: (r.data && r.data.result_html) || '' };
       if (out.kind === 'failed') {
         const reason = r.data?.error === 'live_not_enabled'
-          ? `Live trading not enabled: ${r.data?.detail || 'your toggle + operator approval needed'}.`
+          ? `Live trading not enabled: ${r.data?.detail || 'live trading is admin-only'}.`
           : (r.data?.detail || r.data?.error || 'Confirm failed.');
         msg.innerHTML = `<span class="neg">${esc(reason)}</span>`;
         return;
@@ -6098,7 +6114,7 @@
 
   /* ═══════════════ ACCOUNT ═══════════════ */
   async function renderAccount() {
-    container.innerHTML = viewHead('Account', 'Profile, connections, and live-trading controls');
+    container.innerHTML = viewHead('Account', 'Profile, connections and trading controls');
     if (!LOGGED_IN) {
       container.insertAdjacentHTML('beforeend', `<section class="panel">${loginGate('Log in to manage your account and connections.')}</section>`);
       return;
@@ -6107,7 +6123,7 @@
       <div class="stack">
         <section class="panel" id="p-aprof"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.aprof">Profile</span></h2><div id="c-aprof"><div class="skel"></div></div></section>
         <section class="panel" id="p-aplan"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><span data-i18n="dp.aplan">Membership</span></h2><div id="c-aplan"><div class="skel"></div></div></section>
-        <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — unlocks live trading</span></h2><div id="c-atg"><div class="skel"></div></div></section>
+        <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — trade alerts and chat</span></h2><div id="c-atg"><div class="skel"></div></div></section>
         <section class="panel" id="p-awallet"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg><span data-i18n="dp.awallet">Wallet link</span> <span class="right muted small">read-only balance mirror</span></h2><div id="c-awallet"><div class="skel"></div></div></section>
         <section class="panel" id="p-apush"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-bolt"></use></svg><span data-i18n="dp.apush">Push notifications</span> <span class="right muted small">trades & alerts, straight to this device</span></h2><div id="c-apush"><div class="skel"></div></div></section>
         <section class="panel" id="p-ainvite"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.ainvite">Invite friends</span></h2><div id="c-ainvite"><div class="skel"></div></div></section>
@@ -6118,6 +6134,11 @@
     const me = await fetchJSON('/api/auth/me').catch(() => null);
     if (me?.data?.plan === 'admin') self.__rcAdmin = true;
     const linked = !!me?.data?.telegram_linked;
+    // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026): the bot places a
+    // live order for an admin alone, so nothing here offers or claims live to
+    // anyone else. The plan is the website's reading of who that is (the
+    // same one lib/operator_view.js reads; /me answers it from the database).
+    const admin = me?.data?.plan === 'admin';
 
     // Yield radar — OPERATOR report (real account idle balances), so the
     // panel only exists for admin-plan users; the API re-checks server-side.
@@ -6762,7 +6783,7 @@
     renderPanel(C('aprof'), async () => {
       mustRead(me);
       return `<div class="kv-row"><span>Email</span><b style="font-family:var(--font-ui)">${esc(me.data.email || '—')}</b></div>
-        <div class="kv-row"><span>Mode</span><b><span class="chip chip--paper">PAPER</span>${linked ? ' <span class="chip chip--gold">LIVE-CAPABLE</span>' : ''}</b></div>
+        <div class="kv-row"><span>Mode</span><b><span class="chip chip--paper">PAPER</span>${linked && admin ? ' <span class="chip chip--gold">LIVE-CAPABLE</span>' : ''}</b></div>
         <button class="btn btn--ghost btn--sm mt-3" id="logoutBtn">Log out</button>`;
     }, { empty: { text: 'Could not load your profile.' } });
 
@@ -6791,15 +6812,14 @@
       if (linked) {
         return `<div class="section-note" style="border-style:solid;border-color:var(--up);color:var(--up)">
           <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-          ${esc(T('dd.tg_linked', 'Telegram linked — exchange-key management and your live controls are unlocked (going live still needs operator approval). To disconnect, send /unlink to the bot; it clears both sides.'))}</div>`;
+          ${esc(T('dd.tg_linked', 'Telegram linked. Paper trading for everyone. Live trading is admin-only.'))}</div>`;
       }
       // The bot handle and the /link command are IDENTIFIERS — they are typed
       // verbatim into Telegram, so they interpolate rather than translate.
       const botLink = `<a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener">@HTRUNECLAW_bot</a>`;
       return `<p class="small" style="color:var(--text-2)">${T('dd.tg_intro',
-          'Paper trading and chat already work without Telegram. Linking unlocks '
-          + '<b>exchange-key management</b> and your <b>live-trading controls</b> '
-          + '(going live also needs operator approval), and sends the bot\u2019s alerts to your Telegram.')}</p>
+          'Paper trading and chat already work without Telegram. Linking sends the bot\u2019s alerts '
+          + 'to your Telegram. Paper trading for everyone. Live trading is admin-only.')}</p>
         <ol class="steps-list mt-2">
           <li>${TF('dd.tg_step1', 'Open {bot} on Telegram', { bot: botLink })}</li>
           <li>${esc(T('dd.tg_step2', 'Generate your personal link token below'))}</li>
@@ -7070,12 +7090,14 @@
       const liveEff = c.live_enabled && c.allowlisted;
       return `<div class="row mb-3">
           ${liveEff ? `<span class="chip chip--live">● ${esc(T('ctl.live_on', 'LIVE ON'))}</span>`
-            : c.live_enabled ? `<span class="chip chip--warn">⏳ ${esc(T('ctl.pending_approval', 'ON — pending operator approval'))}</span>`
+            // A member's toggle waits on no approval: live is admin-only, and
+            // without the allowlist the bot places nothing live for anyone.
+            : c.live_enabled && admin ? `<span class="chip chip--warn">⏳ ${esc(T('ctl.pending_approval', 'ON — pending operator approval'))}</span>`
             : `<span class="chip chip--paper">${esc(T('ctl.paper', 'PAPER'))}</span>`}
           ${c.pending ? `<span class="chip">${esc(T('ctl.applying', 'applying…'))}</span>` : ''}
         </div>
         <div class="stack">
-          <label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${esc(T('ctl.needs_approval', '(also needs operator approval)'))}</span></label>
+          <label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${admin ? esc(T('ctl.needs_approval', '(also needs operator approval)')) : esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</span></label>
           <label class="switch"><input type="checkbox" id="ctlPause" ${c.paused ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.pause', 'Pause — route everything to paper'))}</label>
           <div class="field" style="max-width:220px"><label for="ctlMargin">${esc(T('ctl.max_margin', 'Max margin per trade ($, 0 = no cap)'))}</label>
             <input class="input input--num" id="ctlMargin" type="number" min="0" step="1" value="${c.max_margin != null ? c.max_margin : ''}"></div>

@@ -13,7 +13,7 @@ RUNECLAW is an AI-powered trading command core by Humanoid Traders that began as
 
 **Does RUNECLAW trade with real money?**
 
-Yes, on its operator's account: the live bot trades real money with small positions. A new account on @HTRUNECLAW_bot trades on its own practice book and is never placed live until an admin vouches for it. A vouched account trades live only on its own linked exchange account, and only where the deployment has per-user live trading on (`PER_USER_LIVE_ENABLED`, default false).
+Yes, on its operator's account: the live bot trades real money with small positions. Paper trading for everyone. Live trading is admin-only: an account on @HTRUNECLAW_bot or the website trades on its own practice book, and with `LIVE_ADMIN_ONLY` on (the default) a confirm by anyone who is not an operator is a paper fill, whatever keys they link.
 
 A copy you install yourself starts in simulation: `SIMULATION_MODE` defaults to true and vetoes every live order. Live orders need `SIMULATION_MODE=false`, then either `LIVE_TRADING_ENABLED=true` or an admin's `/golive CONFIRM`, plus a `TELEGRAM_CHAT_ID` and exchange keys. See [Enabling Live Trading](live-trading.md).
 

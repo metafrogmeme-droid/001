@@ -10,8 +10,8 @@ The Paper Trading Arena uses live market prices and the same virtual balance for
 A few things that are true from the first day:
 
 - Every call is sealed when it is made, before the market moves, so a result cannot be quietly rewritten later.
-- The server never holds mainnet keys or signs for users. You hold the keys. One caveat: an exchange API key you choose to add for live trading is kept on the server, encrypted, and places orders on your own exchange account. It must be trade-only with withdrawals off, and it is never a wallet key.
-- Live trading, if you want it later, runs on your own withdrawal-disabled exchange keys and needs operator approval. Paper works without any of that. You can link Telegram from your account when you want exchange-key management, live-trading controls and alerts. We never message you first, and we never ask for your keys.
+- The server never holds mainnet keys or signs for users. You hold the keys. One caveat: an exchange API key added for live trading is kept on the server, encrypted, and places orders on your own exchange account. It must be trade-only with withdrawals off, and it is never a wallet key.
+- Paper trading for everyone. Live trading is admin-only. You can link Telegram from your account when you want trade alerts and chat with the agent there. We never message you first, and we never ask for your keys.
 
 Guardian checks, when you use them, give public signals with reasons. They are not a verdict either way.
 

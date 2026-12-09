@@ -214,7 +214,7 @@ class TestTheWebSaysItCouldNotRead:
         assert resp.status == 503
         assert _body(resp) == {"error": "strategy_store_unreadable",
                                "detail": strat.UNREAD_SENTENCE}
-        for strategy in ("off", "safe scalper"):
+        for strategy in ("off", "scalper"):
             resp = _run(ug.handle_user_strategy_set(
                 _req(body={"telegram_id": UID, "strategy": strategy})))
             assert resp.status == 503, strategy

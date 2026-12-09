@@ -11,7 +11,7 @@
  * §4: the public season payload carries opt-in handles + percent only.
  */
 
-const { START_BALANCE } = require('./arena');
+const { START_BALANCE, MAX_LEVERAGE } = require('./arena');
 
 const NAME_RE = /^[\w --·:'!?]{3,60}$/;
 
@@ -87,7 +87,7 @@ function validateSeason(input) {
   const rules = {};
   if (rIn.max_leverage != null && rIn.max_leverage !== '') {
     const lev = Math.round(Number(rIn.max_leverage));
-    if (!(lev >= 1 && lev <= 20)) return { ok: false, error: 'season max leverage must be 1–20' };
+    if (!(lev >= 1 && lev <= MAX_LEVERAGE)) return { ok: false, error: `season max leverage must be 1–${MAX_LEVERAGE}` };
     rules.max_leverage = lev;
   }
   if (rIn.majors_only) rules.majors_only = true;

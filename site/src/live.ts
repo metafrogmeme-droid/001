@@ -1,8 +1,8 @@
 /**
  * The one live reading on this site: what the engine's posture ACTUALLY is.
  *
- * The homepage promises "paper is the default and live trading stays off until
- * you switch it on." That is a claim about a running system, printed into
+ * The homepage promises "Paper trading for everyone. Live trading is
+ * admin-only." That is a claim about a running system, printed into
  * static HTML at build time — the same shape as `$72,669`, which sat on the old
  * site as a current price for three months. This reads the running system and
  * says what it finds.

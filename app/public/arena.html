@@ -225,7 +225,7 @@
       <div><label for="ssEnd" data-i18n="arena.f_ends">Ends</label>
         <input id="ssEnd" type="datetime-local"></div>
       <div><label for="ssLev"><span data-i18n="arena.f_max_lev">Rule: max leverage</span> <span class="muted" style="text-transform:none" data-i18n="arena.f_optional">(optional)</span></label>
-        <input id="ssLev" type="number" min="1" max="20" placeholder="open" data-i18n-attr="placeholder:arena.ph_open"></div>
+        <input id="ssLev" type="number" min="1" max="10" placeholder="open" data-i18n-attr="placeholder:arena.ph_open"></div>
       <div><label for="ssMajors" style="display:flex;gap:6px;align-items:center;cursor:pointer">
         <input id="ssMajors" type="checkbox" style="width:auto"> <span data-i18n="arena.f_majors">Rule: majors only</span></label></div>
       <div><button class="btn btn--primary" id="ssLaunch" type="button" data-i18n="arena.b_launch">Launch season</button></div>
@@ -264,7 +264,7 @@
       <label><span class="muted small" data-i18n="sb.l_margin">Margin</span><br>
         <input id="sbMargin" type="number" value="100" min="10" step="10" style="width:96px" aria-label="Margin" data-i18n-attr="aria-label:sb.l_margin"></label>
       <label><span class="muted small" data-i18n="sb.l_lev">Leverage</span><br>
-        <input id="sbLev" type="number" value="5" min="1" max="20" style="width:80px" aria-label="Leverage" data-i18n-attr="aria-label:sb.l_lev"></label>
+        <input id="sbLev" type="number" value="5" min="1" max="10" style="width:80px" aria-label="Leverage" data-i18n-attr="aria-label:sb.l_lev"></label>
       <button class="btn btn--primary btn--sm" id="sbOpen" data-i18n="sb.b_open">Open practice position</button>
       <button class="btn btn--sm" id="sbReset" data-i18n="sb.b_reset">Reset</button>
     </div>
@@ -315,7 +315,7 @@
       <div><label for="tMargin" data-i18n="arena.f_margin">Margin (vUSDT)</label>
         <input id="tMargin" type="number" min="10" step="10" value="500"></div>
       <div><label for="tLev"><span data-i18n="arena.f_leverage">Leverage</span><span class="lev-val" id="levVal">3×</span></label>
-        <input id="tLev" type="range" min="1" max="20" step="1" value="3"></div>
+        <input id="tLev" type="range" min="1" max="10" step="1" value="3"></div>
       <div><label for="tTp"><span data-i18n="arena.f_tp">Take-profit</span> <span class="muted" style="text-transform:none" data-i18n="arena.f_optional">(optional)</span></label>
         <input id="tTp" type="number" min="0" step="any" placeholder="auto-close in profit" data-i18n-attr="placeholder:arena.ph_tp"></div>
       <div><label for="tSl"><span data-i18n="arena.f_sl">Stop-loss</span> <span class="muted" style="text-transform:none" data-i18n="arena.f_optional">(optional)</span></label>
@@ -345,7 +345,7 @@
       <div><label for="sMargin" data-i18n="arena.f_margin_sig">Margin per signal (vUSDT)</label>
         <input id="sMargin" type="number" min="10" step="10" value="200"></div>
       <div><label for="sLev"><span data-i18n="arena.f_leverage">Leverage</span><span class="lev-val" id="sLevVal">2×</span></label>
-        <input id="sLev" type="range" min="1" max="20" step="1" value="2"></div>
+        <input id="sLev" type="range" min="1" max="10" step="1" value="2"></div>
     </div>
     <div id="sigRows" style="margin-top:var(--s3)"></div>
     <div class="empty" id="sigEmpty" hidden data-i18n="arena.e_sig">No recent engine calls to trade — the stream is quiet right now.</div>
@@ -362,7 +362,7 @@
       <div><label for="fMargin" data-i18n="arena.f_margin_sig">Margin per signal (vUSDT)</label>
         <input id="fMargin" type="number" min="10" step="10" value="200"></div>
       <div><label for="fLev"><span data-i18n="arena.f_leverage">Leverage</span><span class="lev-val" id="fLevVal">2×</span></label>
-        <input id="fLev" type="range" min="1" max="20" step="1" value="2"></div>
+        <input id="fLev" type="range" min="1" max="10" step="1" value="2"></div>
       <div><button class="btn btn--primary" id="followBtn" type="button" data-i18n="arena.b_follow">Start following</button></div>
     </div>
     <div class="tmsg" id="fMsg" role="status" aria-live="polite"></div>
@@ -461,10 +461,10 @@ window.addEventListener('unhandledrejection', rcReportPageError);
 <script src="/js/icons.js?v=6"></script>
 <script src="/js/panel-error-model.js?v=7"></script>
 <script src="/js/app.js?v=18"></script>
-<script src="/js/i18n-core.js?v=217"></script>
+<script src="/js/i18n-core.js?v=218"></script>
 <script src="/js/confidence-score.js?v=2"></script>
 <script src="/js/signal-status-model.js?v=4"></script>
-<script src="/js/arena_engine.js?v=2"></script>
+<script src="/js/arena_engine.js?v=3"></script>
 <script src="/js/sandbox.js?v=1" defer></script>
 <script src="/js/arena-risk-model.js?v=1"></script>
 <script src="/js/duel.js?v=11"></script>

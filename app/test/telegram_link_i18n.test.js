@@ -46,23 +46,22 @@ test('the bot handle and the /link command stay verbatim', () => {
   }
 });
 
-test('the operator-approval caveat survives translation', () => {
-  // Linking Telegram unlocks the CONTROLS, not live trading itself. Every
-  // language has to keep that distinction or the panel over-promises.
+test('the admin-only line survives translation', () => {
+  // Since 8 December 2026 an ordinary user paper trades on the website and
+  // the bot; only admins trade live. Linking Telegram unlocks nothing live,
+  // so every language has to carry the same admin-only sentence the panel
+  // shows elsewhere (dd.live_admin_only), or the panel over-promises. Read
+  // from that string, not retyped here: one reading per sentence.
   const e = i18n.STRINGS['dd.tg_linked'];
-  const approval = {
-    en: /operator approval/i, hi: /ऑपरेटर की स्वीकृति/, it: /approvazione dell’operatore/i,
-    es: /aprobación del operador/i, zh: /營運方核准/, pt: /aprovação do operador/i,
-    fr: /approbation de l’opérateur/i, de: /Freigabe des Betreibers/i,
-    nl: /goedkeuring van de operator/i, ja: /運営者の承認/,
-    ko: /운영자 승인/, ru: /одобрение оператора/i,
-    tr: /operatör onayı/i, ar: /موافقة المشغّل/,
-  };
+  const line = i18n.STRINGS['dd.live_admin_only'];
   for (const c of codes) {
-    assert.match(String(e[c]), approval[c],
-      `dd.tg_linked:${c} dropped "still needs operator approval" — linking would `
+    assert.ok(line[c], `dd.live_admin_only:${c} is missing`);
+    assert.ok(String(e[c]).includes(line[c]),
+      `dd.tg_linked:${c} dropped "Live trading is admin-only" — linking would `
         + 'read as having enabled live trading');
   }
+  // The other arm: no language still says linking unlocks live trading.
+  assert.doesNotMatch(String(e.en), /unlock|enable|operator approval/i);
 });
 
 test('the intro keeps its markup in every language', () => {
