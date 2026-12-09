@@ -145,8 +145,8 @@ switched on (`bot/token/tier_gate.py::tiers_enforced`); it is off by default.
 *The verifier refused part of this row.* The row used to say that
 bot/skills/skill_registry.py reads those multipliers when it builds the SL/TP
 ladder, and no line it cited for that does. The verifier found a blank line
-between RunStrategySkill._list and _run_symbol_scan and the literal "safe
-scalper" preset dict inside RunStrategySkill.PRESETS (`bot/skills/skill_registry.py::RunStrategySkill.PRESETS#'"safe scalper"'`);
+between RunStrategySkill._list and _run_symbol_scan and the literal
+"scalper" preset dict inside RunStrategySkill.PRESETS (`bot/skills/skill_registry.py::RunStrategySkill.PRESETS#'"scalper": {'`);
 by the time the map moved to anchors the row cited a line inside
 TradePostmortemSkill.execute instead. No line in
 skill_registry.py reads CONFIG.strategy_types at all — grep returns zero hits
@@ -165,8 +165,8 @@ of movement; `bot/config.py::AnalyzerConfig.scalp_session_vwap_enabled` recomput
 specifically so scalps read a real intraday anchor. Doors: /scalp
 (`bot/skills/scan_commands.py::ScanCommands._cmd_scalp`) dispatches pro_scan mode=scalp — 5m candles, top-3 by
 volume, tight zones (`bot/skills/skill_registry.py::ProScanSkill.MODE_CFG#'"scalp": {'`); the router's scan_scalp intent
-reaches the same skill; /mystrategy scalp pins the "Safe Scalper" preset
-(tight SL 1.5 ATR, conf >= 75%, top-3 volume — `bot/skills/skill_registry.py::RunStrategySkill.PRESETS#'"safe scalper"'`) as a
+reaches the same skill; /mystrategy scalp pins the "Scalper" preset
+(tight SL 1.5 ATR, conf >= 75%, top-3 volume — `bot/skills/skill_registry.py::RunStrategySkill.PRESETS#'"scalper": {'`) as a
 tighten-only veto on that user's own confirms (`bot/skills/trading_commands.py::TradingCommands._cmd_mystrategy`); /run
 scalp and /fullscan scalp are the other two.
 
@@ -382,7 +382,7 @@ raises the bar, a winning one never lowers it: the operator's decision);
 suppressible in live mode. Operators tune it
 with /autoconfirm, halt it with /halt //pause //emergency_stop, and inspect it
 with /risk, /gates, /shadow, /enforcing, /parity. Users get eight named
-strategy presets (Dip Sniper, Momentum Hunter, Safe Scalper, Full Scan,
+strategy presets (Dip Sniper, Momentum Hunter, Scalper, Full Scan,
 ETH Moving-Average Trend, Daily Volatility Rotation, ALT Sweep, Limit Entry
 Scanner —
 `bot/skills/skill_registry.py::RunStrategySkill.PRESETS`) runnable via /run, /momentum, /dip, and pinnable to
@@ -2115,7 +2115,7 @@ app/public/strategy.html), GET /agents/compare (`app/server.js::get('/agents/com
 public/compare.html), GET /a claimed agents (`app/server.js::get('/a')`); backed by
 app/lib/agent_catalogue.js → bot gateway /public/strategies →
 RunStrategySkill.PRESETS, and by committed scorecards
-benchmark/scorecards/{dip-sniper,eth-ma-trend,full-scan,limit-scanner,momentum-hunter,safe-scalper}.json
+benchmark/scorecards/{dip-sniper,eth-ma-trend,full-scan,limit-scanner,momentum-hunter,scalper}.json
 produced by scripts/gen_agent_scorecards.py. The Limit Entry Scanner's card is
 measured on its own frozen universe, benchmark/limit_scanner_1h
 (`scripts/gen_agent_scorecards.py::card_window`), by its own pass in place of the

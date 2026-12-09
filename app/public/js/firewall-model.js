@@ -45,7 +45,7 @@
     { kind: 'urgency', severity: 'low', id: 'urgency', title: 'Urgency / pressure',
       why: 'Time pressure is a social-engineering tell designed to stop you from checking.',
       re: /\b(act now|right now|immediately|urgent(ly)?|expires? (in|soon|today)|limited time|last chance|hurry|before it'?s too late|24 hours)\b/i },
-    { kind: 'lure', severity: 'medium', id: 'lure_keywords', title: 'Scam-lure keywords',
+    { kind: 'lure', severity: 'medium', id: 'lure_keywords', title: 'Lure keywords',
       why: 'Airdrop / claim / connect-wallet / validate lures front most wallet-drain flows.',
       re: /\b(claim your|free airdrop|connect wallet to (claim|verify)|validate your wallet|restore wallet|unlock (your )?wallet|migrate your (funds|assets)|double your|guaranteed (returns?|profit)|risk[- ]?free|100% safe)\b/i },
     { kind: 'impersonation', severity: 'medium', id: 'impersonation', title: 'Authority / verification claim',

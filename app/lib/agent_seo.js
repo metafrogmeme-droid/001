@@ -121,4 +121,29 @@ function injectAgentMeta(html, agent, origin, slug) {
   return String(html).replace(MARKER, meta);
 }
 
-module.exports = { injectAgentMeta, agentMeta, genericMeta, metaBlock, clamp, normOrigin, SLUG_RE, MARKER };
+/**
+ * Agents renamed after their page was shared: old public slug -> new slug.
+ * GET /agents/<old> answers 301 to /agents/<new> (server.js), so a link made
+ * before the rename still lands, and search engines move the page's standing
+ * to the new address. The bot's catalogue no longer knows the old slug; the
+ * bot reads the same rename for a stored selection
+ * (bot/core/user_strategy_store.py RENAMED_KEYS).
+ */
+const RENAMED_SLUGS = Object.freeze({
+  // 9 December 2026: the public site never calls anything safe.
+  'safe-scalper': 'scalper',
+});
+
+/** The address an old agent slug moved to, with the request's query kept; null when it did not move. */
+function renamedAgentPath(slug, originalUrl) {
+  const s = String(slug || '').toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(RENAMED_SLUGS, s)) return null;
+  const url = String(originalUrl || '');
+  const q = url.indexOf('?');
+  return `/agents/${RENAMED_SLUGS[s]}${q >= 0 ? url.slice(q) : ''}`;
+}
+
+module.exports = {
+  injectAgentMeta, agentMeta, genericMeta, metaBlock, clamp, normOrigin, SLUG_RE, MARKER,
+  RENAMED_SLUGS, renamedAgentPath,
+};

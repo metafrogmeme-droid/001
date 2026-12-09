@@ -171,7 +171,7 @@ def test_committed_public_metrics_project_the_measured_runner():
         assert manifest.is_file(), (path.name, card["dataset"])
         assert card["dataset_hash"] == json.loads(manifest.read_text())["dataset_hash"], path.name
         assert card["metrics"]["total_trades"] == len(card["trades"])
-        if path.name == "safe-scalper.json":
+        if path.name == "scalper.json":
             # The runner applies 1.5 / 2.0, so the card must not say otherwise.
             assert card["unmodeled"] == []
         sha = card["code_sha"]
@@ -197,7 +197,7 @@ def test_a_hand_edited_committed_percent_fails():
         card["measured"])["total_return_pct"]
 
 
-def test_safe_scalper_exits_are_applied_so_the_card_does_not_call_them_unmodeled():
+def test_scalper_exits_are_applied_so_the_card_does_not_call_them_unmodeled():
     from scripts.gen_agent_scorecards import _gate_args
     cfg = _cfg()
     cfg["sl_atr_mult"] = 1.5
@@ -206,7 +206,7 @@ def test_safe_scalper_exits_are_applied_so_the_card_does_not_call_them_unmodeled
     assert "--sl-atr-mult" in args and "1.5" in args
     assert "--tp-atr-mult" in args and "2.0" in args
     card = build_card(
-        preset_key="safe scalper", cfg=cfg, runner=_runner(),
+        preset_key="scalper", cfg=cfg, runner=_runner(),
         dataset_name="majors_1h", dataset_hash="abc",
         symbols=["BTC/USDT:USDT"], last_bars=1500,
         code_sha_value="c" * 40, recorded_at="2026-10-01T00:00:00+00:00",

@@ -71,7 +71,7 @@ function card(file) {
 }
 
 const ETH_MA = card('eth-ma-trend.json');
-const SCALPER = card('safe-scalper.json');
+const SCALPER = card('scalper.json');
 
 function neutral(cls, what) {
   assert.doesNotMatch(cls, /\b(pos|neg|up|down)\b/, `${what} carries a verdict colour: "${cls}"`);

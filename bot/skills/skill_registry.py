@@ -2481,8 +2481,11 @@ class RunStrategySkill(BaseSkill):
             "direction": "long_only", "volume_spike_min": 3.0,
             "sl_atr_mult": None, "tp_atr_mult": None,
         },
-        "safe scalper": {
-            "label": "Safe Scalper", "icon": "\u26a1",
+        # Renamed from "safe scalper" on 9 December 2026: the public site
+        # never calls anything safe. A selection stored under the old key is
+        # read under this one (`user_strategy_store.RENAMED_KEYS`).
+        "scalper": {
+            "label": "Scalper", "icon": "\u26a1",
             "desc": ("Top 3 vol \u2022 tight SL 1.5 ATR \u2022 conf \u2265 75% "
                      "\u2022 RSI \u2265 35 in the backtest only"),
             "symbols": "top3_volume", "rsi_threshold": None, "rsi_min": 35,
@@ -2713,7 +2716,7 @@ class RunStrategySkill(BaseSkill):
     }
     ALIASES: dict[str, str] = {
         "dip": "dip sniper", "momentum": "momentum hunter",
-        "scalp": "safe scalper", "scan all": "full scan",
+        "scalp": "scalper", "scan all": "full scan",
         "ethma": "eth ma trend",
         "volrotation": "daily vol rotation",
         "altsweep": "alt sweep",

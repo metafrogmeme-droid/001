@@ -101,9 +101,9 @@ def test_a_side_nobody_can_read_is_refused_under_a_side_rule():
 
 
 def test_a_preset_with_no_side_rule_takes_either_side():
-    preset = PRESETS["safe scalper"]
+    preset = PRESETS["scalper"]
     for d in (Direction.LONG, Direction.SHORT):
-        assert strategy_gate.check_confirm("safe scalper", preset, "ETHUSDT", 0.9, d)["ok"]
+        assert strategy_gate.check_confirm("scalper", preset, "ETHUSDT", 0.9, d)["ok"]
 
 
 def test_rsi_is_named_as_the_backtests_never_as_a_scan_or_confirm_gate():
@@ -113,7 +113,7 @@ def test_rsi_is_named_as_the_backtests_never_as_a_scan_or_confirm_gate():
     assert "rsi_min" not in v["scan_only"] and "direction" not in v["scan_only"]
     confirm, scan = strategy_gate.describe_gates(PRESETS["dip sniper"])
     assert confirm == ["direction", "confidence>=70%"] and scan == ["regime"]
-    assert strategy_gate.backtest_gates(PRESETS["safe scalper"]) == ["rsi_min"]
+    assert strategy_gate.backtest_gates(PRESETS["scalper"]) == ["rsi_min"]
 
 
 # ── the community gate ────────────────────────────────────────────────────
@@ -207,7 +207,7 @@ def test_arming_a_preset_with_no_rsi_names_no_backtest_line(state):
 # ── where RSI is said to bind ─────────────────────────────────────────────
 
 @pytest.mark.parametrize("key, slug", [("dip sniper", "dip-sniper"),
-                                       ("safe scalper", "safe-scalper")])
+                                       ("scalper", "scalper")])
 def test_every_surface_that_names_rsi_says_only_the_backtest_checks_it(key, slug):
     """`/run` holds no candle window and an idea carries no RSI, so neither
     can check the floor. The `/run` list and the card say where it binds."""

@@ -5,7 +5,7 @@ re-runs a card from the request the website builds out of the card's gate
 block (`AgentScorecard.labBody`) and turns into runner flags
 (`bot/api/lab.py::_preset_gate_args`). Two presets did not survive the trip:
 
-- Safe Scalper was measured with a 1.5-ATR stop and a 2.0-ATR target. The
+- Scalper was measured with a 1.5-ATR stop and a 2.0-ATR target. The
   card did not record them and the Lab had no field for them, so the Lab ran
   the analyzer's own levels under the card's name.
 - ETH MA trend's card names its sizing `target_weight`, `max_gross_leverage`
@@ -121,7 +121,7 @@ def test_the_lab_request_runs_the_generators_flags_for_every_card():
 def test_the_two_presets_that_dropped_out_now_carry_their_runs():
     cards = {p.stem: json.loads(p.read_text()) for p in CARDS}
     bodies = dict(zip(cards, _lab_bodies(list(cards.values()))))
-    scalper = _lab_flags(bodies["safe-scalper"])
+    scalper = _lab_flags(bodies["scalper"])
     assert scalper["--sl-atr-mult"] == 1.5 and scalper["--tp-atr-mult"] == 2.0
     ma = _lab_flags(bodies["eth-ma-trend"])
     for flag in ("--ma-target-weight", "--ma-max-gross-leverage", "--ma-utilization"):

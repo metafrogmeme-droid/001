@@ -81,7 +81,7 @@ def test_gate_states_scan_only_gates_instead_of_claiming_them():
     # The side is a confirm-time fact: it is enforced, not stated as scan-only.
     assert "direction" in v["enforced"] and "direction" not in v["scan_only"]
     v2 = strategy_gate.check_confirm(
-        "safe scalper", RunStrategySkill.PRESETS["safe scalper"], "ETHUSDT", 0.9)
+        "scalper", RunStrategySkill.PRESETS["scalper"], "ETHUSDT", 0.9)
     assert "symbols:top3_volume" in v2["scan_only"]
 
 
@@ -134,10 +134,10 @@ def test_describe_gates_matches_the_veto_split():
     assert confirm == ["direction", "confidence>=70%"]
     assert scan == ["regime"]
     assert backtest_gates(RunStrategySkill.PRESETS["dip sniper"]) == ["rsi_min"]
-    confirm2, scan2 = describe_gates(RunStrategySkill.PRESETS["safe scalper"])
+    confirm2, scan2 = describe_gates(RunStrategySkill.PRESETS["scalper"])
     assert scan2 == ["symbols:top3_volume"]
     assert confirm2 == ["confidence>=75%"]
-    assert backtest_gates(RunStrategySkill.PRESETS["safe scalper"]) == ["rsi_min"]
+    assert backtest_gates(RunStrategySkill.PRESETS["scalper"]) == ["rsi_min"]
 
 
 def test_web_gateway_mirrors_mystrategy():

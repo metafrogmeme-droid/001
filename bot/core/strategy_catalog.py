@@ -78,7 +78,7 @@ _META: dict[str, dict[str, str]] = {
         "risk": "aggressive",
         "horizon": "intraday",
     },
-    "safe scalper": {
+    "scalper": {
         "tagline": "The most liquid pairs, a high conviction bar, and no entry "
                    "while RSI is still at capitulation.",
         "regime": "Any / liquidity-led",

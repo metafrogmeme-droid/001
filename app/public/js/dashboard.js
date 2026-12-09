@@ -1813,7 +1813,7 @@
 
       // Ordered onboarding ladder. `locked` steps can't be started until an
       // earlier prerequisite is met (Go live needs connected keys).
-      const steps = [
+      const ladder = [
         { key: 'verify', done: verified, label: T('dd.chk_verify_l', 'Verify your email'),
           hint: T('dd.chk_verify_h', 'Confirm your address to secure the account and enable recovery.'),
           cta: { label: T('dd.cta_verify', 'Resend verification'), href: '#account/aprof' } },
@@ -1834,6 +1834,16 @@
             : T('dd.chk_live_off', 'Needs connected keys, your live toggle, and operator approval.'),
           cta: { label: T('dd.cta_live', 'Review live controls'), href: '#account/actl' } },
       ];
+      // LIVE TRADING IS ADMIN-ONLY (since 8 December 2026). Every member
+      // paper trades; the bot places a live order for an admin alone. The
+      // exchange and live steps walked every member toward a live account
+      // the bot would not give them, so they are shown only to an account
+      // the operator has approved (`allowlisted`, read from /controls/status
+      // above). Everyone else's ladder ends at Telegram, and says why.
+      const approved = ctl.data?.allowlisted === true;
+      const steps = approved ? ladder : ladder.filter((s) => s.key !== 'keys' && s.key !== 'live');
+      const adminOnly = approved ? ''
+        : `<p class="small muted mt-2" data-chk-admin-only>${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</p>`;
       // Completion moment: a step that flipped to Done since the last render
       // (on this device) gets a brief pop, so progress is felt, not silent.
       try {
@@ -1852,7 +1862,7 @@
       if (doneN === steps.length) {
         return `${banner}<div class="chk-done"><span class="chip chip--up">✓ All set</span>`
           + `<p class="small" style="color:var(--text-2)">You're fully set up. Watch the engine or manage your risk caps any time.</p>`
-          + `<a class="btn btn--sm" href="#engine">Open Engine telemetry</a></div>`;
+          + `<a class="btn btn--sm" href="#engine">Open Engine telemetry</a>${adminOnly}</div>`;
       }
 
       const rows = steps.map((s) => {
@@ -1870,7 +1880,7 @@
       return `${banner}`
         + `<div class="chk-progress"><div class="chk-progressbar"><span style="width:${pct}%"></span></div>`
         + `<span class="chk-progress-label">${doneN} of ${steps.length} · ${pct}%</span></div>`
-        + `<ol class="checklist">${rows}</ol>`;
+        + `<ol class="checklist">${rows}</ol>${adminOnly}`;
     }, { empty: { text: 'All set.' } });
 
     refreshHomeSignals();
@@ -1929,7 +1939,7 @@
     if (d.live && unp > 0) banner = `<div class="lpos-alert lpos-alert--bad">⚠️ <b>${unp} live position${unp === 1 ? '' : 's'} without an exchange stop.</b> The bot keeps re-arming the stop, but until it's placed the exchange itself won't auto-close it. Review below.</div>`;
     else if (d.live && unk > 0) banner = `<div class="lpos-alert lpos-alert--bad">🛑 <b>Stop-loss state unknown for ${unk} live position${unk === 1 ? '' : 's'}.</b> The exchange could not be read, so whether these are protected is not known — this is not the same as "protected". Check the venue directly.</div>`;
     else if (d.live) banner = `<div class="lpos-alert lpos-alert--ok">🛡️ All ${prot} live position${prot === 1 ? '' : 's'} have their stop-loss on the exchange.</div>`;
-    else banner = `<div class="lpos-alert">${esc(T('ctl.paper_stops', 'Paper — stops are bot-managed in-sim (no exchange order). Go live to place real exchange stops.'))}</div>`;
+    else banner = `<div class="lpos-alert">${esc(T('ctl.paper_stops', 'Paper — stops are bot-managed in-sim (no exchange order). Paper trading for everyone. Live trading is admin-only.'))}</div>`;
     const shown = opts.limit ? rows.slice(0, opts.limit) : rows;
     const body = shown.map((p) => {
       const dist = (p.sl_dist_pct != null && p.sl_dist_pct > 0) ? ` <span class="muted small">(${p.sl_dist_pct}% away)</span>` : '';
@@ -4555,7 +4565,7 @@
       <div class="kv-row"><span>Risk : reward</span><b>${rrText(pt.rr, pt)}</b></div>
       <div class="kv-row"><span>Margin</span><b>${pt.margin_usd ? fmtMoney(pt.margin_usd, 0) : 'auto (risk-sized)'}</b></div>
       ${live ? '' : '<p class="muted small mt-2">Executes on your paper portfolio. The risk engine re-checks everything now.</p>'}
-      ${(!live && pt.live_reason) ? `<p class="muted small mt-2">🔓 To trade live on your own account: ${esc(pt.live_reason)}.</p>` : ''}
+      ${(!live && pt.live_reason) ? `<p class="muted small mt-2">Why this is paper: ${esc(pt.live_reason)}.</p>` : ''}
       <div class="mt-2">${copilotReviewHtml(pt.copilot)}</div>`;
     modal.classList.remove('hidden');
     modal.hidden = false;
@@ -6791,15 +6801,14 @@
       if (linked) {
         return `<div class="section-note" style="border-style:solid;border-color:var(--up);color:var(--up)">
           <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-          ${esc(T('dd.tg_linked', 'Telegram linked — exchange-key management and your live controls are unlocked (going live still needs operator approval). To disconnect, send /unlink to the bot; it clears both sides.'))}</div>`;
+          ${esc(T('dd.tg_linked', 'Telegram linked. Paper trading for everyone. Live trading is admin-only.'))}</div>`;
       }
       // The bot handle and the /link command are IDENTIFIERS — they are typed
       // verbatim into Telegram, so they interpolate rather than translate.
       const botLink = `<a href="https://t.me/HTRUNECLAW_bot" target="_blank" rel="noopener">@HTRUNECLAW_bot</a>`;
       return `<p class="small" style="color:var(--text-2)">${T('dd.tg_intro',
-          'Paper trading and chat already work without Telegram. Linking unlocks '
-          + '<b>exchange-key management</b> and your <b>live-trading controls</b> '
-          + '(going live also needs operator approval), and sends the bot\u2019s alerts to your Telegram.')}</p>
+          'Paper trading and chat already work without Telegram. Linking sends the bot\u2019s alerts '
+          + 'to your Telegram. Paper trading for everyone. Live trading is admin-only.')}</p>
         <ol class="steps-list mt-2">
           <li>${TF('dd.tg_step1', 'Open {bot} on Telegram', { bot: botLink })}</li>
           <li>${esc(T('dd.tg_step2', 'Generate your personal link token below'))}</li>

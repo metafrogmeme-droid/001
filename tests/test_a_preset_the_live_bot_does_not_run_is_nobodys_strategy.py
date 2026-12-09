@@ -92,8 +92,8 @@ def test_mystrategy_refuses_an_unrun_preset_and_arms_one_the_bot_runs(state):
         text = _mystrategy([alias])
         assert "cannot be your strategy" in text and "does not run its rule" in text
         assert store.get(UID) is None, alias
-    assert "is now YOUR strategy" in _mystrategy(["safe", "scalper"])
-    assert store.get(UID) == "safe scalper"
+    assert "is now YOUR strategy" in _mystrategy(["scalper"])
+    assert store.get(UID) == "scalper"
 
 
 def test_the_list_offers_no_command_that_refuses(state):
@@ -132,8 +132,8 @@ def test_the_web_refuses_arming_an_unrun_preset(state, web):
         assert body["error"] == "not_run_live" and "does not run its rule" in body["detail"]
         assert store.get(UID) is None
     resp = asyncio.run(ug.handle_user_strategy_set(
-        _req(body={"telegram_id": UID, "strategy": "safe-scalper"})))
-    assert resp.status == 200 and store.get(UID) == "safe scalper"
+        _req(body={"telegram_id": UID, "strategy": "scalper"})))
+    assert resp.status == 200 and store.get(UID) == "scalper"
     listed = _body(asyncio.run(ug.handle_user_strategy_get(_req(query={"telegram_id": UID}))))
     armable = {p["key"]: p["armable"] for p in listed["presets"]}
     assert armable == {k: k in RUN for k in PRESETS}

@@ -493,3 +493,231 @@ test('an armed envelope refuses in the block sentence, and lets a compliant open
     assert.strictEqual(openers.size, 1, `${l.code}: the refusals open differently: ${[...openers].join(' | ')}`);
   }
 });
+
+// ── Rule 4: no "scam" (the owner, 9 December 2026) ──────────────────────────
+
+/** "scam" and the words built on it. "scamper" is not one of them. */
+const SCAM_WORD = /\bscam(?:s|mer|mers|my|med)?\b/i;
+/** The one excused place is the game the safe-word rule already excuses, for the same reason. */
+const SCAM_EXCEPTIONS = {
+  'app/public/js/scam-or-safe.js': GAME_FLAG,
+  'app/routes/scam_page.js': GAME_FLAG,
+};
+
+test('the scam pattern matches what it names, and only that', () => {
+  for (const w of ['scam', 'Scam-lure keywords', 'giveaway scams', 'a scammer']) assert.ok(SCAM_WORD.test(w), w);
+  for (const w of ['scamper', 'scampi', 'Lure keywords']) assert.ok(!SCAM_WORD.test(w), w);
+});
+
+test('the dictionary never says scam, in any language', () => {
+  const { STRINGS } = require('../public/js/i18n.js');
+  const hits = [];
+  for (const [key, byLang] of Object.entries(STRINGS)) {
+    for (const [lang, text] of Object.entries(byLang)) {
+      if (typeof text === 'string' && SCAM_WORD.test(text)) hits.push(`${key} [${lang}]: ${text.slice(0, 100)}`);
+    }
+  }
+  assert.deepStrictEqual(hits, [], `${hits.length} dictionary string(s) say scam`);
+  // The firewall's lure check kept its reading and lost the word.
+  assert.strictEqual(STRINGS['fw.t.lure_keywords'].en, 'Lure keywords');
+});
+
+test('no page, script, server string, doc or manifest says scam', () => {
+  const { hits, excused } = hitsFor(SCAM_WORD, SOURCES, SCAM_EXCEPTIONS);
+  assert.deepStrictEqual(hits, [], `${hits.length} place(s) in public copy say scam`);
+  assertExceptionsAreLive(SCAM_EXCEPTIONS, excused, 'the scam-word rule');
+});
+
+// ── Rule 5: the leverage cap is 10x (the owner, 9 December 2026) ────────────
+
+const LEVERAGE_CAP = 10;
+/**
+ * A leverage figure, in the words the dictionary uses for leverage in its
+ * fourteen languages, followed or preceded by the figure and its sign.
+ * Capture groups hold the figure.
+ */
+const LEVERAGE_FIGURE = new RegExp(
+  '(?:leverage|\\blev\\b|apalancamiento|levier|hebel|\\bleva\\b|alavancagem|hefboom|kaldıraç|плечо|레버리지|レバレッジ|槓桿|杠杆|लेवरेज|leverage|رافعة)'
+  + '[^.。;]{0,30}?(\\d+)\\s*(?:x|×|倍|배)(?![a-z0-9])'
+  + '|(\\d+)\\s*(?:x|×)\\s*(?:max(?:imum)?\\s+)?leverage', 'gi');
+const LEVERAGE_EXCEPTIONS = {
+  'app/content/learn/04-leverage-and-liquidation.md': 'a Study Room quiz question on liquidation arithmetic '
+    + '("At 25x leverage, roughly what adverse move liquidates…"): it teaches why high leverage liquidates, it offers no 25x.',
+};
+
+function figuresOver(text) {
+  const over = [];
+  for (const m of String(text).matchAll(LEVERAGE_FIGURE)) {
+    const n = Number(m[1] || m[2]);
+    if (n > LEVERAGE_CAP) over.push(m[0]);
+  }
+  return over;
+}
+
+test('the leverage pattern reads a figure in each language, and only above the cap is a hit', () => {
+  assert.deepStrictEqual(figuresOver('Fills at live prices, leverage up to 20×, liquidations'), ['leverage up to 20×']);
+  assert.deepStrictEqual(figuresOver('20x max leverage'), ['20x max leverage']);
+  assert.deepStrictEqual(figuresOver('レバレッジは最大20倍'), ['レバレッジは最大20倍']);
+  assert.deepStrictEqual(figuresOver('레버리지는 최대 20배'), ['레버리지는 최대 20배']);
+  assert.deepStrictEqual(figuresOver('leverage up to 10×'), [], 'the cap itself is not a hit');
+  assert.deepStrictEqual(figuresOver('a 20x faster scan'), [], 'a figure that is not leverage');
+});
+
+test('the Arena engine caps leverage at 10x, and refuses 11x (both arms)', () => {
+  const arena = require('../lib/arena');
+  assert.strictEqual(arena.MAX_LEVERAGE, LEVERAGE_CAP);
+  const open = (leverage) => arena.validateOpen({ symbol: 'BTCUSDT', direction: 'LONG', margin: 100, leverage }, 10000, 0);
+  assert.strictEqual(open(LEVERAGE_CAP).ok, true, 'the cap itself opens');
+  assert.strictEqual(open(LEVERAGE_CAP + 1).code, 'leverage', 'one over the cap is refused');
+  const { validateSeason } = require('../lib/arena_seasons');
+  const season = (max_leverage) => validateSeason({ name: 'Cap check', starts_at: '2027-01-01', ends_at: '2027-01-15', rules: { max_leverage } });
+  assert.strictEqual(season(LEVERAGE_CAP).ok, true, 'a season may cap at the cap');
+  assert.strictEqual(season(LEVERAGE_CAP + 1).ok, false, 'a season may not offer more than the engine');
+});
+
+test('every leverage control on the Arena page tops out at the cap', () => {
+  const html = read(path.join(PUBLIC, 'arena.html'));
+  const inputs = [...html.matchAll(/<input id="(\w*Lev)"[^>]*>/g)];
+  assert.deepStrictEqual(inputs.map((m) => m[1]).sort(), ['fLev', 'sLev', 'sbLev', 'ssLev', 'tLev'], 'the five controls');
+  for (const [tag, id] of inputs) {
+    const max = tag.match(/\bmax="(\d+)"/);
+    assert.ok(max, `${id} has no max`);
+    assert.strictEqual(Number(max[1]), LEVERAGE_CAP, `${id} offers ${max[1]}x`);
+  }
+});
+
+test('no copy, in any language, offers leverage above the cap', () => {
+  const { STRINGS } = require('../public/js/i18n.js');
+  const dict = [];
+  for (const [key, byLang] of Object.entries(STRINGS)) {
+    for (const [lang, text] of Object.entries(byLang)) {
+      if (typeof text === 'string' && figuresOver(text).length) dict.push(`${key} [${lang}]: ${figuresOver(text).join(' | ')}`);
+    }
+  }
+  assert.deepStrictEqual(dict, [], 'dictionary strings offer leverage above the cap');
+  const hits = [];
+  const excused = new Set();
+  for (const src of SOURCES) {
+    for (const piece of src.copy || []) {
+      if (!figuresOver(piece.text).length) continue;
+      if (LEVERAGE_EXCEPTIONS[src.file]) { excused.add(src.file); continue; }
+      hits.push(`${src.file}:${piece.line}: ${figuresOver(piece.text).join(' | ')}`);
+    }
+  }
+  assert.deepStrictEqual(hits, [], 'public copy offers leverage above the cap');
+  assertExceptionsAreLive(LEVERAGE_EXCEPTIONS, excused, 'the leverage cap rule');
+  // The landing page's Arena card prints the engine's own figure.
+  const index = read(path.join(PUBLIC, 'index.html'));
+  assert.match(index, new RegExp(`data-rc-arena-lev>${LEVERAGE_CAP}<`));
+});
+
+// ── Rule 6: paper for everyone, live for admins only (since 8 December 2026) ─
+
+/**
+ * The owner's sentence. Since 8 December 2026 a confirm by anyone who is not
+ * an operator is a paper fill whatever keys they link (LIVE_ADMIN_ONLY, on by
+ * default). Copy that offered a member live trading "on your own exchange
+ * keys" promised what the bot refuses.
+ */
+const ADMIN_ONLY = 'Paper trading for everyone. Live trading is admin-only.';
+/** Copy that offers live trading on a member's own keys, or tells them to go live. */
+const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\b[^.;!?]{0,40}\bkeys?\b[^.;!?]{0,80}\blive\b|\bvenue you connect\b|\bgo(?:ing)? live\b/i;
+/** Each excused piece of copy: its file, a phrase it holds, and why. Two-way, like the lists above. */
+const LIVE_EXCEPTIONS = [
+  { file: 'app/public/js/dashboard.js', has: 'Go live',
+    why: 'the checklist\'s live step, which the dashboard shows only to an account the operator approved '
+      + '(`approved`, from /controls/status allowlisted); every other member\'s ladder ends at Telegram.' },
+  { file: 'app/public/js/dashboard.js', has: 'Live-on-your-own-keys checklist',
+    why: 'the Account view\'s readout of the bot\'s per-user live gate (/api/authority live_checklist): it '
+      + 'reports each precondition the bot checks, and offers nothing.' },
+  { file: 'app/public/js/dashboard.js', has: 'before any live trade on your own keys',
+    why: 'the custody badge of that same readout: what the bot\'s per-user gate requires, not an offer of it.' },
+  { file: 'app/content/docs/getting-started.md', has: 'live',
+    why: 'the guide to running your own copy of the bot: its operator goes live on their own install.' },
+  { file: 'app/content/docs/live-trading.md', has: 'live',
+    why: 'the operator\'s guide to the live flags of a copy they run themselves (PER_USER_LIVE_ENABLED and the rest).' },
+  { file: 'app/content/docs/security-permissions.md', has: 'live',
+    why: 'the key-permission table for running your own copy: which exchange permissions a self-hosted live bot needs.' },
+  { file: 'app/content/site/terms/index.html', has: 'own API keys',
+    why: 'the terms of service, written once in site/ and served byte for byte (routes/legal.js); its live clause '
+      + 'is conditional ("where the product offers live trading") and its wording is the owner\'s.' },
+];
+const DICT_LIVE_EXCEPTIONS = {
+  'dd.chk_live_l': 'the checklist\'s "Go live" step label, shown only to an account the operator approved.',
+};
+/** The dictionary keys that carry the owner's sentence, and where in each it sits. */
+const ADMIN_ONLY_KEYS = {
+  'lp.venues_connect': 'is', 'dd.live_admin_only': 'is', 'hero.body': 'ends', 'doors.d3_p': 'ends',
+  'auth.verify_why': 'ends', 'acc.linked_ok': 'ends', 'dd.tg_linked': 'ends', 'lp.how_3p': 'starts',
+  'acc.link_tg_body': 'has', 'dd.tg_intro': 'ends', 'ctl.paper_stops': 'ends',
+};
+
+test('the own-keys pattern matches the lines it replaced, and not the sentence that replaced them', () => {
+  for (const t of ['Paper-trade free in your browser; go live only on your own exchange keys.',
+    'Bring your own withdrawal-disabled keys on any one of them — your live account trades on the venue you connect',
+    'Live trades run on your own exchange keys, never ours.', 'Go live to place real exchange stops.']) {
+    assert.ok(OWN_KEYS_LIVE.test(t), t);
+  }
+  for (const t of [ADMIN_ONLY, 'We never ask for your keys.', 'no exchange keys, no setup', 'live market prices']) {
+    assert.ok(!OWN_KEYS_LIVE.test(t), t);
+  }
+});
+
+test('the dictionary offers no member live trading on their own keys', () => {
+  const { STRINGS } = require('../public/js/i18n.js');
+  const hits = [];
+  const excused = new Set();
+  for (const [key, byLang] of Object.entries(STRINGS)) {
+    if (typeof byLang.en !== 'string' || !OWN_KEYS_LIVE.test(byLang.en)) continue;
+    if (DICT_LIVE_EXCEPTIONS[key]) { excused.add(key); continue; }
+    hits.push(`${key}: ${byLang.en.slice(0, 120)}`);
+  }
+  assert.deepStrictEqual(hits, [], 'dictionary strings offer a member live trading on their own keys');
+  for (const key of Object.keys(DICT_LIVE_EXCEPTIONS)) assert.ok(excused.has(key), `${key} is excused but no longer says it`);
+});
+
+test('no page, script, server string or doc offers a member live trading on their own keys', () => {
+  const hits = [];
+  const used = new Set();
+  for (const src of SOURCES) {
+    for (const piece of src.copy || []) {
+      if (!OWN_KEYS_LIVE.test(piece.text)) continue;
+      const ex = LIVE_EXCEPTIONS.find((e) => e.file === src.file && piece.text.includes(e.has));
+      if (ex) { used.add(ex); continue; }
+      hits.push(`${src.file}:${piece.line}: ${piece.text.trim().slice(0, 140)}`);
+    }
+  }
+  assert.deepStrictEqual(hits, [], `${hits.length} place(s) offer a member live trading on their own keys`);
+  for (const ex of LIVE_EXCEPTIONS) {
+    assert.ok(ex.why.length > 40, `${ex.file}: an exception needs a reason a reviewer can check`);
+    assert.ok(used.has(ex), `${ex.file} ("${ex.has}") is excused but no longer says it: remove the exception`);
+  }
+});
+
+test('the owner\'s sentence is in every key that replaced a live offer, translated once per language', () => {
+  const { STRINGS, LANGS } = require('../public/js/i18n.js');
+  const line = STRINGS['dd.live_admin_only'];
+  assert.strictEqual(line.en, ADMIN_ONLY);
+  for (const [key, where] of Object.entries(ADMIN_ONLY_KEYS)) {
+    const en = STRINGS[key] && STRINGS[key].en;
+    assert.ok(en, `${key} is missing`);
+    const ok = { is: en === ADMIN_ONLY, ends: en.endsWith(ADMIN_ONLY), starts: en.startsWith(ADMIN_ONLY), has: en.includes(ADMIN_ONLY) }[where];
+    assert.ok(ok, `${key} does not carry the sentence (${where}): ${en}`);
+    for (const l of LANGS) {
+      const t = STRINGS[key][l.code];
+      assert.ok(t && line[l.code], `${key} has no ${l.code}`);
+      // One sentence, translated once: each language's own version of it appears in every key.
+      assert.ok(t.includes(line[l.code]), `${key} [${l.code}] says it differently: ${t}`);
+    }
+  }
+});
+
+test('the landing page says the sentence before the dictionary loads', () => {
+  const { STRINGS } = require('../public/js/i18n.js');
+  const index = read(path.join(PUBLIC, 'index.html'));
+  for (const key of ['lp.venues_connect', 'hero.body', 'lp.how_3p', 'doors.d3_p', 'auth.verify_why', 'acc.linked_ok', 'acc.link_tg_body']) {
+    const m = index.match(new RegExp(`data-i18n="${key.replace(/\./g, '\\.')}"[^>]*>([^<]*)<`));
+    assert.ok(m, `${key} is not on the landing page`);
+    assert.strictEqual(decode(m[1]), STRINGS[key].en, `${key}: the page's own English drifted from the dictionary's`);
+  }
+});

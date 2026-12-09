@@ -101,9 +101,14 @@ test('the welcome states what the account can do NOW, and what it cannot', async
   });
   const body = (sent[0].text + ' ' + sent[0].html).toLowerCase();
   assert.ok(body.includes('paper'), 'paper trading is what works immediately');
-  assert.ok(body.includes('operator'),
-    'live trading needs operator approval — a welcome that implies otherwise '
-    + 'just moves the promise-then-refuse to the first live attempt');
+  // Since 8 December 2026 live trading is admin-only: a member's confirm is
+  // a paper fill whatever keys they link (LIVE_ADMIN_ONLY). A welcome that
+  // offers live trading later, even "with operator approval", just moves the
+  // promise-then-refuse to the first live attempt.
+  assert.ok(body.includes('paper trading for everyone. live trading is admin-only.'),
+    'the welcome must say live trading is admin-only');
+  assert.ok(!/live trading, if you want it|your own (?:withdrawal-disabled )?exchange keys/.test(body),
+    'the welcome still offers a member live trading on their own keys');
   assert.ok(body.includes('telegram'), 'name the optional next step');
 });
 

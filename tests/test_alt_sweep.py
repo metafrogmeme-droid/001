@@ -296,7 +296,7 @@ def test_exits_are_unmodeled_and_the_note_does_not_call_them_applied():
     ):
         assert key in missing
     assert _unmodeled(RunStrategySkill.PRESETS["eth ma trend"]) == []
-    assert _unmodeled(RunStrategySkill.PRESETS["safe scalper"]) == []
+    assert _unmodeled(RunStrategySkill.PRESETS["scalper"]) == []
     note = scorecard_note(cfg)
     assert "not applied" in note
     assert "resampled from" not in note

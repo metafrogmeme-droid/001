@@ -86,8 +86,14 @@ test('the hero does not claim an outcome is sealed with the call', () => {
   assert.match(index, /outcome attaches to that sealed record afterwards/i);
 });
 
-test('the hero says whose keys a live trade runs on', () => {
-  assert.match(index, /your own exchange keys/i);
+test('the hero says who trades live: paper for everyone, live for admins only', () => {
+  // Since 8 December 2026 a member's confirm is a paper fill whatever keys
+  // they link (LIVE_ADMIN_ONLY). "Go live only on your own exchange keys"
+  // offered every visitor a live account the bot would not give them.
+  const body = index.match(/data-i18n="hero\.body">([^<]*)</);
+  assert.ok(body, 'the hero body is on the page');
+  assert.match(body[1], /Paper trading for everyone\. Live trading is admin-only\.$/);
+  assert.doesNotMatch(index, /your own exchange keys/i);
   assert.doesNotMatch(index, /operator approval/i);
 });
 

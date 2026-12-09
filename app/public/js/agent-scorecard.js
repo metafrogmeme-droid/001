@@ -259,7 +259,7 @@
    * dashboard.js and read `ma_target_weight`, `ma_max_gross_leverage` and
    * `ma_utilization`, names no card carries, and no exit multiple at all:
    * ETH MA trend reproduced with no sizing (a book that opens nothing) and
-   * Safe Scalper without the ATR stop and target it was measured with. An
+   * Scalper without the ATR stop and target it was measured with. An
    * absent gate is left out of the request, never sent as a zero. That
    * includes the confidence threshold: the Lab reads an absent one as the
    * runner's own default, 0.0, which is what the generator ran.

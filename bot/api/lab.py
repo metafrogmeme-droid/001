@@ -117,7 +117,7 @@ class LabRunRequest(BaseModel):
     ma_utilization: Optional[float] = None
     leverage: Optional[int] = None
     signal_confidence: Optional[float] = None
-    # ATR exit multiples a preset's card was measured with (Safe Scalper's
+    # ATR exit multiples a preset's card was measured with (Scalper's
     # 1.5-ATR stop and 2.0-ATR target). Unset is the analyzer's own levels.
     sl_atr_mult: Optional[float] = None
     tp_atr_mult: Optional[float] = None
@@ -174,7 +174,7 @@ async def lab_meta():
 def _exit_args(req: LabRunRequest) -> tuple[list[str], dict]:
     """Runner flags for the ATR exit multiples a card was measured with.
 
-    The Lab had no field for them, so "Reproduce in Lab" re-ran Safe Scalper
+    The Lab had no field for them, so "Reproduce in Lab" re-ran Scalper
     on the analyzer's levels while its card was measured with a 1.5-ATR stop
     and a 2.0-ATR target: a different backtest under the card's name.
     """

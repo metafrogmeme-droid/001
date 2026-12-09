@@ -162,7 +162,7 @@ def test_generator_gate_args_map_preset_filters():
     assert "--direction" in mom and "long_only" in mom
     assert "--confidence-threshold" not in mom and "--regime-filter" not in mom
     # Safe scalper stands aside under RSI 35 and keeps its conviction floor.
-    scalp = _gate_args(RunStrategySkill.PRESETS["safe scalper"])
+    scalp = _gate_args(RunStrategySkill.PRESETS["scalper"])
     assert "--rsi-min" in scalp and "--confidence-threshold" in scalp
     # Full scan: no gates at all.
     assert _gate_args(RunStrategySkill.PRESETS["full scan"]) == []
@@ -178,7 +178,7 @@ def test_committed_scorecards_are_the_rerun_of_these_rules():
     """The six stats on the Agents card are this preset, on this frozen window.
 
     Restoring the old rule (Dip Sniper's RSI ceiling of 35, Momentum Hunter's
-    TREND_UP filter, Safe Scalper with no RSI floor) changes the rerun, so it
+    TREND_UP filter, Scalper with no RSI floor) changes the rerun, so it
     no longer matches the committed card.
     """
     from scripts.gen_agent_scorecards import (

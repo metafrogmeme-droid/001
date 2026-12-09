@@ -111,9 +111,13 @@ test('the page separates connecting from reading', () => {
   const connect = i18n.match(/'lp\.venues_connect':\s*\{\s*en:\s*"([^"]*)"/);
   const read = i18n.match(/'lp\.venues_read':\s*\{\s*en:\s*"([^"]*)"/);
   assert.ok(connect && read, 'both venue notes must exist');
-  assert.match(connect[1], /any one of them|the venue you connect/i,
-    'the connect line must say ONE venue per account, not eight at once: '
-    + `"${connect[1]}"`);
+  // The connect line said "your live account trades on the venue you
+  // connect", to every visitor. Since 8 December 2026 live trading is
+  // admin-only, so it says that instead, and offers no member a live venue.
+  assert.strictEqual(connect[1], 'Paper trading for everyone. Live trading is admin-only.',
+    `the connect line: "${connect[1]}"`);
+  assert.ok(!/venue you connect|your live account|own (?:withdrawal-disabled )?keys/i.test(connect[1]),
+    'the connect line offers a member a live venue');
   // WAS a phrase match on "at the same time|at once|across venues", and it was
   // pinning a claim that turned out to be false. The copy said "The scan reads
   // funding and positioning across venues at the same time" — and nothing in
