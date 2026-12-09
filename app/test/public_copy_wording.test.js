@@ -625,7 +625,7 @@ const ADMIN_ONLY = 'Paper trading for everyone. Live trading is admin-only.';
  * or says a step of theirs unlocks live trading or an exchange connection
  * ("optional — unlocks live trading" sat on the dashboard's Telegram panel).
  */
-const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\b[^.;!?]{0,40}\bkeys?\b[^.;!?]{0,80}\blive\b|\bvenue you connect\b|\bgo(?:ing)? live\b|\bunlocks?\b[^.;!?]{0,40}\b(?:live|exchange)\b|\bconnect (?:an|your) exchange to\b/i;
+const OWN_KEYS_LIVE = /\blive\b[^.;!?]{0,80}\bown\b[^.;!?]{0,40}\bkeys?\b|\bown\b[^.;!?]{0,40}\bkeys?\b[^.;!?]{0,80}\blive\b|\bvenue you connect\b|\bgo(?:ing)? live\b|\bunlocks?\b[^.;!?]{0,40}\b(?:live|exchange)\b|\bconnect (?:an|your) exchange to\b|\bturns it on for your account\b|\bpaper or live\b[^.;!?]{0,20}\byour choice\b/i;
 /** Each excused piece of copy: its file, a phrase it holds, and why. Two-way, like the lists above. */
 const LIVE_EXCEPTIONS = [
   { file: 'app/public/js/dashboard.js', has: 'Go live',
@@ -658,18 +658,20 @@ const DICT_LIVE_EXCEPTIONS = {
 const ADMIN_ONLY_KEYS = {
   'lp.venues_connect': 'is', 'dd.live_admin_only': 'is', 'hero.body': 'ends', 'doors.d3_p': 'ends',
   'auth.verify_why': 'ends', 'acc.linked_ok': 'ends', 'dd.tg_linked': 'ends', 'lp.how_3p': 'starts',
-  'acc.link_tg_body': 'has', 'dd.tg_intro': 'ends', 'ctl.paper_stops': 'ends',
+  'acc.link_tg_body': 'has', 'dd.tg_intro': 'ends', 'ctl.paper_stops': 'ends', 'lp.w2_p': 'ends',
 };
 
 test('the own-keys pattern matches the lines it replaced, and not the sentence that replaced them', () => {
   for (const t of ['Paper-trade free in your browser; go live only on your own exchange keys.',
     'Bring your own withdrawal-disabled keys on any one of them — your live account trades on the venue you connect',
     'Live trades run on your own exchange keys, never ours.', 'Go live to place real exchange stops.',
-    'optional — unlocks live trading', 'Sign in and connect an exchange to unlock live scans and your own portfolio.']) {
+    'optional — unlocks live trading', 'Sign in and connect an exchange to unlock live scans and your own portfolio.',
+    'Paper by default; live only when the operator turns it on for your account.', 'paper or live — your choice']) {
     assert.ok(OWN_KEYS_LIVE.test(t), t);
   }
   for (const t of [ADMIN_ONLY, 'We never ask for your keys.', 'no exchange keys, no setup', 'live market prices',
-    'optional — trade alerts and chat', 'Get trade alerts and chat with the agent on Telegram.']) {
+    'optional — trade alerts and chat', 'Get trade alerts and chat with the agent on Telegram.',
+    'paper for everyone, live for admins']) {
     assert.ok(!OWN_KEYS_LIVE.test(t), t);
   }
 });

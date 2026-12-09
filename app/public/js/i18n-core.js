@@ -1391,7 +1391,7 @@
     "lp.w1_h": { en: "Chat with the engine" },
     "lp.w1_p": { en: "Ask for a scan, your portfolio, or type \"buy SOL 71 sl 70 tp 76\" — the assistant shares memory with the Telegram bot and proposes trades you confirm or cancel." },
     "lp.w2_h": { en: "Trade from the dashboard" },
-    "lp.w2_p": { en: "A clean order ticket with risk/reward preview. Every trade runs the full fail-closed risk gate. Paper by default; live only when the operator turns it on for your account." },
+    "lp.w2_p": { en: "A clean order ticket with risk/reward preview. Every trade runs the full fail-closed risk gate. Paper trading for everyone. Live trading is admin-only." },
     "lp.w3_p": { en: "Every setup the engine generates — taken or not — with pattern, confidence, entry, stop, and target." },
     "lp.w4_h": { en: "Your portfolio, tracked" },
     "lp.w4_p": { en: "Equity curve, win-rate, PnL calendar, and a trade journal — built from your actual fills, never invented numbers." },
@@ -1408,7 +1408,7 @@
     "lp.loop3_b": { en: "Risk gate" },
     "lp.loop3_s": { en: "refuses anything out of bounds" },
     "lp.loop4_b": { en: "Execute" },
-    "lp.loop4_s": { en: "paper or live — your choice" },
+    "lp.loop4_s": { en: "paper for everyone, live for admins" },
     "gd.h1": { en: "AI agents are getting wallets. Nothing is watching them." },
     "gd.sub": { en: "Guardian is the protection layer between an autonomous agent and your funds. It proves what the agent decided, simulates what would break you, blocks malicious signing, and plans your way out before you need it. Every tool is free, runs locally, and needs no account." },
     "gd.ask_ph": { en: "Paste a transaction to scan · \"how crowded is the market?\" · \"plan my exit\"" },
@@ -2624,7 +2624,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"3aa85995","zh":"a9a8c2e9","pt":"dacefa11","fr":"206d77ec","de":"b4de0886","nl":"6f86965c","ja":"7c516062","ko":"9db1e562","ru":"8a562aa3","tr":"077acf03","it":"eff649ed","hi":"dc93d059","ar":"8f617012"};
+  var CHUNKS = {"es":"fbb39807","zh":"008f7d81","pt":"53b1123c","fr":"fafd22c5","de":"0fa8fe94","nl":"2284460c","ja":"227f6c0d","ko":"f0edc722","ru":"cd74e842","tr":"4fb4d04a","it":"70927f95","hi":"46160c93","ar":"ee755fc7"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};
