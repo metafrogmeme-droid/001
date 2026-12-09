@@ -153,7 +153,7 @@
     "gate.parameter_plateau_what": { en: "Nearby settings have to score close to the chosen ones. A lone peak is treated as luck." },
     "gate.cost_2x": { en: "2x-cost net check" },
     "gate.cost_2x_what": { en: "Fees and slippage doubled. The result has to stay positive after costs." },
-    "gate.delay_1bar": { en: "+1-bar delay check" },
+    "gate.delay_1bar": { en: "+1-bar delay" },
     "gate.delay_1bar_what": { en: "Every entry and exit filled one bar late. The edge has to survive it." },
     "gate.best_trade_removed": { en: "Best-trade-removed check" },
     "gate.best_trade_removed_what": { en: "The single best trade is taken out. The result must not depend on it." },
