@@ -254,7 +254,13 @@ async def test_an_allowlist_that_cannot_be_read_admits_nobody(demo):
     _blocked(await desk.propose_entry(demo.desk, ALICE, "BTC"), desk.NOT_AN_ADMIN)
 
 
-def test_the_allowlist_is_the_env_list_and_a_stored_role_alone_is_not_it(monkeypatch):
+def test_the_admin_rule_is_the_env_list_or_a_stored_role_and_nothing_else(monkeypatch):
+    """Re-pointed 8 December 2026. This pinned "the list alone; a stored admin
+    role does not open this path", while both doors of the path admit by the
+    bot's one rule (store role OR list) and the server's list is empty, so an
+    admin the door let in was refused here. Now the desk asks that one rule,
+    and the arms this test never had are pinned: with both sources empty
+    nobody is admitted, and only the role ``admin`` counts."""
     import dataclasses
 
     import bot.config as config
@@ -265,15 +271,29 @@ def test_the_allowlist_is_the_env_list_and_a_stored_role_alone_is_not_it(monkeyp
     assert desk.on_admin_allowlist(BOB) is True
     assert desk.on_admin_allowlist(STRANGER) is False
     assert desk.on_admin_allowlist("") is False
-    # The handler's own rule also admits a stored admin role. This path does not.
+    # The handler's rule admits a stored admin role, and so does this path now.
     from bot.admin_preview import telegram_admin
-    assert telegram_admin(STRANGER, store={STRANGER: {"role": "admin"}}) is True
+    stored = {STRANGER: {"role": "admin"}}
+    assert telegram_admin(STRANGER, store=stored) is True
+    assert desk.on_admin_allowlist(STRANGER, store=stored) is True
+    for role in ("trader", "paper", "viewer", "Admin", None):
+        assert desk.on_admin_allowlist(STRANGER, store={STRANGER: {"role": role}}) is False, role
+    # Every source empty: nobody, a formerly listed id included.
+    empty = dataclasses.replace(config.CONFIG.telegram, admin_ids="")
+    monkeypatch.setattr(config, "CONFIG", dataclasses.replace(config.CONFIG, telegram=empty))
+    for uid in (ALICE, BOB, STRANGER):
+        assert desk.on_admin_allowlist(uid, store={}) is False, uid
+        assert desk.on_admin_allowlist(uid) is False, uid
     assert desk.Deps(snapshot=lambda: None).is_admin is desk.on_admin_allowlist
 
 
-def test_a_stored_admin_role_the_handlers_rule_honours_does_not_open_this_path(monkeypatch):
-    """The state the test above names and never produces: an admin role in the
-    user store, read the way the handler's rule reads it when handed no store."""
+def test_a_stored_admin_role_on_disk_opens_this_path_and_an_unreadable_file_opens_it_for_nobody(
+        monkeypatch):
+    """Re-pointed 8 December 2026. This pinned that an admin role in
+    ``data/users.json``, which the handler's rule honours, did not open this
+    path. It does now, the same rule at the door and here. The stricter arm it
+    gains: a file that is there and cannot be read admits nobody, a listed id
+    included, where the preview rule (``telegram_admin``) still asks the list."""
     import dataclasses
 
     import bot.config as config
@@ -284,10 +304,17 @@ def test_a_stored_admin_role_the_handlers_rule_honours_does_not_open_this_path(m
     monkeypatch.setattr(config, "CONFIG", dataclasses.replace(config.CONFIG, telegram=listed))
     users = state_path("data/users.json")
     users.parent.mkdir(parents=True, exist_ok=True)
-    users.write_text(json.dumps({STRANGER: {"role": "admin"}}), encoding="utf-8")
+    users.write_text(json.dumps({STRANGER: {"role": "admin"}, BOB: {"role": "trader"}}),
+                     encoding="utf-8")
     assert telegram_admin(STRANGER) is True, "the fixture: the handler's rule admits this id"
-    assert desk.on_admin_allowlist(STRANGER) is False
+    assert desk.on_admin_allowlist(STRANGER) is True
     assert desk.on_admin_allowlist(ALICE) is True
+    assert desk.on_admin_allowlist(BOB) is False
+    for unreadable in ("{not json", json.dumps([STRANGER, ALICE]), "\udcff"):
+        users.write_text(unreadable, encoding="utf-8", errors="surrogateescape")
+        assert telegram_admin(ALICE) is True, "the preview rule still asks the list"
+        assert desk.on_admin_allowlist(STRANGER) is False, unreadable
+        assert desk.on_admin_allowlist(ALICE) is False, unreadable
 
 
 @pytest.mark.parametrize("caller", ["web:12", "12a", "-1001", "١٠٠١", "1001.5", "１００１"])

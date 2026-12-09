@@ -58,6 +58,7 @@ built, so the next reader does not rebuild them.
 from __future__ import annotations
 
 import ast
+import functools
 import re
 from pathlib import Path
 
@@ -76,14 +77,38 @@ def _admin_only_permissions() -> frozenset[str]:
     The derivation is not the obvious one either: `ROLE_PERMISSIONS["admin"]`
     is the literal `{"*"}`, a wildcard, so "what admin holds" answers `*` and
     nothing else. The honest reading is the complement — a permission is
-    admin-only when no OTHER role carries it. Driven, `admin` qualifies and
-    `stake` does not, because `trader` holds `stake`.
+    admin-only when no OTHER role carries it.
+
+    The complement over the role table ALONE had a blind spot, found on
+    8 December 2026: it could only answer for a name some role lists, so a
+    permission held by no role at all (only by admin's wildcard) was never
+    in the set. When `stake` left `trader` under the owner's rule that
+    ordinary users paper trade, `@guard("stake")` named exactly such a
+    permission, and this helper went on calling /stake "not admin". The
+    reading is now the gate's own, `is_admin_only_permission`, asked of every
+    name a role lists OR a `@guard(...)` carries. Driven, `admin` and `stake`
+    qualify, and `mystrategy` does not, because `trader` holds it.
     """
-    from bot.utils.user_store import ROLE_PERMISSIONS
-    non_admin = [p for r, p in ROLE_PERMISSIONS.items() if r != "admin"]
-    held_elsewhere: set[str] = set().union(*non_admin) if non_admin else set()
-    everything = set().union(*ROLE_PERMISSIONS.values()) | {"admin"}
-    return frozenset(everything - held_elsewhere - {"*"})
+    from bot.utils.user_store import ROLE_PERMISSIONS, is_admin_only_permission
+    named = (set().union(*ROLE_PERMISSIONS.values()) | _guarded_permissions()
+             | {"admin"})
+    return frozenset(p for p in named - {"*"} if is_admin_only_permission(p))
+
+
+@functools.lru_cache(maxsize=1)
+def _guarded_permissions() -> frozenset[str]:
+    """Every permission a `@guard(...)` decorator names under bot/skills/."""
+    out: set[str] = set()
+    for path in sorted((ROOT / "bot" / "skills").rglob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:                      # pragma: no cover - parse gate covers it
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                decorators = " ".join(ast.unparse(d) for d in node.decorator_list)
+                out |= set(re.findall(r"guard\(['\"]([a-z_]+)['\"]", decorators))
+    return frozenset(out)
 
 
 def _command_guards() -> dict[str, tuple[bool, list[str]]]:
@@ -144,21 +169,31 @@ def test_the_handler_sweep_finds_the_commands():
     assert sum(1 for admin, _ in guards.values() if admin) > 20
     # Both spellings are represented, so neither branch is dead.
     assert guards["idleyield"][0], "/idleyield gates on _is_admin in its body"
-    assert guards["stake"][0] is False, "/stake is @guard('stake'), not admin"
+    # A decorator naming a permission only admin holds is the third spelling:
+    # /stake since 8 Dec 2026, when `stake` left `trader`.
+    assert guards["stake"][0] is True, "/stake is @guard('stake'), held by admin alone"
+    assert guards["mystrategy"][0] is False, "/mystrategy is @guard('mystrategy'), not admin"
 
 
 def test_admin_only_is_derived_from_the_role_table():
-    """`stake` is not admin-only BECAUSE trader holds it — read, not assumed.
+    """`stake` is admin-only BECAUSE no role but admin holds it, and
+    `mystrategy` is not BECAUSE trader holds it — read, not assumed.
 
     `ROLE_PERMISSIONS["admin"]` is `{"*"}`, so the naive derivation ("what
-    admin holds") answers `*`. The complement is the reading.
+    admin holds") answers `*`. The complement is the reading. Until 8 December
+    2026 `stake` was this test's negative example (trader held it); under the
+    owner's rule that ordinary users paper trade it is the positive one, and
+    `mystrategy` keeps the negative arm measured.
     """
     from bot.utils.user_store import ROLE_PERMISSIONS
     admin_only = _admin_only_permissions()
     assert "admin" in admin_only
-    assert "stake" not in admin_only
-    assert "stake" in ROLE_PERMISSIONS["trader"], (
-        "the whole reason /stake is not admin-only")
+    assert "stake" in admin_only
+    holders = sorted(r for r, p in ROLE_PERMISSIONS.items() if "stake" in p)
+    assert holders == [], f"{holders} hold `stake`; /stake would not be admin-only"
+    assert "mystrategy" not in admin_only
+    assert "mystrategy" in ROLE_PERMISSIONS["trader"], (
+        "the whole reason /mystrategy is not admin-only")
     assert "*" not in admin_only, "the wildcard is not a permission a guard names"
 
 
@@ -203,6 +238,16 @@ ORIGINAL_DEFECT = (
 )
 
 
+# The same shape on a command that is NOT admin-gated today. The sentence
+# above became TRUE on 8 December 2026, when /stake became admin-only under
+# the owner's rule that ordinary users paper trade, so it can no longer
+# measure the branch that catches a false claim; this one can.
+PLANTED_DEFECT = (
+    "the tighten-only gate (bot/skills/trading_commands.py _cmd_mystrategy, "
+    "admin-only;\n"
+)
+
+
 def test_the_defect_as_it_was_written_is_caught():
     """The guard is driven against the sentence it was written for.
 
@@ -212,12 +257,19 @@ def test_the_defect_as_it_was_written_is_caught():
     own subject had left the corpus and the branch that caught the defect
     went unmeasured. An equivalent mutant is the round reporting coverage it
     does not have, so the corpus gets the input that measures it.
+
+    Since 8 December 2026 the original sentence is true (`stake` is held by
+    admin alone), so it is asserted to be ACCEPTED, and the `_cmd_` branch is
+    measured on the planted sentence about /mystrategy, which is false.
     """
-    assert "/stake" not in ORIGINAL_DEFECT, (
-        "this fixture measures the `_cmd_` spelling; a `/stake` in it would "
-        "let the slash spelling answer and leave that branch unmeasured again")
-    wrong = _wrong_claims(ORIGINAL_DEFECT, _command_guards())
-    assert len(wrong) == 1 and "/stake" in wrong[0], wrong
+    for fixture, cmd in ((ORIGINAL_DEFECT, "/stake"), (PLANTED_DEFECT, "/mystrategy")):
+        assert cmd not in fixture, (
+            "this fixture measures the `_cmd_` spelling; a slash spelling in "
+            "it would let that branch answer and leave this one unmeasured")
+    wrong = _wrong_claims(PLANTED_DEFECT, _command_guards())
+    assert len(wrong) == 1 and "/mystrategy" in wrong[0], wrong
+    assert _wrong_claims(ORIGINAL_DEFECT, _command_guards()) == [], (
+        "/stake is admin-only now; calling it so is not a wrong claim")
 
 
 def test_the_funding_arb_gap_does_not_call_the_shipped_card_unbuilt():

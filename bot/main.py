@@ -590,6 +590,16 @@ async def _per_user_credential_preflight(engine, bot) -> None:
             pass
 
 
+def _log_live_admin_only() -> None:
+    """One boot line with the LIVE_ADMIN_ONLY value in force (owner rule since
+    8 December 2026: ordinary users paper trade, admins may trade live). A
+    missing, empty or unknown value is read as true, and the line is then a
+    WARNING saying so (`config.live_admin_only_startup`)."""
+    from bot.config import live_admin_only_startup
+    level, line = live_admin_only_startup()
+    audit(system_log, line, action="startup", result="LIVE_ADMIN_ONLY", level=level)
+
+
 def run_telegram() -> None:
     """Start the Telegram bot with the trading engine."""
     # ── PID-file guard: prevent duplicate instances ──
@@ -658,6 +668,7 @@ def run_telegram() -> None:
           + ("DEMO trading (BITGET_SANDBOX=true)"
              if CONFIG.exchange.sandbox else "PRODUCTION"),
           action="startup", result="ENV")
+    _log_live_admin_only()
     print(_banner())
     print("  Telegram bot is running. Press Ctrl+C to stop.\n")
 

@@ -69,12 +69,15 @@ def _row(uid=1, tg="999", live=None, margin=None, paused=None):
 
 
 class TestProcessControls:
-    def test_enable_live(self):
+    def test_enable_live_is_never_applied_from_the_web(self):
+        # Until 8 Dec 2026 this applied the user's own request. Ordinary users
+        # paper trade now; a grant is an admin's /grant_live on Telegram.
         s = _FakeStore()
         changed = []
         acks = ctl.process_pending_controls([_row(live=1)], s, on_change=changed.append)
-        assert ("live", True) in s.calls
-        assert acks[0]["live_enabled"] is True and acks[0]["ok"] is True
+        assert ("live", True) not in s.calls and s.live is False
+        assert acks[0]["live_enabled"] is False and acks[0]["ok"] is True
+        assert acks[0]["live_rejected"] == "admin_only"
         assert changed == ["999"]
 
     def test_disable_live(self):
@@ -104,16 +107,20 @@ class TestProcessControls:
         assert s.calls == []  # nothing mutated
 
     def test_allowlist_reported_separately(self):
+        # The stored flag and the operator's allowlist are two readings. The
+        # flag was granted by an admin (never by this path since 8 Dec 2026),
+        # the web's own "on" is rejected, and the allowlist is reported on its
+        # own whichever way it answers.
         s = _FakeStore()
-        # User flips live on but is NOT allowlisted -> live_enabled True (flag),
-        # allowlisted False (operator hasn't pre-approved). UI shows "pending".
+        s.live = True
         acks = ctl.process_pending_controls([_row(live=1)], s,
                                             allowlist_check=lambda tg: False)
-        assert acks[0]["live_enabled"] is True
+        assert acks[0]["live_enabled"] is True and acks[0]["live_rejected"] == "admin_only"
         assert acks[0]["allowlisted"] is False
         acks2 = ctl.process_pending_controls([_row(live=1)], s,
                                              allowlist_check=lambda tg: True)
         assert acks2[0]["allowlisted"] is True
+        assert ("live", True) not in s.calls
 
     def test_missing_telegram_id_skipped(self):
         s = _FakeStore()
@@ -121,12 +128,20 @@ class TestProcessControls:
         assert s.calls == []
 
     def test_combined_change(self, paper_enabled):
+        # An enable in a combined row is rejected and the rest applies ...
         s = _FakeStore()
         acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s)
         kinds = [c[0] for c in s.calls]
-        assert set(kinds) == {"live", "margin", "paused"}
+        assert set(kinds) == {"margin", "paused"}
         a = acks[0]
-        assert a["live_enabled"] and a["paused"] and a["max_margin"] == 100.0
+        assert a["live_enabled"] is False and a["live_rejected"] == "admin_only"
+        assert a["paused"] and a["max_margin"] == 100.0
+        # ... and a disable in a combined row applies with the rest.
+        s = _FakeStore()
+        s.live = True
+        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s)
+        assert {c[0] for c in s.calls} == {"live", "margin", "paused"}
+        assert acks[0]["live_enabled"] is False and "live_rejected" not in acks[0]
 
 
 class TestPauseRequiresPaperMode:
@@ -186,11 +201,22 @@ class TestPauseRequiresPaperMode:
     def test_other_controls_still_apply_when_the_pause_is_refused(self, monkeypatch):
         """A refused pause must not silently drop the margin cap beside it."""
         monkeypatch.setattr(ctl, "_paper_mode_available", lambda: False)
+        # The live control beside it is a DISABLE: since 8 Dec 2026 an enable
+        # is never applied from the web, so it cannot be the control that
+        # "still applies". The margin cap is the one this test is about.
+        s = _FakeStore()
+        s.live = True
+        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s)
+        assert set(c[0] for c in s.calls) == {"live", "margin"}
+        assert acks[0]["live_enabled"] is False and acks[0]["max_margin"] == 100.0
+        assert acks[0]["ok"] is True
+        # Both refused at once (an enable and a pause): the cap still applies.
         s = _FakeStore()
         acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s)
-        assert set(c[0] for c in s.calls) == {"live", "margin"}
-        assert acks[0]["live_enabled"] is True and acks[0]["max_margin"] == 100.0
-        assert acks[0]["ok"] is True
+        assert set(c[0] for c in s.calls) == {"margin"}
+        assert acks[0]["live_rejected"] == "admin_only"
+        assert acks[0]["paused_rejected"] == "paper_mode_disabled"
+        assert acks[0]["max_margin"] == 100.0 and acks[0]["ok"] is True
 
     def test_availability_fails_closed_when_config_is_unreadable(self, monkeypatch):
         """Unknown must never read as "protected"."""
