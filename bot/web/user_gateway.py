@@ -5924,7 +5924,8 @@ async def _v21_trade_answer(request: web.Request, tg_id: str, ask) -> web.Respon
     A linked Telegram id only. The path's identity is the Telegram admin
     allowlist, so a ``web:`` id is refused BEFORE `_guard_user`, which would
     provision it as a paper trader on its way to refusing it. The desk asks
-    the `ADMIN_TELEGRAM_IDS` allowlist again after this. ``ask`` is handed
+    the same admin rule again after this (a user-store role ``admin`` or
+    ``ADMIN_TELEGRAM_IDS``, over the engine's own user store). ``ask`` is handed
     the one desk of this engine and answers with what the desk said, which
     leaves here as the card the bot would draw for it, in plain text.
     """

@@ -112,9 +112,9 @@ confluence scoring.
 
 | Role | Access |
 |------|--------|
-| **Admin** | Every command, including the operator groups (users, engine operations, LLM settings, costs) |
-| **Trader** | Vouched for by an admin's `/approve`. Analysis, scans, trading and backtests, plus `/mode`, `/stake`, and `/reset`, `/pause` and `/resume` on their own account when per-user live trading is on |
-| **Paper** | Self-admitted. The trader commands without `/reset`, `/pause`, `/resume`, `/mode` or `/stake`; their confirms open on their own practice book |
+| **Admin** | Every command, including the operator groups (users, engine operations, LLM settings, costs) and `/stake` and `/unstake`, which move real funds on a linked Bitget Earn account |
+| **Trader** | Vouched for by an admin's `/approve`. Analysis, scans, trading and backtests, plus `/mode`, and `/reset`, `/pause` and `/resume` on their own account when per-user live trading is on |
+| **Paper** | Self-admitted. The trader commands without `/reset`, `/pause`, `/resume` or `/mode`; their confirms open on their own practice book |
 | **Viewer** | Read-only: status, risk, portfolio, scans, macro, learning |
 | **Pending** | `/start`, `/help` and `/lang` only |
 

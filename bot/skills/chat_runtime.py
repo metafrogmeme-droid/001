@@ -173,8 +173,10 @@ _CHAT_CANNOT_ACT_RULE = (
     "- You cannot stake, unstake or move funds into or out of Earn from this "
     "chat, and no tool here can. If asked to, say so and name the door: "
     "/stake and /unstake in Telegram act on the Bitget account the caller "
-    "linked to the bot (the trader role is needed; an admin who linked "
-    "none acts on the operator's account) and show a plan card that moves "
+    "linked to the bot (admins only: for anyone else it is Blocked by your "
+    "rule, because ordinary users paper trade and there is no paper Earn; "
+    "an admin who linked none acts on the operator's account) and show a "
+    "plan card that moves "
     "nothing until Confirm is tapped; the website's chat can say where a "
     "caller's own idle assets could earn (a recommendation, never a move). "
     "Never say funds were staked or redeemed unless a tool result in THIS "
@@ -474,8 +476,9 @@ def act_intent_notice(kind: str, symbol: str | None = None,
     says where a caller's OWN idle assets can be read about (the website's
     idle-yield read, a recommendation and never a move), and that nothing
     was staked or redeemed. The Telegram branch follows it with the plan
-    card for a caller whose role holds `stake` and with nothing for anyone
-    else.
+    card for a caller whose role holds `stake` (admin alone, since the
+    owner's rule of 8 December 2026 that ordinary users paper trade) and
+    with nothing for anyone else.
     """
     rest = (" You asked for something else in the same message; that part "
             "has not been run \u2014 send it on its own and I will."
@@ -490,9 +493,11 @@ def act_intent_notice(kind: str, symbol: str | None = None,
         linked = link_door(surface)["linked"]
         return ("I don't stake or redeem funds from chat, and " + here + ". "
                 f"Staking {where} is <code>{door}</code> \u2014 a plan card over the "
-                f"idle stables of the Bitget account you linked {linked} (the "
-                "trader role; an admin who linked none gets the operator's "
-                "account), and it moves nothing until Confirm is tapped. For "
+                f"idle stables of the Bitget account you linked {linked} (an "
+                "admin who linked none gets the operator's account), and it "
+                "moves nothing until Confirm is tapped. Blocked by your rule: "
+                "only admins stake, because ordinary users paper trade and "
+                "there is no paper Earn. For "
                 "where YOUR idle assets could earn, " + read
                 + "\u201c<i>put my idle cash to work</i>\u201d \u2014 a recommendation, never a "
                 f"move. Nothing has been staked or redeemed.{rest}")

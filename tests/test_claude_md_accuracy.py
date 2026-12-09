@@ -843,9 +843,14 @@ def test_the_income_map_derivation_it_describes_is_the_real_one():
 
     assert ROLE_PERMISSIONS["admin"] == {"*"}, ROLE_PERMISSIONS["admin"]
     admin_only = _admin_only_permissions()
-    assert "admin" in admin_only and "stake" not in admin_only
-    assert "stake" in ROLE_PERMISSIONS["trader"], (
-        "the doc says trader holds it; that is why /stake is not admin-only")
+    # The paragraph's example was `stake`, then held by trader and so not
+    # admin-only. Since 8 December 2026 (ordinary users paper trade, and
+    # there is no paper Earn) no role but admin's wildcard holds it, and the
+    # same complement answers that it IS admin-only. The log's chapter of
+    # that date records the change; `mystrategy` is the negative example now.
+    assert "admin" in admin_only and "stake" in admin_only
+    assert not any("stake" in p for r, p in ROLE_PERMISSIONS.items() if r != "admin")
+    assert "mystrategy" not in admin_only and "mystrategy" in ROLE_PERMISSIONS["trader"]
 
 
 def _decorated(rel: str, cls: str, name: str) -> list[str]:

@@ -116,15 +116,20 @@ class TestTheMissingRow:
 
     def test_moving_the_callers_own_money_expires(self, store):
         perm = _permission_of("_cmd_stake")
-        assert store.permission_denial("idle_trader", perm) == "stale_session", (
+        # Since 8 Dec 2026 only admin holds it (ordinary users paper trade),
+        # so a trader is refused by role whatever the session's age, and the
+        # admin who may stake is the one the timeout must reach.
+        assert store.permission_denial("idle_trader", perm) == "role"
+        assert store.permission_denial("idle_admin", perm) == "stale_session", (
             f"/stake is gated on {perm!r} and moves real funds on the caller's "
             f"own linked venue account. It was absent from the old set while "
             f"`trade` -- a real position on the same account, behind the same "
             f"confirm card -- was present.")
 
     def test_redeeming_expires_too(self, store):
-        assert store.permission_denial(
-            "idle_trader", _permission_of("_cmd_unstake")) == "stale_session"
+        perm = _permission_of("_cmd_unstake")
+        assert store.permission_denial("idle_trader", perm) == "role"
+        assert store.permission_denial("idle_admin", perm) == "stale_session"
 
     def test_opening_a_position_still_expires(self, store):
         """The one row the old set got right; `connect` joined it as the

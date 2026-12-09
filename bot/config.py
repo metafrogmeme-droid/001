@@ -12,8 +12,9 @@ simulation override).
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 from dotenv import load_dotenv
 
@@ -224,28 +225,80 @@ def _env_choice(key: str, default: str, allowed: tuple[str, ...],
     return raw
 
 
-def _env_bool(key: str, default: bool = False) -> bool:
-    raw = _env(key, "").strip().lower()
+def _env_bool_reading(key: str, default: bool = False,
+                      environ: Mapping[str, str] | None = None) -> tuple[bool, str]:
+    """``(value, how)``: what `_env_bool` answers for ``key``, and how it read it.
+
+    ``how`` is ``"set"`` (an explicit true/false word), ``"missing"`` (the
+    key is not in the environment), ``"empty"`` (set to an empty or blank
+    string) or ``"invalid"`` (any other word). Logs nothing.
+    """
+    env = os.environ if environ is None else environ
+    if key not in env:
+        return default, "missing"
+    raw = str(env.get(key, "")).strip().lower()
     if raw in ("", "false", "0", "no"):
-        # C2-07 FIX: If the env var is SET but empty AND default is True (safety switch),
-        # treat as True to prevent accidental live trading enablement.
-        if key not in os.environ:
-            return default
-        if raw == "" and default is True:
-            import logging as _logging
-            _logging.getLogger(__name__).warning(
-                "Safety switch %s is set to empty string — treating as True (safe default). "
-                "Set explicitly to 'false' to disable.", key,
-            )
-            return True
-        return False
+        if raw == "":
+            # C2-07: a switch whose default is True (a safety switch) that is
+            # SET but empty is read as True, so a blanked line never turns it off.
+            return default is True, "empty"
+        return False, "set"
     if raw in ("true", "1", "yes"):
-        return True
+        return True, "set"
+    return default, "invalid"
+
+
+def _env_bool(key: str, default: bool = False) -> bool:
+    value, how = _env_bool_reading(key, default)
+    if how == "empty" and default is True:
+        import logging as _logging
+        _logging.getLogger(__name__).warning(
+            "Safety switch %s is set to an empty string — treating it as true "
+            "(fail closed). Set it explicitly to 'false' to turn it off.", key,
+        )
+    elif how == "invalid":
+        import logging as _logging
+        _logging.getLogger(__name__).warning(
+            "Unrecognised boolean env var %s=%r — using default %s",
+            key, _env(key, "").strip().lower(), default,
+        )
+    return value
+
+
+#: How the boot line words a LIVE_ADMIN_ONLY that was not an explicit word.
+_LIVE_ADMIN_ONLY_UNREAD = {
+    "missing": "is not set",
+    "empty": "is set to an empty string",
+    "invalid": "is not a true/false word (true/false, 1/0, yes/no)",
+}
+
+
+def live_admin_only_startup(cfg: Any = None,
+                            environ: Mapping[str, str] | None = None) -> tuple[int, str]:
+    """The boot line for ``LIVE_ADMIN_ONLY``: ``(logging level, text)``.
+
+    The effective value is the one the engine reads,
+    ``getattr(CONFIG, "live_admin_only", True)``. An explicit true/false word
+    is INFO. A key that is missing, empty or not a word the reader knows is
+    read as true (fail closed: only admins trade live), and that is a
+    WARNING, because the operator did not choose it. The value itself is
+    never echoed.
+    """
     import logging as _logging
-    _logging.getLogger(__name__).warning(
-        "Unrecognised boolean env var %s=%r — using default %s", key, raw, default,
-    )
-    return default
+    effective = getattr(CONFIG if cfg is None else cfg, "live_admin_only", True)
+    word = "true" if effective else "false"
+    _value, how = _env_bool_reading("LIVE_ADMIN_ONLY", True, environ)
+    if how == "set":
+        return _logging.INFO, (
+            f"LIVE_ADMIN_ONLY effective value: {word} (set explicitly). "
+            + ("Only admins trade live; everyone else paper trades."
+               if effective else
+               "The per-user live policies decide who trades live."))
+    return _logging.WARNING, (
+        f"LIVE_ADMIN_ONLY {_LIVE_ADMIN_ONLY_UNREAD[how]}, so it is treated as "
+        f"true (fail closed): only admins trade live; everyone else paper "
+        f"trades. effective value: {word}. Set LIVE_ADMIN_ONLY=true (or false) "
+        f"in .env to choose explicitly.")
 
 
 def _env_switch(key: str, default: bool = False) -> bool:

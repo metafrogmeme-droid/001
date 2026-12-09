@@ -57,8 +57,6 @@ GROUPS: List[Group] = [
         ("paper", "practise risk-free with virtual funds"),
         ("mystrategy", "choose which strategy preset YOUR confirms run through"),
         ("venues", "choose which of your connected venues actually trade"),
-        ("stake", "put your linked Bitget's idle stables into flexible Earn — nothing moves until Confirm"),
-        ("unstake", "redeem your flexible Earn back to trading margin — button-confirmed"),
         ("arbpair", "size a delta-neutral funding pair over your linked venues — "
                     "/arbpair BTC [usd]; a proposal that places nothing"),
         ("open_positions", "your open positions"),
@@ -270,6 +268,11 @@ GROUPS: List[Group] = [
         ("setsigner", "set the on-chain signing key (encrypted)"),
         ("yield", "idle-asset yield radar (read-only)"),
         ("idleyield", "cross-source best-rate scan"),
+        # /stake and /unstake move real money on a linked Bitget Earn account
+        # and there is no paper Earn, so under the owner's rule (ordinary
+        # users paper trade) they are admin-only and listed for admins only.
+        ("stake", "put your linked Bitget's idle stables into flexible Earn — nothing moves until Confirm"),
+        ("unstake", "redeem your flexible Earn back to trading margin — button-confirmed"),
         ("hrc", "Hyperliquid USDC borrow-rate caps — utilization and rate, admin"),
         ("clawwatch", "Claw Watch — register an address, advisory alerts, unsigned revokes, admin"),
         ("fees", "builder caps and fees paid on one Hyperliquid address, read-only"),

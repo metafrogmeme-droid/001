@@ -826,7 +826,11 @@ def test_the_telegram_card_would_be_a_mostly_false_answer_here():
     # And again for /v21: a bare "v21" reaches no rule, so the live v2.1 board
     # is a command a caller types, and on the web the dashboard's own v2.1
     # panel is where the same reading is shown.
-    assert (named, nothing, len(hits)) == (116, 107, 9), (named, nothing, hits)
+    # And again when /stake and /unstake went back to the operator-only
+    # group (8 Dec 2026: ordinary users paper trade, and there is no paper
+    # Earn): a non-admin's /help no longer names them, so both left the
+    # count and the fall-through alike.
+    assert (named, nothing, len(hits)) == (114, 105, 9), (named, nothing, hits)
     # The sharpest one: the universe sweep answered by a single-asset read.
     assert hits.get("scan") == "analyze_asset", hits
 

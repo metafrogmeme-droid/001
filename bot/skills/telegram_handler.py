@@ -1342,7 +1342,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             # Admin: web live-trading readiness + per-user enablement control
             ("weblive", self._cmd_weblive),
             # Stake/redeem flexible Earn on the CALLER's linked account
-            # (button-confirmed money path; `stake` permission, trader+admin)
+            # (button-confirmed money path; `stake` permission, admin only)
             ("stake", self._cmd_stake),
             ("unstake", self._cmd_unstake),
             # Multi-symbol funding-spread scan (read-only, public data);

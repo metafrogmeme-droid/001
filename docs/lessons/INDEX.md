@@ -817,3 +817,8 @@ about to change before changing it.
 
 
 ## THE SITE OFFERED EVERY MEMBER A LIVE ACCOUNT THE BOT WOULD NOT GIVE THEM (line 31835)
+
+
+## ORDINARY USERS PAPER TRADE, ADMINS MAY TRADE LIVE: FIVE DOORS THAT DID NOT KNOW IT (line 31912)
+
+- L31914: THE OWNER'S RULE OF 8 DECEMBER 2026 WAS CHECKED DOOR BY DOOR, AND FIVE DOORS STILL ANSWERED THE OLD ONE — `app/test/webtrade_live_confirm_needs_2fa_enrolled.test.js`, `tests/test_a_web_control_never_grants_live.py`, `tests/test_live_admin_only_fails_closed_and_says_so.py`, `tests/test_stake_is_admin_only.py`, `tests/test_the_v21_desk_knows_the_doors_admins.py`

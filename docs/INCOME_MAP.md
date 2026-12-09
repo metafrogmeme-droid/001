@@ -579,15 +579,18 @@ USDC/USDT/DAI to the best Aave v3 supply rate (non-custodial preferred
 honestly over a marginally higher custodial CEX rate) and says so; the
 module's own first lines are 'RECOMMEND, never auto-deploy' and
 'RECOMMENDATION-ONLY — never moves funds'. On Telegram, real execution into
-Bitget Earn savings on the CALLER's OWN account: /stake shows a plan over the
-idle stables of the Bitget account they linked with /connect (an admin who
-linked none gets the operator's, as before), and the yld:s callback calls
+Bitget Earn savings on the CALLER's OWN account, for admins only (since
+8 December 2026 ordinary users paper trade, and there is no paper Earn):
+/stake shows a plan over the idle stables of the Bitget account the admin
+linked with /connect (an admin who linked none gets the operator's), and
+the yld:s callback calls
 yield_radar.execute_stake with THAT account's client, re-clamped from live
 balances at press time and holding a 30% margin reserve; STAKEABLE_COINS is
 exactly ('USDT','USDC'); /stake fixed is a two-step lock whose second confirm
 must echo the exact lock end date; /unstake redeems. The permission is
-`stake`, held by trader and admin — a self-admitted paper user and a viewer
-are refused by role — and the plan card, the button's owner tag and the
+`stake`, held by admin alone — a trader, a self-admitted paper user and a
+viewer are refused by role at the command, at every Earn button and on free
+text (tests/test_stake_is_admin_only.py) — and the plan card, the button's owner tag and the
 sealed record all name the account acted on (bot/core/earn_account.py is
 the one reading, eight states, asked again at press time so a plan over one
 book cannot execute against another). The web twin POST /api/staking/fixed
