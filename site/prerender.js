@@ -76,9 +76,9 @@ const ROUTES = [
       // page and missed the metadata — the surface with the WIDEST reach,
       // since a meta description is what a search result and a link preview
       // show. Ask which OTHER surface makes the same claim.
-      'Simulation-first: paper is the default and live trading stays off until '
-      + 'you switch it on. Every call is hashed before the market moves, so the '
-      + 'record can be checked by someone who does not trust the operator.',
+      'Paper trading for everyone. Live trading is admin-only. Every call is '
+      + 'hashed before the market moves, so the record can be checked by someone '
+      + 'who does not trust the operator.',
   },
   {
     path: '/proof',
@@ -100,9 +100,9 @@ const ROUTES = [
     path: '/product',
     title: 'What ships today — RUNECLAW',
     description:
-      'The chat that reads before it answers, paper-first trading with your '
-      + 'own keys, hashed calls you can verify, the Guardian surfaces, the '
-      + 'agent-facing API — and what is not here yet.',
+      'The chat that reads before it answers, paper trading for everyone '
+      + '(live is admin-only), hashed calls you can verify, the Guardian '
+      + 'surfaces, the agent-facing API — and what is not here yet.',
   },
   {
     path: '/changelog',

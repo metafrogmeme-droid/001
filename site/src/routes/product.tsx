@@ -66,13 +66,14 @@ function Product() {
       <P>
         Paper is the default. The Arena gives you a virtual account priced from
         the live feed, with liquidation mechanics, seasons and a board that
-        publishes percentages and counts, never balances. Live trading is a
-        choice: you bring your own exchange keys, they are validated read-only
-        and encrypted at rest, and the operator switches live on per user.
+        publishes percentages and counts, never balances. Paper trading for
+        everyone. Live trading is admin-only: a confirm by anyone who is not an
+        operator is a paper fill, whatever keys they link.
       </P>
       <ul className="mt-5 space-y-3">
         <Src at="app/routes/arena.js">The Arena</Src>
-        <Src at="bot/core/exchange_credentials.py">Per-user keys, encrypted at rest</Src>
+        <Src at="bot/config.py">LIVE_ADMIN_ONLY, on by default</Src>
+        <Src at="bot/core/exchange_credentials.py">Exchange keys, encrypted at rest</Src>
         <Src at="bot/core/venues.py">The venue adapters</Src>
         <Src at="config/risk_manifest.yaml">The gate every entry passes — described on the risk page, without a count</Src>
       </ul>

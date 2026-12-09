@@ -407,7 +407,9 @@ test('the homepage does not promise live trading on your own keys alone', () => 
   const html = built('index.html')
   assert.doesNotMatch(html, /live only on your own keys/i)
   assert.doesNotMatch(html, /live is opt-in/i)
-  assert.match(html, /live only when the operator turns it on for your account/)
+  assert.doesNotMatch(html, /turns it on for your account/i)
+  // Since 8 December 2026 live trading is admin-only: the owner's sentence.
+  assert.match(html, /Paper trading for everyone\. Live trading is admin-only\./)
 })
 
 /**

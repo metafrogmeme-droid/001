@@ -116,7 +116,7 @@ function TradeStrip() {
     {
       path: '/dashboard',
       title: 'Cockpit',
-      body: 'Portfolio, markets and execution. Paper by default; live only when the operator turns it on for your account.',
+      body: 'Portfolio, markets and execution. Paper trading for everyone. Live trading is admin-only.',
     },
     {
       path: '/dashboard#signals',
