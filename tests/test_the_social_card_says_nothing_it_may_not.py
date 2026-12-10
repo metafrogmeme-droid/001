@@ -8,7 +8,8 @@ scan can read, so this reads the strings `scripts/social_card.py` draws, at
 `ImageDraw.text` (`tests/png_text.py`), and then checks that the committed
 PNG is the picture that renderer draws. Without that second half, a card
 painted by hand would sit beside a clean renderer, and this would read the
-renderer and pass.
+renderer and pass. The same goes for the old banner's path,
+`og_image_1200x630.jpg`, which now holds this card as a JPEG on both sites.
 
 What the card may not say, from the owner's brief: never "safe", and nothing
 about the token or a price. No digit at all, so no figure of any kind (a
@@ -63,18 +64,35 @@ def test_the_forbidden_pattern_catches_what_it_names():
         assert not FORBIDDEN.search(good), good
 
 
+def _pixels_off(fresh: Image.Image, other: Image.Image) -> int:
+    """Pixels where `other` is more than 48 levels away from `fresh`.
+
+    The bound of 200 used below allows a sub-pixel difference in a glyph's
+    edge and the JPEG's loss (measured at 16 levels at most, so none over 48).
+    It does not allow a word added or changed: one 32px word, "safe", put on
+    the card and saved as the same JPEG moves 548 pixels past 48.
+    """
+    diff = ImageChops.difference(fresh, other.convert("RGB")).convert("L")
+    return sum(diff.histogram()[49:])
+
+
 def test_the_committed_card_is_what_the_renderer_draws():
-    committed = Image.open(social_card.OUT).convert("RGB")
+    committed = Image.open(social_card.OUT)
+    assert committed.format == "PNG"
     assert committed.size == social_card.SIZE == (1200, 630)
+    off = _pixels_off(social_card.render(), committed)
+    assert off <= 200, f"{off} pixels differ: regenerate with python3 scripts/social_card.py"
+
+
+def test_the_old_path_holds_the_same_card_on_both_sites():
     fresh = social_card.render()
-    assert fresh.size == committed.size
-    # Same pinned Pillow and fonts should give the same pixels. The bound
-    # allows for a sub-pixel difference in a glyph's edge. It does not allow a
-    # word added or changed: a 32px word is over a thousand pixels of ink.
-    diff = ImageChops.difference(fresh, committed).convert("L").point(lambda v: 255 if v > 48 else 0)
-    changed = diff.histogram()[255]
-    assert changed <= 200, (
-        f"{changed} pixels differ: regenerate with python3 scripts/social_card.py")
+    assert len(social_card.LEGACY) == 2
+    for path in social_card.LEGACY:
+        assert path.name == "og_image_1200x630.jpg"
+        old = Image.open(path)
+        assert old.format == "JPEG" and old.size == social_card.SIZE, path
+        off = _pixels_off(fresh, old)
+        assert off <= 200, f"{path}: {off} pixels differ from the card"
 
 
 def test_the_served_path_is_the_file_the_renderer_writes():

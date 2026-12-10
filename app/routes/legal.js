@@ -121,6 +121,12 @@ function render(p) {
 <title>${p.title}</title>
 <meta name="description" content="${p.description}">
 <link rel="canonical" href="${p.canonical}">
+<meta property="og:site_name" content="Humanoid Traders">
+<meta property="og:image" content="https://www.humanoid-traders.com/img/og-runeclaw-mascot-v2.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.humanoid-traders.com/img/og-runeclaw-mascot-v2.png">
 <meta name="theme-color" content="#080a10">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/${p.css}">

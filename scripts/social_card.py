@@ -7,6 +7,12 @@ share of the site shows. This draws the card that replaces it, at a NEW
 path (`app/public/img/og-runeclaw-mascot-v2.png`). X caches a link preview by
 image URL, so a new file at an old URL would keep showing the old card.
 
+The OLD path keeps answering, with the same picture: `og_image_1200x630.jpg`
+(in `app/public/` and in `website/`, which `api_bridge.py` serves) is written
+here too, as a JPEG of this card. A preview somebody else built from the old
+URL, re-fetched later, then shows the owl and not the banner. No page names
+that path any more; it is only for links already out there.
+
 Run it to regenerate:
 
     python3 scripts/social_card.py
@@ -33,6 +39,11 @@ OWL = ROOT / "app" / "public" / "mascot" / "runeclaw_owl_round.webp"
 CINZEL = ROOT / "app" / "public" / "fonts" / "cinzel-700.woff2"
 INTER = ROOT / "bot" / "formatters" / "fonts"
 OUT = ROOT / "app" / "public" / "img" / "og-runeclaw-mascot-v2.png"
+#: The old banner's path, on both sites: the same card, as a JPEG.
+LEGACY = (
+    ROOT / "app" / "public" / "og_image_1200x630.jpg",
+    ROOT / "website" / "og_image_1200x630.jpg",
+)
 
 #: The served path, as every page's `og:image` names it after the origin.
 PATH = "/img/og-runeclaw-mascot-v2.png"
@@ -115,9 +126,14 @@ def render() -> Image.Image:
 
 
 def main() -> None:
+    card = render()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    render().save(OUT, format="PNG", optimize=True)
+    card.save(OUT, format="PNG", optimize=True)
     print(f"wrote {OUT.relative_to(ROOT)} {SIZE[0]}x{SIZE[1]}")
+    for path in LEGACY:
+        # Full-resolution colour (no chroma subsampling) keeps the small text crisp.
+        card.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
+        print(f"wrote {path.relative_to(ROOT)} {SIZE[0]}x{SIZE[1]}")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,8 @@ const ALLOWED = [
   /^\/memeclaw\.css$/,
   /^\/favicon\.svg$/,
   /^\/img\/og-runeclaw-mascot-v2\.png$/,
+  // The old preview path, kept for links already out there: it is the same card now.
+  /^\/og_image_1200x630\.jpg$/,
   /^\/(privacy|terms)\/?$/,
   /^\/assets\/index\.[A-Za-z0-9_-]+\.css$/,
   /^\/api\/version$/,

@@ -3,23 +3,26 @@
  * A pasted link to the site unfurls as ONE card: the RUNECLAW owl
  * (`/img/og-runeclaw-mascot-v2.png`, drawn by `scripts/social_card.py`).
  *
- * The card it replaced, `og_image_1200x630.jpg`, was a diagram banner whose
- * chips read "RISK SAFE" and "PAPER SAFE". The new card has a NEW path
- * because X caches a preview by image URL: a new picture at the old URL
- * would keep showing the old one.
+ * The card it replaced, at `og_image_1200x630.jpg`, was a diagram banner
+ * whose chips read "RISK SAFE" and "PAPER SAFE". Pages name the card at a
+ * NEW path because X caches a preview by image URL. The old path now holds
+ * the same card as a JPEG, for previews other people built from it.
  *
- * What the card SAYS is held in Python, where its strings can be read
+ * What the card SAYS, and that both files are that card, is held in Python,
+ * where an image can be decoded and its strings read
  * (`tests/test_the_social_card_says_nothing_it_may_not.py`). This file holds
  * the pages to it:
- *   - the file is a 1200x630 PNG the site serves;
- *   - `/` and `/pricing` name it in both og:image and twitter:image;
- *   - every static og:image / twitter:image on a page in app/public is a card
- *     from a closed list, and every listed card is still used;
- *   - nothing the website or the marketing site serves names the old file;
- *   - each og:image strip in server.js (the live frame card takes over the
- *     unfurl, and scrapers read the FIRST og:image) still matches the static
- *     line on the page it serves. A strip that misses leaves two og:images,
- *     and the static one wins.
+ *   - the card is a 1200x630 PNG; the old path is a 1200x630 JPEG on both sites;
+ *   - `/`, `/pricing`, `/leaderboard`, `/docs` (and each docs page),
+ *     `/privacy` and `/terms` name it in og:image and twitter:image;
+ *   - every page in app/public that a search engine may index names it, or
+ *     is filled by a route that names it (a named list, two-way);
+ *   - every static share image in app/public is a card from a closed list;
+ *   - no share tag names the old path, and nothing else does but the named
+ *     places that keep serving it;
+ *   - where a live card takes over the unfurl (/leaderboard, /arena,
+ *     /trader, /call), the static owl's og:image goes, because scrapers read
+ *     the FIRST og:image. A strip that misses leaves two, and the owl wins.
  */
 
 const test = require('node:test');
@@ -39,6 +42,17 @@ const OLD = 'og_image_1200x630';
 // own card, pi_og_1200x630.jpg, named by routes/piapp.js and routes/dogeapp.js
 // rather than by a page here: a different picture, not the diagram.)
 const CARDS = [CARD_URL];
+
+// Indexable pages in app/public whose head a route fills in at request time.
+const FILLED_BY_A_ROUTE = {
+  'strategy.html': 'agent_seo.js writes its og tags; its DEFAULT_IMAGE is the card (asserted below)',
+};
+
+// Code that still names the old path, and why. Two-way: a listed file that
+// stops naming it fails, so the list cannot outlive its reason.
+const KEEPS_THE_OLD_PATH = {
+  'app/lib/memeclaw_host.js': "Memeclaw's domain keeps answering the old path; it is the same card now",
+};
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const stripHtmlComments = (s) => s.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
@@ -60,7 +74,28 @@ function shareImages(html) {
   return out;
 }
 
-test('the card is a 1200x630 PNG under app/public', () => {
+function assertNamesTheCard(html, where) {
+  assert.ok(html.includes(`<meta property="og:image" content="${CARD_URL}">`), `${where}: og:image`);
+  assert.ok(html.includes(`<meta name="twitter:image" content="${CARD_URL}">`), `${where}: twitter:image`);
+  assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), `${where}: a large card`);
+  assert.deepStrictEqual(shareImages(html), [CARD_URL, CARD_URL], `${where} names one card, twice`);
+}
+
+/** Width and height from a JPEG's start-of-frame segment. */
+function jpegSize(b) {
+  assert.deepStrictEqual([b[0], b[1]], [0xff, 0xd8], 'not a JPEG');
+  let i = 2;
+  while (i < b.length) {
+    assert.strictEqual(b[i], 0xff, 'JPEG segment');
+    const marker = b[i + 1];
+    const len = b.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) };
+    i += 2 + len;
+  }
+  throw new Error('no start-of-frame segment');
+}
+
+test('the card is a 1200x630 PNG, and the old path is a 1200x630 JPEG on both sites', () => {
   const file = path.join(PUB, CARD);
   assert.ok(fs.existsSync(file), `${CARD} is named by the pages but not on disk`);
   const b = fs.readFileSync(file);
@@ -68,14 +103,58 @@ test('the card is a 1200x630 PNG under app/public', () => {
   assert.strictEqual(b.subarray(12, 16).toString('ascii'), 'IHDR');
   assert.strictEqual(b.readUInt32BE(16), 1200, 'width');
   assert.strictEqual(b.readUInt32BE(20), 630, 'height');
+  const app = fs.readFileSync(path.join(PUB, OLD + '.jpg'));
+  const site = fs.readFileSync(path.join(REPO, 'website', OLD + '.jpg'));
+  assert.deepStrictEqual(jpegSize(app), { width: 1200, height: 630 });
+  assert.ok(app.equals(site), 'the two copies of the old path differ');
 });
 
-test('/ and /pricing name the owl card in og:image and twitter:image', () => {
-  for (const page of ['index.html', 'pricing.html']) {
-    const html = read(path.join(PUB, page));
-    assert.ok(html.includes(`<meta property="og:image" content="${CARD_URL}">`), `${page} og:image`);
-    assert.ok(html.includes(`<meta name="twitter:image" content="${CARD_URL}">`), `${page} twitter:image`);
-    assert.deepStrictEqual(shareImages(html), [CARD_URL, CARD_URL], `${page} names one card, twice`);
+test('/, /pricing and /leaderboard name the owl card in og:image and twitter:image', () => {
+  for (const page of ['index.html', 'pricing.html', 'leaderboard.html']) {
+    assertNamesTheCard(read(path.join(PUB, page)), page);
+  }
+});
+
+test('/docs, and every docs page built from its shell, name the owl card', () => {
+  const docs = require('../lib/docs_pages');
+  const shell = docs.pageShell();
+  assert.strictEqual(shell.status, 200);
+  assertNamesTheCard(shell.html, '/docs');
+  const faq = docs.pageShell('faq');
+  assert.strictEqual(faq.status, 200, 'docs/faq is a page');
+  assert.ok(faq.html.includes('<link rel="canonical" href="https://www.humanoid-traders.com/docs/faq">'),
+    'the page shell is the per-page one, not the bare shell');
+  assertNamesTheCard(faq.html, '/docs/faq');
+});
+
+test('/privacy and /terms name the owl card', () => {
+  const legal = require('../routes/legal');
+  for (const slug of legal.PAGES) {
+    assertNamesTheCard(legal.render(legal.readPage(slug)), '/' + slug);
+  }
+});
+
+test('every page in app/public that may be indexed names the card, or a route fills it', () => {
+  const filled = new Set();
+  for (const f of fs.readdirSync(PUB).filter((n) => n.endsWith('.html'))) {
+    const html = read(path.join(PUB, f));
+    if (/<meta name="robots" content="[^"]*noindex/i.test(html)) continue;
+    if (FILLED_BY_A_ROUTE[f]) {
+      assert.deepStrictEqual(shareImages(html), [], `${f} is listed as route-filled but carries its own tags`);
+      filled.add(f);
+      continue;
+    }
+    assert.ok(shareImages(html).includes(CARD_URL), `${f} may be indexed and names no share card`);
+  }
+  for (const f of Object.keys(FILLED_BY_A_ROUTE)) assert.ok(filled.has(f), `${f} is listed but not found`);
+  // strategy.html, as the route serves it: agent_seo fills the marker, for a
+  // known agent and for the generic card alike.
+  const seo = require('../lib/agent_seo');
+  const shell = read(path.join(PUB, 'strategy.html'));
+  assert.ok(shell.includes(seo.MARKER), 'strategy.html carries the marker agent_seo fills');
+  const origin = 'https://www.humanoid-traders.com';
+  for (const agent of [{ name: 'Scalper', tagline: 'Fast in, fast out.' }, null]) {
+    assertNamesTheCard(seo.injectAgentMeta(shell, agent, origin, 'scalper'), `strategy.html (${agent ? 'agent' : 'generic'})`);
   }
 });
 
@@ -91,7 +170,7 @@ test('every static share image in app/public is a listed card, and every listed 
   for (const c of CARDS) assert.ok(used.has(c), `${c} is listed but no page names it`);
 });
 
-test('nothing the website or the marketing site serves names the old banner', () => {
+test('no share tag names the old path, and only the named places still do', () => {
   const sources = [
     ...walk(PUB, (n) => /\.(html|js|json|txt|xml|webmanifest)$/.test(n)),
     ...walk(path.join(APP, 'templates'), (n) => n.endsWith('.html')),
@@ -100,6 +179,8 @@ test('nothing the website or the marketing site serves names the old banner', ()
     ...walk(path.join(APP, 'lib'), (n) => n.endsWith('.js')),
     path.join(APP, 'server.js'),
     ...walk(path.join(REPO, 'website'), (n) => n.endsWith('.html')),
+    path.join(REPO, 'site', 'prerender.js'),
+    path.join(REPO, 'dashboard_static', 'index.html'),
   ];
   assert.ok(sources.length > 300, `the walk found only ${sources.length} files`);
   const hits = [];
@@ -107,11 +188,15 @@ test('nothing the website or the marketing site serves names the old banner', ()
     const raw = read(p);
     const code = p.endsWith('.js') ? codeOnly(raw) : stripHtmlComments(raw);
     if (code.includes(OLD)) hits.push(path.relative(REPO, p));
+    for (const src of shareImages(raw)) {
+      assert.ok(!src.includes(OLD), `${path.relative(REPO, p)} names the old path in a share tag`);
+    }
   }
-  assert.deepStrictEqual(hits, [], 'these still name the old diagram banner');
+  assert.deepStrictEqual(hits.sort(), Object.keys(KEEPS_THE_OLD_PATH).sort(),
+    'the files that name the old path are not the listed ones');
   // The other arm: the same walk does find the card's name where pages carry it.
   const naming = sources.filter((p) => read(p).includes(CARD));
-  assert.ok(naming.length > 40, `only ${naming.length} served files name the card`);
+  assert.ok(naming.length > 50, `only ${naming.length} served files name the card`);
 });
 
 test('each og:image strip in server.js removes the static card from the page it serves', () => {
@@ -136,4 +221,22 @@ test('each og:image strip in server.js removes the static card from the page it 
     const twitter = (s) => (s.match(/<meta name="twitter:image"[^>]*>/g) || []);
     assert.deepStrictEqual(twitter(stripped), twitter(html), `${route}: the strip touches only og:image`);
   }
+});
+
+test('/call: the receipt card replaces the owl when it injects, and the owl stays when it cannot', () => {
+  const { callPage } = require('../lib/frame_meta');
+  const html = read(path.join(PUB, 'call.html'));
+  assertNamesTheCard(html, 'call.html');
+  const receipt = 'https://frames.example/api/frame/call/sig%3Aabc-123/image';
+  const out = callPage(html, 'sig:abc-123', 'https://frames.example');
+  assert.deepStrictEqual(shareImages(out), [receipt], 'the receipt card is the only image a scraper finds');
+  assert.ok(!/og:image:(width|height)/.test(out), "the owl's size does not describe the receipt card");
+  assert.ok(out.includes('<meta name="twitter:card" content="summary_large_image">'), 'a large card on X');
+  // The other arm: no injection, the page as it is, owl and all.
+  assert.strictEqual(callPage(html, '<script>', 'https://frames.example'), html);
+  assert.strictEqual(callPage(html, 'sig:abc-123', ''), html);
+  const srv = codeOnly(read(path.join(APP, 'server.js')));
+  const at = srv.indexOf("app.get('/call/:key'");
+  assert.ok(srv.slice(at, srv.indexOf('\n});', at)).includes(".callPage(html, req.params.key, origin)"),
+    '/call serves callPage');
 });

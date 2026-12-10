@@ -883,7 +883,8 @@ app.get('/call/:key', (req, res) => {
   try {
     const html = require('fs').readFileSync(path.join(__dirname, 'public', 'call.html'), 'utf8');
     const origin = require('./lib/public_origin').configured();
-    res.type('html').send(require('./lib/frame_meta').injectCallMeta(html, req.params.key, origin));
+    // The receipt card replaces the page's owl card when it injects (frame_meta.callPage).
+    res.type('html').send(require('./lib/frame_meta').callPage(html, req.params.key, origin));
   } catch (e) {
     res.sendFile(path.join(__dirname, 'public', 'call.html'));
   }
