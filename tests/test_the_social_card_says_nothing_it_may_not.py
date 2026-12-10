@@ -1,7 +1,11 @@
 """The website's link-preview card says four things, and nothing it may not.
 
-Every public page names `/img/og-runeclaw-mascot-v2.png` as its og:image and
-twitter:image (`app/test/every_page_shares_the_owl_card.test.js` holds the
+This season every public page names `/img/og-runeclaw-owl-xmas.jpg`
+(`social_card.CARD`, the owner-approved Christmas owl) as its og:image and
+twitter:image; that file and the old path are pinned by SHA-256 and the words
+on it (`social_card.CARD_TEXT`) are checked below. The drawn evergreen card,
+`/img/og-runeclaw-mascot-v2.png`, is held as before
+(`app/test/every_page_shares_the_owl_card.test.js` holds the
 pages to it). The card it replaced printed "RISK SAFE" and "PAPER SAFE" in
 the one picture every share of the site shows. A PNG is a surface no text
 scan can read, so this reads the strings `scripts/social_card.py` draws, at
@@ -84,15 +88,31 @@ def test_the_committed_card_is_what_the_renderer_draws():
     assert off <= 200, f"{off} pixels differ: regenerate with python3 scripts/social_card.py"
 
 
-def test_the_old_path_holds_the_same_card_on_both_sites():
-    fresh = social_card.render()
+def _sha256(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_the_served_card_is_the_approved_picture():
+    assert social_card.CARD == REPO / "app" / "public" / social_card.CARD_PATH.lstrip("/")
+    card = Image.open(social_card.CARD)
+    assert card.format == "JPEG" and card.size == social_card.SIZE == (1200, 630)
+    assert _sha256(social_card.CARD) == social_card.CARD_SHA256
+
+
+def test_the_words_on_the_served_card_are_allowed():
+    assert social_card.CARD_TEXT, "no words recorded, so this would check nothing"
+    hits = [text for text in social_card.CARD_TEXT if FORBIDDEN.search(text)]
+    assert hits == []
+
+
+def test_the_old_path_holds_the_served_card_on_both_sites():
     assert len(social_card.LEGACY) == 2
     for path in social_card.LEGACY:
         assert path.name == "og_image_1200x630.jpg"
         old = Image.open(path)
         assert old.format == "JPEG" and old.size == social_card.SIZE, path
-        off = _pixels_off(fresh, old)
-        assert off <= 200, f"{path}: {off} pixels differ from the card"
+        assert _sha256(path) == social_card.CARD_SHA256, f"{path} is not the approved card"
 
 
 def test_the_served_path_is_the_file_the_renderer_writes():

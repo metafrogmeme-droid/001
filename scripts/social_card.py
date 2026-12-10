@@ -1,5 +1,15 @@
 """The website's link-preview card: the RUNECLAW owl, the wordmark, one line.
 
+SEASONAL CARD (10 Dec 2026): every page now names `CARD`
+(`/img/og-runeclaw-owl-xmas.jpg`), the Christmas-hat owl the owner
+approved. It is a painted picture, not one this module draws, so it is held
+by its SHA-256 (`CARD_SHA256`) and its words are recorded in `CARD_TEXT`,
+read off the picture by a person when it was approved; the tests check those
+words against the same forbidden list and fail if a single byte of the file
+changes. The old path (`LEGACY`) holds the same bytes. The drawn card below
+(`OUT`) stays on disk as the evergreen card: to go back after the season,
+point the pages at `PATH` again.
+
 Every public page names one `og:image` and one `twitter:image`. They used to
 name `og_image_1200x630.jpg`, a diagram banner whose status chips read
 "RISK SAFE" and "PAPER SAFE": a claim about safety in the one picture every
@@ -30,6 +40,7 @@ lines in Inter, the face the bot's own cards use.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -45,8 +56,16 @@ LEGACY = (
     ROOT / "website" / "og_image_1200x630.jpg",
 )
 
-#: The served path, as every page's `og:image` names it after the origin.
+#: The drawn (evergreen) card's served path. No page names it this season.
 PATH = "/img/og-runeclaw-mascot-v2.png"
+
+#: The card every page names this season, and its served path.
+CARD = ROOT / "app" / "public" / "img" / "og-runeclaw-owl-xmas.jpg"
+CARD_PATH = "/img/og-runeclaw-owl-xmas.jpg"
+#: The owner-approved file (10 Dec 2026), byte for byte.
+CARD_SHA256 = "75d57bebea4f55913af7b30c0e0c1e786502507fd0853f318da0354040475cb4"
+#: Every word on that picture, as read when it was approved.
+CARD_TEXT = ("RUNECLAW", "AI Trading by Humanoid Traders")
 SIZE = (1200, 630)
 
 # The site's own palette (app/public/styles.css :root).
@@ -130,10 +149,11 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     card.save(OUT, format="PNG", optimize=True)
     print(f"wrote {OUT.relative_to(ROOT)} {SIZE[0]}x{SIZE[1]}")
+    # This season the old path holds the approved card (CARD), byte for byte,
+    # not the drawn one: copy it rather than draw over it.
     for path in LEGACY:
-        # Full-resolution colour (no chroma subsampling) keeps the small text crisp.
-        card.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
-        print(f"wrote {path.relative_to(ROOT)} {SIZE[0]}x{SIZE[1]}")
+        shutil.copyfile(CARD, path)
+        print(f"copied {CARD.relative_to(ROOT)} -> {path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

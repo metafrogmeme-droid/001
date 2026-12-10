@@ -1,7 +1,10 @@
 'use strict';
 /**
- * A pasted link to the site unfurls as ONE card: the RUNECLAW owl
- * (`/img/og-runeclaw-mascot-v2.png`, drawn by `scripts/social_card.py`).
+ * A pasted link to the site unfurls as ONE card: the RUNECLAW owl in its
+ * Christmas hat (`/img/og-runeclaw-owl-xmas.jpg`), the picture the owner
+ * approved on 10 Dec 2026, pinned by SHA-256 in `scripts/social_card.py`
+ * (`CARD_SHA256`). The drawn card, `/img/og-runeclaw-mascot-v2.png`, stays
+ * on disk as the evergreen card for after the season; no page names it.
  *
  * The card it replaced, at `og_image_1200x630.jpg`, was a diagram banner
  * whose chips read "RISK SAFE" and "PAPER SAFE". Pages name the card at a
@@ -12,7 +15,7 @@
  * where an image can be decoded and its strings read
  * (`tests/test_the_social_card_says_nothing_it_may_not.py`). This file holds
  * the pages to it:
- *   - the card is a 1200x630 PNG; the old path is a 1200x630 JPEG on both sites;
+ *   - the card is a 1200x630 JPEG, and the old path holds the same bytes on both sites;
  *   - `/`, `/pricing`, `/leaderboard`, `/docs` (and each docs page),
  *     `/privacy` and `/terms` name it in og:image and twitter:image;
  *   - every page in app/public that a search engine may index names it, or
@@ -34,7 +37,7 @@ const { codeOnly } = require('./helpers/code_only');
 const APP = path.join(__dirname, '..');
 const REPO = path.join(APP, '..');
 const PUB = path.join(APP, 'public');
-const CARD = '/img/og-runeclaw-mascot-v2.png';
+const CARD = '/img/og-runeclaw-owl-xmas.jpg';
 const CARD_URL = 'https://www.humanoid-traders.com' + CARD;
 const OLD = 'og_image_1200x630';
 
@@ -95,18 +98,16 @@ function jpegSize(b) {
   throw new Error('no start-of-frame segment');
 }
 
-test('the card is a 1200x630 PNG, and the old path is a 1200x630 JPEG on both sites', () => {
+test('the card is a 1200x630 JPEG, and the old path holds the same card on both sites', () => {
   const file = path.join(PUB, CARD);
   assert.ok(fs.existsSync(file), `${CARD} is named by the pages but not on disk`);
   const b = fs.readFileSync(file);
-  assert.deepStrictEqual([...b.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'not a PNG');
-  assert.strictEqual(b.subarray(12, 16).toString('ascii'), 'IHDR');
-  assert.strictEqual(b.readUInt32BE(16), 1200, 'width');
-  assert.strictEqual(b.readUInt32BE(20), 630, 'height');
+  assert.deepStrictEqual(jpegSize(b), { width: 1200, height: 630 });
   const app = fs.readFileSync(path.join(PUB, OLD + '.jpg'));
   const site = fs.readFileSync(path.join(REPO, 'website', OLD + '.jpg'));
   assert.deepStrictEqual(jpegSize(app), { width: 1200, height: 630 });
   assert.ok(app.equals(site), 'the two copies of the old path differ');
+  assert.ok(app.equals(b), 'the old path does not hold the card');
 });
 
 test('/, /pricing and /leaderboard name the owl card in og:image and twitter:image', () => {

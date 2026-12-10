@@ -240,12 +240,12 @@ test('/token names no sale: its text, its link preview and its images', () => {
   const html = fs.readFileSync(path.join(PUB, 'token.html'), 'utf8');
   assert.ok(!SALE_WORDS.test(html), 'token.html names a sale');
   assert.ok(!/tokenomics/i.test(html), 'the tokenomics card (with its presale slice) is still on the page');
-  assert.match(html, /<meta property="og:image" content="https:\/\/www\.humanoid-traders\.com\/img\/og-runeclaw-mascot-v2\.png">/);
-  assert.match(html, /<meta name="twitter:image" content="https:\/\/www\.humanoid-traders\.com\/img\/og-runeclaw-mascot-v2\.png">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/www\.humanoid-traders\.com\/img\/og-runeclaw-owl-xmas\.jpg">/);
+  assert.match(html, /<meta name="twitter:image" content="https:\/\/www\.humanoid-traders\.com\/img\/og-runeclaw-owl-xmas\.jpg">/);
   for (const f of ['rclaw_presale_og_1200x630.jpg', 'rclaw_tokenomics_1000x1000.png']) {
     assert.ok(!fs.existsSync(path.join(PUB, f)), `${f} is still served`);
   }
-  assert.ok(fs.existsSync(path.join(PUB, 'img', 'og-runeclaw-mascot-v2.png')), 'the preview names an image the site has');
+  assert.ok(fs.existsSync(path.join(PUB, 'img', 'og-runeclaw-owl-xmas.jpg')), 'the preview names an image the site has');
 });
 
 test('no string in any language names a sale', () => {

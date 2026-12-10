@@ -54,8 +54,8 @@ function callPage(html, key, origin) {
   const out = injectCallMeta(html, key, origin);
   if (out === html) return html;
   return out
-    .replace(/<meta property="og:image" content="[^"]*\/og-runeclaw-mascot-v2\.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n/, '')
-    .replace(/<meta name="twitter:image" content="[^"]*\/og-runeclaw-mascot-v2\.png">\n/, '');
+    .replace(/<meta property="og:image" content="[^"]*\/og-runeclaw-owl-xmas\.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n/, '')
+    .replace(/<meta name="twitter:image" content="[^"]*\/og-runeclaw-owl-xmas\.jpg">\n/, '');
 }
 
 /** Same contract for /trader/:handle — the leaderboard record as a frame. */
