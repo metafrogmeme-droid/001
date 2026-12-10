@@ -40,6 +40,24 @@ function injectCallMeta(html, key, origin) {
   return html.replace('</head>', tags + '\n</head>');
 }
 
+/**
+ * The /call page with its receipt card in charge of the unfurl.
+ *
+ * call.html names the site's owl card as its preview, so a call link still
+ * shows a picture when no receipt card can be injected (a malformed key, no
+ * public origin). When the receipt card IS injected, the owl's tags go:
+ * scrapers read the first og:image, the owl's size would describe the wrong
+ * picture, and X reads twitter:image before og:image. The receipt card is
+ * then the only image any scraper finds.
+ */
+function callPage(html, key, origin) {
+  const out = injectCallMeta(html, key, origin);
+  if (out === html) return html;
+  return out
+    .replace(/<meta property="og:image" content="[^"]*\/og-runeclaw-owl-xmas\.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n/, '')
+    .replace(/<meta name="twitter:image" content="[^"]*\/og-runeclaw-owl-xmas\.jpg">\n/, '');
+}
+
 /** Same contract for /trader/:handle — the leaderboard record as a frame. */
 function injectTraderMeta(html, handle, origin) {
   const { HANDLE_RE } = require('./arena_trader');
@@ -141,5 +159,5 @@ function boardRefreshFrame(origin, bust) {
     .join('\n');
 }
 
-module.exports = { injectCallMeta, injectTraderMeta, callVerifyFrame, traderRefreshFrame,
+module.exports = { injectCallMeta, callPage, injectTraderMeta, callVerifyFrame, traderRefreshFrame,
   injectBoardMeta, boardRefreshFrame, KEY_RE };

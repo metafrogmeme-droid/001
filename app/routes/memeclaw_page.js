@@ -51,7 +51,7 @@ function page() {
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Humanoid Traders">
 <meta property="og:url" content="${publicUrl()}">
-<meta property="og:image" content="https://www.humanoid-traders.com/og_image_1200x630.jpg">
+<meta property="og:image" content="https://www.humanoid-traders.com/img/og-runeclaw-owl-xmas.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

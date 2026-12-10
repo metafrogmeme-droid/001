@@ -883,7 +883,8 @@ app.get('/call/:key', (req, res) => {
   try {
     const html = require('fs').readFileSync(path.join(__dirname, 'public', 'call.html'), 'utf8');
     const origin = require('./lib/public_origin').configured();
-    res.type('html').send(require('./lib/frame_meta').injectCallMeta(html, req.params.key, origin));
+    // The receipt card replaces the page's owl card when it injects (frame_meta.callPage).
+    res.type('html').send(require('./lib/frame_meta').callPage(html, req.params.key, origin));
   } catch (e) {
     res.sendFile(path.join(__dirname, 'public', 'call.html'));
   }
@@ -904,7 +905,7 @@ app.get('/leaderboard', (req, res) => {
   const origin = require('./lib/public_origin').configured();
   const withMeta = require('./lib/frame_meta').injectBoardMeta(html, origin);
   if (withMeta !== html) {
-    html = withMeta.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withMeta.replace(/<meta property="og:image" content="[^"]*og-runeclaw-owl-xmas\.jpg">\n?/, '');
   }
   res.type('html').send(html);
 });
@@ -931,7 +932,7 @@ app.get('/arena', async (req, res) => {
   const withBoard = require('./lib/frame_meta').injectBoardMeta(
     html, require('./lib/public_origin').configured());
   if (withBoard !== html) {
-    html = withBoard.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withBoard.replace(/<meta property="og:image" content="[^"]*og-runeclaw-owl-xmas\.jpg">\n?/, '');
   }
   res.type('html').send(html);
 });
@@ -969,7 +970,7 @@ app.get('/trader/:handle', async (req, res) => {
   const withMeta = require('./lib/frame_meta').injectTraderMeta(
     html, raw, require('./lib/public_origin').configured());
   if (withMeta !== html) {
-    html = withMeta.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withMeta.replace(/<meta property="og:image" content="[^"]*og-runeclaw-owl-xmas\.jpg">\n?/, '');
   }
   res.type('html').send(html);
 });

@@ -171,7 +171,7 @@ test('trader meta: injected for valid handles, untouched otherwise, static og:im
   assert.match(srv, /injectTraderMeta/);
   assert.match(srv, /withMeta !== html/,
     'scrapers take the FIRST og:image — the static one is dropped when the card injects');
-  assert.match(srv, /og_image_1200x630/);
+  assert.match(srv, /og-runeclaw-owl-xmas/);
 });
 
 test('the trader page shares the record: share row after i18n, brand labels, honest text', () => {
@@ -250,5 +250,10 @@ test('the card never carries prices or outcomes — source pin', () => {
   assert.match(src, /RE-DERIVE THE HASH IN YOUR OWN BROWSER/);
   const srv = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(srv, /injectCallMeta/, 'the call page carries the frame meta');
+  // The route reaches injectCallMeta through frame_meta.callPage, which also takes
+  // the page's static owl card off when the receipt card injects.
+  assert.match(srv, /frame_meta'\)\.callPage\(html, req\.params\.key, origin\)/, 'the call page carries the frame meta');
+  const { callPage } = require('../lib/frame_meta');
+  assert.match(callPage('<html><head></head></html>', 'sig:abc', 'https://x.io'), /fc:frame" content="vNext"/,
+    'callPage injects the frame meta');
 });

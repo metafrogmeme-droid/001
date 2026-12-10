@@ -298,6 +298,9 @@ test('open: the prices, the period and the way to pay', () => {
   assert.equal((html.match(/On sale in the bot now: send \/upgrade\./g) || []).length, 2);
   assert.ok(!html.includes('Not on sale'));
   assert.ok(html.includes('https://t.me/HTRUNECLAW_bot'));
+  // The footer names the bot in words; the raw handle stays only in the link's href.
+  assert.ok(html.includes('target="_blank">the RUNECLAW bot</a>, send /upgrade)'));
+  assert.ok(!html.includes('@HTRUNECLAW_bot'));
 });
 
 test('payments off: the prices are shown and nothing is on sale', () => {

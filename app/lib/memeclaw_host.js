@@ -23,6 +23,8 @@ const ALLOWED = [
   /^\/js\/(api-retry|evm-wallet|pi-receipt|memeclaw)\.js$/,
   /^\/memeclaw\.css$/,
   /^\/favicon\.svg$/,
+  /^\/img\/og-runeclaw-owl-xmas\.jpg$/,
+  // The old preview path, kept for links already out there: it is the same card now.
   /^\/og_image_1200x630\.jpg$/,
   /^\/(privacy|terms)\/?$/,
   /^\/assets\/index\.[A-Za-z0-9_-]+\.css$/,

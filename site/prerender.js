@@ -182,7 +182,8 @@ function jsonLd() {
 
 function head(route) {
   const url = `${ORIGIN}${route.path === '/' ? '/' : route.path}`
-  const image = `${ORIGIN}/og_image_1200x630.jpg`
+  // The link-preview card the web app serves (scripts/social_card.py draws it).
+  const image = `${ORIGIN}/img/og-runeclaw-owl-xmas.jpg`
   return [
     `<title>${esc(route.title)}</title>`,
     `<meta name="description" content="${esc(route.description)}">`,

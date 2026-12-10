@@ -27,7 +27,7 @@ test('shareable public pages carry absolute-URL OG + Twitter share cards', () =>
   for (const f of SHARE_PAGES) {
     const html = pub(f);
     assert.match(html, /<meta property="og:title"/, `${f} needs og:title`);
-    assert.match(html, /<meta property="og:image" content="https:\/\/[^"]+\/og_image_1200x630\.jpg"/,
+    assert.match(html, /<meta property="og:image" content="https:\/\/[^"]+\/img\/og-runeclaw-owl-xmas\.jpg"/,
       `${f} needs an absolute og:image`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image"/,
       `${f} needs a twitter summary card`);
