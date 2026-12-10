@@ -17,7 +17,7 @@
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MARKER = '<!--AGENT_SEO-->';
-const DEFAULT_IMAGE = '/og_image_1200x630.jpg';
+const DEFAULT_IMAGE = '/img/og-runeclaw-mascot-v2.png';
 const MAX_DESC = 200;
 
 function attrEsc(s) {

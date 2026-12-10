@@ -171,7 +171,7 @@ test('trader meta: injected for valid handles, untouched otherwise, static og:im
   assert.match(srv, /injectTraderMeta/);
   assert.match(srv, /withMeta !== html/,
     'scrapers take the FIRST og:image — the static one is dropped when the card injects');
-  assert.match(srv, /og_image_1200x630/);
+  assert.match(srv, /og-runeclaw-mascot-v2/);
 });
 
 test('the trader page shares the record: share row after i18n, brand labels, honest text', () => {

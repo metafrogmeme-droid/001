@@ -1,0 +1,82 @@
+"""The website's link-preview card says four things, and nothing it may not.
+
+Every public page names `/img/og-runeclaw-mascot-v2.png` as its og:image and
+twitter:image (`app/test/every_page_shares_the_owl_card.test.js` holds the
+pages to it). The card it replaced printed "RISK SAFE" and "PAPER SAFE" in
+the one picture every share of the site shows. A PNG is a surface no text
+scan can read, so this reads the strings `scripts/social_card.py` draws, at
+`ImageDraw.text` (`tests/png_text.py`), and then checks that the committed
+PNG is the picture that renderer draws. Without that second half, a card
+painted by hand would sit beside a clean renderer, and this would read the
+renderer and pass.
+
+What the card may not say, from the owner's brief: never "safe", and nothing
+about the token or a price. No digit at all, so no figure of any kind (a
+price, a return, a supply) can be on it.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+from tests.png_text import drawn, strings
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
+
+import social_card  # noqa: E402
+
+FORBIDDEN = re.compile(
+    r"safe|\btoken|rclaw|\$|\bprice|presale|\bsale\b|airdrop|\bbuy\b|"
+    r"guarantee|profit|\d",
+    re.IGNORECASE,
+)
+
+
+def test_the_card_draws_exactly_its_four_messages():
+    assert strings(social_card.render) == [
+        "RUNECLAW",
+        "AI trading agent",
+        "Every trading call is hashed",
+        "before the market moves.",
+        "humanoid-traders.com",
+    ]
+
+
+def test_no_string_on_the_card_is_forbidden():
+    rows = drawn(social_card.render)
+    assert rows, "the renderer drew no text, so this would read nothing"
+    hits = [text for text, _ in rows if FORBIDDEN.search(text)]
+    assert hits == []
+
+
+def test_the_forbidden_pattern_catches_what_it_names():
+    # The other arm: a pattern that matched nothing could not fail the test above.
+    for bad in ("RISK SAFE", "Safety first", "Buy $RCLAW", "token launch",
+                "Price 1,000", "presale live", "+12% profit", "guaranteed"):
+        assert FORBIDDEN.search(bad), bad
+    for good in ("RUNECLAW", "AI trading agent", "humanoid-traders.com"):
+        assert not FORBIDDEN.search(good), good
+
+
+def test_the_committed_card_is_what_the_renderer_draws():
+    committed = Image.open(social_card.OUT).convert("RGB")
+    assert committed.size == social_card.SIZE == (1200, 630)
+    fresh = social_card.render()
+    assert fresh.size == committed.size
+    # Same pinned Pillow and fonts should give the same pixels. The bound
+    # allows for a sub-pixel difference in a glyph's edge. It does not allow a
+    # word added or changed: a 32px word is over a thousand pixels of ink.
+    diff = ImageChops.difference(fresh, committed).convert("L").point(lambda v: 255 if v > 48 else 0)
+    changed = diff.histogram()[255]
+    assert changed <= 200, (
+        f"{changed} pixels differ: regenerate with python3 scripts/social_card.py")
+
+
+def test_the_served_path_is_the_file_the_renderer_writes():
+    assert social_card.OUT == REPO / "app" / "public" / social_card.PATH.lstrip("/")
+    assert social_card.OUT.is_file()

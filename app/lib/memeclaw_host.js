@@ -23,7 +23,7 @@ const ALLOWED = [
   /^\/js\/(api-retry|evm-wallet|pi-receipt|memeclaw)\.js$/,
   /^\/memeclaw\.css$/,
   /^\/favicon\.svg$/,
-  /^\/og_image_1200x630\.jpg$/,
+  /^\/img\/og-runeclaw-mascot-v2\.png$/,
   /^\/(privacy|terms)\/?$/,
   /^\/assets\/index\.[A-Za-z0-9_-]+\.css$/,
   /^\/api\/version$/,

@@ -904,7 +904,7 @@ app.get('/leaderboard', (req, res) => {
   const origin = require('./lib/public_origin').configured();
   const withMeta = require('./lib/frame_meta').injectBoardMeta(html, origin);
   if (withMeta !== html) {
-    html = withMeta.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withMeta.replace(/<meta property="og:image" content="[^"]*og-runeclaw-mascot-v2\.png">\n?/, '');
   }
   res.type('html').send(html);
 });
@@ -931,7 +931,7 @@ app.get('/arena', async (req, res) => {
   const withBoard = require('./lib/frame_meta').injectBoardMeta(
     html, require('./lib/public_origin').configured());
   if (withBoard !== html) {
-    html = withBoard.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withBoard.replace(/<meta property="og:image" content="[^"]*og-runeclaw-mascot-v2\.png">\n?/, '');
   }
   res.type('html').send(html);
 });
@@ -969,7 +969,7 @@ app.get('/trader/:handle', async (req, res) => {
   const withMeta = require('./lib/frame_meta').injectTraderMeta(
     html, raw, require('./lib/public_origin').configured());
   if (withMeta !== html) {
-    html = withMeta.replace(/<meta property="og:image" content="[^"]*og_image_1200x630\.jpg">\n?/, '');
+    html = withMeta.replace(/<meta property="og:image" content="[^"]*og-runeclaw-mascot-v2\.png">\n?/, '');
   }
   res.type('html').send(html);
 });
