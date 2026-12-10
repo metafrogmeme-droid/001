@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from bot.core.engine import RuneClawEngine
     from bot.marketing.channel_forwarder import ChannelForwarder
     from bot.skills.skill_registry import SkillRegistry
+    from bot.utils.user_store import UserStore
 
 
 def _caller_dd_status(engine, user_id) -> dict:
@@ -228,6 +229,7 @@ class PortfolioCommands:
         engine: RuneClawEngine
         registry: SkillRegistry
         forwarder: ChannelForwarder
+        users: UserStore
         _WEB_LINK_HINT: str
 
         async def _send(self, update: Update, text: str,
@@ -1645,11 +1647,27 @@ class PortfolioCommands:
         "No signals recorded yet" whatever had been published. The ledger the
         engine resolves on hourly candles is the record, and an unreadable one
         is said, never shown as an empty history.
+
+        The per-pair table is the ``full_scorecard`` feature (Pro, while the
+        ladder is enforced). Below it, the card keeps the totals, their basis
+        and the span, and ends with the refusal sentence: the command answers
+        every member. Fail-open on a gate fault, as ``_token_gate_blocks``.
         """
         import asyncio
 
         from bot.core.signal_outcomes import ledger_summary
         from bot.formatters.signal_history_card import render
 
+        per_pair, note = True, ""
+        try:
+            from bot.token import tier_gate
+            allowed, reason = tier_gate.check_user(
+                self.users, self._get_tg_id(update), "full_scorecard")
+            if not allowed:
+                per_pair = False
+                note = tier_gate.refusal_message(reason, "the per-pair breakdown",
+                                                 "full_scorecard")
+        except Exception as exc:  # noqa: BLE001
+            system_log.debug("scorecard tier check skipped: %s", type(exc).__name__)
         summary = await asyncio.to_thread(ledger_summary)
-        await self._send(update, render(summary))
+        await self._send(update, render(summary, per_pair=per_pair, note=note))

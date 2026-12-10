@@ -36,8 +36,11 @@ def _commands(row: dict) -> str:
     out: list[str] = []
     for u in row.get("unlocks", []):
         cmds = u.get("commands") or []
+        # A feature that sells part of a command names the part: /signals
+        # answers every member, and Pro adds its per-pair table.
+        part = f" ({html.escape(str(u['part']))})" if u.get("part") else ""
         if cmds:
-            out.extend(f"/{html.escape(c)}" for c in cmds)
+            out.extend(f"/{html.escape(c)}{part}" for c in cmds)
         else:
             out.append(html.escape(str(u.get("feature", ""))))
     return " ".join(out)

@@ -74,8 +74,16 @@ def _default_grouping() -> tuple[Callable, Callable, Callable]:
     return group_by_category, category_icon, category_for_symbol
 
 
-def render(summary: Optional[dict], grouping: Optional[tuple] = None) -> str:
-    """The card for ``summary`` (``signal_outcomes.ledger_summary()``)."""
+def render(summary: Optional[dict], grouping: Optional[tuple] = None, *,
+           per_pair: bool = True, note: str = "") -> str:
+    """The card for ``summary`` (``signal_outcomes.ledger_summary()``).
+
+    ``per_pair=False`` leaves out the per-pair tables and keeps every other
+    line: the totals, their basis and the span. That is the card a member
+    below the ``full_scorecard`` tier gets while the ladder is enforced, with
+    ``note`` (the refusal sentence) as its last line. An unreadable or empty
+    ledger has no table to leave out, so its card is the same either way.
+    """
     if summary is None:
         return "\n".join([TITLE, RULE, "", f"<i>{UNREAD}</i>"])
     pairs = summary.get("pairs") or {}
@@ -88,17 +96,18 @@ def render(summary: Optional[dict], grouping: Optional[tuple] = None) -> str:
             out.append(f"<i>{skip_line}</i>")
         return "\n".join(out)
 
-    group_by_category, category_icon, category_for_symbol = grouping or _default_grouping()
-    entries = sorted(pairs.items(), key=lambda kv: (-kv[1]["calls"], kv[0]))
-    grouped = group_by_category(entries, lambda e: category_for_symbol(e[0]))
     lines = [TITLE, RULE, ""]
-    for cat, cat_entries in grouped.items():
-        lines.append(f"{category_icon(cat)} <b>{html.escape(str(cat))}</b>")
-        lines.append("<pre>")
-        lines.append(_HEAD)
-        for sym, p in cat_entries:
-            lines.append(html.escape(_row(_short(sym), p)))
-        lines.append("</pre>")
+    if per_pair:
+        group_by_category, category_icon, category_for_symbol = grouping or _default_grouping()
+        entries = sorted(pairs.items(), key=lambda kv: (-kv[1]["calls"], kv[0]))
+        grouped = group_by_category(entries, lambda e: category_for_symbol(e[0]))
+        for cat, cat_entries in grouped.items():
+            lines.append(f"{category_icon(cat)} <b>{html.escape(str(cat))}</b>")
+            lines.append("<pre>")
+            lines.append(_HEAD)
+            for sym, p in cat_entries:
+                lines.append(html.escape(_row(_short(sym), p)))
+            lines.append("</pre>")
 
     t = summary["total"]
     lines.append(html.escape(
@@ -107,12 +116,15 @@ def render(summary: Optional[dict], grouping: Optional[tuple] = None) -> str:
         f"that reached a level) · avg R {avg_r_text(t['r_sum'], t['r_n'])} over "
         f"{t['r_n']} · {t['other']} ended with no R · {t['open']} pending"))
     if t.get("unknown"):
+        where = "in CALL and in no other column" if per_pair else "in the calls and in no other figure"
         lines.append(html.escape(
             f"{t['unknown']} call(s) carry a word this build does not know; they "
-            f"are counted in CALL and in no other column."))
+            f"are counted {where}."))
     if skip_line:
         lines.append(skip_line)
     lines.append("")
     lines.append(f"<i>{html.escape(BASIS)}</i>")
     lines.append(f"<i>{html.escape(_span(summary))}</i>")
+    if not per_pair and note:
+        lines.append(note)
     return "\n".join(lines)

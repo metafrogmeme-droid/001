@@ -247,6 +247,77 @@ def paid_tier_buys_nothing(held: Optional[str], until: Optional[float],
     if until is None:
         return True
     return now < float(until) and held != tier
+
+
+# ── A card subscription's share of the tier (the website's Stripe Pro) ──────
+#
+# The website sells Pro by the month with Stripe (app/routes/billing.js) and
+# tells the bot what each Stripe event says (`UserStore.apply_stripe_sync`).
+# That state is kept on its own key, `stripe`, never in `tier`/`tier_until`:
+# a subscription ending must end the subscription's Pro and nothing else, not
+# an operator's grant and not a Stars period. `_holding` is the one reading
+# that puts the two together.
+
+#: Stripe subscription statuses that hold Pro. Every other status
+#: (past_due, unpaid, canceled, incomplete, incomplete_expired, paused, or the
+#: pseudo-status a failed invoice is sent as) holds nothing.
+STRIPE_HOLDING_STATUSES = ("active", "trialing")
+
+#: How long past its period end a RENEWING subscription keeps Pro while the
+#: renewal is collected. Stripe opens the next invoice at the period end and
+#: attempts it about an hour later; the subscription's new period arrives as
+#: its own event after that. A day covers that window. A failed renewal is
+#: its own event (invoice.payment_failed) and ends Pro at once, so this never
+#: extends a period nobody paid for past the moment Stripe says so. A
+#: subscription set to cancel at its period end gets no grace: nothing is
+#: coming.
+STRIPE_RENEWAL_GRACE_S = 86_400
+
+#: Stripe event ids kept per member, for idempotency. Stripe retries a
+#: delivery for up to three days; a member sees a handful of events a month.
+STRIPE_EVENTS_KEPT = 200
+
+
+def _stripe_holding(rec: dict, now: float) -> Optional[tuple[str, Optional[float]]]:
+    """``("pro", end)`` while the member's subscription holds Pro, else None.
+
+    ``end`` is None for a subscription that renews (it has no end a buyer
+    can plan around), else its period end."""
+    s = rec.get("stripe")
+    if not isinstance(s, dict) or s.get("status") not in STRIPE_HOLDING_STATUSES:
+        return None
+    until = s.get("until")
+    if until is None:
+        return None
+    renews = s.get("renews") is True
+    if now >= float(until) + (STRIPE_RENEWAL_GRACE_S if renews else 0):
+        return None
+    return "pro", (None if renews else float(until))
+
+
+def _holding(rec: dict, now: float) -> tuple[str, Optional[float]]:
+    """``(tier, end)`` a member record holds at ``now``: the one reading
+    ``get_tier``, ``tier_until``, the paid grant and the trial all ask.
+
+    The stored grant or period (``tier``, ``tier_until``; an ended period is
+    Basic), and a Stripe subscription's Pro above it. ``end`` is None for a
+    grant with no end date or a renewing subscription."""
+    tier = rec.get("tier", DEFAULT_TIER)
+    raw = rec.get("tier_until")
+    until: Optional[float] = None if raw is None else float(raw)
+    if until is not None and now >= until:
+        tier, until = DEFAULT_TIER, None
+    sub = _stripe_holding(rec, now)
+    if sub is None:
+        return tier, until
+    rank, pro = TIER_RANK.get(tier, -1), TIER_RANK["pro"]
+    if rank > pro:
+        return tier, until
+    if rank < pro:
+        return sub
+    if until is None or sub[1] is None:
+        return "pro", None
+    return "pro", max(until, sub[1])
 # Default role for new auto-approved users. Every caller of register() leaves
 # auto_role empty, so this one name covers BOTH self-provisioning doors: a
 # stranger messaging the bot on Telegram and a stranger signing up on the
@@ -1148,24 +1219,24 @@ class UserStore:
     def get_tier(self, telegram_id: int | str) -> str:
         """Get user's current tier. Returns 'basic' for unknown users.
 
-        A paid period (``tier_until``, written by `grant_paid_tier`) that has
-        ended answers Basic: the stored word is what was bought, not what is
-        held now.
+        A paid period (``tier_until``, written by `grant_paid_tier` or
+        `claim_trial`) that has ended answers Basic: the stored word is what
+        was bought, not what is held now. A website Stripe subscription that
+        holds Pro counts too (`_holding`, the one reading).
         """
         user = self.get(telegram_id)
         if not user:
             return DEFAULT_TIER
-        until = user.get("tier_until")
-        if until is not None and _now_ts() >= float(until):
-            return DEFAULT_TIER
-        return user.get("tier", DEFAULT_TIER)
+        return _holding(user, _now_ts())[0]
 
     def tier_until(self, telegram_id: int | str) -> Optional[float]:
-        """When the caller's paid period ends (epoch seconds), or None for a
-        grant with no end (the operator's ``/set_tier``) or no record."""
-        user = self.get(telegram_id) or {}
-        until = user.get("tier_until")
-        return float(until) if until is not None else None
+        """When the tier the caller holds ends (epoch seconds), or None for a
+        grant with no end (the operator's ``/set_tier``), a renewing Stripe
+        subscription, or no record. An ended period is no period: None."""
+        user = self.get(telegram_id)
+        if not user:
+            return None
+        return _holding(user, _now_ts())[1]
 
     def grant_paid_tier(self, telegram_id: int | str, tier: str, days: int,
                         charge_id: str) -> Optional[dict]:
@@ -1177,7 +1248,9 @@ class UserStore:
         starts now. Refused (None) when the record is missing, the tier is not
         sold (only Pro and Elite are), or the member already holds the same or
         a higher tier with no end date or a higher paid tier still running:
-        the caller refunds, because selling it would buy nothing.
+        the caller refunds, because selling it would buy nothing. What the
+        member holds is `_holding`, so a renewing Stripe subscription is Pro
+        with no end date, and a Stars Pro period is not sold on top of it.
         """
         if tier not in ("pro", "elite") or int(days) <= 0 or not charge_id:
             return None
@@ -1191,13 +1264,12 @@ class UserStore:
             if charge_id in charges:
                 return {"tier": rec.get("tier"), "until": rec.get("tier_until"),
                         "duplicate": True}
-            held = rec.get("tier", DEFAULT_TIER)
-            until = rec.get("tier_until")
+            held, until = _holding(rec, now)
             if paid_tier_buys_nothing(held, until, tier, now):
                 return None
             start = now
-            if until is not None and held == tier and now < float(until):
-                start = float(until)
+            if until is not None and held == tier and now < until:
+                start = until
             new_until = start + int(days) * 86_400
             charges.append(charge_id)
             rec["tier"] = tier
@@ -1207,6 +1279,175 @@ class UserStore:
                   f"Paid tier: {key} {held} -> {tier} for {int(days)}d",
                   action="tier_paid", result="OK")
             return {"tier": tier, "until": new_until, "duplicate": False}
+
+    @staticmethod
+    def _trial_refusal(rec: Optional[dict], now: float) -> Optional[str]:
+        """Why this record cannot take the trial now, or None: the one reading
+        ``claim_trial`` grants on and ``trial_refusal`` reports."""
+        if rec is None:
+            return "no_member"
+        if rec.get("trial_claimed_at") is not None:
+            return "claimed"
+        held, _until = _holding(rec, now)
+        if TIER_RANK.get(held, -1) >= TIER_RANK["pro"]:
+            return "has_plan"
+        if rec.get("paid_charges"):
+            return "has_paid"
+        return None
+
+    def trial_refusal(self, telegram_id: int | str) -> Optional[str]:
+        """Why ``telegram_id`` could not claim the trial now (``no_member``,
+        ``claimed``, ``has_plan``, ``has_paid``), or None when it could. Read,
+        never written: the /upgrade card asks it before naming the trial."""
+        with self._lock:
+            return self._trial_refusal(self._users.get(str(telegram_id)), _now_ts())
+
+    def claim_trial(self, telegram_id: int | str, days: int) -> dict:
+        """Grant the one free trial of Pro for ``days``, once per member, ever.
+
+        ``{"ok": True, "reason": "granted", "tier", "until"}`` on the claim
+        that grants it. Otherwise ``{"ok": False, "reason": ...}``:
+
+        ``no_trial``   ``days`` is not above zero: nothing is offered.
+        ``no_member``  there is no record to hold the claim.
+        ``claimed``    the trial was claimed before (``claimed_at`` says when).
+                       Final: a lapse, an operator's ``/set_tier`` or a restart
+                       never makes it claimable again.
+        ``has_plan``   the member holds Pro or higher now, so a trial adds
+                       nothing. The trial is NOT used up: it stays claimable
+                       for when that plan ends.
+        ``has_paid``   the member has bought a period before; the trial is for
+                       trying Pro, and they have.
+
+        Idempotent in the only sense that matters for a gift: a second call,
+        however soon, grants nothing and moves no date. The trial is a period
+        like a paid one (``tier_until``), so it lapses to Basic, a Pro period
+        bought during it extends from its end, and Elite starts now.
+        """
+        if int(days) <= 0:
+            return {"ok": False, "reason": "no_trial"}
+        key = str(telegram_id)
+        now = _now_ts()
+        with self._lock:
+            rec = self._users.get(key)
+            why = self._trial_refusal(rec, now)
+            if why is not None or rec is None:
+                out: dict = {"ok": False, "reason": why or "no_member"}
+                if why == "claimed" and rec is not None:
+                    out["claimed_at"] = float(rec["trial_claimed_at"])
+                return out
+            held, _until = _holding(rec, now)
+            until = now + int(days) * 86_400
+            rec["trial_claimed_at"] = now
+            rec["tier"] = "pro"
+            rec["tier_until"] = until
+            self._save()
+            audit(system_log, f"Trial: {key} {held} -> pro for {int(days)}d",
+                  action="tier_trial", result="OK")
+            return {"ok": True, "reason": "granted", "tier": "pro", "until": until}
+
+    # ── The website's Stripe subscription ──────────────────────────
+
+    def stripe_checkout_refusal(self, member: int | str) -> Optional[str]:
+        """Why a monthly Pro subscription must not be sold to ``member`` now,
+        or None to sell it. Asked before the website opens a Checkout.
+
+        ``no_member``   no record would hold it.
+        ``subscribed``  a subscription already holds Pro: a second one would
+                        bill twice for one plan.
+        ``has_plan``    Pro or higher with no end date, or a higher plan still
+                        running (`paid_tier_buys_nothing`, the reading the Stars
+                        checkout asks). A trial or a Stars Pro period with an
+                        end does not refuse: the subscription carries on past it.
+        """
+        now = _now_ts()
+        with self._lock:
+            rec = self._users.get(str(member))
+            if rec is None:
+                return "no_member"
+            if _stripe_holding(rec, now) is not None:
+                return "subscribed"
+            held, until = _holding(rec, now)
+        return "has_plan" if paid_tier_buys_nothing(held, until, "pro", now) else None
+
+    def _member_for_subscription(self, subscription: str) -> Optional[str]:
+        """The member whose record holds ``subscription``. Caller holds the lock."""
+        for key, rec in self._users.items():
+            s = rec.get("stripe")
+            if isinstance(s, dict) and s.get("subscription") == subscription:
+                return key
+        return None
+
+    def apply_stripe_sync(self, member: Optional[str], *, event_id: str, created: float,
+                          subscription: str, customer: Optional[str], status: str,
+                          until: Optional[float], renews: bool) -> dict:
+        """Record what one Stripe event says of a member's Pro subscription.
+
+        Sent by the website's webhook (app/routes/billing.js) through the
+        gateway, one call per verified event. ``member`` is the id the
+        Checkout was opened for (a Telegram id or ``web:<id>``), carried in
+        the subscription's metadata; None looks the member up by
+        ``subscription``. ``status`` is Stripe's subscription status (or
+        ``payment_failed`` for a failed invoice), ``until`` the current period
+        end, ``renews`` False once the subscription is set to cancel.
+
+        ``{"ok": True, "reason": "applied" | "duplicate" | "stale", "tier"}``:
+        - ``duplicate``: this event id was recorded already. Stripe delivers
+          at least once, so a second delivery changes nothing.
+        - ``stale``: an older event than the one last applied to this
+          subscription. Stripe does not deliver in order; the newer state
+          stands. The id is recorded.
+        ``{"ok": False, "reason": ...}`` for ``bad_event``, ``no_member``, and
+        ``other_subscription`` (a second subscription while one already holds
+        Pro: recorded, not applied, and left for the operator to refund).
+
+        Only the ``stripe`` key is written. An operator's grant, a Stars
+        period and the trial are never touched, so a subscription ending ends
+        the subscription's Pro and nothing else.
+        """
+        holds = status in STRIPE_HOLDING_STATUSES
+        if (not isinstance(event_id, str) or not event_id or not isinstance(subscription, str)
+                or not subscription or not isinstance(status, str) or not status
+                or not isinstance(created, (int, float)) or isinstance(created, bool)
+                or (holds and not isinstance(until, (int, float)))):
+            return {"ok": False, "reason": "bad_event"}
+        now = _now_ts()
+        with self._lock:
+            key = (str(member) if member is not None and str(member) in self._users
+                   else None if member is not None
+                   else self._member_for_subscription(subscription))
+            if key is None:
+                return {"ok": False, "reason": "no_member"}
+            rec = self._users[key]
+            seen = rec.setdefault("stripe_events", [])
+            if event_id in seen:
+                return {"ok": True, "reason": "duplicate", "tier": _holding(rec, now)[0]}
+            seen.append(event_id)
+            del seen[:-STRIPE_EVENTS_KEPT]
+            cur = rec.get("stripe") if isinstance(rec.get("stripe"), dict) else None
+            reason = "applied"
+            if cur is not None and cur.get("subscription") != subscription:
+                if _stripe_holding(rec, now) is not None:
+                    reason = "other_subscription"
+            elif cur is not None and float(cur.get("as_of", 0)) > float(created):
+                reason = "stale"
+            if reason == "applied":
+                rec["stripe"] = {
+                    "subscription": subscription,
+                    "customer": customer if isinstance(customer, str) and customer else None,
+                    "status": status,
+                    "until": float(until) if holds and until is not None else None,
+                    "renews": bool(renews) if holds else False,
+                    "as_of": float(created),
+                }
+            self._save()
+            tier = _holding(rec, now)[0]
+            audit(system_log,
+                  f"Stripe: {key} {status} ({reason}) -> {tier}",
+                  action="tier_stripe", result="OK" if reason != "other_subscription" else "HELD")
+            if reason == "other_subscription":
+                return {"ok": False, "reason": reason, "tier": tier}
+            return {"ok": True, "reason": reason, "tier": tier}
 
     def set_tier(self, telegram_id: int | str, tier: str) -> bool:
         """Set a user's tier. Admin only operation.
@@ -1377,10 +1618,13 @@ class UserStore:
     def all_tiers(self) -> dict[str, str]:
         """{telegram_id: tier} for every registered user — the payload the
         website tier sync pushes so the web 'plan' mirrors the bot's tier
-        authority."""
+        authority.
+
+        The tier HELD (`_holding`), not the stored word: a Stars period that
+        ended mirrors as Basic, and a website member's Stripe Pro as Pro."""
+        now = _now_ts()
         with self._lock:
-            return {k: u.get("tier", DEFAULT_TIER)
-                    for k, u in self._users.items()}
+            return {k: _holding(u, now)[0] for k, u in self._users.items()}
 
     def count_by_tier(self) -> dict[str, int]:
         """Count users by tier."""

@@ -69,12 +69,19 @@
     if (typeof doc.payments_on !== 'boolean') fail('payments_on');
     if (!Array.isArray(doc.tiers) || doc.tiers.length === 0) fail('tiers');
     if (!Array.isArray(doc.never_sold) || !doc.never_sold.every(isText)) fail('never_sold');
+    // The free trial /upgrade trial grants: whole days, or null for none. An
+    // older bot sends no key, which is no trial. A trial is offered only while
+    // payments are open, so one beside closed payments is not a reading.
+    const trial = doc.trial_days === undefined ? null : doc.trial_days;
+    if (trial !== null && !isWhole(trial)) fail('trial_days');
+    if (trial !== null && doc.payments_on !== true) fail('trial while payments are off');
     const out = {
       currency: 'XTR',
       period_days: doc.period_days,
       payments_on: doc.payments_on,
       tiers: doc.tiers.map(readTier),
       never_sold: doc.never_sold.slice(),
+      trial_days: trial,
     };
     if (doc.banner !== undefined) out.banner = String(doc.banner);
     return out;
@@ -99,6 +106,7 @@
         return r;
       }),
       never_sold: list.never_sold.slice(),
+      trial_days: list.trial_days === undefined ? null : list.trial_days,
     };
     return out;
   }
@@ -166,7 +174,11 @@
     const open = list.payments_on
       ? 'Payments are open. Pay inside the Telegram bot with /upgrade.'
       : 'Payments are not open yet. Nothing can be bought today; the prices below are what /upgrade will charge when they open.';
-    return '<p class="pricing-open">' + esc(open) + '</p>'
+    const trial = isWhole(list.trial_days)
+      ? '<p class="pricing-open">New here? Try Pro free for ' + list.trial_days
+        + ' days, once per member: send /upgrade trial in the bot.</p>'
+      : '';
+    return '<p class="pricing-open">' + esc(open) + '</p>' + trial
       + '<div class="pricing-grid">' + list.tiers.map(function (row) {
         return card(row, list.period_days);
       }).join('') + '</div>'

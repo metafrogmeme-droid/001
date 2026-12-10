@@ -4691,6 +4691,112 @@ async def handle_tier(request: web.Request) -> web.Response:
     })
 
 
+async def handle_tier_check(request: web.Request) -> web.Response:
+    """GET /gateway/tier/check?telegram_id=...&feature=... — whether this
+    member may use one feature on the ladder: ``tier_gate.check_user``, the
+    reading every door here asks, for a door that is the website's.
+
+    The website's alert store asks it for ``custom_alerts`` before it arms a
+    new alert (``tier_gate.WEBSITE_GATED``), so Telegram /price_alert and the
+    dashboard panel, which both write there, are one door. Answers
+    ``{"allowed", "reason", "tier", "tier_name"}``: the reason is the gate's
+    own (``insufficient`` and ``tier_unreadable`` are different sentences),
+    and the tier is the one the feature needs here, so the website names it
+    rather than assuming Pro. A feature the ladder does not name is a 400,
+    never an allow: ``check_user`` answers ``(True, 'ok')`` for any name it
+    does not know, and a misspelt feature must not read as free.
+    """
+    tg_handler = request.app["tg_handler"]
+    tg_id = str(request.query.get("telegram_id") or "").strip()
+    from bot.token import tier_gate
+    feature = tier_gate.feature_for(str(request.query.get("feature") or "").strip())
+    if feature not in tier_gate.FEATURE_COMMANDS and feature not in tier_gate.FEATURE_MIN_TIER:
+        return web.json_response({"error": "unknown_feature"}, status=400)
+    denied: Optional[web.Response] = _guard_user(tg_handler, tg_id)
+    if denied is not None:
+        return denied
+    allowed, reason = tier_gate.check_user(tg_handler.users, tg_id, feature)
+    need = tier_gate.FEATURE_MIN_TIER.get(feature)
+    return web.json_response({
+        "allowed": bool(allowed), "reason": str(reason), "tier": need,
+        "tier_name": tier_gate.TIER_NAMES.get(need, need) if need else None,
+    })
+
+
+#: A member key the website's Stripe Checkout may name: a Telegram id or a
+#: website-only member (`web:<id>`), the two ids `lib/identity.js` resolves.
+_TELEGRAM_ID_RE = re.compile(r"^-?[0-9]{1,20}$")
+
+
+def _billing_member(raw) -> Optional[str]:
+    member = str(raw or "").strip()
+    return member if (_TELEGRAM_ID_RE.match(member) or _is_web_id(member)) else None
+
+
+async def handle_stripe_eligible(request: web.Request) -> web.Response:
+    """GET /gateway/billing/stripe/eligible?member=... — whether the website
+    may open a Checkout for a monthly Pro subscription for this member
+    (``UserStore.stripe_checkout_refusal``): ``{"eligible", "reason"}``.
+
+    Asked by the website's ``POST /api/billing/checkout`` for the signed-in
+    member, behind the shared secret. Admission is the same as every member
+    route (``_guard_user``), so a website-only member is provisioned here and
+    has a record for the subscription's events to land on.
+    """
+    tg_handler = request.app["tg_handler"]
+    member = _billing_member(request.query.get("member"))
+    if member is None:
+        return web.json_response({"error": "invalid_member"}, status=400)
+    denied: Optional[web.Response] = _guard_user(tg_handler, member)
+    if denied is not None:
+        return denied
+    why = tg_handler.users.stripe_checkout_refusal(member)
+    return web.json_response({"eligible": why is None, "reason": why})
+
+
+async def handle_stripe_sync(request: web.Request) -> web.Response:
+    """POST /gateway/billing/stripe/sync — what one verified Stripe event says
+    of a member's Pro subscription (``UserStore.apply_stripe_sync``).
+
+    Sent by the website's webhook (app/routes/billing.js) after it has checked
+    Stripe's signature, behind the shared secret. Body: ``member`` (or null to
+    match by subscription), ``event_id``, ``created``, ``subscription``,
+    ``customer``, ``status``, ``until``, ``renews``.
+
+    200 for an event recorded (applied, a duplicate, or stale), so the
+    website answers Stripe 2xx and Stripe stops retrying. 400 for a body that
+    is not an event, 404 for no such member, 409 for a second subscription
+    while one holds Pro (recorded, not applied: the operator refunds it). Any
+    other failure is a 503 naming the class, which the website passes on to
+    Stripe as a 5xx so Stripe delivers the event again. Never a member
+    created here: the record was made when the Checkout was opened.
+    """
+    tg_handler = request.app["tg_handler"]
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        return web.json_response({"ok": False, "reason": "bad_event"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "reason": "bad_event"}, status=400)
+    member = None
+    if body.get("member") is not None:
+        member = _billing_member(body.get("member"))
+        if member is None:
+            return web.json_response({"ok": False, "reason": "bad_member"}, status=400)
+    try:
+        got = tg_handler.users.apply_stripe_sync(
+            member, event_id=body.get("event_id"), created=body.get("created"),
+            subscription=body.get("subscription"), customer=body.get("customer"),
+            status=body.get("status"), until=body.get("until"),
+            renews=body.get("renews") is True)
+    except Exception as exc:  # noqa: BLE001
+        return web.json_response({"ok": False, "reason": "unreadable",
+                                  "detail": type(exc).__name__}, status=503)
+    status = {"bad_event": 400, "no_member": 404, "other_subscription": 409}.get(
+        str(got.get("reason")), 200)
+    return web.json_response(got, status=status)
+
+
 async def handle_llm_status(request: web.Request) -> web.Response:
     """GET /gateway/llm?telegram_id=... — the caller's LLM connection status.
     Never returns the key itself — only a fingerprint."""
@@ -6065,6 +6171,11 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app.router.add_post("/guardian/review/tighten", handle_guardian_review_tighten)
     # LLM connect (WEB-1): per-user BYOK key + admin ULTRA toggle.
     app.router.add_get("/tier", handle_tier)
+    app.router.add_get("/tier/check", handle_tier_check)
+    # The website's Stripe Pro subscription (app/routes/billing.js): whether a
+    # Checkout may open, and what each verified webhook event says.
+    app.router.add_get("/billing/stripe/eligible", handle_stripe_eligible)
+    app.router.add_post("/billing/stripe/sync", handle_stripe_sync)
     app.router.add_get("/llm", handle_llm_status)
     app.router.add_post("/llm", handle_llm_set)
     app.router.add_post("/llm/clear", handle_llm_clear)

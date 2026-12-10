@@ -59,6 +59,10 @@
     "v": 1,
     "sha": "b5e9e3bec0ac5f5c"
   },
+  "js/billing-model.js": {
+    "v": 1,
+    "sha": "c028d6e03f2c91bd"
+  },
   "js/botcheck.js": {
     "v": 1,
     "sha": "2870c218e406688b"
@@ -324,16 +328,16 @@
     "sha": "9f9fc4fe60413a0c"
   },
   "js/plan-card-model.js": {
-    "v": 3,
-    "sha": "7504f0f0ce953fe0"
+    "v": 4,
+    "sha": "d7668674bde68454"
   },
   "js/pricing-model.js": {
-    "v": 1,
-    "sha": "92a87e15e69a5a3c"
+    "v": 2,
+    "sha": "59b6915a549c2373"
   },
   "js/pricing-page.js": {
-    "v": 1,
-    "sha": "ff64a12c92327b5a"
+    "v": 2,
+    "sha": "fbb0d753fbce959b"
   },
   "js/qch.js": {
     "v": 1,

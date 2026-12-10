@@ -5,9 +5,10 @@ R-3). What is sold is compute: the tiers of ``tier_gate.plan_ladder``, for a
 fixed number of days, never calls, live access or limits (``NEVER_GATED``).
 
     STARS_PAYMENTS_ENABLED=false   # master switch, off by default
-    STARS_PRO_PRICE=750            # whole Stars for one period of Pro
+    STARS_PRO_PRICE=1000           # whole Stars for one period of Pro
     STARS_ELITE_PRICE=2000         # the same for Elite
     STARS_PERIOD_DAYS=30           # length of one period
+    STARS_TRIAL_DAYS=7             # one free trial of Pro per member; 0 = none
 
 The prices are placeholders (``PLACEHOLDER_STARS``) until the operator sets
 the real ones. An unset or empty price is the placeholder; a price set to
@@ -22,6 +23,12 @@ in Stars (currency ``XTR``) with an empty provider token.
 
 ``price_list`` is what the website's /pricing page renders: the same prices,
 the same benefits and the same on-sale answer /upgrade issues invoices from.
+
+The free trial (``trial_offer``) is part of this path and behind the same
+switch: ``STARS_TRIAL_DAYS`` of Pro, once per member, claimed with
+``/upgrade trial`` and recorded by ``UserStore.claim_trial``, which refuses a
+second claim for good. It is offered only while Pro is on sale, so a trial
+never gives away a plan that changes nothing here.
 """
 
 from __future__ import annotations
@@ -35,10 +42,13 @@ CURRENCY = "XTR"
 SOLD = ("pro", "elite")
 _PAYLOAD_TAG = "rc1"
 _DEFAULT_DAYS = 30
+_DEFAULT_TRIAL_DAYS = 7
+#: The one tier a trial grants.
+TRIAL_TIER = "pro"
 
 #: Config placeholders, in whole Stars for one period, until the operator
 #: sets the real prices with STARS_PRO_PRICE and STARS_ELITE_PRICE.
-PLACEHOLDER_STARS: dict[str, int] = {"pro": 750, "elite": 2000}
+PLACEHOLDER_STARS: dict[str, int] = {"pro": 1000, "elite": 2000}
 
 #: Never sold, whatever the tier (docs/TIER_MODEL.md §6, ``NEVER_GATED``).
 #: The /upgrade card and the website's price list both print this list.
@@ -84,6 +94,21 @@ def _positive_int(name: str) -> Optional[int]:
 
 def period_days() -> int:
     return _positive_int("STARS_PERIOD_DAYS") or _DEFAULT_DAYS
+
+
+def trial_days() -> Optional[int]:
+    """Days of the one free trial of Pro, or None when there is none.
+
+    Unset or empty is the default, 7. ``0`` turns the trial off. Anything
+    else that is not a whole number above zero is no trial, and is never
+    read as the default, because a typo is not a request for it.
+    """
+    raw = _env("STARS_TRIAL_DAYS")
+    if not raw:
+        return _DEFAULT_TRIAL_DAYS
+    if raw == "0":
+        return None
+    return _positive_int("STARS_TRIAL_DAYS")
 
 
 def _read_price(tier: str) -> tuple[Optional[str], Optional[int]]:
@@ -145,10 +170,13 @@ def benefits(ladder: dict, tier: str) -> list[str]:
     if ladder.get("enforced"):
         order = [str(r.get("tier")) for r in ladder.get("tiers", [])]
         upto = order[: order.index(tier) + 1] if tier in order else []
-        cmds = [c for t in upto if t != "basic"
+        # A feature that sells part of a command names the part, as the
+        # /tier card does (`tier_card._commands`).
+        cmds = ["/" + c + (f" ({u['part']})" if u.get("part") else "")
+                for t in upto if t != "basic"
                 for u in rows[t].get("unlocks", []) for c in u.get("commands", [])]
         if cmds:
-            out.append(" ".join("/" + c for c in sorted(set(cmds))))
+            out.append(" ".join(sorted(set(cmds))))
     return out
 
 
@@ -166,6 +194,22 @@ def offers(ladder: dict) -> list[dict]:
     return out
 
 
+def trial_offer(ladder: dict) -> Optional[dict]:
+    """The free trial on offer now, ``{"tier": "pro", "days": n}``, or None.
+
+    Offered only while Pro itself is on sale (``offers``: payments on, a
+    readable price, and Pro adding something here) and the trial's length
+    can be read. Whether one member may still claim it is the member store's
+    question (``UserStore.claim_trial``), not this one.
+    """
+    days = trial_days()
+    if days is None:
+        return None
+    if not any(o["tier"] == TRIAL_TIER for o in offers(ladder)):
+        return None
+    return {"tier": TRIAL_TIER, "days": days}
+
+
 def price_list(ladder: dict) -> dict:
     """The price list the website's /pricing page renders.
 
@@ -173,8 +217,10 @@ def price_list(ladder: dict) -> dict:
     price set is unreadable, never a zero), where that price comes from, what
     it adds here (``benefits``), and whether /upgrade would issue an invoice
     for it now, which is ``offers`` asked once, not a second reading. A tier
-    not on sale says why. Nothing about stakes is copied out of the ladder:
-    this list sells Stars periods and nothing else.
+    not on sale says why. ``trial_days`` is the free trial ``/upgrade trial``
+    grants now (``trial_offer``), None when none is offered. Nothing about
+    stakes is copied out of the ladder: this list sells Stars periods and
+    nothing else.
     """
     live = {o["tier"]: o for o in offers(ladder)}
     on = payments_on()
@@ -206,6 +252,7 @@ def price_list(ladder: dict) -> dict:
         "payments_on": on,
         "tiers": tiers,
         "never_sold": list(NEVER_SOLD),
+        "trial_days": (trial_offer(ladder) or {}).get("days"),
     }
 
 
