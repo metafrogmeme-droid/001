@@ -184,7 +184,7 @@
       }).join('') + '</div>'
       + '<p class="pricing-never">Never sold: ' + esc(joined(list.never_sold)) + '.</p>'
       + '<p class="disc">Paid in Telegram Stars inside the Telegram bot (<a href="' + BOT_URL
-      + '" rel="noopener" target="_blank">@HTRUNECLAW_bot</a>, send /upgrade). A period starts '
+      + '" rel="noopener" target="_blank">the RUNECLAW bot</a>, send /upgrade). A period starts '
       + 'when the payment lands, and a second period of the same plan extends the first. '
       + 'Prices are set by the operator and can change; the bot checks the price again at checkout.</p>';
   }
