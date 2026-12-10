@@ -329,6 +329,8 @@
   "onb_alerts_prompt": "<b>Stap 3 van 3:</b> zet meldingen aan in deze chat. <code>/watch off</code> zet ze weer uit.",
   "onb_alerts_button": "🔔 Meldingen aanzetten",
   "onb_done": "Klaar. /help toont de belangrijkste commando's en /start je statuskaart.",
-  "bot_about_description": "RUNECLAW is een assistent voor cryptohandel.\n\n• De v2.1-signalen van vandaag voor crypto-, aandelen- en grondstoffenmarkten, met de regels erachter\n• Marktscans en een grondige analyse van één munt\n• Een papieren portefeuille om te oefenen met virtueel geld\n• Meldingen in deze chat als de markten bewegen\n\nTik op Start: kies je taal, bekijk het signaal van vandaag, zet meldingen aan. In {languages} talen.",
-  "bot_about_short": "Cryptosignalen met hun redenen, een papieren portefeuille om te oefenen en meldingen in deze chat. In {languages} talen."
+  "bot_about_description": "RUNECLAW is een assistent voor cryptohandel. Standaard papierhandel.\n\n• De v2.1-signalen van vandaag voor crypto, aandelen en grondstoffen, met hun regels\n• Marktscans en een grondige analyse van één munt\n• Een papieren portefeuille om mee te oefenen\n• Meldingen in deze chat als de markten bewegen\n\n{offer}Tik op Start om te beginnen.",
+  "bot_about_short": "Cryptosignalen met hun redenen, papierhandel en meldingen.{offer}",
+  "bot_about_offer": "Pro ({pro} Stars) en Elite ({elite} Stars) ontgrendelen meer commando's, betaald in Telegram Stars per {days} dagen. Nieuw? Probeer Pro {trial_days} dagen gratis: /upgrade trial\n\n",
+  "bot_about_short_offer": " Pro & Elite in Telegram Stars, {trial_days} dagen gratis proberen."
 }

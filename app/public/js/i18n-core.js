@@ -2615,6 +2615,7 @@
     "nav.status": { en: "Status" },
     "nav.tg_bot": { en: "Telegram bot" },
     "nav.community": { en: "Community" },
+    "nav.findmini": { en: "RUNECLAW on FindMini.app" },
     "chat.label": { en: "Message the RUNECLAW assistant" },
     "chat.ph": { en: "Ask about crypto, markets, or how RUNECLAW works" },
     "nav.news": { en: "News" },
@@ -2736,7 +2737,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"9ddda83c","zh":"bd161cfd","pt":"174ae2fe","fr":"c7380b22","de":"76432f23","nl":"7464c759","ja":"b6d55b07","ko":"28c23338","ru":"db14af3f","tr":"8b665e8a","it":"1d848289","hi":"dbfe27bf","ar":"868eb38b"};
+  var CHUNKS = {"es":"a66631e1","zh":"a09deaa0","pt":"9a68bf1b","fr":"75375ea1","de":"74b4f3a9","nl":"192fb857","ja":"5dc09e02","ko":"a46e6e7a","ru":"c91b1318","tr":"434ee37b","it":"60c397d5","hi":"55d8482e","ar":"24540b7d"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

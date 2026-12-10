@@ -2573,6 +2573,7 @@
   ["nav.status", "상태"],
   ["nav.tg_bot", "Telegram 봇"],
   ["nav.community", "커뮤니티"],
+  ["nav.findmini", "FindMini.app의 RUNECLAW"],
   ["chat.label", "RUNECLAW 어시스턴트에게 메시지"],
   ["chat.ph", "암호화폐, 시장, 또는 RUNECLAW 작동 방식에 대해 물어보세요"],
   ["nav.news", "뉴스"],

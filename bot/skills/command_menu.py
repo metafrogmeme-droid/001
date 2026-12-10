@@ -15,26 +15,43 @@ renamed/removed command can never leave a dead menu entry.
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
-# Shown to EVERY user — the high-frequency essentials. Kept short on purpose:
-# a wall of 60 commands is worse than a curated dozen.
+#: /upgrade's line while Pro, Elite and the free trial are all on sale to a
+#: newcomer (`bot_profile.stars_offer`). "{trial_days}" is that trial's length.
+UPGRADE_ON_SALE = "See Pro and Elite, pay in Telegram Stars, start the {trial_days}-day trial"
+#: ...and while they are not. /upgrade then issues no invoice and /upgrade
+#: trial answers "No free trial is on offer right now", so the line names
+#: neither (STARS_PAYMENTS_ENABLED is off by default).
+UPGRADE_OFF_SALE = "See what Pro and Elite add, and how to get one"
+
+# Shown to EVERY user: the eleven essentials, each one a self-admitted member
+# may run. Kept short on purpose: a wall of 60 commands is worse than a
+# curated dozen, and /help lists the rest.
 DEFAULT_MENU: List[Tuple[str, str]] = [
-    ("start", "👋 Register & see where things stand"),
-    ("scan", "🔎 Scan the market for the best setups"),
-    ("analyze", "🔬 Deep-dive one coin — e.g. /analyze SOL"),
-    ("portfolio", "💼 Your equity, positions & win rate"),
-    ("performance", "📊 Your PnL & trade stats"),
+    ("start", "Register and see where things stand"),
+    ("help", "All commands and how to talk to the bot"),
+    ("scan", "Scan the market for the best setups"),
+    ("analyze", "Deep-dive one coin, e.g. /analyze SOL"),
+    ("signals", "Latest signals and why they fired"),
+    ("portfolio", "Your paper equity, positions and win rate"),
+    ("performance", "Your PnL and trade stats"),
+    ("watch", "Alert me when a symbol sets up"),
+    ("risk", "Risk status and circuit breaker"),
+    ("upgrade", UPGRADE_OFF_SALE),
+    ("lang", "Set your language"),
+]
+
+# Member commands that left the everyone-menu when it was cut to eleven. They
+# stay on the operator's menu, which listed them before, so that menu loses
+# nothing; everyone else finds them in /help.
+OPERATOR_MEMBER_MENU: List[Tuple[str, str]] = [
     ("open_positions", "📈 Your open positions"),
     ("orders", "🧾 Your open orders"),
-    ("signals", "📡 Latest signals & why they fired"),
     ("news", "📰 Breaking news + alerts on your positions"),
     ("share", "🗒️ Share a note with your agent (forward a newsletter)"),
     ("mynotes", "📒 See the notes you've shared with your agent"),
-    ("risk", "🛡 Risk status & circuit breaker"),
-    ("watch", "🔔 Alert me when a symbol sets up"),
     ("connect", "🔑 Link your exchange to trade live"),
-    ("help", "❓ All commands & how to talk to the bot"),
 ]
 
 # Extra controls surfaced ONLY in the operator/admin chat (on top of the
@@ -71,14 +88,27 @@ def _dedupe_keep_order(pairs: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
     return out
 
 
-def default_commands() -> List[Tuple[str, str]]:
-    """The menu shown to every user."""
-    return _dedupe_keep_order(DEFAULT_MENU)
+def _with_offer(pairs: List[Tuple[str, str]], offer: Optional[dict]) -> List[Tuple[str, str]]:
+    """``pairs`` with /upgrade's line for ``offer``: the Stars line while one
+    is on sale (`bot_profile.stars_offer`), the plain one when ``offer`` is
+    None. Every other line is left as written."""
+    if offer is None:
+        return pairs
+    line = UPGRADE_ON_SALE.format(trial_days=offer["trial_days"])
+    return [(name, line if name == "upgrade" else desc) for name, desc in pairs]
 
 
-def admin_commands() -> List[Tuple[str, str]]:
-    """The operator menu: essentials first, then the admin controls."""
-    return _dedupe_keep_order(DEFAULT_MENU + ADMIN_EXTRA_MENU)
+def default_commands(offer: Optional[dict] = None) -> List[Tuple[str, str]]:
+    """The menu shown to every user. ``offer`` is `bot_profile.stars_offer()`,
+    read once by the caller; None (nothing on sale) is the default."""
+    return _with_offer(_dedupe_keep_order(DEFAULT_MENU), offer)
+
+
+def admin_commands(offer: Optional[dict] = None) -> List[Tuple[str, str]]:
+    """The operator menu: the essentials first, then the member commands the
+    everyone-menu no longer lists, then the admin controls."""
+    return _with_offer(
+        _dedupe_keep_order(DEFAULT_MENU + OPERATOR_MEMBER_MENU + ADMIN_EXTRA_MENU), offer)
 
 
 def suggest(name: str, known: List[str], limit: int = 3) -> List[str]:
@@ -147,21 +177,23 @@ def unknown_command_reply(name: str, known: List[str], *, is_admin: bool = False
 # so a Chinese client can get a Chinese "/" popup instead of English. Missing
 # entries fall back to English per item, never to a blank menu row.
 MENU_ZH: Dict[str, str] = {
-    "start": "👋 註冊並查看目前狀態",
-    "scan": "🔎 掃描市場尋找最佳機會",
-    "analyze": "🔬 深入分析單一幣種 — 例如 /analyze SOL",
-    "portfolio": "💼 你的權益、持倉與勝率",
-    "performance": "📊 你的損益與交易統計",
+    "start": "註冊並查看目前狀態",
+    "scan": "掃描市場尋找最佳機會",
+    "analyze": "深入分析單一幣種 — 例如 /analyze SOL",
+    "portfolio": "你的權益、持倉與勝率",
+    "performance": "你的損益與交易統計",
     "open_positions": "📈 你的持倉",
     "orders": "🧾 你的掛單",
-    "signals": "📡 最新訊號與觸發原因",
+    "signals": "最新訊號與觸發原因",
     "news": "📰 突發新聞與持倉提醒",
     "share": "🗒️ 分享筆記給你的代理",
     "mynotes": "📒 查看你分享過的筆記",
-    "risk": "🛡 風險狀態與熔斷器",
-    "watch": "🔔 有機會時提醒我",
+    "risk": "風險狀態與熔斷器",
+    "watch": "有機會時提醒我",
     "connect": "🔑 連結交易所以進行實盤",
-    "help": "❓ 所有指令與使用方式",
+    "help": "所有指令與使用方式",
+    "upgrade": "取得 Pro 或 Elite：各自在此增加什麼，以及如何取得",
+    "lang": "切換語言",
     "gates": "🚦 訊號被攔下的原因",
     "flags": "🚩 功能旗標與狀態",
     "readiness": "✅ 實盤就緒檢查表",

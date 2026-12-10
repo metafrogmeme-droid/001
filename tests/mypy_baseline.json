@@ -17,7 +17,7 @@
     "no-redef": 3,
     "operator": 40,
     "return-value": 7,
-    "union-attr": 125,
+    "union-attr": 124,
     "var-annotated": 12
   }
 }

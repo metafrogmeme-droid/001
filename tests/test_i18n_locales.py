@@ -175,10 +175,27 @@ def test_catalogue_locale_is_complete(lang):
     assert copied_titles in ([], ["📈 Trading"]), f"{lang}: English titles: {copied_titles}"
     copied = sorted(n for n, (_, _, d) in entries.items() if loc["desc"][n] == d)
     assert len(copied) <= 3, f"{lang}: English descriptions copied verbatim: {copied}"
+    # A menu line leads with the emoji its English line leads with, and with
+    # none where English has none: the everyone-menu is plain words since the
+    # owner cut it to eleven, the operator's further lines keep their emoji.
     for name, desc in admin_commands():
-        assert loc["menu"][name] != desc and loc["menu"][name][0] == desc[0], f"{lang}: /{name}"
-        assert len(loc["menu"][name]) <= 256, "Telegram caps a menu line at 256"
-        assert len(loc["menu"][name]) >= 3, "Telegram floors a menu line at 3"
+        line = loc["menu"][name]
+        assert line != desc and _emoji_lead(line) == _emoji_lead(desc), f"{lang}: /{name}"
+        assert len(line) <= 256, "Telegram caps a menu line at 256"
+        assert len(line) >= 3, "Telegram floors a menu line at 3"
+
+
+def _emoji_lead(line: str) -> str:
+    """The emoji a menu line opens with ("" when it opens with a word)."""
+    head = line.split(" ", 1)[0]
+    return "" if any(ch.isalnum() for ch in head) else head
+
+
+def test_the_emoji_lead_reads_both_kinds_of_line():
+    assert _emoji_lead("🔎 Scan the market") == "🔎"
+    assert _emoji_lead("🗒️ Share a note") == "🗒️"
+    assert _emoji_lead("Scan the market") == ""
+    assert _emoji_lead("市場をスキャン") == "" and _emoji_lead("स्कैन करें") == ""
 
 
 def test_the_zh_menu_covers_the_whole_operator_menu_too():

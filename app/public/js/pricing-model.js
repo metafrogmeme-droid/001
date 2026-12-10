@@ -24,6 +24,12 @@
   const SOURCES = ['set', 'placeholder', 'unreadable'];
   const NOT_ON_SALE = ['payments_off', 'price_unreadable', 'adds_nothing'];
   const BOT_URL = 'https://t.me/HTRUNECLAW_bot';
+  // Every link from /pricing into the bot opens it with this start payload,
+  // so a visit is told apart from the page: the static "Open the RUNECLAW
+  // bot" button in pricing.html carries the same URL (a test holds the two
+  // equal), and the bot's /start reads ref_<code> on a first contact
+  // (bot/formatters/share_invite.py, parse_start_payload).
+  const PRICING_BOT_URL = BOT_URL + '?start=ref_web_pricing';
   const FIELDS = ['tier', 'name', 'stars', 'benefits', 'on_sale', 'not_on_sale'];
 
   function fail(what) {
@@ -183,11 +189,11 @@
         return card(row, list.period_days);
       }).join('') + '</div>'
       + '<p class="pricing-never">Never sold: ' + esc(joined(list.never_sold)) + '.</p>'
-      + '<p class="disc">Paid in Telegram Stars inside the Telegram bot (<a href="' + BOT_URL
+      + '<p class="disc">Paid in Telegram Stars inside the Telegram bot (<a href="' + PRICING_BOT_URL
       + '" rel="noopener" target="_blank">the RUNECLAW bot</a>, send /upgrade). A period starts '
       + 'when the payment lands, and a second period of the same plan extends the first. '
       + 'Prices are set by the operator and can change; the bot checks the price again at checkout.</p>';
   }
 
-  return { readPriceList, viewFor, listHtml, grouped, BOT_URL, NOT_ON_SALE, SOURCES };
+  return { readPriceList, viewFor, listHtml, grouped, BOT_URL, PRICING_BOT_URL, NOT_ON_SALE, SOURCES };
 }));

@@ -2573,6 +2573,7 @@
   ["nav.status", "Статус"],
   ["nav.tg_bot", "Telegram-бот"],
   ["nav.community", "Сообщество"],
+  ["nav.findmini", "RUNECLAW на FindMini.app"],
   ["chat.label", "Написать ассистенту RUNECLAW"],
   ["chat.ph", "Спросите о криптовалютах, рынках или о том, как работает RUNECLAW"],
   ["nav.news", "Новости"],

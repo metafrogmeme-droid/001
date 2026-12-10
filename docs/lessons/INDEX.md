@@ -822,3 +822,7 @@ about to change before changing it.
 ## ORDINARY USERS PAPER TRADE, ADMINS MAY TRADE LIVE: FIVE DOORS THAT DID NOT KNOW IT (line 31914)
 
 - L31916: THE OWNER'S RULE OF 8 DECEMBER 2026 WAS CHECKED DOOR BY DOOR, AND FIVE DOORS STILL ANSWERED THE OLD ONE — `app/test/webtrade_live_confirm_needs_2fa_enrolled.test.js`, `tests/test_a_web_control_never_grants_live.py`, `tests/test_live_admin_only_fails_closed_and_says_so.py`, `tests/test_stake_is_admin_only.py`, `tests/test_the_v21_desk_knows_the_doors_admins.py`
+
+## THE "/" MENU AND THE ABOUT TEXT WERE NEVER REGISTERED: POST_INIT RUNS ONLY FROM RUN_POLLING (line 31968)
+
+- L31970: A HOOK HANDED TO PTB AS `post_init` NEVER RAN, BECAUSE THE PROCESS NEVER CALLED THE METHOD THAT RUNS IT — `tests/test_the_menu_and_about_text_reach_telegram.py`

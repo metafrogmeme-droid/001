@@ -2573,6 +2573,7 @@
   ["nav.status", "系統狀態"],
   ["nav.tg_bot", "Telegram 機器人"],
   ["nav.community", "社群"],
+  ["nav.findmini", "FindMini.app 上的 RUNECLAW"],
   ["chat.label", "傳訊息給 RUNECLAW 助理"],
   ["chat.ph", "詢問加密貨幣、市場，或 RUNECLAW 如何運作"],
   ["nav.news", "新聞"],

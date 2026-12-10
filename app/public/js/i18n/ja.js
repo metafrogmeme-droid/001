@@ -2573,6 +2573,7 @@
   ["nav.status", "ステータス"],
   ["nav.tg_bot", "Telegram ボット"],
   ["nav.community", "コミュニティ"],
+  ["nav.findmini", "FindMini.app の RUNECLAW"],
   ["chat.label", "RUNECLAW アシスタントにメッセージ"],
   ["chat.ph", "暗号資産・市場・RUNECLAW の仕組みについて質問できます"],
   ["nav.news", "ニュース"],

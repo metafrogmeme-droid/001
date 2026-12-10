@@ -329,6 +329,8 @@
   "onb_alerts_prompt": "<b>Adım 3/3:</b> bu sohbette bildirimleri aç. <code>/watch off</code> onları yeniden kapatır.",
   "onb_alerts_button": "🔔 Bildirimleri aç",
   "onb_done": "Hazırsın. /help başlıca komutları, /start durum kartını gösterir.",
-  "bot_about_description": "RUNECLAW bir kripto alım satım asistanıdır.\n\n• Kripto, hisse ve emtia piyasaları için bugünün v2.1 sinyalleri ve arkalarındaki kurallar\n• Piyasa taramaları ve tek bir coinin ayrıntılı analizi\n• Sanal parayla pratik yapmak için kâğıt hesap\n• Piyasalar hareketlendiğinde bu sohbette bildirim\n\nBaşlat'a dokun: dilini seç, bugünün sinyaline bak, bildirimleri aç. {languages} dilde.",
-  "bot_about_short": "Gerekçeli kripto sinyalleri, pratik için kâğıt hesap ve bu sohbette bildirimler. {languages} dilde."
+  "bot_about_description": "RUNECLAW bir kripto alım satım asistanıdır. Varsayılan: kâğıt üzerinde işlem.\n\n• Kripto, hisse ve emtia için bugünün v2.1 sinyalleri ve kuralları\n• Piyasa taramaları ve tek bir coinin ayrıntılı analizi\n• Sanal parayla pratik yapmak için kâğıt hesap\n• Piyasalar hareketlendiğinde bu sohbette bildirim\n\n{offer}Başlamak için Başlat'a dokun.",
+  "bot_about_short": "Gerekçeli kripto sinyalleri, sanal işlem ve bildirimler.{offer}",
+  "bot_about_offer": "Pro ({pro} Stars) ve Elite ({elite} Stars) daha fazla komut açar; ödeme her {days} gün için Telegram Stars ile. Yeni misin? Pro'yu {trial_days} gün ücretsiz dene: /upgrade trial\n\n",
+  "bot_about_short_offer": " Telegram Stars ile Pro ve Elite, {trial_days} günlük ücretsiz deneme."
 }
