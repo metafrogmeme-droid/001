@@ -21,7 +21,11 @@
  *   - WebGL: state "ready", the canvas shown, the still gone, and the owl
  *     framed whole (the box's edge ring is mostly background);
  *   - /agent on a phone: the still, no file name, the drag hint hidden; on a
- *     desktop with WebGL, the 3D and the hint.
+ *     desktop with WebGL, the 3D and the hint;
+ *   - the homepage hero (10 Dec 2026, where the paper-mode screenshot was): a
+ *     phone, reduced motion and save-data get the still and download none of
+ *     the 3D; a desktop with no WebGL keeps the still; a desktop with WebGL
+ *     swaps it for the 3D in the same box.
  *
  * Needs a Chromium binary; without one it SKIPS and says so (a skip is not a
  * pass). The framing arm also needs WebGL in that Chromium (SwiftShader); a
@@ -51,6 +55,9 @@ const CHROMIUM = findChromium();
 const SKIP = !pw ? 'playwright-core is not installed' : !CHROMIUM ? 'no Chromium binary found' : null;
 const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1280, height: 900 } };
+// What the 3D costs: the viewer module, three.js, and the model.
+const THREE_D = /^\/js\/mascot3d\.js$|^\/vendor\/three\/|\.glb$/;
 
 function fixtureFor(p) {
   for (const [k, b] of FIXTURES) if (p === k || p.startsWith(k + '/') || p.startsWith(k + '?')) return b;
@@ -71,7 +78,7 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-async function open(opts, url, { noWebGL = false } = {}) {
+async function open(opts, url, { noWebGL = false, init = null } = {}) {
   const ctx = await browser.newContext(opts);
   await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
@@ -86,9 +93,12 @@ async function open(opts, url, { noWebGL = false } = {}) {
       };
     });
   }
+  if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
+  const requests = [];   // every path the page asked for, query strings dropped
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname));
   await page.goto(`${base}${url}`, { waitUntil: 'load' });
-  return { ctx, page };
+  return { ctx, page, requests };
 }
 
 /** The hub avatar once the viewer has settled (or was never loaded). */
@@ -197,5 +207,90 @@ test('/agent on a phone: the still, no file name, no drag hint; on a desktop: th
       hint: getComputedStyle(document.querySelector('.agent-hint')).visibility }));
     if (r.state !== 'ready') { t.diagnostic(`desktop viewer state ${r.state}`); assert.equal(r.hint, 'hidden'); return; }
     assert.equal(r.hint, 'visible', 'the drag hint belongs with the 3D');
+  } finally { await ctx.close(); }
+});
+
+// ── The homepage hero ──────────────────────────────────────────────────────
+// The page's own loader decides before it imports anything, so where the 3D
+// will not run, none of it is downloaded: the still is the whole cost.
+
+/** The hero owl's stage, once the page has loaded the 3D or had time to decline. */
+async function heroOwl(page, settle) {
+  if (settle) {
+    await page.waitForFunction(() => {
+      const h = document.querySelector('.hero-owl[data-rc-agent3d]');
+      return h && ['ready', 'failed', 'error', 'absent'].includes(h.getAttribute('data-rc3d-state'));
+    }, null, { timeout: 30000 });
+  } else {
+    await page.waitForSelector('.hero-owl[data-rc-agent3d]', { timeout: 15000 });
+    await page.waitForTimeout(4000);   // past `load`, the idle wait (2.5 s at most) and the observer
+  }
+  return page.evaluate(() => {
+    const h = document.querySelector('.hero-owl[data-rc-agent3d]');
+    const img = h.querySelector('img.rc3d-poster');
+    const cv = h.querySelector('canvas');
+    const cap = document.querySelector('.hero-shot figcaption');
+    const hr = h.getBoundingClientRect();
+    const r = img && img.getBoundingClientRect();
+    const cr = cv && cv.getBoundingClientRect();
+    return {
+      state: h.getAttribute('data-rc3d-state'),
+      still: img ? { loaded: img.complete && img.naturalWidth > 0, w: Math.round(r.width), h: Math.round(r.height) } : null,
+      canvas: cv && getComputedStyle(cv).display !== 'none' ? { w: Math.round(cr.width), h: Math.round(cr.height) } : null,
+      box: { w: Math.round(hr.width), h: Math.round(hr.height) },
+      caption: cap ? { text: cap.textContent, below: cap.getBoundingClientRect().top >= hr.bottom - 1 } : null,
+    };
+  });
+}
+
+test('the homepage on a phone, with reduced motion, or asking for less data: the owl still, and none of the 3D downloaded', SKIP ? { skip: SKIP } : {}, async () => {
+  const arms = [
+    ['phone', PHONE, null],
+    ['reduced-motion desktop', { ...DESKTOP, reducedMotion: 'reduce' }, null],
+    ['save-data desktop', DESKTOP, () => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })],
+  ];
+  for (const [label, opts, init] of arms) {
+    const { ctx, page, requests } = await open(opts, '/', { init });
+    try {
+      const o = await heroOwl(page, false);
+      assert.equal(o.state, null, `${label}: the viewer was loaded`);
+      assert.ok(o.still && o.still.loaded, `${label}: the hero shows no owl`);
+      assert.equal(o.box.w, o.box.h, `${label}: the owl's stage is not square`);
+      assert.deepStrictEqual({ w: o.still.w, h: o.still.h }, o.box, `${label}: the still does not fill its stage`);
+      assert.equal(o.canvas, null, `${label}: a canvas is showing`);
+      assert.ok(o.caption && o.caption.below, `${label}: the caption is not below the owl`);
+      assert.match(o.caption.text, /Live trading is admin-only\./);
+      assert.deepStrictEqual(requests.filter((p) => THREE_D.test(p)), [], `${label}: downloaded 3D it never draws`);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('the homepage on a desktop with no WebGL: the viewer says it failed and the still stays', SKIP ? { skip: SKIP } : {}, async () => {
+  const { ctx, page } = await open(DESKTOP, '/', { noWebGL: true });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    const o = await heroOwl(page, true);
+    assert.equal(o.state, 'failed', 'a browser without WebGL is "failed", not a thrown error');
+    assert.ok(o.still && o.still.loaded, 'the still left with the 3D that never came');
+    assert.equal(o.canvas, null);
+    assert.deepStrictEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('the homepage on a desktop with WebGL: the 3D replaces the still, in the same box', SKIP ? { skip: SKIP } : {}, async (t) => {
+  const { ctx, page, requests } = await open(DESKTOP, '/');
+  try {
+    const o = await heroOwl(page, true);
+    assert.ok(requests.includes('/js/mascot3d.js'), 'a desktop never asked for the viewer');
+    if (o.state !== 'ready') {
+      t.diagnostic(`the viewer could not start here (state ${o.state}); the still must stand in`);
+      assert.ok(o.still && o.still.loaded, 'neither the 3D nor the still');
+      return;
+    }
+    assert.equal(o.still, null, 'the still is still in the stage beside the 3D');
+    assert.ok(o.canvas, 'the canvas never replaced the still');
+    assert.deepStrictEqual(o.canvas, o.box, 'the canvas does not fill the box the still held, so the swap moved the hero');
+    assert.ok(o.caption && o.caption.below, 'the caption is not below the owl');
   } finally { await ctx.close(); }
 });
