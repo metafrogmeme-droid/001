@@ -329,6 +329,8 @@
   "onb_alerts_prompt": "<b>Passo 3 di 3:</b> attiva gli avvisi in questa chat. <code>/watch off</code> li disattiva di nuovo.",
   "onb_alerts_button": "🔔 Attiva gli avvisi",
   "onb_done": "Tutto pronto. /help elenca i comandi principali e /start mostra la tua scheda di stato.",
-  "bot_about_description": "RUNECLAW è un assistente per il trading di criptovalute.\n\n• I segnali v2.1 di oggi per i mercati di cripto, azioni e materie prime, con le regole che li guidano\n• Scansioni del mercato e analisi approfondite di una moneta\n• Un portafoglio simulato per esercitarsi con denaro virtuale\n• Avvisi in questa chat quando i mercati si muovono\n\nTocca Avvia: scegli la lingua, guarda il segnale di oggi, attiva gli avvisi. In {languages} lingue.",
-  "bot_about_short": "Segnali cripto con le loro ragioni, un portafoglio simulato per esercitarsi e avvisi in questa chat. In {languages} lingue."
+  "bot_about_description": "RUNECLAW è un assistente per il trading di criptovalute. Trading simulato di default.\n\n• Segnali v2.1 di oggi su cripto, azioni e materie prime, con le loro regole\n• Scansioni del mercato e analisi a fondo di una moneta\n• Un portafoglio simulato per esercitarsi\n• Avvisi in questa chat quando i mercati si muovono\n\n{offer}Tocca Avvia per iniziare.",
+  "bot_about_short": "Segnali cripto motivati, trading simulato e avvisi.{offer}",
+  "bot_about_offer": "Pro ({pro} Stars) ed Elite ({elite} Stars) sbloccano più comandi, pagati in Telegram Stars ogni {days} giorni. Nuovo? Prova Pro gratis {trial_days} giorni: /upgrade trial\n\n",
+  "bot_about_short_offer": " Pro ed Elite in Telegram Stars, prova gratuita di {trial_days} giorni."
 }

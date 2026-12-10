@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>RUNECLAW — Pricing</title>
+<title>Paper-trade crypto and get signals in Telegram | RUNECLAW</title>
 <link rel="canonical" href="https://www.humanoid-traders.com/pricing">
 <meta name="description" content="Pro and Elite on the RUNECLAW Telegram bot, paid in Telegram Stars. What each plan adds, read from the bot itself.">
-<meta property="og:title" content="RUNECLAW — Pricing">
+<meta property="og:title" content="Paper-trade crypto and get signals in Telegram | RUNECLAW">
 <meta property="og:site_name" content="Humanoid Traders">
 <meta property="og:description" content="Pro and Elite, paid in Telegram Stars. What each plan adds, read from the bot itself.">
 <meta property="og:type" content="website">
@@ -15,7 +15,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="RUNECLAW — Pricing">
+<meta name="twitter:title" content="Paper-trade crypto and get signals in Telegram | RUNECLAW">
 <meta name="twitter:image" content="https://www.humanoid-traders.com/img/og-runeclaw-owl-xmas.jpg">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/app_icon_512.png">
@@ -40,6 +40,12 @@
   .tone-muted, .tone-muted .pricing-price { color: var(--text-3); }
   .pricing-err { color: var(--text-1); }
   .disc { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; }
+  .pricing-cta { margin: var(--s4) 0; }
+  .pricing-faq { margin-top: var(--s5); max-width: 68ch; }
+  .pricing-faq h2 { font-family: var(--font-display); letter-spacing: .04em; margin: 0 0 var(--s2); }
+  .pricing-faq dt { color: var(--text-1); font-weight: 600; margin-top: var(--s3); }
+  .pricing-faq dd { color: var(--text-2); line-height: 1.6; margin: var(--s1) 0 0; }
+  .pricing-foot { margin-top: var(--s5); border-top: 1px solid var(--line); padding-top: var(--s3); }
   a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 </style>
 </head>
@@ -49,13 +55,31 @@
     <a href="/">← RUNECLAW</a>
   </nav>
   <!--PRICING_BANNER-->
-  <h1>Pricing</h1>
+  <h1>Paper trading, signals and alerts in Telegram</h1>
   <p class="lede">Pro and Elite are periods of time on the RUNECLAW Telegram bot, paid in Telegram Stars. Every price and every line below is read from the bot itself, so this page shows what /upgrade charges and what each plan adds on this bot, nothing more. Where card payment is open, Pro can also be paid monthly by card here on the website.</p>
+  <p class="pricing-cta"><a class="btn btn--primary" href="https://t.me/HTRUNECLAW_bot?start=ref_web_pricing" target="_blank" rel="noopener">Open the RUNECLAW bot</a></p>
   <div id="pricing-out" aria-live="polite"><p class="disc">Reading the price list from the bot…</p></div>
   <div id="billing-out" aria-live="polite"></div>
+  <section class="pricing-faq" aria-labelledby="pricing-faq-h">
+    <h2 id="pricing-faq-h">Questions</h2>
+    <dl>
+      <dt>What is RUNECLAW?</dt>
+      <dd>A crypto trading assistant in Telegram: today's v2.1 signals with the rules behind them, market scans, a paper book to practise with virtual money, and alerts in your chat.</dd>
+      <dt>What do Pro and Elite add?</dt>
+      <dd>More of the bot, for a period of time. What each plan adds on this bot, and what is never sold, is listed above, read from the bot itself.</dd>
+      <dt>How do I pay?</dt>
+      <dd>In Telegram Stars, inside the bot: send /upgrade there.</dd>
+      <dt>Does RUNECLAW hold my funds?</dt>
+      <dd>No. RUNECLAW never holds your funds and never uses withdrawal rights. Members trade on paper, with virtual money, by default.</dd>
+    </dl>
+  </section>
+  <footer class="pricing-foot disc">
+    <p class="org-line" data-i18n="lp.org_line">RUNECLAW is the command core of Humanoid Traders.</p>
+    <a href="https://www.findmini.app/htruneclaw_bot/" target="_blank" rel="noopener noreferrer" data-i18n="nav.findmini">RUNECLAW on FindMini.app</a>
+  </footer>
 </div>
 <script src="/js/api-retry.js?v=3"></script>
-<script src="/js/pricing-model.js?v=3"></script>
+<script src="/js/pricing-model.js?v=4"></script>
 <script src="/js/billing-model.js?v=1"></script>
 <script src="/js/pricing-page.js?v=2"></script>
 </body>

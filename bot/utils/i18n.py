@@ -685,33 +685,48 @@ _STRINGS: dict[str, dict[str, str]] = {
     # ── The bot's About text (bot/skills/bot_profile.py) ──
     # Plain text: Telegram parses no HTML there. At most 512 characters for
     # the description and 120 for the short one, in every language.
-    # {languages} is filled from SUPPORTED_LANGS, never written as a number.
+    # {offer} is "bot_about_offer" (or "bot_about_short_offer") while Pro,
+    # Elite and the free trial are on sale to a newcomer, and empty while they
+    # are not (`bot_profile.stars_offer`).
     "bot_about_description": {
         "en": (
-            "RUNECLAW is a crypto trading assistant.\n\n"
+            "RUNECLAW is a crypto trading assistant. Paper trading by default.\n\n"
             "\u2022 Today's v2.1 signals for crypto, stock and commodity markets, with the "
             "rules behind them\n"
             "\u2022 Market scans and one-coin deep dives\n"
             "\u2022 A paper book to practise with virtual money\n"
             "\u2022 Alerts in this chat when markets move\n\n"
-            "Tap Start: choose your language, see today's signal, turn on alerts. In "
-            "{languages} languages."
+            "{offer}Tap Start to begin."
         ),
         "zh": (
-            "RUNECLAW 是加密貨幣交易助手。\n\n"
+            "RUNECLAW 是加密貨幣交易助手。預設為模擬交易。\n\n"
             "\u2022 今天的 v2.1 訊號，涵蓋加密貨幣、股票與商品市場，並附上背後的規則\n"
             "\u2022 市場掃描與單一幣種深度分析\n"
             "\u2022 模擬帳本，用虛擬資金練習\n"
             "\u2022 市場變動時在此聊天提醒你\n\n"
-            "點「開始」：選擇語言、查看今天的訊號、開啟提醒。支援 {languages} 種語言。"
+            "{offer}點「開始」即可上手。"
         ),
     },
     "bot_about_short": {
+        "en": "Crypto signals with reasons, paper trading and alerts.{offer}",
+        "zh": "附理由的加密貨幣訊號、模擬交易與提醒。{offer}",
+    },
+    # The plans, in Stars, as /upgrade sells them now: every figure is read
+    # from bot/token/stars.py, never written here as a number.
+    "bot_about_offer": {
         "en": (
-            "Crypto signals with their reasons, a paper book to practise on, and "
-            "alerts in this chat. In {languages} languages."
+            "Pro ({pro} Stars) and Elite ({elite} Stars) unlock more commands, paid in "
+            "Telegram Stars per {days} days. New here? Try Pro free for {trial_days} days: "
+            "/upgrade trial\n\n"
         ),
-        "zh": "附理由的加密貨幣訊號、可練習的模擬帳本，以及此聊天中的提醒。支援 {languages} 種語言。",
+        "zh": (
+            "Pro（{pro} Stars）與 Elite（{elite} Stars）解鎖更多指令，以 Telegram Stars "
+            "付款，每期 {days} 天。第一次來？免費試用 Pro {trial_days} 天：/upgrade trial\n\n"
+        ),
+    },
+    "bot_about_short_offer": {
+        "en": " Pro & Elite in Telegram Stars, {trial_days}-day free trial.",
+        "zh": "Pro 與 Elite 以 Telegram Stars 付款，免費試用 {trial_days} 天。",
     },
 
     # ── Status labels ──

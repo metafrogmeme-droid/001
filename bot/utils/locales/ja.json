@@ -329,6 +329,8 @@
   "onb_alerts_prompt": "<b>ステップ 3/3:</b> このチャットで通知をオンにします。<code>/watch off</code> でいつでもオフにできます。",
   "onb_alerts_button": "🔔 通知をオンにする",
   "onb_done": "準備完了です。/help で主なコマンド、/start でステータスカードを表示します。",
-  "bot_about_description": "RUNECLAW は暗号資産トレードのアシスタントです。\n\n• 暗号資産・株式・コモディティ市場の今日の v2.1 シグナルと、その根拠となるルール\n• 市場スキャンと1銘柄の詳細分析\n• 仮想資金で練習できるペーパー口座\n• 市場が動いたときにこのチャットへ通知\n\n開始をタップ: 言語を選び、今日のシグナルを見て、通知をオンに。{languages} 言語に対応。",
-  "bot_about_short": "根拠つきの暗号資産シグナル、練習用のペーパー口座、このチャットへの通知。{languages} 言語に対応。"
+  "bot_about_description": "RUNECLAW は暗号資産トレードのアシスタントです。初期設定はペーパートレードです。\n\n• 暗号資産・株式・コモディティ市場の今日の v2.1 シグナルと、その根拠となるルール\n• 市場スキャンと1銘柄の詳細分析\n• 仮想資金で練習できるペーパー口座\n• 市場が動いたときにこのチャットへ通知\n\n{offer}開始をタップして始めましょう。",
+  "bot_about_short": "根拠つきの暗号資産シグナル、ペーパートレード、通知。{offer}",
+  "bot_about_offer": "Pro（{pro} Stars）と Elite（{elite} Stars）でさらに多くのコマンドが使えます。お支払いは Telegram Stars で {days} 日ごと。はじめての方は Pro を {trial_days} 日間無料でお試しください：/upgrade trial\n\n",
+  "bot_about_short_offer": "Pro と Elite は Telegram Stars で。{trial_days} 日間の無料トライアルあり。"
 }

@@ -2573,6 +2573,7 @@
   ["nav.status", "الحالة"],
   ["nav.tg_bot", "بوت Telegram"],
   ["nav.community", "المجتمع"],
+  ["nav.findmini", "‏RUNECLAW على FindMini.app"],
   ["chat.label", "راسل مساعد RUNECLAW"],
   ["chat.ph", "اسأل عن العملات الرقمية أو الأسواق أو كيف يعمل RUNECLAW"],
   ["nav.news", "الأخبار"],

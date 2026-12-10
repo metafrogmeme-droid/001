@@ -2573,6 +2573,7 @@
   ["nav.status", "स्थिति"],
   ["nav.tg_bot", "Telegram बॉट"],
   ["nav.community", "समुदाय"],
+  ["nav.findmini", "FindMini.app पर RUNECLAW"],
   ["chat.label", "RUNECLAW सहायक को संदेश भेजें"],
   ["chat.ph", "क्रिप्टो, बाज़ार, या RUNECLAW कैसे काम करता है, इस बारे में पूछें"],
   ["nav.news", "समाचार"],

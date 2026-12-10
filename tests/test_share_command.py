@@ -145,7 +145,14 @@ async def test_mynotes_clear_forgets_all(models):
     assert models.list_user_ingest_notes(models.settings_user_id(str(ADMIN))) == []
 
 
-def test_share_and_mynotes_are_in_the_command_menu():
-    from bot.skills.command_menu import default_commands
-    names = [n for n, _ in default_commands()]
-    assert "share" in names and "mynotes" in names
+def test_share_and_mynotes_are_still_findable():
+    """The everyone-menu was cut to the owner's eleven essentials, which do
+    not include these two. They stay on the operator's "/" menu and in /help,
+    where a member finds them, catalogued as commands a member may run."""
+    from bot.skills.command_catalog import all_entries
+    from bot.skills.command_menu import admin_commands, default_commands
+    operator = [n for n, _ in admin_commands()]
+    assert "share" in operator and "mynotes" in operator
+    assert not {"share", "mynotes"} & {n for n, _ in default_commands()}
+    catalogue = all_entries()
+    assert catalogue["share"][1] == "user" and catalogue["mynotes"][1] == "user"

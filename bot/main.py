@@ -711,9 +711,12 @@ def run_telegram() -> None:
             print(f"  Dashboard server skipped: {exc}\n")
 
         try:
-            await app.initialize()
-            await app.start()
-            await app.updater.start_polling(drop_pending_updates=True)
+            # initialize, start, poll, then the builder's post_init (the "/"
+            # menus and the About text), which PTB itself runs only from
+            # run_polling(), and this process does not use run_polling().
+            from bot.core.boot_health import start_telegram
+            _post_init = await start_telegram(app)
+            audit(system_log, _post_init, action="startup", result="POST_INIT")
             # Start proactive alert monitor (Move 2)
             await handler.start_monitor(app.bot)
             # Claw Watch heuristics. Off unless the flag is on. Read-only.

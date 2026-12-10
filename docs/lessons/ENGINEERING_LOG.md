@@ -31964,3 +31964,42 @@ still offered (`app/public/js/dashboard.js`, queued by
 `app/routes/controls.js`) though the pull now refuses it;
 and other `stepUpBlock` callers still pass an account with no 2FA through.
 Each is a follow-up.
+
+## THE "/" MENU AND THE ABOUT TEXT WERE NEVER REGISTERED: POST_INIT RUNS ONLY FROM RUN_POLLING
+
+**A HOOK HANDED TO PTB AS `post_init` NEVER RAN, BECAUSE THE PROCESS NEVER CALLED THE METHOD THAT RUNS IT.**
+10 December 2026. The owner set a new About text and an eleven-command "/"
+menu and asked why the earlier ones in the repository never showed on the
+live bot. `build_app` passed `_register_command_menu` to the builder as
+`post_init`. `bot/main.py` starts the application by hand, with
+`initialize()`, `start()` and `updater.start_polling()`, so that it can arm
+its own stop signals. PTB runs `post_init` only from `run_polling()` and
+`run_webhook()`, and `Application.initialize()` says so in its own
+docstring ("Does *not* call post_init"). The menu, the per-language menus,
+the operator's menu and the About text in fourteen languages had never been
+sent to Telegram, which kept whatever BotFather last held. Every test drove
+`_register_command_menu` directly, so all of them passed.
+
+- `bot/core/boot_health.py::start_telegram` starts the application, starts
+  polling, then runs `app.post_init` once, bounded by a timeout. It returns
+  one line for the boot audit: the hook ran, there was none, it timed out, or
+  it failed (by class name). main.py calls it in place of the three calls.
+  `tests/test_the_menu_and_about_text_reach_telegram.py` drives the real PTB
+  `Application` with `getMe` and the long poll patched out. It shows that
+  `initialize()` alone does not run the hook and that `start_telegram` runs it
+  once, after polling starts. It also checks that `build_app` hands this
+  method to the hook. Mutation-checked: skipping the hook in `start_telegram`,
+  or restoring main.py's three calls, fails it.
+- The About text's new plans sentence and the `/upgrade` menu line name Pro,
+  Elite, Telegram Stars and `/upgrade trial` only while `stars_offer` (the
+  /pricing price list for a newcomer's role) has both plans on sale and the
+  trial offered. While payments are off, `/upgrade trial` answers "No free
+  trial is on offer right now", so the first screen does not send a newcomer
+  there. The prices, the period and the trial's length come from
+  `bot/token/stars.py` and are not written into the text.
+
+**What it teaches.** A framework hook is a claim that the framework's entry
+point will call it. When the process drives the framework's lifecycle
+by hand, every hook that entry point would have run (`post_init`,
+`post_stop`, the stop signals the chapter on graceful stop names) is
+unowned. Test that the process runs the code, as well as the code itself.

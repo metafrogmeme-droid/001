@@ -1487,20 +1487,29 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         commands are discoverable (previously the menu was empty). Everyone gets
         a short essentials list; the operator's own chat gets the fuller admin
         list. Best-effort — a menu API hiccup must never block the bot starting.
+
+        This is the application's ``post_init``. PTB runs that only from
+        ``run_polling()``/``run_webhook()``, and ``bot/main.py`` starts the
+        application by hand, so ``boot_health.start_telegram`` is what runs it.
         """
+        from bot.skills.bot_profile import stars_offer
         from bot.skills.command_menu import admin_commands, default_commands, localized
+        # What /upgrade sells a newcomer, read once: the /upgrade line and the
+        # About text name Stars and the trial only while both are on sale.
+        offer = stars_offer()
+        english = default_commands(offer)
         try:
             await app.bot.set_my_commands(
-                [BotCommand(n, d) for n, d in default_commands()],
+                [BotCommand(n, d) for n, d in english],
                 scope=BotCommandScopeDefault())
         except Exception as exc:
-            system_log.warning("Default command menu registration failed: %s", exc)
+            system_log.warning("Default command menu registration failed: %s",
+                               type(exc).__name__)
         # Telegram keeps a menu PER LANGUAGE, so a client set to any language
         # the dictionary speaks gets a "/" popup in it rather than the English
         # default. One registration per language, best-effort each: failing
         # one leaves those users on the English menu. A language with no menu
         # text yet is skipped rather than registered as a copy of English.
-        english = default_commands()
         for code in SUPPORTED_LANGS:
             if code == DEFAULT_LANG:
                 continue
@@ -1513,7 +1522,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                     scope=BotCommandScopeDefault(), language_code=code)
             except Exception as exc:
                 system_log.debug("%s command menu registration failed: %s", code, exc)
-        admin_english = admin_commands()
+        admin_english = admin_commands(offer)
         admin_menu = [BotCommand(n, d) for n, d in admin_english]
         for cid in self._operator_chat_ids():
             try:
@@ -1541,7 +1550,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # Best-effort like the menu: a profile hiccup never blocks startup.
         try:
             from bot.skills.bot_profile import register_bot_profile
-            await register_bot_profile(app.bot)
+            await register_bot_profile(app.bot, offer)
         except Exception as exc:
             system_log.warning("Bot profile registration failed: %s", type(exc).__name__)
 

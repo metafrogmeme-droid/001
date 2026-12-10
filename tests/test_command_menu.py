@@ -11,6 +11,7 @@ import re
 from bot.skills.command_menu import (
     ADMIN_EXTRA_MENU,
     DEFAULT_MENU,
+    OPERATOR_MEMBER_MENU,
     admin_commands,
     default_commands,
 )
@@ -31,7 +32,7 @@ def _registered_commands() -> set:
 
 class TestMenuFormat:
     def _all(self):
-        return DEFAULT_MENU + ADMIN_EXTRA_MENU
+        return DEFAULT_MENU + OPERATOR_MEMBER_MENU + ADMIN_EXTRA_MENU
 
     def test_command_names_are_valid_telegram_commands(self):
         for name, _ in self._all():
@@ -47,8 +48,9 @@ class TestMenuFormat:
             assert len(names) == len(set(names))
 
     def test_menus_are_non_empty_and_bounded(self):
-        # Telegram caps a scope at 100 commands; keep the default short.
-        assert 0 < len(default_commands()) <= 15
+        # Telegram caps a scope at 100 commands; keep the default short:
+        # the owner's eleven essentials.
+        assert len(default_commands()) == 11
         assert 0 < len(admin_commands()) <= 100
 
 
@@ -56,7 +58,7 @@ class TestMenuMatchesHandlers:
     def test_every_menu_command_is_registered(self):
         registered = _registered_commands()
         assert registered, "failed to parse registered commands"
-        for name, _ in DEFAULT_MENU + ADMIN_EXTRA_MENU:
+        for name, _ in DEFAULT_MENU + OPERATOR_MEMBER_MENU + ADMIN_EXTRA_MENU:
             assert name in registered, f"menu command /{name} is not registered"
 
     def test_admin_menu_starts_with_the_essentials(self):

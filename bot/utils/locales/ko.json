@@ -329,6 +329,8 @@
   "onb_alerts_prompt": "<b>3/3단계:</b> 이 채팅에서 알림을 켜세요. <code>/watch off</code>로 다시 끌 수 있습니다.",
   "onb_alerts_button": "🔔 알림 켜기",
   "onb_done": "준비가 끝났습니다. /help는 주요 명령어를, /start는 상태 카드를 보여 줍니다.",
-  "bot_about_description": "RUNECLAW는 암호화폐 트레이딩 도우미입니다.\n\n• 암호화폐·주식·원자재 시장의 오늘의 v2.1 신호와 그 근거가 되는 규칙\n• 시장 스캔과 한 코인 심층 분석\n• 가상 자금으로 연습하는 모의 계좌\n• 시장이 움직이면 이 채팅으로 알림\n\n시작을 누르세요: 언어 선택, 오늘의 신호 확인, 알림 켜기. {languages}개 언어 지원.",
-  "bot_about_short": "근거가 있는 암호화폐 신호, 연습용 모의 계좌, 이 채팅으로 오는 알림. {languages}개 언어 지원."
+  "bot_about_description": "RUNECLAW는 암호화폐 트레이딩 도우미입니다. 기본은 모의 거래입니다.\n\n• 암호화폐·주식·원자재 시장의 오늘의 v2.1 신호와 그 근거가 되는 규칙\n• 시장 스캔과 한 코인 심층 분석\n• 가상 자금으로 연습하는 모의 계좌\n• 시장이 움직이면 이 채팅으로 알림\n\n{offer}시작을 눌러 시작하세요.",
+  "bot_about_short": "근거가 있는 암호화폐 신호, 모의 거래, 알림.{offer}",
+  "bot_about_offer": "Pro({pro} Stars)와 Elite({elite} Stars)는 더 많은 명령어를 열어 주며, {days}일마다 Telegram Stars로 결제합니다. 처음이신가요? Pro를 {trial_days}일 무료로 체험해 보세요: /upgrade trial\n\n",
+  "bot_about_short_offer": " Pro와 Elite는 Telegram Stars로, {trial_days}일 무료 체험."
 }

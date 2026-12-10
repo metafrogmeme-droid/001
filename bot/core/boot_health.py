@@ -39,7 +39,11 @@ thin shell.
 
 from __future__ import annotations
 
-from typing import Iterable, Mapping, Optional
+import asyncio
+from typing import TYPE_CHECKING, Any, Iterable, Mapping, Optional
+
+if TYPE_CHECKING:  # a type only: nothing here imports telegram at run time
+    from telegram.ext import Application
 
 # Without this the bot cannot start at all — Telegram never connects.
 CRITICAL_ENV: tuple[str, ...] = ("TELEGRAM_BOT_TOKEN",)
@@ -176,6 +180,53 @@ def engine_should_restart(stopping: bool) -> bool:
     shape, and same reason, as ``poller_should_restart``.
     """
     return not stopping
+
+
+#: How long the boot waits for the application's ``post_init`` (the "/" menus
+#: and the About text, all best-effort) before going on without the rest of
+#: it. The credential preflights that follow it in main.py are not optional.
+POST_INIT_TIMEOUT_SEC = 120.0
+
+
+async def start_telegram(
+    app: Application[Any, Any, Any, Any, Any, Any], *,
+    post_init_timeout: float = POST_INIT_TIMEOUT_SEC,
+) -> str:
+    """Start the Telegram application, poll, then run its ``post_init``.
+
+    ``post_init`` is the builder's hook for work after initialisation, and
+    PTB runs it only from ``run_polling()``/``run_webhook()``: its own
+    ``Application.initialize()`` says it "does *not* call post_init". main.py
+    drives ``initialize()``, ``start()`` and ``updater.start_polling()`` by
+    hand (it arms its own stop signals, which ``run_polling`` would arm a
+    second time), so the hook ``build_app`` set, ``_register_command_menu``,
+    never ran in production: the "/" menu and the About text stayed whatever
+    BotFather last held. This runs it, once, after polling has started so the
+    bot answers while it registers.
+
+    Returns one line for the boot log: the hook ran, there was none, it did
+    not finish in time, or it raised (by class, never message). A hook that
+    fails does not stop the boot; one that is cancelled does.
+
+    An application built with ``.updater(None)`` cannot poll, and is refused
+    before anything is started rather than failing half-way up.
+    """
+    updater = app.updater
+    if updater is None:
+        raise RuntimeError("the Telegram application has no updater, so it cannot poll")
+    await app.initialize()
+    await app.start()
+    await updater.start_polling(drop_pending_updates=True)
+    hook = app.post_init
+    if hook is None:
+        return "post_init: none set"
+    try:
+        await asyncio.wait_for(hook(app), timeout=post_init_timeout)
+    except asyncio.TimeoutError:
+        return f"post_init: did not finish within {post_init_timeout:g}s"
+    except Exception as exc:  # noqa: BLE001 -- best-effort: the bot runs without a menu
+        return f"post_init: failed ({type(exc).__name__})"
+    return "post_init: ran"
 
 
 async def stop_telegram(app) -> None:

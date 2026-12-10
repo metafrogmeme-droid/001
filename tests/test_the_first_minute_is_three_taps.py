@@ -526,16 +526,25 @@ class TestTheAboutText:
             if code != "en":
                 assert (description, short) != english, f"{code} is a copy of English"
 
-    def test_it_names_the_three_taps_and_the_language_count(self):
-        description, _short = _profile_texts("en")
+    def test_it_names_the_v21_signal_and_says_paper_comes_first(self):
+        # The owner's wording (2026-12-10) ends on "Tap Start to begin." and
+        # no longer counts the languages, so no number is left to drift.
+        description, short = _profile_texts("en")
         assert "v2.1" in description
-        assert str(len(SUPPORTED_LANGS)) in description
+        assert description.startswith(
+            "RUNECLAW is a crypto trading assistant. Paper trading by default.")
+        assert description.endswith("Tap Start to begin.")
+        assert "paper trading" in short
 
     def test_it_makes_no_promise_the_product_cannot_keep(self):
+        from bot.skills.bot_profile import about_texts
+        offer = {"pro": 1000, "elite": 2000, "days": 30, "trial_days": 7}
         for code in ("en",):
-            words = " ".join(_profile_texts(code)).lower()
-            for banned in (r"\bsafe", r"\bsafety\b", r"\btoken", r"guarantee", r"risk-free"):
-                assert not re.search(banned, words), (code, banned)
+            for sold in (None, offer):
+                words = " ".join(about_texts(code, sold)).lower()
+                for banned in (r"\bsafe", r"\bsafety\b", r"\btoken", r"guarantee",
+                               r"risk-free"):
+                    assert not re.search(banned, words), (code, banned)
 
     @pytest.mark.asyncio
     async def test_startup_sets_it_for_every_language(self, tmp_path):

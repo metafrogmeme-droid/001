@@ -298,6 +298,8 @@ test('open: the prices, the period and the way to pay', () => {
   assert.equal((html.match(/On sale in the bot now: send \/upgrade\./g) || []).length, 2);
   assert.ok(!html.includes('Not on sale'));
   assert.ok(html.includes('https://t.me/HTRUNECLAW_bot'));
+  // The way in carries /pricing's start payload, like the page's main button.
+  assert.ok(html.includes('<a href="' + model.PRICING_BOT_URL + '" rel="noopener"'));
   // The footer names the bot in words; the raw handle stays only in the link's href.
   assert.ok(html.includes('target="_blank">the RUNECLAW bot</a>, send /upgrade)'));
   assert.ok(!html.includes('@HTRUNECLAW_bot'));
