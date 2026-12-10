@@ -1,7 +1,11 @@
 'use strict';
 /**
  * The /pricing page, behind STARS_PAYMENTS_ENABLED in the website's own
- * environment.
+ * environment, or STRIPE_BILLING_ENABLED (lib/stripe_billing.js): the page
+ * is public while either is on. Each section of it is read from its own
+ * route, which answers 404 while its own switch is off, so with only card
+ * billing on the page shows the card and no Stars list, and the other way
+ * round.
  *
  * Off unless the variable is "1" or "true"; "yes" and "on" stay off. Read on
  * each request. The bot has a switch of the same name in its own
@@ -28,7 +32,9 @@ const FLAG = 'STARS_PAYMENTS_ENABLED';
 const BANNER = 'Admin preview. Not public.';
 
 // The files the flag hides while it is off, besides /pricing itself.
-const GATED_PATHS = new Set(['/pricing.html', '/js/pricing-page.js', '/js/pricing-model.js']);
+const GATED_PATHS = new Set([
+  '/pricing.html', '/js/pricing-page.js', '/js/pricing-model.js', '/js/billing-model.js',
+]);
 
 function flagOn(env) {
   const src = env || process.env;
@@ -55,11 +61,28 @@ function deliver(res, decision) {
   res.type('html').send(html);
 }
 
-/** 'open' (public), 'preview' (the operator, flag off) or 'deny'. A failed read is deny. */
+/** Card billing on the website. Lazy: stripe_billing is not needed while Stars decide. */
+function cardOn(env) {
+  return require('./stripe_billing').flagOn(env) === true;
+}
+
+/** Either switch makes the page public. */
+function pageOpen(env) {
+  return flagOn(env) === true || cardOn(env) === true;
+}
+
+/** 'open' (public), 'preview' (the operator, both off) or 'deny'. A failed read is deny. */
 function decisionFor(req) {
+  let open;
+  try {
+    open = pageOpen();
+  } catch (e) {
+    return Promise.resolve('deny');
+  }
+  if (open === true) return Promise.resolve('open');
   return flag_on_for(req, FLAG).then(function (on) {
     if (on !== true) return 'deny';
-    if (flagOn() === true) return 'open';
+    if (pageOpen() === true) return 'open';
     return 'preview';
   }).catch(function () {
     return 'deny';
@@ -94,5 +117,5 @@ function pageGate(req, res, next) {
 }
 
 module.exports = {
-  FLAG, BANNER, GATED_PATHS, flagOn, gate, decisionFor, pageGate, pageFile, sendPage, deliver,
+  FLAG, BANNER, GATED_PATHS, flagOn, pageOpen, gate, decisionFor, pageGate, pageFile, sendPage, deliver,
 };

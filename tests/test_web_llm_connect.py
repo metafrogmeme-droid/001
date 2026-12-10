@@ -41,6 +41,16 @@ class FakeUsers:
         return self._users.setdefault(
             str(tg), {"authorized": True, "role": "trader"})
 
+    def stripe_checkout_refusal(self, member):
+        """No subscription is sold in this suite: the website's card billing is
+        driven against the real store in
+        test_a_stripe_subscription_holds_pro_and_nothing_else.py."""
+        return "no_member"
+
+    def apply_stripe_sync(self, member, **_kw):
+        """No Stripe event reaches this suite (see the same file)."""
+        return {"ok": False, "reason": "no_member"}
+
     def has_permission(self, tg, cmd):
         return self.permission_denial(tg, cmd) is None
 

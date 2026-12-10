@@ -10,6 +10,14 @@ nothing, so it re-asks every check (`stars.check_checkout`). The payment
 handler grants the period (`UserStore.grant_paid_tier`, idempotent on the
 charge id) and refunds a payment that would buy nothing.
 
+`/upgrade trial` claims the one free trial of Pro (`stars.trial_offer`,
+`UserStore.claim_trial`), offered only while Pro is on sale. A member who
+has claimed it is told so, and never gets a second one.
+
+Payment inside Telegram is Telegram Stars and nothing else. The website
+sells a monthly card subscription of its own (app/routes/billing.js); no
+reply here names it or links to it.
+
 A mixin, held to `tests/test_handler_mixins.py`: it reads `self.users`,
 answers through `self._send`, and declares what it needs from the host.
 """
@@ -34,8 +42,11 @@ def _until_text(until) -> str:
     return datetime.fromtimestamp(float(until), UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def upgrade_card(ladder: dict, offers: list[dict], paid: bool) -> str:
-    """The /upgrade reply: what each tier adds here, and how to get it."""
+def upgrade_card(ladder: dict, offers: list[dict], paid: bool,
+                 trial: Optional[dict] = None) -> str:
+    """The /upgrade reply: what each tier adds here, and how to get it.
+
+    ``trial`` is the free trial this member may still claim, or None."""
     from bot.token import stars
     lines = ["<b>Upgrade</b>"]
     for tier in stars.SOLD:
@@ -50,6 +61,10 @@ def upgrade_card(ladder: dict, offers: list[dict], paid: bool) -> str:
         if offers:
             lines.append("Pay with Telegram Stars below. A period starts when the payment "
                          "lands, and a second period of the same plan extends the first.")
+            if trial is not None:
+                lines.append(f"New here? <code>/upgrade trial</code> gives you {int(trial['days'])} "
+                             f"days of {html.escape(str(trial['tier']).capitalize())} free, "
+                             "once per member.")
         else:
             lines.append("Nothing is on sale right now: no plan adds anything here.")
         lines.append("Payment problems or a refund: reply here with /upgrade help.")
@@ -57,6 +72,20 @@ def upgrade_card(ladder: dict, offers: list[dict], paid: bool) -> str:
         lines.append("Plans are granted by the operator. I've passed your request on.")
     lines.append(f"<i>Never sold: {html.escape(stars.never_sold_text())}.</i>")
     return "\n".join(lines)
+
+
+def trial_claimable(users, tg_id: str) -> bool:
+    """Whether this member's record could still take the trial: one that
+    never claimed it, has never paid, and holds less than Pro, asked of the
+    store's own reading (`UserStore.trial_refusal`, the checks `claim_trial`
+    makes). A store that cannot say is not a yes: the card leaves the line
+    out."""
+    try:
+        return users.trial_refusal(tg_id) is None
+    except Exception as exc:  # noqa: BLE001
+        system_log.warning("trial check for %s could not be read (%s)",
+                           tg_id, type(exc).__name__)
+        return False
 
 
 class UpgradeCommands:
@@ -95,6 +124,9 @@ class UpgradeCommands:
         tg_id = self._get_tg_id(update)
         user = update.effective_user
         who = html.escape(getattr(user, "first_name", "") or "Unknown")
+        if (ctx.args or [""])[0].lower() == "trial":
+            await self._claim_trial(update, tg_id)
+            return
         if (ctx.args or [""])[0].lower() == "help":
             sent = await self._notify_operator_upgrade(
                 ctx, f"💳 Payment help asked by {who} (<code>{tg_id}</code>).")
@@ -116,7 +148,8 @@ class UpgradeCommands:
                                     "try again in a few minutes.")
             await self._send(update, text)
             return
-        await self._send(update, upgrade_card(ladder, offers, paid=True))
+        trial = stars.trial_offer(ladder) if trial_claimable(self.users, tg_id) else None
+        await self._send(update, upgrade_card(ladder, offers, paid=True, trial=trial))
         chat = update.effective_chat
         if chat is None:
             return
@@ -130,6 +163,34 @@ class UpgradeCommands:
                 currency=stars.CURRENCY,
                 prices=[LabeledPrice(f"{o['tier'].capitalize()} {o['days']}d", o["stars"])],
             )
+
+    async def _claim_trial(self, update: Update, tg_id: str) -> None:
+        """/upgrade trial: grant the one free trial of Pro, or say why not."""
+        from bot.token import stars, tier_gate
+        offer = stars.trial_offer(tier_gate.plan_ladder(self.users, tg_id))
+        if offer is None:
+            await self._send(update, "No free trial is on offer right now. "
+                             "/upgrade shows what each plan adds here.")
+            return
+        got = self.users.claim_trial(tg_id, offer["days"])
+        why = got.get("reason")
+        if got.get("ok"):
+            await self._send(update, f"✅ <b>{str(got['tier']).capitalize()}</b> trial is active "
+                             f"until {_until_text(got['until'])}. It is free and there is "
+                             "one per member. /tier shows what it includes.")
+        elif why == "claimed":
+            await self._send(update, "You already used your free trial on "
+                             f"{_until_text(got['claimed_at'])}. There is one per member. "
+                             "/upgrade shows the plans on sale.")
+        elif why == "has_plan":
+            await self._send(update, "You already hold Pro or a higher plan, so a trial "
+                             "would add nothing. It stays yours for later.")
+        elif why == "has_paid":
+            await self._send(update, "The free trial is for members trying Pro for the "
+                             "first time, and you have had a paid plan before. "
+                             "/upgrade shows the plans on sale.")
+        else:
+            await self._send(update, "Send /start to the bot first, then /upgrade trial.")
 
     async def _on_pre_checkout(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """Telegram asks before it takes the Stars: accept only an invoice this

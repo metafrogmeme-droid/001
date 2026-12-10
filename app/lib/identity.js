@@ -16,7 +16,14 @@
 const { pool } = require('../db');
 
 async function resolveBotIdentity(req) {
-  const uid = req.user.user_id;
+  return resolveBotIdentityFor(req.user.user_id);
+}
+
+/**
+ * The same reading for a website user id the server already holds (the
+ * alert store is handed a user id, not a request). One query, one rule.
+ */
+async function resolveBotIdentityFor(uid) {
   const [rows] = await pool.execute(
     'SELECT telegram_id, telegram_linked, email FROM users WHERE id = ?', [uid]);
   const u = rows[0];
@@ -73,4 +80,4 @@ async function foreignIdentityBlock(telegramId, uid) {
   return null;
 }
 
-module.exports = { resolveBotIdentity, foreignIdentityBlock };
+module.exports = { resolveBotIdentity, resolveBotIdentityFor, foreignIdentityBlock };

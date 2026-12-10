@@ -16,6 +16,63 @@ const ConfidenceScore = require('../public/js/confidence-score');
 
 const MAX_ACTIVE_PER_USER = 10;
 
+// ── Who may arm one ──────────────────────────────────────────────────────────
+//
+// Arming a NEW alert is the bot's `custom_alerts` feature (Pro on its
+// ladder, bot/token/tier_gate.py), asked here because this is the one place
+// both doors write: Telegram /price_alert (routes/sync.js card route) and
+// the dashboard panel (routes/alerts.js). Listing, deleting and every alert
+// already armed stay free; the engine below never asks.
+//
+// Asked only while the website's own TIER_GATE_ENABLED is "1" or "true"
+// (web.env, off by default): off, an alert arms as it always has, with no
+// call to the bot, so alerts keep arming while the bot is down. Set it on
+// the website and the bot together. On, the bot answers for the member it
+// keys on (GET /gateway/tier/check), and a plan it cannot read is said, never
+// an upgrade line. The refusal is shown in Telegram too, so it names no
+// payment route.
+
+const TIER_GATE_FLAG = 'TIER_GATE_ENABLED';
+const ARM_FEATURE = 'custom_alerts';
+const PLAN_UNREAD = 'Your plan could not be read just now, so no alert was armed. '
+  + 'This is on our side; please try again in a minute.';
+
+function tierGateOn(env) {
+  const src = env || process.env;
+  const v = String(src[TIER_GATE_FLAG] == null ? '' : src[TIER_GATE_FLAG]).trim().toLowerCase();
+  return v === '1' || v === 'true';
+}
+
+/** null when `userId` may arm a new alert; otherwise the sentence saying why not. */
+async function armingRefusal(userId) {
+  if (!tierGateOn()) return null;
+  const gateway = require('./gateway');
+  if (!gateway.isConfigured()) return PLAN_UNREAD;
+  let r;
+  try {
+    const { resolveBotIdentityFor } = require('./identity');
+    const member = (await resolveBotIdentityFor(userId)).id;
+    r = await gateway.getGateway('/tier/check?telegram_id=' + encodeURIComponent(member)
+      + '&feature=' + ARM_FEATURE, 8000);
+  } catch (e) {
+    return PLAN_UNREAD;
+  }
+  const d = r && r.status === 200 ? r.data : null;
+  if (!d || typeof d.allowed !== 'boolean') return PLAN_UNREAD;
+  if (d.allowed === true) return null;
+  // A stake or a grant that could not be read is not "too low".
+  if (d.reason === 'tier_unreadable' || d.reason === 'unavailable' || d.reason === 'misconfigured') {
+    return PLAN_UNREAD;
+  }
+  const name = typeof d.tier_name === 'string' && /^[A-Za-z][A-Za-z ]{0,19}$/.test(d.tier_name)
+    ? d.tier_name : null;
+  if (!name) return PLAN_UNREAD;
+  const article = /^[aeiou]/i.test(name) ? 'an' : 'a';
+  return `Arming a new alert is ${article} ${name} feature. Alerts you already armed keep working, `
+    + 'and you can still list and delete them. In the Telegram bot, /tier shows your plan '
+    + 'and what each one includes.';
+}
+
 // ── Symbol resolution ────────────────────────────────────────────────────────
 
 const NAME_MAP = {
@@ -244,6 +301,9 @@ async function createAlert(userId, { base, metric, op, threshold, inferOp, mode,
     if (metric !== 'signal') now = metric === 'price' ? tk.price : tk.change;
   }
   if (op !== '>' && op !== '<') return { ok: false, error: 'Unsupported alert direction.' };
+
+  const refused = await armingRefusal(userId);
+  if (refused) return { ok: false, error: refused };
 
   const [cnt] = await pool.execute(
     'SELECT COUNT(*) AS n FROM user_alerts WHERE user_id = ? AND active = 1', [userId]);
@@ -618,6 +678,7 @@ async function ackTelegramTrips(acks) {
 
 module.exports = {
   MAX_ACTIVE_PER_USER,
+  tierGateOn,
   __testResetOnchainSweep,
   alertHelpCard,
   deliverySentence,

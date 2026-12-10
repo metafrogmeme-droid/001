@@ -204,7 +204,14 @@ def test_every_gated_command_is_registered_under_its_guard():
     handler: every `_token_gate_blocks(update, display, feature)` site is a
     `_cmd_<command>` decorated `@guard(<permission>)`, and the pair must be
     the one the table names. A card cannot then offer an internal name or a
-    command under the wrong permission."""
+    command under the wrong permission.
+
+    Two more shapes of door, each found rather than listed: a handler that
+    gates PART of its answer asks `tier_gate.check_user(..., "<feature>")`
+    with the feature as a literal (/signals and its per-pair table), and a
+    feature whose door is the website's is named in `tier_gate.WEBSITE_GATED`
+    (its command is still checked to exist, and the website file to ask for
+    it, in tests/test_pro_gates_what_it_says_and_free_stays_free.py)."""
     from bot.skills.telegram_handler import TelegramHandler
     from tests.source_scan import handler_sources
 
@@ -219,14 +226,25 @@ def test_every_gated_command_is_registered_under_its_guard():
                         and d.args and isinstance(d.args[0], ast.Constant)):
                     perm = d.args[0].value
             for call in ast.walk(node):
-                if (isinstance(call, ast.Call)
-                        and getattr(call.func, "attr", "") == "_token_gate_blocks"):
+                if not isinstance(call, ast.Call):
+                    continue
+                name = getattr(call.func, "attr", "")
+                if name == "_token_gate_blocks":
                     feature = (call.args[2].value if len(call.args) > 2
                                and isinstance(call.args[2], ast.Constant) else "premium_scan")
-                    found.setdefault(feature, set()).add((node.name[len("_cmd_"):], perm))
+                elif (name == "check_user" and len(call.args) > 2
+                        and isinstance(call.args[2], ast.Constant)):
+                    feature = call.args[2].value
+                else:
+                    continue
+                found.setdefault(feature, set()).add((node.name[len("_cmd_"):], perm))
     assert found, "the walk found no gated command"
+    assert "full_scorecard" in found, "the walk found no partial gate: the shape moved"
+    # A website door is not a handler site, and no handler site is a website door.
+    assert not (set(found) & set(tg.WEBSITE_GATED)), sorted(set(found) & set(tg.WEBSITE_GATED))
     # Two-way: every gated site is named, and every name is a gated site.
-    assert set(found) == set(tg.FEATURE_COMMANDS), (sorted(found), sorted(tg.FEATURE_COMMANDS))
+    sites = set(found) | set(tg.WEBSITE_GATED)
+    assert sites == set(tg.FEATURE_COMMANDS), (sorted(sites), sorted(tg.FEATURE_COMMANDS))
     for feature, pairs in found.items():
         assert set(tg.FEATURE_COMMANDS[feature]) == pairs, (feature, pairs)
     for pairs in tg.FEATURE_COMMANDS.values():

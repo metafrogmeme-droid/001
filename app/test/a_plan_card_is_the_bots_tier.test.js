@@ -198,6 +198,21 @@ test('the card draws the bot\'s ladder, marks the member\'s tier, and lists no l
   assert.doesNotMatch(html, /not enforced/, 'an enforced ladder said it was not');
 });
 
+test('a feature that sells part of a free command names the part, as /tier does', () => {
+  const ladder = JSON.parse(JSON.stringify(LADDER));
+  ladder.tiers[1].unlocks.push(
+    { feature: 'full_scorecard', commands: ['signals'], part: 'the per-pair table' },
+    { feature: 'custom_alerts', commands: ['price_alert'], part: 'arming a new alert' });
+  const html = PlanCard.cardHtml({ reading: { tier: 'basic', granted: 'basic', granted_known: true },
+    ladder }, esc);
+  assert.match(html, /\/signals \(the per-pair table\)/);
+  assert.match(html, /\/price_alert \(arming a new alert\)/);
+  assert.doesNotMatch(html, /\/deepscan \(/, 'a whole command carries no part');
+  const planted = JSON.parse(JSON.stringify(ladder));
+  planted.tiers[1].unlocks[1].part = '<img src=x>';
+  assert.doesNotMatch(PlanCard.cardHtml({ reading: { tier: 'basic' }, ladder: planted }, esc), /<img/);
+});
+
 test('an unenforced ladder says so, and an unread tier is not drawn as a plan', () => {
   const open = PlanCard.cardHtml({ reading: { tier: 'basic', granted: 'basic', granted_known: true },
     ladder: { ...LADDER, enforced: false } }, esc);

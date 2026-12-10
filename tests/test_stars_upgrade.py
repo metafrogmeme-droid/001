@@ -104,7 +104,7 @@ def test_only_pro_and_elite_are_sold(store):
 # ── what is on sale ────────────────────────────────────────────────────────
 
 def test_payments_are_off_until_the_switch_and_a_readable_price_are_both_set(monkeypatch):
-    """An unset price is the placeholder (Pro 750, Elite 2,000 Stars; see
+    """An unset price is the placeholder (Pro 1,000, Elite 2,000 Stars; see
     tests/test_the_price_list_is_what_upgrade_charges.py), so the price that
     leaves a tier unpriced is one set to something that is not a price."""
     monkeypatch.delenv("STARS_PAYMENTS_ENABLED", raising=False)

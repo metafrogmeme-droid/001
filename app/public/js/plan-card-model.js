@@ -63,7 +63,10 @@
     const cmds = [];
     for (const u of row.unlocks || []) {
       const list = Array.isArray(u.commands) ? u.commands : [];
-      if (list.length) for (const c of list) cmds.push('/' + c);
+      // A feature that sells part of a command names the part, as the bot's
+      // /tier card does: /signals answers every member, Pro adds its table.
+      const part = typeof u.part === 'string' && u.part ? ' (' + u.part + ')' : '';
+      if (list.length) for (const c of list) cmds.push('/' + c + part);
       else if (u.feature) cmds.push(String(u.feature));
     }
     if (commands && cmds.length) out.push('In the Telegram bot: ' + cmds.join(' '));

@@ -150,7 +150,7 @@ test('off: 404 for the public, and the bot is not asked', withFlag(undefined, as
     }
     const api = await call('/api/pricing', token);
     assert.equal(api.status, 404);
-    assert.ok(!api.body.includes('750'));
+    assert.ok(!api.body.includes('1000'));
   }
   assert.deepEqual(asked, [], 'a 404 asks the bot nothing');
 }));
@@ -177,7 +177,7 @@ test('off: the operator gets the page and the list, marked as a preview', withFl
   assert.equal(doc.banner, BANNER);
   assert.deepEqual(asked, ['/public/pricing']);
   const pro = doc.tiers.find((t) => t.tier === 'pro');
-  assert.equal(pro.stars, 750);
+  assert.equal(pro.stars, 1000);
   assert.equal(pro.price_source, 'placeholder', 'the operator reads that this is still the placeholder');
 }));
 
@@ -239,7 +239,7 @@ test('a list that cannot be read is a 503 naming why, never a default price', wi
     assert.equal(doc.error, 'unreadable');
     assert.equal(doc.reason, reason);
     assert.equal(doc.tiers, undefined, reason);
-    assert.ok(!/750|2000|2500/.test(r.body), reason);
+    assert.ok(!/1000|2000|2500/.test(r.body), reason);
   }
   // The bot's handler names the exception's class, and that is forwarded.
   for (const name of ['RuntimeError', 'StoreUnreadable', 'JSONDecodeError']) {
@@ -291,7 +291,7 @@ test('every list the bot makes is readable, and draws what it says', () => {
 
 test('open: the prices, the period and the way to pay', () => {
   const html = model.listHtml(model.readPriceList(LISTS.open));
-  assert.ok(html.includes('<span class="pricing-num">750</span> Telegram Stars'));
+  assert.ok(html.includes('<span class="pricing-num">1,000</span> Telegram Stars'));
   assert.ok(html.includes('<span class="pricing-num">2,500</span> Telegram Stars'));
   assert.ok(html.includes('for 30 days'));
   assert.ok(html.includes('Payments are open. Pay inside the Telegram bot with /upgrade.'));
@@ -304,7 +304,7 @@ test('payments off: the prices are shown and nothing is on sale', () => {
   const html = model.listHtml(model.readPriceList(LISTS.payments_off));
   assert.ok(html.includes('Payments are not open yet.'));
   assert.ok(!html.includes('Payments are open.'));
-  assert.ok(html.includes('<span class="pricing-num">750</span>'));
+  assert.ok(html.includes('<span class="pricing-num">1,000</span>'));
   assert.ok(html.includes('<span class="pricing-num">2,000</span>'));
   assert.equal((html.match(/Not on sale: payments are not open yet\./g) || []).length, 2);
   assert.ok(!html.includes('On sale in the bot now'));
@@ -356,10 +356,35 @@ test('the page carries no price of its own', () => {
   const page = fs.readFileSync(path.join(PUBLIC, 'pricing.html'), 'utf8');
   const script = fs.readFileSync(path.join(PUBLIC, 'js', 'pricing-model.js'), 'utf8');
   for (const src of [page, script]) {
-    assert.ok(!/\b(750|2,?000|2,?500)\b/.test(src), 'a price written into the page');
+    assert.ok(!/\b(1,?000|2,?000|2,?500)\b/.test(src), 'a price written into the page');
   }
   // The other arm: the same page shows the bot's price once it is read.
-  assert.ok(model.listHtml(model.readPriceList(LISTS.payments_off)).includes('750'));
+  assert.ok(model.listHtml(model.readPriceList(LISTS.payments_off)).includes('1,000'));
+});
+
+test('the free trial is the bot\'s: named while it is offered, and only then', () => {
+  assert.equal(LISTS.open.trial_days, 7, 'the fixture is the bot\'s own list');
+  const open = model.listHtml(model.readPriceList(LISTS.open));
+  assert.ok(open.includes('Try Pro free for 7 days, once per member: send /upgrade trial in the bot.'));
+  for (const name of ['payments_off', 'price_unreadable', 'adds_nothing']) {
+    assert.equal(LISTS[name].trial_days, null, name);
+    assert.ok(!model.listHtml(model.readPriceList(LISTS[name])).includes('/upgrade trial'), name);
+  }
+  // An older bot sends no key: no trial, never a default one.
+  const older = JSON.parse(JSON.stringify(LISTS.open));
+  delete older.trial_days;
+  assert.equal(model.readPriceList(older).trial_days, null);
+  assert.ok(!model.listHtml(model.readPriceList(older)).includes('/upgrade trial'));
+  // A trial beside closed payments, or a length that is not whole days, is not a reading.
+  const closed = JSON.parse(JSON.stringify(LISTS.payments_off));
+  closed.trial_days = 7;
+  assert.throws(() => model.readPriceList(closed), /trial while payments are off/);
+  for (const bad of [0, -7, 2.5, '7']) {
+    const doc = JSON.parse(JSON.stringify(LISTS.open));
+    doc.trial_days = bad;
+    assert.throws(() => model.readPriceList(doc), /trial_days/, String(bad));
+  }
+  assert.equal(model.viewFor(model.readPriceList(LISTS.open), {}).trial_days, 7);
 });
 
 // ── words ──────────────────────────────────────────────────────────────────

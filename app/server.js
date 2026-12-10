@@ -342,6 +342,11 @@ app.use('/api/incident-pack', require('./routes/incident_pack'));
 // The review-queue write is a name and a short note. This parser runs first
 // for /api/botcheck/submit, so the global parser below skips a body it
 // already parsed, and a payload over 1kb never reaches the handler.
+// Pro by the month, by card (routes/billing.js), off unless
+// STRIPE_BILLING_ENABLED. Before the 1mb parser: the webhook checks Stripe's
+// signature over the raw body, so that parser must never read it first. The
+// router has its own parsers (raw for the webhook, 1kb JSON for checkout).
+app.use('/api/billing', require('./routes/billing'));
 app.use('/api/botcheck/submit', express.json({ limit: '1kb' }));
 app.use('/api/botcheck/submit', require('./routes/botcheck_submit').rejectOversized);
 app.use(express.json({ limit: '1mb' })); // Cap payload size

@@ -40,7 +40,7 @@ from bot.utils.user_store import SELF_ADMISSION_ROLE, UserStore  # noqa: E402
 #: Regenerate with ``python3 tests/test_the_price_list_is_what_upgrade_charges.py``.
 FIXTURE = REPO / "app" / "test" / "fixtures" / "pricing_lists.json"
 STARS_ENV = ("STARS_PAYMENTS_ENABLED", "STARS_PRO_PRICE", "STARS_ELITE_PRICE",
-             "STARS_PERIOD_DAYS")
+             "STARS_PERIOD_DAYS", "STARS_TRIAL_DAYS")
 
 
 @pytest.fixture(autouse=True)
@@ -67,14 +67,14 @@ def _ladder(enforced=True, basic_cap=5, stake=False):
 # ── the price of a tier ────────────────────────────────────────────────────
 
 def test_an_unset_price_is_the_placeholder():
-    assert stars.PLACEHOLDER_STARS == {"pro": 750, "elite": 2000}
-    assert stars.price("pro") == 750 and stars.price_source("pro") == "placeholder"
+    assert stars.PLACEHOLDER_STARS == {"pro": 1000, "elite": 2000}
+    assert stars.price("pro") == 1000 and stars.price_source("pro") == "placeholder"
     assert stars.price("elite") == 2000 and stars.price_source("elite") == "placeholder"
 
 
 def test_an_empty_price_is_the_placeholder_too(monkeypatch):
     monkeypatch.setenv("STARS_PRO_PRICE", "   ")
-    assert stars.price("pro") == 750 and stars.price_source("pro") == "placeholder"
+    assert stars.price("pro") == 1000 and stars.price_source("pro") == "placeholder"
 
 
 def test_a_set_price_replaces_the_placeholder(monkeypatch):
@@ -138,7 +138,7 @@ def test_with_the_switch_on_the_placeholders_are_what_is_charged(monkeypatch):
     monkeypatch.setenv("STARS_PAYMENTS_ENABLED", "true")
     assert stars.payments_on() is True
     assert [(o["tier"], o["stars"]) for o in stars.offers(_ladder())] == [
-        ("pro", 750), ("elite", 2000)]
+        ("pro", 1000), ("elite", 2000)]
 
 
 def test_with_both_prices_unreadable_the_switch_sells_nothing(monkeypatch):
@@ -151,7 +151,8 @@ def test_with_both_prices_unreadable_the_switch_sells_nothing(monkeypatch):
 
 # ── the price list ─────────────────────────────────────────────────────────
 
-PRICE_LIST_KEYS = {"currency", "period_days", "payments_on", "tiers", "never_sold"}
+PRICE_LIST_KEYS = {"currency", "period_days", "payments_on", "tiers", "never_sold",
+                   "trial_days"}
 TIER_KEYS = {"tier", "name", "stars", "price_source", "benefits", "on_sale", "not_on_sale"}
 
 
@@ -169,7 +170,7 @@ def test_the_price_list_carries_exactly_what_the_page_renders(monkeypatch):
     for row in doc["tiers"]:
         assert set(row) == TIER_KEYS
     pro, elite = _rows(doc)["pro"], _rows(doc)["elite"]
-    assert (pro["name"], pro["stars"], pro["price_source"]) == ("Pro", 750, "placeholder")
+    assert (pro["name"], pro["stars"], pro["price_source"]) == ("Pro", 1000, "placeholder")
     assert (elite["name"], elite["stars"], elite["price_source"]) == ("Elite", 2500, "set")
     assert pro["on_sale"] is True and pro["not_on_sale"] is None
     assert pro["benefits"] == stars.benefits(_ladder(), "pro")
@@ -178,7 +179,7 @@ def test_the_price_list_carries_exactly_what_the_page_renders(monkeypatch):
 def test_the_price_list_says_why_a_tier_is_not_on_sale(monkeypatch):
     off = _rows(stars.price_list(_ladder()))
     assert off["pro"]["on_sale"] is False and off["pro"]["not_on_sale"] == "payments_off"
-    assert off["pro"]["stars"] == 750, "the price is shown while payments are off"
+    assert off["pro"]["stars"] == 1000, "the price is shown while payments are off"
 
     monkeypatch.setenv("STARS_PAYMENTS_ENABLED", "true")
     monkeypatch.setenv("STARS_PRO_PRICE", "abc")
@@ -379,7 +380,7 @@ def test_the_upgrade_invoice_charges_the_listed_price(tmp_path, monkeypatch):
     listed = {r["tier"]: r["stars"] for r in stars.price_list(_ladder())["tiers"]}
     charged = {stars.parse_payload(i["payload"])["tier"]: i["prices"][0].amount
                for i in invoices}
-    assert charged == listed == {"pro": 750, "elite": 2000}
+    assert charged == listed == {"pro": 1000, "elite": 2000}
 
 
 # ── the website reads what the bot makes ───────────────────────────────────

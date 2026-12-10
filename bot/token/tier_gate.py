@@ -9,9 +9,11 @@ until :func:`tiers_enforced` (``TIER_GATE_ENABLED``, or the token gate), and
 
 The token half maps an on-chain **$RCLAW** balance/stake to an access tier and
 uses it to gate premium features across two tiers: `pro` for per-call analysis (/scalp
-/intraday /swing /deepscan /patterns /analyze) and `elite` for research-grade
-work (/backtest /walkforward /optimize /learn). Safety commands — /halt,
-risk, portfolio, whynot — are in NEVER_GATED and can never be sold. It is modeled
+/intraday /swing /deepscan /patterns /analyze /quant), the per-pair table of
+/signals and arming a new custom alert, and `elite` for research-grade work
+(/backtest /walkforward /optimize /learn). Safety commands — /halt, risk,
+portfolio, whynot — are in NEVER_GATED and can never be sold; paper trading,
+the basic alerts and the free signal pushes are in ALWAYS_FREE_COMMANDS. It is modeled
 on :mod:`bot.core.onchain`: **completely inert unless explicitly enabled AND
 configured**, no import-time side effects, and fail-open on infrastructure
 errors so an RPC hiccup never locks a user out.
@@ -110,6 +112,14 @@ _DEFAULT_FEATURE_MIN_TIER: dict[str, str] = {
     # buys MINUTES (backtest, walk-forward, optimize). Seconds of in-process
     # modelling is what `pro` means on this ladder, so that is where it sits.
     "quant_analyze": "pro",
+    # The FULL scorecard: /signals's per-pair table. The totals line, its
+    # basis and its span stay on everyone's card; only the breakdown is Pro.
+    "full_scorecard": "pro",
+    # Arming a new custom alert ("tell me when BTC drops below 100k"), in the
+    # website's one alert store, which Telegram /price_alert and the
+    # dashboard panel both write (WEBSITE_GATED). Listing and deleting alerts,
+    # and every alert already armed, stay free.
+    "custom_alerts": "pro",
     # elite — minutes of compute, the most expensive things this bot does
     "run_backtest": "elite",
     "walk_forward": "elite",
@@ -256,7 +266,34 @@ FEATURE_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
     "walk_forward": (("walkforward", "walkforward"),),
     "optimize": (("optimize", "optimize"),),
     "learning": (("learn", "learn"),),
+    "full_scorecard": (("signals", "scan"),),
+    "custom_alerts": (("price_alert", "price_alert"),),
 }
+
+#: The part of a command a feature sells, for a feature that gates part of a
+#: command rather than the whole of it. /signals answers every member and Pro
+#: adds its per-pair table; /price_alert lists and deletes for every member and
+#: Pro adds arming. A card that printed the bare command under Pro would tell a
+#: Basic member that /signals is not theirs.
+FEATURE_PART: dict[str, str] = {
+    "full_scorecard": "the per-pair table",
+    "custom_alerts": "arming a new alert",
+}
+
+#: Features enforced on the website rather than in a handler here, and the
+#: file that asks (``GET /gateway/tier/check``). The coverage test finds the
+#: handler sites by their gate call; a feature whose door is the website's is
+#: named here instead, and the test reads that the file asks for it.
+WEBSITE_GATED: dict[str, str] = {
+    "custom_alerts": "app/lib/alerts.js",
+}
+
+#: Commands that stay free at every tier, by product decision rather than
+#: safety (that is NEVER_GATED): paper trading, the basic alerts and the
+#: switch for the proactive pushes, which carry the free signal pushes. No
+#: feature on the ladder names one, and none of their handlers asks the gate
+#: (tests/test_pro_gates_what_it_says_and_free_stays_free.py).
+ALWAYS_FREE_COMMANDS: frozenset[str] = frozenset({"paper", "trade", "alerts", "watch"})
 
 
 def _role_allows(users, uid, permission: str) -> bool:
@@ -326,7 +363,10 @@ def plan_ladder(users=None, uid=None, *, role: Optional[str] = None) -> dict:
             else:
                 commands = [c for c, _perm in pairs]
             if commands:
-                unlocks.append({"feature": f, "commands": commands})
+                row = {"feature": f, "commands": commands}
+                if f in FEATURE_PART:
+                    row["part"] = FEATURE_PART[f]
+                unlocks.append(row)
         tiers.append({
             "tier": tier,
             "name": TIER_NAMES.get(tier, tier),

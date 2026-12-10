@@ -144,6 +144,16 @@ def _tap(role, *, can_live, is_admin, live, owner_tag=UID, paper_sink=None,
         def get(self, tid):
             return {"role": role, "authorized": True}
 
+        def stripe_checkout_refusal(self, member):
+            """No subscription is sold in this suite: the website's card billing is
+            driven against the real store in
+            test_a_stripe_subscription_holds_pro_and_nothing_else.py."""
+            return "no_member"
+
+        def apply_stripe_sync(self, member, **_kw):
+            """No Stripe event reaches this suite (see the same file)."""
+            return {"ok": False, "reason": "no_member"}
+
         def has_permission(self, tid, perm):
             perms = ROLE_PERMISSIONS[role]
             return perm in perms or "*" in perms
