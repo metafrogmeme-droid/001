@@ -159,6 +159,16 @@ router.post('/webhook', billingOn, express.raw({ type: () => true, limit: '256kb
     }
     const reason = reasonOf(r && r.data);
     if (r && r.status === 200) return res.json({ received: true, reason });
+    // Final answers: a body the bot can never apply (400), no such member
+    // (404), a second subscription (409), or a member its guard no longer
+    // authorises (403). Acknowledged and logged, so Stripe does not retry
+    // for three days. A rate limit (429) or anything else is retried.
+    if (r && r.status === 403) {
+      const why = reasonOf({ reason: r.data && r.data.error });
+      console.error('stripe webhook: %s for %s was refused by the bot (%s)',
+        read.sync.event_id, read.sync.subscription, why);
+      return res.json({ received: true, reason: why });
+    }
     if (r && (r.status === 400 || r.status === 404 || r.status === 409)) {
       console.error('stripe webhook: %s for %s was not applied by the bot (%s)',
         read.sync.event_id, read.sync.subscription, reason);

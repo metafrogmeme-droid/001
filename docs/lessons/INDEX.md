@@ -112,713 +112,713 @@ about to change before changing it.
 - L6742: A SIZE NOBODY REPORTED CLEARS EVERY CAP THERE IS
 - L6751: THE ONE RULE THAT READ `None` CORRECTLY SAID IT BADLY — `app/test/collapsed_row_is_a_label_and_a_value.smoke.test.js`, `app/test/cross_yield_reports_what_it_was_told.test.js`, `tests/command_gates.py`, `tests/test_an_unreported_lockup_is_not_a_recallable_route.py`
 - L6899: `/funding` WAS THIS FILE'S OPENING EXAMPLE, WITH A REMEDY ATTACHED
-- L7053: AND THE COROLLARY SWEEP FOUND THE THIRD NOUN, HALF-BUILT
-- L7087: AND THE NORTH STAR'S OWN COUNT HAD ROTTED UNDER ITS OWN LIST — `tests/test_the_bot_can_say_what_it_does.py`, `tests/test_the_credential_writes_have_their_own_permission.py`, `tests/test_the_income_map_counts_its_own_list.py`, `tests/test_the_session_timeout_covers_what_it_claims.py`, `tests/test_the_tier_gate_is_asked_about_a_feature.py`
-- L7225: "USES FAIL-CLOSED SEMANTICS MATCHING `_load_state`" OVER A BODY WITH NO `try` AND SIX DEFAULTS THAT ARE EACH THE REASSURING ANSWER
-- L7242: THE SIBLING IN THE SAME FAMILY ALREADY REFUSES
-- L7272: THE DRIVE CAUGHT A DEFECT IN THE FIX THAT WOULD HAVE HALTED EVERY BOOT
-- L7280: AND THE CROSS-ACCOUNT CARD MAKES THE SAME CLAIM ABOUT THE SAME STATE
-- L7292: THE STAKES ARE SET ONE MODULE OVER
-- L7316: AND THE EXPOSURE WAS A PARTIAL TOTAL PRINTED AS WHOLE
-- L7331: THE EQUITY CLAIM IN MY OWN SCOPE NOTE DID NOT SURVIVE DRIVING — `tests/test_a_risk_state_nobody_read_is_not_a_safe_one.py`
-- L7365: AND THE SWEEP FROM THERE FOUND A HARD CAP PASSING ON MARGIN NOBODY READ
-- L7489: AND THE FULL GATE REFUSED THE SLICE ON A GUARD WHOSE BOUNDARY WAS A CHARACTER COUNT
-- L7503: AND THE CAP IT ENFORCED SAID THE SAME THING TO A $200 ACCOUNT AND A $20,000 ONE
-- L7515: THE RESERVE WAS THE SHARPEST OF THE FOUR, BECAUSE IT READS LIKE A PERCENT AND IS NOT ONE
-- L7525: THREE BASES, AND THE UNREAD ONE NEVER MOVES A BOUND IN EITHER DIRECTION
-- L7549: THE BALANCE IS READ ONCE PER ORDER AND THE FLAT FIGURES ARE THE CALLER'S — `tests/conftest.py`
-- L7642: THE TENTH WAS A `path:line` BLOCK, AND A GENERATOR IS THE WHOLE DIFFERENCE
-- L7667: THE REDUCTION REACHED THE NUMBER THAT CANCELS OUT
-- L7686: AND THE SENTENCE ASSERTED ITS OWN `≤`
-- L7715: THE HARNESS STUBBED THE FUNCTION UNDER TEST — `tests/leverage_drive.py`
-- L7723: SEVEN PINS ASSERTED A SPELLING AND BROKE ON A RENAME WHILE THEIR PROPERTY HELD — `tests/test_the_venue_gets_the_capped_leverage.py`
-- L7772: THE ORDER SENT TO THE VENUE WAS NOT THE ORDER THE CAPS AND THE LEVERAGE CHECKED, TWO WAYS — `tests/test_the_placed_order_is_the_checked_order.py`
-- L7822: A SCALP THAT ENTERED BY LIMIT TRAILED, ALTHOUGH ITS STRATEGY SAYS IT MUST NOT — `tests/test_a_trail_starts_only_where_its_strategy_trails.py`
-- L7838: A PARTIAL CLOSE WHOSE ORDER CALL RAISED WAS SENT AGAIN, AND A STOP MOVE THE VENUE REFUSED WAS NEVER ASKED FOR AGAIN — `tests/test_a_ladder_stage_is_neither_repeated_nor_left_half_done.py`
-- L7918: A VWAP REVERSION WAS CLOSED ON ITS OWN ENTRY, AND THAT WAS MOST OF THEM — `tests/test_a_vwap_reversion_is_not_closed_on_its_own_entry.py`
-- L7946: THE TRAIL DISTANCE EACH STRATEGY DECLARES REACHES NO POSITION — `tests/test_a_strategy_trail_distance_is_what_the_trail_reads.py`
-- L7978: MAIN WAS RED ON TEN TESTS, AND TWO OF THEM WERE A FLAG READ AS A CONFIDENCE — `tests/test_calibration_change1_gates.py`, `tests/test_chat_vision_unavailable.py`
-- L7998: THE RESEARCH DOSSIER PUBLISHED THE OPERATOR'S REALIZED P&L IN DOLLARS, PER COIN, TO ANONYMOUS CALLERS — `app/test/arena_reads_a_signal_in_the_exchange_spelling.test.js`, `app/test/daily_rune_reads_the_current_season.test.js`, `app/test/leaderboard_return_is_on_the_accounts_own_basis.test.js`, `app/test/research_track_record_carries_no_dollar.test.js`, `app/test/status_reads_the_database.test.js`
-- L8081: A HAND-TYPED TICKET WAS PUBLISHED AS "RUNECLAW SIGNAL · AI-GENERATED · CONFIDENCE 100%", AND SIX MORE SCHEDULED MESSAGES READ THE WRONG BOOK OR NONE — `tests/test_the_scheduled_posts_say_whose_book_they_read.py`
-- L8182: THE SCAN CARD'S ✅ PLACED A TRADE THE CARD NEVER SHOWED — `tests/test_a_null_candle_is_a_missing_series.py`, `tests/test_a_row_without_the_blend_is_not_a_calibration_sample.py`, `tests/test_a_scan_button_places_what_the_card_shows.py`, `tests/test_pro_scan_grades_and_publishes_what_it_measured.py`, `tests/test_the_analyze_ladder_keeps_sub_dollar_precision.py`
-- L8316: THE TIME-STOP ALERT READ FOUR HOURS NOTHING ELSE READ, AND TOLD HOLDERS TO CLOSE BY HAND A POSITION THE BOT CLOSES BY ITSELF
-- L8383: THE MORNING BRIEF COUNTED A RESTING ORDER AS AN OPEN POSITION, AND IN LIVE MODE IT COULD PRINT A PAPER ONE
-- L8396: A CLOSE THAT DID NOT HAPPEN WAS HEADED "CLOSED", SENT TO THE MODEL AS "TRADE_CLOSED", AND POSTED PUBLICLY AS A TRADE RESULT — `tests/test_lint_type_ratchets.py`, `tests/test_the_time_stop_alert_reads_the_plan.py`
-- L8438: A MERGE KEPT A STALE TOTAL, AND NO GATE COMPARED THE TWO — `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`
-- L8451: AND THE SAME REBASE MERGED TWO COPIES OF ONE GUARD, CLEANLY
-- L8481: A GUARD FOR THIS EXACT CLAIM ALREADY EXISTED, AND EIGHTEEN INSTANCES LIVED INSIDE ITS STATED LIMITS — `tests/default_comments.py`, `tests/test_flag_prose_matches_default.py`
-- L8529: AND READING THE OLD GUARD FIXED A GAP IN THE NEW ONE
-- L8536: A BLOCK THAT CLAIMS BOTH IS ITS OWN FINDING
-- L8558: AND THE OLD GUARD'S FIRST ASSERTION PASSED BY ACCIDENT OF A LINE BREAK
-- L8567: NO BASELINE — `tests/default_comments.py`, `tests/test_a_comment_names_the_default_the_flag_has.py`
-- L8576: AND THE FILE AN OPERATOR ACTUALLY READS WAS THE THIRD CLAIM SITE, WITH TWELVE OF THEM — `tests/test_a_comment_names_the_default_the_flag_has.py`
-- L8623: AND THE OPERATOR SAID "YES TO ALL", AND THE NEXT THREE FINDINGS WERE IN THE FIX'S OWN NEIGHBOURHOOD — `tests/test_a_fit_counted_under_an_older_rule_is_refit.py`, `tests/test_a_limit_idea_meets_the_reward_risk_minimum.py`, `tests/test_setup_expectancy_is_tested_before_it_is_ready.py`, `tests/test_the_analyze_card_says_why_this_analysis_declined.py`, `tests/test_the_calibrator_trains_on_what_was_measured.py`
-- L8725: THREE READERS TOOK THE CURVE'S FLAG FOR THE CURVE — `tests/test_a_fitted_curve_is_applied_once_and_only_when_fitted.py`
-- L8759: THE THESIS PROMPT ASKED FOR EIGHT KEYS AND THE BOT READS THREE — `tests/test_the_thesis_prompt_asks_for_what_is_read.py`
-- L8776: A CARD SHOWED A HOLD TIME AND NOTHING ABOUT THE CLOCK IT RAN AGAINST
-- L8793: ADOPTION GAVE A POSITION NOBODY ASSIGNED A STRATEGY THE DEFAULTS, AND THE DEFAULTS CLOSED IT
-- L8807: AND THE UNTRACKED BRANCH OF THE DETAILS BUTTON SET A FLAG NOTHING READ — `tests/test_a_position_card_states_its_time_exits.py`
-- L8818: A WIN COUNT FLATTERS A SETUP THAT LOSES MONEY, AND THE CARD HAD ONLY THE COUNT
-- L8841: THE JOURNAL'S LOADER SWALLOWED A FAILED READ — `tests/test_a_setups_record_is_its_net_r_per_trade.py`
-- L8853: AND THE NUDGE RAISED CONFIDENCE ON SETUPS WHOSE RECORD SAID NOT TO — `tests/test_the_nudge_needs_a_setup_that_made_money.py`
-- L8876: THE 16-HOUR "WHATEVER THE R" LIMIT WAS MEASURED, NOT CHANGED
-- L8887: TWO GATES FAILED THE FIRST FULL RUN OF THIS BRANCH, AND NEITHER WAS A REGRESSION IN WHAT THEY GUARD
-- L8900: THE PARITY CARD COMPARED LIVE AGAINST A BENCHMARK ITS OWN DOCUMENT HAD RETRACTED TWICE, AND ASKED A QUESTION IT HELD THE NUMBERS TO ANSWER
-- L8930: TWO VERDICTS, MADE BY THE CODE FROM FIGURES THE CARD ALREADY HELD
-- L8948: ELEVEN EXECUTION ABORTS WERE IN THE STRATEGY'S WIN RATE — `tests/test_the_parity_card_reads_the_benchmark_on_record.py`
-- L9024: A TICKER-PRICED CLOSE SAID "EXCHANGE HISTORY UNAVAILABLE" 175 TIMES AND NEVER WHY — `tests/test_a_ticker_priced_close_says_why.py`
-- L9145: A 0.58 IDEA AND A 0.92 IDEA WERE SIZED IDENTICALLY, AND SET TO THE SAME LEVERAGE, ON EVERY ACCOUNT WITHOUT A KELLY ESTIMATE
-- L9209: BOTH HALVES DEFAULT OFF AND SHADOW WHEN OFF
-- L9246: WHAT THE TRACE CANNOT SEE IS SAID, AND A SCAN KEEPS IT FROM BEING THE ORDINARY READING — `tests/test_the_ladder_shadow_is_readable.py`, `tests/test_trade_quality_chooses_size_and_leverage.py`
-- L9421: ONE LEDGER, TWO RECORDS
-- L9438: AND THE FULL GATE REFUSED THE SLICE ON A STAND-IN THAT SPELLED THREE PARAMETERS — `tests/test_the_bounds_shadow_is_readable.py`
-- L9471: "BECAUSE A `RiskEngine` CARRIES NO USER ID" WAS FILED, REPEATED TWICE, AND FALSE — `tests/test_the_ladder_shadow_is_readable.py`
-- L9536: A CONFIDENCE NOBODY COULD READ WAS THE MAXIMUM CONFIDENCE, AND THE READING THAT REFUSES IT WAS ALREADY IN THE TREE
-- L9559: `THESIS_JSON_SCHEMA` BOUNDS THE RANGE AND DOES NOT BIND ON A STOCK DEPLOY
-- L9583: THE READING ALREADY EXISTED, AND THE CLAMP LAUNDERED THE VALUE SO IT COULD NEVER FIRE
-- L9631: THE THIRD SITE IS DARK, AND THE RATCHET STRUCTURALLY CANNOT SEE IT
-- L9656: A CORPUS WHERE EVERY CONFIDENCE IS IN RANGE CANNOT TELL A CLAMP FROM A READING
-- L9685: AND THE GUARD WAS ONE LAYER TOO LATE
-- L9724: THE FOURTH COPY WAS CALLED A BACKSTOP AND WAS THE DEFECT — `tests/test_an_unreadable_confidence_is_not_the_maximum.py`
-- L9764: A STAMPED CONFIDENCE WAS A LICENCE TO SKIP THE HUMAN WHO HAD JUST BEEN ASKED
-- L9777: THE READING ALREADY EXISTED AND THE EXECUTION GATE WAS THE ONE CALLER THAT DID NOT ASK IT
-- L9787: IT IS NOT A SOURCE LIST, AND THE ANALYZER IS WHY
-- L9796: AND MY OWN DOCSTRING OVERSTATED ITS COVERAGE IN THE COMMIT THAT ADDED IT
-- L9807: THE UNREADABLE HALF IS A BACKSTOP AND SAYS SO
-- L9815: "ON THE NEXT TICK" WAS THE TEMPTING MISREADING AND IT DECIDES WHAT A FIXTURE HAS TO DO
-- L9826: A SCAN COULD NOT SEE THE TICK'S HALF, AND THE MUTATION THAT PROVED IT KEPT THE CALL
-- L9835: THREE WRITTEN CLAIMS WERE FALSE UNTIL THE FIX, AND THE FIX IS WHAT MAKES THEM TRUE
-- L9848: AND THE GUARD FOR EXACTLY THAT CLASS DECLINES IT TWICE OVER — `tests/default_comments.py`
-- L9861: WHAT THE READING CANNOT SEE IS STATED ON IT — `tests/test_a_hand_typed_ticket_is_not_auto_confirmed.py`
-- L9892: AND THE DOOR ONE SOURCE OVER WAS OPEN, WITH A COMMENT FOUR LINES ABOVE IT SAYING IT WAS SHUT
-- L9920: THE URGENT HALF WAS AT A SITE THE NOTE DID NOT NAME, AND IT NEEDED NO RACE
-- L9930: THE GUARD FOR IT WAS ONE FILE SHORT, AND ITS CLAIM IS WHAT GAVE IT AWAY
-- L9941: THE CONSTANTS WERE SPELLED THREE TIMES IN ONE FILE AND I KNEW ABOUT TWO
-- L9948: A SECOND CARRIER CANNOT ARRIVE SILENTLY
-- L9965: AND #422's OWN TEST HAD PINNED THIS AS THE CONTRACT — `tests/test_a_drift_re_offer_is_not_auto_confirmed.py`
-- L9979: "IT MUST BE RE-DRIVEN BEFORE ANYTHING IS SEQUENCED OFF IT" WAS RIGHT TO DEMAND THE DRIVE AND WRONG ABOUT WHAT IT WOULD FIND
-- L9992: AND THE SAME WALK FOUND A SECOND DOCUMENT COUNT THAT REALLY WAS STALE, WITH THE PRODUCT'S OWN CARD CONTRADICTING IT
-- L10002: THAT IS THE WHOLE OF WHAT LAYER 0 CAN HONESTLY MEAN HERE — `tests/test_the_income_map_census_is_the_one_a_walk_returns.py`
-- L10021: THE GUARD OVER THE LIVE-TRADE GATE WAS SATISFIED BY ITS OWN COMMENT, AND IT COVERED ONE DOOR OF SEVEN
-- L10045: A LIST OF THE THREE SITES SOMEBODY NAMED IS THE TEN-OF-ELEVEN SHAPE
-- L10077: AND THE GUARDIAN VERDICTS DROPPED WHAT THEY COULD NOT PRICE, THEN SEALED THE RESULT AS THE BOOK'S — `tests/test_a_guardian_verdict_says_what_it_could_not_price.py`, `tests/test_every_confirm_trade_door_is_gated.py`
-- L10219: THE THIRD READER OF THE BOOK WAS THE EMERGENCY EXIT, AND THE COMMENT TWELVE LINES ABOVE THE DEFECT DESCRIBED IT AS FIXED
-- L10232: THE INPUT IS ORDINARY AND SURVIVES RESTARTS
-- L10247: THE PARTIAL CASE IS THE DANGEROUS ONE, BECAUSE IT LOOKS LIKE A WORKING CARD
-- L10253: THREE FACTS, THREE DOCUMENTS
-- L10260: TWO SPELLINGS OF UNKNOWN IN ONE DOCUMENT WOULD BE THE SECOND-COPY SHAPE
-- L10297: THE GUARDIAN CONSOLE GOT IT FOR FREE, WHICH IS THE BOUNDARY ARGUMENT DOING ITS WORK — `tests/test_an_unpriceable_book_is_not_a_flat_one.py`
-- L10330: AND THE FOURTH READER WAS THE ONE WHOSE DOCSTRING CALLED ITSELF THE SIBLING THAT WAS MISSED
-- L10353: AND THE FIRST DRAFT OF THIS PARAGRAPH CLAIMED A PATH THAT DOES NOT REACH IT — `tests/test_a_sentry_says_what_it_could_not_price.py`
-- L10433: A VIEWER CLOSED THE OPERATOR'S LIVE POSITION BY TAPPING THE BUTTON THE PRODUCT HANDED THEM
-- L10454: THE MAP WAS UNREADABLE FROM OUTSIDE THE METHOD, WHICH IS WHY NOTHING NOTICED
-- L10464: IT DOES NOT REOPEN THE OWNER-TAG DECISION, AND THE DISTINCTION IS THE WHOLE ARGUMENT
-- L10478: TWO GATES, BECAUSE TWO THINGS WERE MISSING, AND THE WEAKER ONE IS DELIBERATE
-- L10491: TWO REFUSALS, BECAUSE THEY ARE TWO FACTS WITH TWO REMEDIES
-- L10496: ONE ROW IS NOT THE CLASS
-- L10509: AND MOVING THE MAP EXPOSED A ROW THAT HAD BEEN ACQUITTED BY ACCIDENT
-- L10529: TWO GUARDS PINNED A SPELLING AND BROKE ON THE MOVE WHILE THEIR PROPERTY HELD — `tests/test_a_close_button_needs_a_permission.py`
-- L10587: AND THE DETAILS BUTTON ONE BRANCH UP READ THE OPERATOR'S ACCOUNT FOR WHOEVER TAPPED IT — `tests/test_the_details_button_reads_the_callers_account.py`
-- L10649: AND A PER-USER ACCOUNT'S CLOSE WAS PUBLISHED AS THE AGENT'S OWN TRADE — `tests/test_a_close_reaches_whoever_holds_the_position.py`
-- L10732: AND THAT COOLDOWN WAS THE AGENT'S, AND THE PER-ACCOUNT ONE ALREADY EXISTED
-- L10756: THE LARGER FINDING WAS IN THE PAPER HALF: PRACTICE WAS SIZING REAL TRADES — `tests/test_a_loss_cools_only_the_account_that_took_it.py`
-- L10815: THE API BRIDGE'S EMERGENCY STOP HALTED A COPY, AND THE BOT KEPT TRADING
-- L10840: THE GUARD FOR THE SECOND ONE EXISTED AND GUARDED THE PATH PRODUCTION DOES NOT TAKE — `tests/test_a_reader_records_nothing_the_bot_owns.py`, `tests/test_the_bridge_is_a_reader_of_the_bots_state.py`
-- L10922: AND THE BRIDGE WAS NOT THE ONLY ONE — `tests/test_only_the_bot_writes_its_state.py`
-- L10969: A PERSON WHO TRADED TWO VENUES HAD ONE BOOK, AND THE SECOND VENUE ERASED THE FIRST — `tests/test_one_user_one_venue_one_book.py`
-- L11035: A FLAT BOOK CAME BACK FROM THE BACKUP ON EVERY RESTART — `tests/test_a_restart_does_not_bring_back_a_closed_position.py`, `tests/test_live_account_breakers.py`, `tests/test_recovered_from_closing_dedup.py`
-- L11106: ONE PERSON'S UNCONFIRMED TICKET PAUSED THE ENGINE FOR EVERY ACCOUNT — `tests/test_a_persons_pending_idea_is_not_the_engines.py`
-- L11151: A REFUSAL WAS ANNOUNCED "✅ EXECUTED" AND POSTED PUBLICLY AS A TRADE — `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_the_balance_view_is_never_somebody_elses.py`
-- L11228: THE CORRELATION CAPS BOUND EVERY BACKTEST AND NO LIVE ENTRY — `tests/test_the_live_risk_gates_read_the_live_book.py`
-- L11321: A RESTART LIFTED THE GOVERNOR'S PAUSE — `tests/test_a_restart_does_not_lift_the_governor.py`
-- L11342: A TRAILING MOVE ON A UTA ACCOUNT SPLIT ONE ORDER INTO TWO NAMES — `tests/test_a_uta_stop_move_keeps_one_combined_order.py`
-- L11359: THREE READERS ASKED FOR THE PLAN TABLE AND WERE HANDED THE REGULAR ONE — `tests/test_the_plan_listing_reaches_the_plan_table.py`
-- L11396: ONE /risk CARD SAID "CLEAR" ABOVE "BLOCKING NEW ENTRIES", AND BOTH WERE TRUE OF A DIFFERENT ACCOUNT — `tests/test_a_card_reads_the_callers_own_breaker_and_drawdown.py`
-- L11440: A REDUCTION THE CAP TOOK BACK WAS PRINTED AS A REDUCTION — `tests/test_a_reduction_the_cap_takes_back_is_not_a_reduction.py`
-- L11470: THE FLAT MARGIN'S DOCSTRING PROMISED A BOUND ITS CODE DID NOT CHECK — `tests/test_the_flat_margin_passes_the_risk_gate.py`
-- L11489: "NO LIVE SIGNAL MATCHES" WAS PRINTED FROM A QUERY THAT FAILED — `app/test/arena_seasons.test.js`, `app/test/copy_picks_say_what_they_could_not_read.test.js`
-- L11514: THE VAR GATE PRICED A $200 LIVE ACCOUNT AS A $10,000 ONE HOLDING NOTHING, AND THE THREE READS FILED BESIDE IT WERE EACH WHAT THE RECORD SAID — `tests/test_a_classic_stop_is_cancelled_in_the_plan_table.py`, `tests/test_the_adaptive_threshold_reads_the_record_of_its_mode.py`, `tests/test_the_var_gate_and_kelly_read_the_live_record.py`
-- L11648: THE GOVERNOR PAUSED LIVE TRADING, EVERY CARD SAID "ACTIVE", AND NOTHING COULD EVER LIFT IT — `tests/test_a_governor_pause_says_so_and_can_end.py`
-- L11719: A PAUSE CAN ALSO BE CLEARED BY HAND NOW, AND "CLEARED" HAD TO MEAN SOMETHING THAT SURVIVES A BOOT — `tests/test_resume_and_reset_clear_the_governor_pause.py`
-- L11777: THE WEB'S CONFIRM ANSWERED EVERY REFUSAL 200, AUDITED IT OK, AND THE PAGE TOASTED IT GREEN
-- L11800: ONE READING IN THE BROWSER TOO
-- L11811: THE WEB-LIVE GATE DECIDED WHO MAY TRADE AND NEVER ASKED WHOSE ACCOUNT
-- L11826: AND THE 2FA STEP-UP FAILED OPEN ON EVERY ANSWER IT COULD READ — `app/test/trade_confirm_reads_placed.test.js`, `app/test/webtrade_stepup_probe_fails_safe.test.js`, `tests/test_a_refused_web_confirm_is_not_a_confirmed_trade.py`, `tests/test_the_web_live_gate_needs_the_users_own_account.py`
-- L11855: THE ENVELOPE'S CEILINGS BOUND EVERY TRADE AND NO TRANSFER, AND EVERY ON-CHAIN PRODUCER ASKS AS A TRANSFER — `tests/test_a_revoke_that_did_not_land_says_so.py`, `tests/test_a_sign_request_is_authorized_on_what_it_signs.py`, `tests/test_an_empty_env_is_not_the_process_env.py`, `tests/test_the_envelope_caps_bind_an_on_chain_transfer.py`
-- L11939: AN ENTRY PRICE THAT IS NOT ON RECORD WAS PRICED AS ZERO, ON ALL THREE CLOSE PATHS
-- L11971: THE LIVE EXCHANGE SYNC CLOSED THE PAPER BOOK AGAINST THE LIVE VENUE
-- L11980: A ROW WITH NO READABLE SIZE VANISHED, AND ONE SPELLED "n/a" TOOK THE LIST WITH IT
-- L11990: AN ADOPTED LIMIT ORDER CARRIED A GUESSED LEVERAGE UNDER "REAL EXCHANGE DATA ONLY" — `tests/test_a_signature_match_asks_the_venue_before_suppressing.py`, `tests/test_an_adopted_limit_order_records_no_guessed_leverage.py`, `tests/test_an_unread_entry_is_an_unpriced_close.py`, `tests/test_an_unreadable_position_row_is_counted_not_dropped.py`, `tests/test_the_live_sync_leaves_the_paper_book_alone.py`
-- L12029: THE VENUE MAPPING REACHED THE ORDERS AND NOT THE READS THAT SAY WHAT THEY DID — `tests/test_a_per_user_executor_is_built_only_for_a_driven_venue.py`, `tests/test_a_read_back_asks_the_venue_in_its_own_spelling.py`, `tests/test_the_hyperliquid_probe_refuses_a_key_that_cannot_sign.py`, `tests/venue_symbol_reads.py`
-- L12120: THE ONE VENUE THE BOT TRADES ON WAS THE ONE THE MAPPING SKIPPED, UNDER A RULE THAT SAID NOT TO FIX IT — `tests/test_bitget_reads_the_perp.py`
-- L12168: "CROSSED" WAS BITGET'S WORD FOR CROSS MARGIN, AND HYPERLIQUID READ IT AS ISOLATED — `tests/test_margin_mode_reaches_each_venue_in_its_spelling.py`
-- L12213: THE MODEL WAS TOLD A FIELD WAS NEVER STATED, BESIDE THE VALUE THE VENUE HAD STATED FOR IT — `tests/test_a_venue_read_clears_what_adoption_could_not_read.py`
-- L12256: A LEVEL NOBODY STATED WAS READ AS ALREADY HIT, AND THE BOT CLOSED AN OPERATOR'S OWN ORDER A MINUTE AFTER IT FILLED — `tests/test_an_unstated_level_is_never_hit.py`
-- L12292: ANY LINKED USER'S /link WIPED THE AGENT'S PUBLISHED RECORD, AND THE ROUTE CALLED THAT "SERVER-ENFORCED" — `app/test/a_bot_push_naming_another_account_is_refused.test.js`, `tests/test_a_linked_users_sync_does_not_touch_the_agents_record.py`
-- L12358: `/me` PRINTED `EQUITY $10000.00 · OPEN P&L $0.00 · TRADES 0` FOR EVERY ACCOUNT, FROM THE SAME TABLE — `tests/test_me_shows_no_figure_nobody_recorded.py`
-- L12374: A CLOSED-TRADE FILE THE BOT COULD NOT READ WAS PUBLISHED AS THE AGENT'S WHOLE HISTORY
-- L12395: THE RULE FOR WHAT COUNTS AS A TRADE HAD NEVER RUN ON THE LIVE PATH
-- L12410: THE PUBLIC RECORD NOW SAYS WHAT WINDOW IT COVERS, AND WHAT WINDOW TO KEEP IS FILED AS A DECISION — `app/test/track_record_states_its_window.test.js`, `tests/test_an_unreadable_record_is_not_published_as_the_whole.py`, `tests/test_the_live_record_publishes_only_trades.py`
-- L12439: THE PUBLIC MIND-STREAM TOLD EVERY OPERATOR CLOSE IN DOLLARS, UNDER TWO COMMENTS SAYING THAT WAS ALREADY PUBLIC — `app/test/public_feed_carries_no_dollar.test.js`, `tests/test_the_public_feed_carries_no_dollar.py`
-- L12477: THE ANONYMOUS SCAN DROPPED THE NOTIONAL AND KEPT THE TWO NUMBERS THAT MULTIPLY INTO IT — `app/test/public_scan_carries_no_position_size.test.js`
-- L12500: "THE CALLER TREATS THAT AS UNKNOWN" WAS TRUE WHILE THE CACHE WAS FRESH — `app/test/sync_summary_unread_book_is_not_flat.test.js`, `tests/test_the_scan_says_when_it_read_no_balance_or_book.py`
-- L12546: EVERY CLOSED ROW ON THE SCAN PAYLOAD PUBLISHED AN EXIT OF ZERO — `tests/test_the_scan_publishes_the_exit_the_executor_recorded.py`
-- L12605: FIVE RECORDS WERE ERASED OR BROKEN BY THE READ BEFORE THEM, AND EACH READ SAID NOTHING LOUDER THAN DEBUG
-- L12675: A PAPER BOOK RECOVERED FROM ITS BACKUP REOPENED A CLOSED POSITION, AND NOTHING SAVED AFTER THE RECOVERY SURVIVED THE NEXT RESTART
-- L12691: AND THE PARKED FILE CAME BACK AS A PERSON
-- L12747: A CLOSE THAT WAS CANCELLED LEFT ITS POSITION "CLOSING" FOR GOOD, AFTER ITS STOPS HAD BEEN CANCELLED
-- L12778: AN EMERGENCY STOP WAS ACKNOWLEDGED AS DONE OVER THAT ROW
-- L12793: A FAILING TICK LOOP READ THE STOPS ONCE EVERY TEN MINUTES
-- L12816: A SHUTDOWN RAN A FULL MONITOR PASS ON ITS WAY OUT
-- L12825: THE NIGHTLY SELF-AUDIT ASKED THE MODEL AGAIN ON EVERY TICK OF ITS HOUR — `tests/test_a_cancelled_close_is_not_left_closing.py`, `tests/test_a_failed_self_audit_does_not_retry_every_tick.py`, `tests/test_a_failing_tick_loop_still_watches_the_stops.py`, `tests/test_a_flatten_does_not_skip_a_close_in_flight.py`, `tests/test_a_tap_timeout_does_not_cancel_the_scan.py`
-- L12905: A FILE THAT IS THERE AND WILL NOT READ IS NOT AN EMPTY ONE, AND FIFTEEN STORES READ IT AS EMPTY AND THEN SAVED OVER IT
-- L12939: ONE READING, THREE STATES
-- L12963: WHAT A READER GETS IS DECIDED BESIDE THE READER, NOT IN THE HELPER
-- L13002: THE RULE IS STRUCTURAL, AND IT WAS DRIVEN ON PLANTED SOURCE BEFORE THE REAL TREE — `tests/test_no_json_store_writes_over_a_failed_read.py`
-- L13022: WHAT WAS NOT CHANGED, AND WHY — `tests/test_a_reader_of_an_unreadable_store_fails_closed.py`, `tests/test_an_unreadable_store_is_not_an_empty_one.py`, `tests/test_no_json_store_writes_over_a_failed_read.py`, `tests/test_the_vault_and_three_more_stores_keep_an_unreadable_file.py`
-- L13085: A DRAWDOWN IS ONE ACCOUNT'S EQUITY AGAINST THAT ACCOUNT'S PEAK, AND A `/venue` SWITCH HANDED THE GATE A DIFFERENT ACCOUNT — `tests/test_the_live_drawdown_peak_belongs_to_its_account.py`
-- L13156: A KEY OR CONTROL CHANGE DROPPED A USER'S OPEN POSITIONS FROM THE MONITOR — `tests/test_an_invalidated_executor_is_rebuilt_before_the_monitor_runs.py`
-- L13194: THE PER-PERSON POSITION CAP COUNTED A PRACTICE BOOK NOBODY HAD TRADED — `tests/test_the_person_cap_counts_the_live_books.py`
-- L13261: THE SELF-CRITIQUE COUNTED EVERYBODY'S PRACTICE POSITIONS AS THE HEAT ON A LIVE TRADE — `tests/test_the_critique_counts_the_book_the_trade_opens_on.py`
-- L13295: THE PRACTICE BOOKS WERE RESTORED FROM THE WORKING DIRECTORY, AND THE OPERATOR'S OWN PAPER BOOK WAS RESTORED AS A USER — `tests/test_the_practice_books_restore_from_the_repo_root.py`
-- L13348: A LIMIT-FILL ABORT CARD NAMED NO CAUSE, BOOKED A GUESS AS THE REASON, PRINTED A GROSS PERCENT BESIDE NET DOLLARS, AND TIMED THE HOLD FROM WHEN THE ORDER WAS PLACED — `tests/test_a_limit_entry_is_timed_from_its_fill.py`, `tests/test_an_abort_card_says_why_and_what_it_cost.py`
-- L13459: A TEST THAT SWITCHED LOGGING OFF SWITCHED IT OFF FOR EVERY TEST AFTER IT — `tests/conftest.py`, `tests/test_a_test_that_switches_logging_off_hands_it_back.py`
-- L13491: THE ENGINE CARD BLAMED THE CLOSED-TRADE RECORD FOR A MARK THE VENUE OMITTED — `app/test/engine_card_names_the_unread_source.test.js`, `tests/test_the_engine_card_names_the_source_it_could_not_read.py`
-- L13527: THE BOT'S OWN CLOSE BOOKED A WINNING TRADE AS A LOSS OF THE FEES — `tests/test_an_unstated_fill_profit_is_not_a_break_even.py`
-- L13570: FUNDING IS A COST, THE VENUE STATES IT ON THE ROW THIS BOT ALREADY FETCHES, AND NOTHING READ IT
-- L13587: THE COMMENT OVER THE CALL SAID IT WAS HANDLED
-- L13595: WHICH FIGURE CONTAINS IT IS MEASURED, NOT READ OFF A DOC FOR A SIBLING ENDPOINT
-- L13611: THE RECORDED GROSS WAS THE PRICE MOVE MINUS THE FUNDING, UNDER THE NAME GROSS
-- L13622: A STATED ZERO IS A MEASUREMENT AND AN UNSTATED FUNDING IS NOT ZERO
-- L13634: THE CARD PRINTS IT ONLY WHERE IT BITES
-- L13661: AND THE LEAF WRITTEN TO HOLD THE JUDGEMENT HAD NO PRODUCTION CALLER, WHILE THE RECONCILE KEPT ITS OWN COPY OF IT
-- L13701: THE FOUR WERE THE CABLE
-- L13712: AND THE COMMENT PROMISED A CHECK THAT WAS TWO SPELLINGS OF ONE NUMBER — `tests/test_funding_is_a_cost_the_record_reads.py`
-- L13754: `/performance` HAD THREE WAYS TO SAY SOMETHING FALSE OR NOTHING, AND ONE OF THEM HAD NEVER RUN — `tests/test_the_performance_card_survives_what_it_could_not_read.py`
-- L13788: THE DAILY REPORT WAS THE ALL-TIME RECORD, AND THE PUBLIC CHANNELS WERE SENT IT AS THE DAY'S — `tests/test_the_daily_report_is_the_days.py`
-- L13821: FOURTEEN READERS OF THE CLOSED-TRADE RECORD, AND THREE ASKED WHETHER IT HAD READ — `tests/test_a_local_import_does_not_unbind_a_module_name.py`, `tests/test_every_closed_record_reader_asks_whether_it_read.py`
-- L13908: THE `/risk` CARD DREW ITS LEVERAGE GAUGE FROM A LITERAL `1.0` — `tests/test_the_risk_card_reads_the_leverage_it_shows.py`
-- L13944: ONE MESSAGE, TWO CONFIDENCES — AND THE PICTURE AND ITS CAPTION WERE BUILT IN THE SAME FUNCTION
-- L13971: TWO OF THE FIVE READ A BOOL AS A CONFIDENCE
-- L13983: THE ALERT GATE AND THE PRINTED FIGURE ARE ONE READING NOW
-- L13987: AN ATR QUANTISED ON AN ABSOLUTE GRID IS NOT A READING, AND THE RATIO BESIDE IT CANNOT REVEAL THAT
-- L13997: R:R IS THE FIGURE STRUCTURALLY INCAPABLE OF REVEALING IT
-- L14018: `dict.get` FIRES ITS DEFAULT FOR AN ABSENT KEY AND NEVER FOR A PRESENT ZERO
-- L14026: WHAT A CARD MAY PRINT IS A DIFFERENT QUESTION FROM WHAT A GATE MAY DECIDE
-- L14059: AND THE RULE THAT WAS MEANT TO STOP A SIXTH COPY MISSED THREE OF THE FIVE SURFACES IT WAS WRITTEN FOR, AND TWO OF THE THREE WAYS TO ASK
-- L14090: ONE MODULE READS THE FIELD AND IT IS THE ONE THAT DEFINES IT
-- L14099: AND THE RULE PARSES RAW SOURCE, WHICH IS THIS FILE'S OWN "STRIP COMMENTS FIRST" POINTING THE OTHER WAY — `tests/test_a_collapsed_setup_prints_no_ratio.py`, `tests/test_one_signal_one_confidence.py`
-- L14138: AND THE RULE THAT WIDENING PRODUCED COVERED ONE HALF OF THE PAIR, SO FOUR GATES WENT ON READING THE OTHER
-- L14153: THE FIRST ROW IS THE ONE WITH NO FLAG IN FRONT OF IT
-- L14169: THOSE TWO METHODS EXIST BECAUSE FIVE CALL SITES WROTE THE SAME COMPARISON TWICE AND MYPY COULD NOT NARROW IT
-- L14178: THE PUBLIC CHANNEL WAS PUBLISHING THE CALIBRATED FIGURE
-- L14188: THE RULE COVERS THE TWO SHAPES THE DEFECT TOOK AND NOT "ANY READ"
-- L14198: THE RECEIVER IS JUDGED BY NAME, WHICH OVER-REPORTS BY CONSTRUCTION, AND THE BASELINE IS WHERE THAT IS ANSWERED
-- L14223: AND THE DISPLAY HALF LANDED FROM SOMEWHERE ELSE WHILE THIS WAS OPEN, WHICH IS THE SAME SUBJECT FIXED TWICE AT ONE END
-- L14238: THE ROW THE WEBSITE SYNC BUILDS IS SEALED, SO AN ABSENCE THERE IS A MEASURED ZERO INSIDE A HASH
-- L14316: CI IS PAPER BY DEFAULT AND A DEFAULT IS NOT A GUARD — `tests/test_ci_cannot_enable_a_live_flag.py`
-- L14349: COMPLIANCE LOCK 4 REFUSED "NOTIONAL $25,000" ABOUT A MARGIN OF $25,000 — `tests/selftest_upgrade.py`
-- L14375: AND THE COMMENT WRITTEN TO SAY WHAT THE CAP DOES NOT BOUND NAMED A BACKSTOP THAT IS NOT ONE
-- L14391: `MAX_LEVERAGE` BINDS NOTHING — `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`
-- L14422: `MAX_LEVERAGE` IS THE CEILING NOW, AND THE ORDER THAT PROVED IT WAS NOT ONE NEEDED NO CEILING TO PASS
-- L14432: ONE READING, AND THE CONFIG PLACES ITS OWN FIGURES UNDER IT
-- L14525: AND THE FULL GATE REFUSED THE SLICE ON A PIN WHOSE FAR ANCHOR WAS THE LINE THE SLICE REWROTE
-- L14544: THE AUDIT'S ALLOW-LIST ADMITTED THE ONE VALUE THAT CLOSES THE GATE AND REFUSED EVERY VALUE IN THE UNIT THE FLAG READS — `tests/test_the_audits_allow_list_is_in_the_units_the_flag_reads.py`
-- L14571: AND THE ZERO-TRADE RUN WAS PAINTED RED AS A STRATEGY THAT LOST 0.97 POINTS
-- L14585: THE CARD NEVER SAID WHAT THE KNOB WAS AT — `tests/test_the_audits_allow_list_is_in_the_units_the_flag_reads.py`
-- L14611: A MARKET FILL NOBODY STATED WAS BOOKED AT THE TICKER READ BEFORE THE ORDER, AND EVERY SURFACE CALLED IT THE FILL
-- L14633: THE SOURCE TRAVELS WITH THE FIGURE, AND ONLY THE ESTIMATE IS A MARKER
-- L14691: A HOLD-MODE PROBE THAT FAILED WAS CACHED AS "ONE-WAY" FOR THE LIFE OF THE PROCESS, AND NOTHING PROBED AFTER A RESTART UNTIL THE FIRST ORDER — `tests/test_an_unread_hold_mode_is_not_one_way.py`
-- L14756: A COMBINED STATE FILE THAT COULD NOT BE READ BOOTED THE BREAKER CLOSED, FROM FILES NOBODY HAD WRITTEN SINCE THE MIGRATION — `tests/test_an_unreadable_combined_state_fails_closed.py`
-- L14802: THE ONE RAW CALL IN THE EXECUTOR SPOKE THE CLASSIC API TO A UNIFIED ACCOUNT, AND THE MOST AUTHORITATIVE CLOSE READ WAS DEAD ON EVERY CLOSE
-- L14847: AND THE BOT'S OWN CLOSE THREW THE VENUE'S MATCHED PRICE AWAY OVER A SECONDARY FIELD, AT THE LOOKUP'S OWN CALLER — `tests/test_the_history_stage_speaks_the_clients_api_family.py`
-- L14919: THE "REALIZED" FEE RATE WAS THE BOT'S OWN CONFIGURED ESTIMATE, COMPARED WITH THE MODEL AND CALLED BETTER THAN IT
-- L14943: THE RECORD SAYS WHICH FEES THE VENUE STATED, IN THREE WORDS
-- L14960: PARITY READS THE RATE OVER THE VENUE'S ROWS AND NAMES THEM
-- L14975: THREE FIXTURES CARRIED NO BASIS, SO EVERY FEE IN THE CORPUS HAD BEEN A STATED ONE BY DEFAULT — `app/test/parity_fee_note_names_the_stated_sample.test.js`, `tests/test_the_realized_fee_rate_is_the_venues.py`
-- L15019: AN ENTRY THE VENUE CONFIRMED NEITHER WAY WAS ANSWERED "NEVER SUBMITTED", AND ONE ORDER LIST READ PASSED AS A VERIFIED ABSENCE
-- L15036: A LIST THAT RAISED IS NOT A LIST THAT ANSWERED NOTHING
-- L15042: THE THIRD OUTCOME HAS ITS OWN WORD, AND NO DOOR READS IT AS EITHER OF THE OTHER TWO
-- L15064: NOTHING IS RE-SENT WHILE THE RECORD STANDS, AND THE REFUSAL IS ON THE SYMBOL
-- L15072: THE POSITIONS PASS ASKS FIRST, BY CLIENT ID — `app/test/trade_confirm_reads_placed.test.js`, `tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`
-- L15107: A CANCELLED LIMIT'S FINAL FILL WAS READ OFF THE SNAPSHOT TAKEN BEFORE THE CANCEL, WHENEVER THE READ AFTER IT RAISED — `tests/test_a_cancelled_limits_fill_is_read_after_the_cancel_or_not_at_all.py`
-- L15161: A PENDING ORDER PAST ITS HARD TIMEOUT WAS BOOKED "NEVER FILLED" ON THE CLOCK ALONE, AND THE BRANCH ABOVE MADE IT THE ORDINARY EXIT FOR AN UNREADABLE ORDER
-- L15176: AND IT FIRED ON A READABLE ORDER TOO
-- L15185: THE READ COMES FIRST, AND THE HARD TIMEOUT CLOSES ONLY WHAT CANNOT BE READ — `tests/test_a_stale_pending_order_is_closed_as_unread_not_as_never_filled.py`
-- L15226: THE WEB-LIVE ENVELOPE WAS ASKED ABOUT HALF THE ORDER — `tests/test_the_envelope_is_asked_about_the_leverage_the_order_runs_at.py`
-- L15287: A REFUSED WEB-LIVE CONFIRM SPENT THE DAY'S CAP ON AN ORDER THAT NEVER HAPPENED
-- L15305: THE RELEASE IS KEYED ON WHAT THIS ATTEMPT RECORDED, AND ONLY THE RECORDER CAN SAY
-- L15321: THE FILE-SIDE DROP HAS TO HAPPEN INSIDE THE MERGE — `tests/test_a_refused_web_live_confirm_takes_its_spend_back.py`
-- L15384: A HAND-TYPED TICKET'S MARGIN WAS POPPED ON THE WAY TO THE EXECUTOR, AND A REFUSAL LEFT THE IDEA PENDING WITHOUT IT
-- L15436: FOUR STAND-INS FORGOT THE NEXT TWO METHODS — `tests/test_a_tickets_margin_lives_as_long_as_its_idea.py`
-- L15470: A HAND-TYPED LIMIT AT OR THROUGH THE MARKET WAS RE-PRICED TO CURRENT MINUS HALF AN ATR, ITS STOP AND TARGET MOVED WITH IT, AND ANSWERED "LIMIT ORDER PLACED"
-- L15494: TWO RE-PRICE SITES, NEITHER ASKED WHOSE LEVELS THEY WERE MOVING
-- L15512: ONE READING OF "CROSSES" — `tests/test_a_typed_ticket_is_placed_at_the_levels_it_typed.py`
-- L15549: THE VENUE-MINIMUM ROUND-UP PLACED MORE THAN THE WEB-LIVE ENVELOPE HAD AUTHORIZED AND RECORDED — `tests/test_a_round_up_never_places_more_than_the_envelope_authorized.py`
-- L15596: THE AUTHORITY ENVELOPE WAS ASKED AT ONE DOOR, AND THREE SURFACES SAID "EVERY LIVE ORDER"
-- L15615: ONE LEAF, ASKED AT THE BOUNDARY EVERY DOOR CROSSES
-- L15712: AND THE FULL GATE REFUSED THE SLICE ON THE PARITY GUARD, WHICH READ THE ENVELOPE'S REFUSAL AS A GATE CONDITION NOBODY REPORTED — `tests/test_the_envelope_is_asked_at_every_door.py`
-- L15733: A USER STORE THAT FAILED TO LOAD ANSWERED "NOT REVOKED" AND "NO CAP" FOR EVERYONE, UNDER THE LIVE POLICY THAT SHIPS ON — `tests/test_a_user_store_that_failed_to_load_is_not_a_permissive_one.py`
-- L15793: A LIVE-PERMISSION WRITE THAT FAILED AT THE DISK WAS IN FORCE, ABSENT ON DISK, AND REPORTED AS "SOMETHING BROKE"
-- L15839: THE PREFLIGHT THAT SHIPPED THE PREVIOUS PUSH FORGAVE FIVE TESTS AS FLAKY, AND THE LEAK PROBE NAMED TWO FIXTURES OF MINE — `tests/test_a_permission_write_that_did_not_land_says_so.py`
-- L15877: THE DRIFT MARKET FALLBACK PLACED THE LIMIT'S QUANTITY AT A PRICE UP TO 5% PAST IT, AND NOTHING ASKED THE CAPS OR THE ENVELOPE AGAIN
-- L15901: THE PROVENANCE RIDES ON THE POSITION, AND SURVIVES A RESTART
-- L15915: ONE SEAM, ASKED BETWEEN THE HALT AND THE ORDER
-- L15933: A LEVERAGE THE RECORD DOES NOT HOLD IS NOT A MARGIN OF ZERO
-- L15954: THE CAPS FOUND WHAT THE OLDER DRIVES HAD APPROVED
-- L15970: AND THE NEIGHBOURING RUN FOUND THE PREVIOUS SLICE'S REGRESSION BEFORE THE FULL GATE DID — `tests/test_the_drift_fallback_places_what_was_approved.py`
-- L15994: THE ONE CAP THE RUNBOOK TELLS AN OPERATOR TO SET READ A TYPO AS THE DEFAULT, AND NaN AS NO CAP — `tests/test_the_per_user_cap_is_read_or_refused.py`
-- L16042: A NUMERIC KNOB THAT WOULD NOT PARSE WAS ITS DEFAULT, SILENTLY, ON 236 CONFIG READS — `tests/test_an_env_value_that_did_not_parse_is_said_every_boot.py`
-- L16080: THE FROZEN BENCHMARK FILLS EVERY TRADE AT 1x, AND EVERY OTHER FILL SITE COMMITS THE SAME FIGURE AS MARGIN AT 5x — `tests/test_the_benchmark_fills_at_the_leverage_it_states.py`
-- L16152: THE BREAKER CARD PRINTED "SEE CAUSE" WHERE THE GATE HAD A FIGURE, A WINNING DAY AS A LOSS, AND A RESTART AS A FRESH TRIP — `tests/test_the_breaker_card_says_what_the_gate_read.py`
-- L16251: THE CLEARED CARD SAID THE LIMITS WERE BACK WITHIN TOLERANCE, AND NOBODY HAD MEASURED THEM — `tests/test_the_cleared_card_says_how_it_cleared.py`
-- L16294: THE DRAWDOWN GATE COMPARED THE COIN'S WALLET BALANCE WITH A PEAK AND CALLED THE DIFFERENCE A DRAWDOWN — `tests/test_the_drawdown_gate_reads_the_account_marked_to_market.py`
-- L16333: THE POSITION SYNC REWROTE A UNIFIED ACCOUNT'S FILL FROM THE ROW THE GUARD HAD JUST DISCARDED — `tests/test_the_sync_reads_the_row_the_guard_reads.py`
-- L16383: THE UNIFIED-ACCOUNT FIX LEFT FIVE PLACES THAT STILL GUESSED, AND TWO CLIENTS THAT CROSSED EVENT LOOPS — `tests/test_a_known_unified_account_stays_unified_when_a_read_fails.py`, `tests/test_an_llm_client_is_used_on_the_loop_that_owns_it.py`, `tests/test_an_unread_settings_document_is_not_a_venue_that_stated_none.py`, `tests/test_one_reader_of_the_clients_uta_option.py`, `tests/test_the_venue_data_client_belongs_to_one_loop.py`
-- L16432: A PRACTICE CONFIRM WAS SIZED AND GATED ON THE OPERATOR'S LIVE ACCOUNT, AND THE MODE CARD SAID LIVE OVER IT — `tests/test_a_practice_confirm_reads_the_practice_book.py`
-- L16489: THE SEAM ABOVE IS DECIDED: A SELF-ADMITTED CONFIRM IS NEVER PLACED LIVE — `tests/test_a_self_admitted_confirm_is_never_placed_live.py`
-- L16510: A STRANGER WHO MESSAGED THE BOT WAS SHOWN THE OPERATOR'S LIVE ACCOUNT — `tests/test_a_close_button_needs_a_permission.py`, `tests/test_chat_prompt_describes_only_the_callers_book.py`, `tests/test_live_equity_truthful.py`, `tests/test_live_trader_allowlist.py`, `tests/test_the_balance_view_is_never_somebody_elses.py`, `tests/test_the_details_button_reads_the_callers_account.py`, `tests/test_the_record_cards_read_the_callers_book.py`, `tests/test_the_risk_card_reads_the_leverage_it_shows.py`, `tests/test_the_status_question_is_answered_by_the_status_card.py`, `tests/test_the_web_positions_panel_reads_the_callers_book.py`
-- L16590: /REVOKE DID NOT HOLD: THE NEXT MESSAGE LET THE PERSON BACK IN — `tests/test_self_admission_is_not_vouched.py`
-- L16600: SIX SMALL CLAIMS THE REVIEW OF THE SIXTY PRS FOUND ONE STEP OVER FROM A FIX — `tests/test_a_resting_limit_drifts_only_when_the_market_moves.py`, `tests/test_a_trail_stop_the_price_has_crossed_closes_the_position.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_journal_records_live_closes.py`, `tests/test_live_auth_halt.py`, `tests/test_the_breaker_card_says_what_the_gate_read.py`, `tests/test_the_drawdown_gate_reads_the_account_marked_to_market.py`
-- L16662: THE TOKEN WAS MINTED, AND EVERY SURFACE THAT NAMED IT STILL SAID IT DID NOT EXIST — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_handler_mixins.py`, `tests/test_the_token_card_reads_the_one_record.py`
-- L16693: THE LIVE /token PAGE COULD NOT READ THE RECORD: THE WEB DEPLOY SHIPS `app/` ALONE — `app/test/the_token_page_names_one_mint.test.js`, `app/test/the_website_carries_what_it_serves.test.js`
-- L16727: MOMENTUM HUNTER GATED ON A VOLUME RATIO THE LIVE SCANNER NEVER MEASURED, SO ITS DOOR WAS DEAD — `tests/test_the_scanner_measures_the_ratio_the_presets_gate_on.py`
-- L16765: THE FIRST HEARTBEAT AFTER A WEBSITE RESTART REPLACED THE SAVED SCAN WITH ONE TIMESTAMP — `app/test/a_heartbeat_after_a_restart_keeps_the_saved_scan.test.js`
-- L16797: AND THE BEAT KEPT IN MEMORY THEN HID THE SAVED SCAN FOR THE LIFE OF THE PROCESS — `app/test/a_heartbeat_after_a_restart_keeps_the_saved_scan.test.js`, `tests/test_a_stop_at_the_floor_reads_at_the_floor.py`, `tests/test_alt_sweep.py`, `tests/test_liquidity_sweep_own_close.py`, `tests/test_strategy_catalog.py`
-- L16858: /UNLINK CLOSED THE WEBSITE'S DOORS AND LEFT THE BOT'S OPEN, AND THE NET-WORTH DOOR HUNG UP ON ITS OWN ANSWER — `app/test/an_unlinked_telegram_chat_is_unlinked_at_every_door.test.js`, `app/test/the_networth_card_names_what_did_not_answer.test.js`, `tests/test_the_networth_door_outlasts_the_venue_it_waits_for.py`
-- L16903: A RISK BUDGET THAT BOUNDED THE NOTIONAL BOUNDED A LOSS FIVE TIMES ITS NAME, AND BOTH DECISIONS THE CHAPTER ABOVE FILED WERE MADE THE SAME DAY — `tests/test_the_risk_budget_is_a_loss_at_the_stop.py`
-- L16986: A HAND-TYPED RESTING LIMIT WAS CANCELLED BY THE ENGINE'S FRESHNESS RULES, WRITTEN FOR ITS OWN IDEAS — `tests/test_a_typed_ticket_rests_on_its_own_clock.py`
-- L17038: A SIGNATURE THAT FAILED KEPT THE DAY'S SPEND, AND TWENTY-SIX GATE LINES PRINTED THE EXCEPTION'S TEXT — `tests/test_a_failed_signature_takes_its_spend_back.py`, `tests/test_a_gate_error_line_names_the_class.py`
-- L17075: MAIN'S OWN STOP FLOOR BROKE MAIN'S OWN RED TEAM, AND THE FIRST FULL PREFLIGHT OF THIS ROUND IS WHAT SAID SO — `tests/test_core.py`, `tests/test_stop_distance_floor_is_final.py`
-- L17166: THE AGENT FEED'S THESIS EVENT PUBLISHED A SECOND CONFIDENCE, AND THE GUARD OVER THE CLASS ACQUITTED IT BY ITS LOOP VARIABLE'S NAME — `tests/command_gates.py`, `tests/test_the_agent_feeds_thesis_states_the_signal_rows_confidence.py`
-- L17201: THE SMITHII PRESALE WAS CONFIGURED TO MATCH GENESIS, AND SMITHII'S PROGRAM HAD NONE OF IT
-- L17291: THE FOLLOW FEATURE SELECTED SIGNALS BY A STATUS NO PRODUCER EVER WROTE — `app/test/copy_picks_read_the_bots_stated_window.test.js`, `tests/test_a_signal_states_when_it_stops_being_live.py`
-- L17329: A PRESET WITHDRAWN FROM FOLLOW KEPT SENDING ITS PICKS TO EVERY FOLLOW MADE BEFORE THE WITHDRAWAL — `app/test/agent_scorecard_metrics.test.js`, `app/test/copy.test.js`, `app/test/copy_watch.test.js`
-- L17357: "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST UNDER THE CARD'S NAME, FOR TWO OF THE FIVE CARDS
-- L17384: AN UNREADABLE SCORECARD SAID "NO TRACK RECORD PUBLISHED." — `app/test/strategies_marketplace.test.js`, `tests/test_an_unreadable_scorecard_is_not_an_absent_one.py`, `tests/test_reproduce_in_lab_runs_the_cards_backtest.py`
-- L17399: EVERY ENGINE SIGNAL'S SETUP CELL WAS FILED UNDER SOURCE "UNKNOWN" — `app/test/signal_analytics_absence.test.js`, `tests/test_website_signal_sync.py`
-- L17425: EVERY CANDLE CHART IS A TRADINGVIEW CHART, AND THE FIRST ONE WAS DRAWING ANOTHER SYMBOL'S LEVELS — `app/test/every_candle_chart_is_a_tradingview_chart.test.js`, `app/test/tv_charts_render.smoke.test.js`
-- L17522: THE ONE-READING RULE SAW ONE SPELLING OF THE FIELD, AND FOUR CARDS USED THE OTHER TWO — `tests/test_every_confidence_reader_asks_the_one_reading.py`, `tests/test_the_telegram_cards_print_the_one_confidence.py`
-- L17575: A TELEGRAM CHART IS A PICTURE, AND THE PICTURE HAD ITS OWN COPY OF THE CARD'S FIGURES — `app/test/embed_chart_page.test.js`, `app/test/tv_charts_render.smoke.test.js`, `tests/test_a_telegram_chart_links_the_live_chart.py`
-- L17636: NO SIGNAL WAS EVER RESOLVED, AND THE STATS PANEL PROMISED THAT OUTCOMES WOULD APPEAR — `app/test/signal_outcomes_reach_the_panels.test.js`, `tests/test_a_published_signal_is_resolved.py`
-- L17729: THE ARENA OPENED A CALL THAT HAD ALREADY ENDED, AT ALL THREE OF ITS DOORS — `app/test/an_ended_call_is_not_opened_in_the_arena.test.js`
-- L17788: TWO READERS OF A SIGNAL'S OUTCOME DECIDED FROM A FIELD THE PAYLOAD NEVER CARRIES — `app/test/a_resolved_call_reads_as_resolved.test.js`
-- L17829: `/signals` SAID "NO SIGNALS RECORDED YET" FOR EVERY SIGNAL THE BOT HAD EVER PUBLISHED — `tests/test_the_signal_history_reads_the_outcome_ledger.py`
-- L17876: THE ENGINE PUBLISHED THE SAME SETUP AS A NEW CALL EVERY FIVE MINUTES — `tests/test_a_re_offered_setup_is_one_call.py`
-- L17932: THE LAST ENGINE A TEST BUILT ANSWERED "HALTED?" FOR EVERY EXECUTOR AFTER IT — `tests/conftest.py`, `tests/test_a_test_that_builds_an_engine_hands_the_halt_check_back.py`
-- L17959: THE CHAPTER ABOVE CALLED THE RE-OFFER ALERT "PRIVATE", AND IT WENT TO EVERY WATCHING CHAT — `tests/test_a_re_offered_setup_is_one_call.py`, `tests/test_alert_audience.py`
-- L17997: A CALL THAT REACHED ITS ENTRY IN THE WINDOW'S LAST HOUR WAS RECORDED EXPIRED, AND EXPIRED IS FINAL — `tests/test_a_published_signal_is_resolved.py`
-- L18030: A RESTING LIMIT WAS SIZED AT THE MARKET PRICE AND FILLED AT ITS OWN — `tests/test_a_resting_limit_is_sized_at_its_own_price.py`
-- L18082: A PYRAMID ADD WAS APPROVED BESIDE A RESTING ORDER, AND THE EXECUTOR LET IT THROUGH — `tests/test_a_second_order_is_not_placed_beside_a_resting_one.py`
-- L18139: AND CONFIRM'S DUPLICATE CHECK READ THE OPERATOR'S BOOK FOR EVERY CALLER
-- L18151: A LIMIT THAT NEVER FILLED WAS PUBLISHED AS A TRADE RESULT, AND SOMETIMES AS AN EARLIER ONE — `tests/test_an_unfilled_order_is_not_a_trade_result.py`
-- L18188: A HALT STOPPED NEW CONFIRMS AND LEFT THE RESTING ORDERS ON THE VENUE, WHERE THEY FILLED — `tests/test_a_halt_cancels_a_resting_entry.py`
-- L18244: A SCAN CARD'S ✅ SAYS IT "PLACES THE ENTRY SHOWN, AS A LIMIT ORDER, WITH ITS STOP AND TARGET", AND FOUR SITES MOVED THE LEVELS AFTER THE TAP — `tests/test_a_scan_cards_levels_are_placed_as_shown.py`
-- L18304: A PULLBACK LIMIT WAS "DRIFTED" ON THE FIRST PASS WITH THE MARKET STANDING STILL — `tests/test_a_resting_limit_drifts_only_when_the_market_moves.py`
-- L18360: A RESTING LIMIT WAS ANNOUNCED AS OPENED THE MOMENT IT WAS PLACED, AND THE FILL THAT OPENED IT WAS ANNOUNCED NOWHERE PUBLIC — `tests/test_an_open_is_announced_when_the_position_opens.py`
-- L18454: THE /livepositions PICTURE CARD PRINTED FIGURES THE RECORD DOES NOT HOLD, AND /positions HAD THE SAME DEFECTS ONE COMMAND OVER, WITH TWO CRASHES — `tests/test_the_livepositions_card_prints_what_the_record_holds.py`
-- L18546: THE SL/TP RETRY WAS WRITTEN FOR A PLACER THAT CANCELLED FIRST, AND THE PLACER PLACES FIRST NOW — `tests/test_a_retry_places_only_the_missing_leg.py`
-- L18634: A POSITION CARD PRICED A PERP OFF THE SPOT BOOK, AND THE CONFIRM JUDGED A PERP ORDER THE SAME WAY
-- L18657: A TICKER THAT STATED NO PRICE PLACED THE ORDER — `tests/test_a_mark_is_read_on_the_market_the_position_trades.py`, `tests/venue_symbol_reads.py`
-- L18705: US SPOT CRYPTO ETF FLOWS: ONE READING, A PANEL, A PICTURE, AND NOTHING IN IT IS A ZERO THE SOURCE DID NOT STATE — `app/test/etf_flows_reads_what_the_source_stated.test.js`, `tests/test_the_etf_flows_picture_draws_the_websites_figures.py`
-- L18795: A TRAIL STOP THE PRICE HAS ALREADY CROSSED WAS SENT TO THE VENUE ON EVERY TICK, REFUSED EVERY TIME, AND NEVER ACTED ON — `tests/test_a_trail_stop_the_price_has_crossed_closes_the_position.py`
-- L18846: THE BACKTEST BOOKED A SUB-CENT FILL AT A DIFFERENT PRICE FROM THE ONE IT FILLED AT, AND ITS LADDER NEVER READ THE FEE MODEL IT WAS HANDED — `tests/test_a_backtest_fill_keeps_a_sub_cent_entry.py`, `tests/test_the_backtest_ladder_locks_what_the_live_ladder_locks.py`
-- L18907: THE ANALYZER ROUNDED FORTY-TWO LEVELS TO SIX DECIMAL PLACES, THE ATR'S DEFECT FORTY-TWO TIMES OVER — `tests/test_a_sub_cent_level_is_recorded_in_significant_digits.py`
-- L18964: THREE DETECTORS STILL WROTE A NUMBER THEY HAD NOT MEASURED — `tests/test_a_quiet_recent_whale_window_does_not_drop_the_voter.py`, `tests/test_an_unreadable_volume_is_not_an_average_bar.py`, `tests/test_core.py`, `tests/test_pattern_levels_are_recorded_not_rounded_to_the_cent.py`
-- L19014: A STOP THE ANALYZER FLOORED TO THE MINIMUM DISTANCE WAS REFUSED FOR BEING UNDER IT, ABOUT HALF THE TIME — `tests/test_a_stop_at_the_floor_reads_at_the_floor.py`
-- L19069: THE EXECUTOR'S LIMIT WAS PRICED OFF A VWAP THAT READ A NULL HIGH AS ZERO — `tests/test_a_null_candle_value_is_left_out_of_the_limit_levels.py`
-- L19091: AN EMPTY ORDER BOOK, AN EMPTY TRADE WINDOW AND A WINDOW WITH NO WHALE WERE EACH COUNTED AS A READING — `tests/test_an_empty_book_or_quiet_tape_is_not_an_order_flow_reading.py`
-- L19168: THE ENGINE'S SMART EXITS HAD A PRICE FOR THREE SYMBOLS
-- L19190: IN LIVE MODE A STALE PAPER POSITION FED THE LIVE ENGINE
-- L19212: ONE VWAP PER SYMBOL, IN MEMORY
-- L19233: A DRIFT RE-OFFER DROPPED WHAT KIND OF TRADE IT WAS — `tests/test_a_live_exit_reads_its_own_price_book_and_vwap.py`
-- L19263: A TEST THAT TWO FIGURES AGREE IS NOT ONE FIGURE — `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`, `tests/test_rerecord_never_blesses_a_regression.py`
-- L19299: A FILTER THAT MATCHES NOTHING IS ONE PASSING TEST — `app/test/js_honesty_ratchet.test.js`, `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`, `tests/test_rerecord_never_blesses_a_regression.py`
-- L19373: TEN CHAT SENTENCES THAT CLAIMED A CHECK NOBODY MADE — `tests/test_a_chat_ticket_is_priced_from_the_analyzers_leg.py`, `tests/test_a_probe_that_checked_nothing_does_not_say_served.py`, `tests/test_a_tool_that_read_nothing_is_not_footed_read.py`, `tests/test_a_turn_outside_the_window_reaches_the_note.py`, `tests/test_chat_spends_only_its_share_of_the_llm_budget.py`, `tests/test_every_chat_refusal_is_in_the_users_language.py`, `tests/test_the_capability_card_reads_the_doors_the_web_dispatches.py`, `tests/test_the_onboarding_checklist_is_read_only.py`, `tests/test_the_open_question_is_not_the_one_being_asked.py`
-- L19461: A SLOW TEST IS NOT A HUNG ONE
-- L19472: SEVEN SMALL CLAIMS ON THE BOT'S OWN CARDS, FROM THE REVIEW OF THE SIXTY PRS — `app/test/news_web_ui.test.js`, `tests/conftest.py`, `tests/test_a_symbol_no_dossier_reads_is_said_as_such.py`, `tests/test_an_autonomous_live_order_needs_an_eligibility_record.py`, `tests/test_an_undated_headline_is_counted_not_dropped.py`, `tests/test_journal_records_live_closes.py`, `tests/test_the_connect_card_reads_per_user_live.py`, `tests/test_the_etf_flows_picture_draws_the_websites_figures.py`, `tests/test_the_preset_list_names_doors_that_open.py`
-- L19541: AN IDEA CARD OFFERED A TAP WITHOUT THE CLASS'S RECORD BESIDE IT — `tests/test_an_idea_card_carries_its_class_live_record.py`
-- L19573: EVERY CARD WITH A CONFIRM BUTTON CARRIES IT, THROUGH ONE READING — `tests/test_every_card_offering_an_idea_carries_its_context.py`
-- L19603: THE TURN CHECK THE BOT RAN FOR EVERY IDEA REACHED NOBODY WHO TAPS — `tests/test_an_idea_card_says_whether_its_turn_is_confirmed.py`
-- L19633: AND `/CLASSPF` COUNTS THE SAME TRADES NOW — `tests/test_classpf_counts_what_parity_counts.py`
-- L19651: THE ROADMAP PROMISED STREAMS THE LOCK TOOL CANNOT MAKE, AND THE SALE'S DATES LIVED IN PROSE
-- L19748: ANNOUNCING THE SALE MADE THE TOKEN RECORD A COPY OF THE SALE CONFIG — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_the_token_card_reads_the_one_record.py`
-- L19796: THE SALE OPENED AND EVERY SURFACE STILL SAID "ANNOUNCED" — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_the_token_card_reads_the_one_record.py`
-- L19829: THE BAR AND THE BOT'S LINE ASK THE SAME QUESTION, SO THE PHASE MOVED OUT OF THE PAGE THAT FIRST ASKED IT
-- L19856: THE COMMUNITY LOCK RAN AHEAD OF ITS LINE AT EVERY STEP, AND ITS NOTE SAID ONLY AT TGE
-- L19874: A LOCK CANNOT BE EDITED, SO ITS ADDRESS IS PUBLISHED ONLY AFTER THE CHAIN HAS BEEN READ — `app/test/the_token_page_shows_the_locks.test.js`, `tests/test_the_rclaw_card_shows_the_locks.py`
-- L19924: THE GITHUB PAGE WAS A PUBLIC SURFACE THAT NAMED NO MINT, AND LINKED THE HOSTING PROVIDER — `app/test/canonical_host.test.js`, `tests/test_public_pages_link_the_live_repository.py`, `tests/test_the_readme_counts_what_runs.py`, `tests/test_the_readme_states_the_token_record.py`
-- L19966: THE TREASURY MULTISIG IS CUSTODY WITH A DELAY, AND "EXECUTED" ON A SCREEN WAS TWICE NOT THE PROPOSAL ASKED ABOUT — `app/test/the_token_page_shows_the_multisig.test.js`, `tests/test_the_rclaw_card_shows_the_locks.py`, `tests/test_the_rclaw_card_shows_the_multisig.py`, `tests/test_the_readme_states_the_token_record.py`
-- L20008: "DOCS" LINKED A SITE THIS REPOSITORY DOES NOT PUBLISH — `tests/test_public_pages_link_the_live_repository.py`
-- L20022: AN AUDIT LINK IS A CLAIM ABOUT WHICH CODE IS RUNNING, AND THIS ONE IS DATED — `app/test/the_token_page_names_smithii_audits.test.js`
-- L20041: /DOCS SERVES THE FOLDER THE README LINKS, AND ITS TABLE OF CONTENTS IS HELD TO THE FOLDER — `app/test/the_docs_page_serves_the_docs_folder.test.js`
-- L20066: A PAGE OF EVIDENCE WITH NO DATE WAS EVIDENCE OF NOTHING, AND IT DISAGREED WITH ITSELF — `tests/test_live_validation_page_states_the_recorded_sweep.py`, `tests/test_the_deep_backtest_record_describes_itself.py`
-- L20089: A FOLDER PROMOTED TO A PAGE INHERITS EVERY RULE THE PAGES KEEP — `app/test/canonical_host.test.js`, `tests/test_public_pages_link_the_live_repository.py`, `tests/test_the_readme_states_the_token_record.py`
-- L20102: EVERY DOCS PAGE WAS READ AGAINST THE CODE, AND NONE OF THE NINETEEN SURVIVED WHOLE — `tests/test_manifest_and_whynot.py`
-
-## Public-surface rules (line 20137)
-
-- L20145: THE GUARD ASKED WHICH FILES ARE PUBLIC AND THE ANSWER IS PER ROUTE — `tests/command_gates.py`
-- L20159: THE FIX REACHED THE VERDICT AND NOT THE ROWS BESIDE IT
-- L20166: AND THE PARITY JUSTIFICATION IS THE ONE THAT GUARD'S OWN HEADER RECORDS AS FALSE — `tests/test_the_public_report_carries_no_dollar.py`
-- L20185: A HANDLER-BOUNDED SCAN WAS THE OBVIOUS FIX AND IS WORSE
-- L20237: AND A GUARD HAD PINNED THE HALF-FIX AS THE CONTRACT
-- L20263: A MARKER IS THE DEFINITION, AND FIVE PIECES OF PROSE DESCRIBED IT WRONG
-- L20334: THE SCRUBBER'S UNIT WAS A LINE AND THE CARD'S UNIT IS A FIELD
-- L20372: THREE ABORT CARDS ANNOUNCED A FLATTEN AND NAMED NO CAUSE
-- L20449: SIGNED IN IS NOT THE OPERATOR, AND FOUR SURFACES READ IT AS THOUGH IT WERE
-- L20489: A FAILED CHAIN READ HAD ONE NAME FOR EVERY CAUSE, AND THE DEFI CARD HAD NONE — `app/test/a_chain_read_that_failed_says_why.test.js`, `app/test/defi.test.js`, `app/test/solana_wallet_detect.test.js`, `tests/test_an_unpriced_paper_mark_is_absent_not_zero.py`
-- L20540: THE ALLOWANCE X-RAY PRINTED ✅ OVER GRANTS IT NEVER READ, THREE WAYS — `app/test/allowance_xray_says_what_it_read.test.js`, `app/test/signed_in_is_not_the_operator.test.js`
-- L20563: THREE PUBLIC SIGNAL STATISTICS SAID MORE THAN THEIR ROWS DID — `app/test/both_mean_r_routes_say_which_rows_they_cover.test.js`, `app/test/setup_scoreboard_intervals.test.js`, `app/test/setup_survives_is_preregistered.test.js`, `app/test/the_calibration_chart_says_fitted_not_recorded.test.js`, `app/test/the_setup_board_shows_measured_cells_first.test.js`, `app/test/the_state_dir_is_the_bots_reading.test.js`, `tests/test_the_calibration_file_records_each_bins_trades.py`
-
-## A URL is a surface, and a slash in a path segment does not survive a hop (line 20638)
-
-- L20687: THREE WEB SURFACES SAID LESS THAN THEY HELD, FROM THE REVIEW OF THE SIXTY PRS — `app/test/agent_scorecard_metrics.test.js`, `app/test/engine_regime_panel_reads_the_one_regime.test.js`, `app/test/no_test_listens_on_a_port_the_os_hands_out.test.js`, `app/test/the_failure_reprint_reaches_a_file_that_died.test.js`, `tests/test_strategy_catalog.py`
-
-## Verifying a deploy (line 20735)
-
-- L20780: THREE BACKTEST READINGS FROM THE REVIEW OF THE SIXTY PRS, NONE OF WHICH MOVES A RECORDED NUMBER — `tests/test_backtest_preset_gates.py`, `tests/test_daily_vol_rotation.py`, `tests/test_eth_ma_trend.py`
-- L20809: THE WEB HOST REPLACES ITS INSTANCE EVERY SEVENTY SECONDS, AND THE LOGIN LIMITS LIVED IN ONE OF THEM — `app/test/auth_state_is_shared_by_every_instance.test.js`, `app/test/second_factor_lockout.test.js`
-- L20853: AND THE TIMED JOBS RAN ONLY IF AN INSTANCE OUTLIVED THEIR FIRST TICK — `app/test/jobs_run_on_one_schedule_across_instances.test.js`
-- L20884: AND EVERY PER-ROUTE LIMIT COUNTED PER INSTANCE, SO TWO INSTANCES MEANT TWICE THE LIMIT — `app/test/every_request_limit_has_its_own_bucket.test.js`, `app/test/request_limits_are_shared_by_every_instance.test.js`
-- L20929: A NEW INSTANCE GETS TRAFFIC BEFORE IT IS READY, SO ONE CALL IN TEN SAID "STARTING" — `app/test/the_pages_retry_the_sites_own_starting_answer.test.js`
-- L20968: THE STUCK INSTANCE WAS A CHECK THE DATABASE NEVER ANSWERED, READ AS "A TABLE IS MISSING" — `app/test/migration_ddl.test.js`
-- L21003: AN INSTANCE THAT REFUSED AT ONCE SOAKED UP THE CALLS, AND A RETRY COULD NOT REACH A SHARED READ — `app/test/a_new_instance_holds_a_call_instead_of_refusing_it.test.js`, `app/test/a_panel_waits_out_the_site_starting.smoke.test.js`
-
-## Writing tests that scan source (line 21048)
-
-- L21368: AND THE ENGINE VIEW'S REGIME PANEL PRINTED THE SEED THE CONTEXT ROW HAD LEARNT TO REFUSE — `app/test/engine_regime_panel_reads_the_one_regime.test.js`
-- L21500: ONE READING, THREE READERS — `app/test/decision_court_is_reached.test.js`, `app/test/decision_court_model.test.js`, `app/test/decision_court_renders.test.js`
-- L21701: EIGHT QUANTITIES ARE CALLED "DRAWDOWN" AND SIX WERE LABELLED THE SAME
-- L21728: AND THE LABEL WOULD HAVE RENDERED ZERO TIMES, TWICE — `tests/test_trade_live_mode.py`
-- L21909: AND THE DERIVATION IS WHAT MAKES THE TWO-BRANCH MERGE LOUD RATHER THAN WRONG — `tests/test_prepare_web_env.py`
-
-### Asserting a short string is ABSENT is the assertion that keeps misfiring (line 21964)
-
-
-### A module nothing calls is indistinguishable from one that does not work (line 22036)
-
-- L22227: THE CHAT'S SCORERS, ROUTER AND SEAMS: THIRTEEN SMALL CLAIMS FROM THE REVIEW OF THE SIXTY PRS — `tests/test_a_question_about_my_own_book_is_not_education.py`, `tests/test_an_env_value_that_did_not_parse_is_said_every_boot.py`, `tests/test_chat_draft.py`, `tests/test_chat_eval.py`, `tests/test_the_onboarding_checklist_is_read_only.py`, `tests/test_tool_readings_and_grounding.py`, `tests/test_web_gateway.py`
-- L22279: CHAT'S OWN DOLLAR CAP NEVER ASKED THE DAILY TOTAL — `tests/test_chat_spends_only_its_share_of_the_llm_budget.py`
-- L22300: THE AGENTS INTRO SAID EVERY AGENT WAS BACKTESTED; THE CARDS UNDER IT SAID WHICH ONES WERE NOT — `app/test/the_agents_intro_claims_only_what_a_card_carries.test.js`
-- L22331: A SHORT-ONLY STRATEGY DID NOT REFUSE A LONG AT CONFIRM, AND A LONG-ONLY COMMUNITY STRATEGY REFUSED EVERY LONG — `tests/test_a_chosen_side_is_enforced_at_confirm.py`
-- L22374: A PRESET THE LIVE BOT DOES NOT RUN COULD BE ARMED, AND IT VETOED BY SYMBOL LIST ALONE — `app/test/run_on_my_bot_needs_a_rule_the_bot_runs.test.js`, `tests/test_a_preset_the_live_bot_does_not_run_is_nobodys_strategy.py`
-- L22397: THE BENCHMARK OF RECORD WAS STAMPED AT A COMMIT THAT DOES NOT EXIST — `tests/test_the_benchmark_record_names_a_commit_main_carries.py`
-- L22447: A DRAWDOWN WAS PAINTED AS A GAIN, A PROFIT FACTOR OF 0 AS BREAK-EVEN, AND THE RADAR DOORS LEFT PHRASINGS BEHIND — `app/test/a_drawdown_is_a_magnitude_and_a_zero_profit_factor_is_a_loss.test.js`, `tests/test_the_radar_doors_take_their_phrasings.py`
-- L22512: A BACKTEST COUNTED THE LADDER'S FILLS AS TRADES — `tests/test_a_backtest_counts_positions_not_fills.py`
-- L22574: A BYBIT KEY WAS CHECKED ON BYBIT'S TESTNET AND TRADED ON ITS MAINNET — `app/test/the_venue_chip_names_the_exchange.test.js`, `tests/test_a_key_is_checked_where_its_venue_trades.py`
-- L22626: "APPLYING" HAD NO AGE, AND BITGET'S REFUSALS WERE STILL JSON — `app/test/a_pending_key_says_how_long_it_has_waited.test.js`, `tests/test_a_key_is_checked_where_its_venue_trades.py`
-- L22663: A REFUSED BYBIT KEY REWROTE A CONNECTED BITGET ROW, BECAUSE A MIGRATION NEVER RAN AND SAID NOTHING — `app/test/one_venue_s_status_never_rewrites_another.test.js`
-- L22697: A BYBIT EU KEY IS NOT A BYBIT KEY, AND A VENUE THAT TAKES NO ORDER MUST NOT TAKE THE TRADING SLOT — `app/test/a_balances_only_venue_says_so.test.js`, `tests/test_a_bybit_eu_key_is_named_and_read_for_balances.py`
-- L22760: THE WEBSITE'S OWN "NOT READY" READ AS "NOT CONNECTED TO THE BOT" — `app/test/the_site_s_own_not_ready_is_not_the_bot.test.js`
-- L22782: ONE ACCOUNT, TWO EXECUTORS, AND A STOP OF 0 READ AS "NONE WANTED" — `tests/test_a_fill_with_no_stop_on_record_gets_one.py`, `tests/test_one_account_one_executor.py`
-- L22839: AND THE CLOSE IT BOOKED TWICE STAYED BOOKED TWICE — `tests/test_a_close_booked_twice_is_struck_once.py`
-- L22892: AND THE CARD COULD NOT SAY WHY IT LEFT THE OPERATOR'S OWN BOOK ALONE — `tests/test_the_link_check_says_why_it_could_not_prove.py`
-- L22921: AND THEN IT COULD NOT SAY WHOSE — `tests/test_the_link_check_reads_each_key_once.py`
-- L22957: "BALANCE: 0.00 USDT FREE" WAS A READING NOBODY MADE — `tests/test_a_key_check_never_reads_a_missing_balance_as_zero.py`, `tests/test_the_exchange_card_names_every_linked_venue.py`
-- L22975: THE KEYS CARD WAS A COPY OF THE WEBSITE'S OWN LAST ACK — `app/test/the_keys_card_shows_what_the_bot_holds.test.js`, `tests/test_the_bot_reports_the_venues_it_holds.py`
-- L23013: A SWITCH NAMED FOR STOCK TRADING TURNED NOTHING OFF — `tests/test_the_house_does_not_auto_trade_stocks.py`
-- L23043: THE SAME CARD WAS GREEN FOR AN ORDER IT DID NOT PLACE — `tests/test_the_autoconfirm_card_is_green_only_when_it_places.py`
-- L23054: A REPLAY WAS ONE DAY LONG, AND THE FLAG THAT REOPENS A HALTED RUN DID NOTHING ON A PORTFOLIO — `tests/test_a_replay_s_day_is_the_bar_s_day.py`
-- L23096: A CARD MEASURED WITH AN OPERATOR'S RESET HAS TO SAY SO, AND REPRODUCE WITH IT — `app/test/agent_scorecard_metrics.test.js`, `app/test/the_lab_forwards_the_cards_breaker_reset.test.js`, `tests/test_a_card_says_how_often_its_breaker_tripped.py`, `tests/test_reproduce_in_lab_runs_the_cards_backtest.py`
-
-## Deploying so a dead bot cannot look like a live one (line 23139)
-
-- L23301: A PEAK WITH NO TIME BESIDE IT CANNOT SAY WHETHER TO ACT — `tests/test_phase_headroom.py`
-- L23317: THE NUDGE READ 110,529 ROWS FOR EVERY IDEA, AND THE STALL HAD NO NAME — `tests/test_the_learning_nudge_reads_once_and_off_the_loop.py`
-- L23370: ANONYMOUS CHAT SPENT THE BUDGET SIGNED-IN CHAT ANSWERS FROM — `app/test/the_public_chat_counts_a_visitor_not_an_address.test.js`, `tests/test_anonymous_chat_cannot_spend_the_signed_in_budget.py`
-- L23402: FIVE MORE CHAT SENTENCES SAID MORE THAN WAS TRUE — `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_a_public_turn_in_any_language_is_asked_for_no_levels.py`, `tests/test_the_chat_prompt_names_a_door_it_does_not_forbid.py`, `tests/test_the_public_chat_says_where_it_trades_and_who_taps.py`
-- L23446: THREE CARDS SAID MORE THAN THEY READ — `tests/test_a_group_of_closes_is_named_for_what_it_measured.py`, `tests/test_an_explanation_names_the_votes_that_drove_the_call.py`, `tests/test_the_costs_card_is_the_operators_spend_against_its_budget.py`
-- L23539: "WHY DIDN'T WE TRADE?" READ ONLY THE RISK GATE'S REFUSALS — `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`
-- L23577: AND THE MARKET QUESTIONS THE ROUTER MISSES WERE ANSWERED FROM NOTHING — `tests/test_a_market_question_is_answered_from_the_engines_read.py`
-- L23603: AND THE BRIDGE'S CHAT DESCRIBED ITS OWN EMPTY ENGINE AS THE BOT — `tests/test_a_process_that_is_not_the_bot_does_not_describe_its_own_state_as_the_bots.py`
-- L23625: AND AN UNREADABLE MODEL REPLY WAS CALLED AN AMBIGUOUS MARKET — `tests/test_a_declined_analysis_names_why_it_had_no_thesis.py`
-- L23653: "72%" WAS A SCORE, AND "HIGH PROBABILITY" WAS AN UNTESTED RULE — `app/test/a_confidence_is_a_score_on_every_page.test.js`, `tests/test_a_confidence_is_a_score_not_a_probability.py`, `tests/test_a_figure_the_model_was_not_given_is_checked.py`, `tests/test_the_cheaper_tier_is_asked_by_the_same_rules.py`, `tests/test_the_critique_names_heuristics_not_probabilities.py`, `tests/test_the_critique_replay_joins_each_approval_to_its_outcome.py`
-- L23716: THE LLM CHOSE EVERY LIVE DIRECTION, AND NOTHING HAD MEASURED IT — `tests/test_the_rule_engine_decides_and_the_llm_narrates.py`
-- L23762: TEN TIMES LEVERAGE, THE SAME TRADE: AN ORDER HAS TWO LEVERAGES NOW — `tests/leverage_worlds.py`, `tests/test_ten_x_keeps_the_five_x_trade.py`
-- L23855: THE LADDER EVERY CARD MEASURES NEVER RAN LIVE: THE VENUE'S TARGET CLOSED THE POSITION FIRST — `app/test/a_backstop_take_profit_says_where_it_scales_out.test.js`, `tests/test_the_venue_take_profit_is_the_ladders_backstop.py`
-
-## Operational docs (line 23895)
-
-- L23905: THE FREEZER LOST A BAR A PAGE, AND EVERY BACKTEST READ ACROSS THE HOLE — `tests/test_the_freezer_keeps_every_bar_of_every_page.py`
-- L23940: A NEW POSITION WORE AN OLD POSITION'S PRICE, AND THE DRAWDOWN GATE NEVER OPENED AGAIN — `tests/test_a_new_position_is_marked_at_its_fill.py`
-- L23966: THE LIMIT ENTRY SCANNER, PORTED: ITS FIRST CARD MEASURED SOMEONE ELSE'S EXITS, AND ITS PLAYBOOK SCORED WHAT IT NEVER READ — `tests/test_the_limit_scanner_card_says_what_runs_it.py`, `tests/test_the_limit_scanner_exits_are_its_own.py`, `tests/test_the_limit_scanner_scores_only_what_it_read.py`, `tests/test_the_scanner_backtest_rests_its_limit_from_the_next_bar.py`
-- L24059: A RULE NOTHING READ LIVE, AND FIVE DOORS THAT NAMED IT — `app/test/a_strategy_scan_shows_its_board_or_says_why.test.js`, `tests/test_each_strategy_scans_its_own_rule_now.py`, `tests/test_the_preset_list_names_doors_that_open.py`
-- L24111: THE CLOSE AND THE STOP SENT THE RECORD'S SIZE, AND THE VENUE HELD LESS — `tests/test_a_close_and_a_stop_send_what_the_venue_holds.py`
-- L24144: THE SIZED CLOSE STILL ASKED FOR TOO MUCH: THE BOOK WAS READ WITHOUT ITS PARAMS, AND WHAT IT HELD WAS UNDER THE MINIMUM — `tests/test_a_close_refused_for_size_is_flash_closed.py`, `tests/test_a_stop_refused_for_size_is_flattened.py`
-- L24206: EVERY RESTART HANDED EVERY DAILY CAP ITS WHOLE BUDGET BACK — `tests/test_the_day_s_llm_spend_outlives_a_restart.py`
-- L24234: THE PAGER'S HOLES WERE FILLED IN THEIR OWN WINDOWS, AND EVERY CARD MOVED — `app/test/a_drawdown_is_a_magnitude_and_a_zero_profit_factor_is_a_loss.test.js`, `app/test/agent_scorecard_metrics.test.js`, `app/test/copy.test.js`, `tests/test_a_frozen_dataset_s_holes_are_filled_in_its_own_window.py`, `tests/test_every_candle_read_is_hygiened.py`, `tests/test_strategy_catalog.py`, `tests/test_the_freezer_keeps_every_bar_of_every_page.py`
-- L24292: THE PUBLIC CHANNEL CALLED A RULE-ENGINE CALL AI-GENERATED, AT ITS GROSS RATIO — `tests/test_the_offline_card_says_what_an_outage_changes.py`, `tests/test_the_public_post_says_who_decided_and_what_the_fees_leave.py`
-- L24321: THE CHAT CORRECTED A TRUE NET RATIO INTO A FALSE ONE, AND EVERY OTHER CARD PRINTED THE PRICE RATIO ALONE — `tests/test_an_idea_card_says_what_the_fees_leave_of_its_ratio.py`
-- L24356: THE SCANNER'S PLAYBOOK NAMED A RISK LAYER, AND ONLY ITS TWO CAPS WERE TIGHTER THAN THE HOUSE'S — `tests/test_the_scanner_holds_its_own_portfolio_caps.py`
-- L24392: A LIVE RECORD HELD MORE THAN THE VENUE BECAUSE TWO BOOKING SITES WROTE WHAT WAS ASKED, AND NOTHING EVER LOWERED IT — `tests/test_a_record_is_trued_down_to_what_the_venue_holds.py`
-- L24438: THE WEBSITE PRINTED THE PRICE RATIO ALONE, AND TWO OF ITS DOORS PRICED FEES FOR AN ORDER NOBODY CHOSE — `app/test/an_idea_card_says_what_the_fees_leave_of_its_ratio.test.js`, `tests/test_the_website_is_sent_what_the_fees_leave_of_a_ratio.py`
-- L24490: A LIMIT THAT FILLED MID-TICK WAITED FOR THE TICK TO GET ITS STOP
-- L24538: A SECOND WRITER BETWEEN TICKS MADE FIVE SHARED READS ROUTINE — `tests/test_a_resting_fill_is_protected_between_ticks.py`, `tests/test_the_scan_lane_reads_shared_state_by_copy.py`
-- L24579: THE DUPLICATE MERGE DROPPED A REAL FILL, AND THE VENUE HELD MORE IN SILENCE — `tests/test_a_second_real_fill_is_folded_not_dropped.py`, `tests/test_one_non_fill_vocabulary.py`
-- L24639: A DETECTOR'S HAND-SET NUMBER WAS PRINTED AS A WIN RATE ON EVERY PATTERN SURFACE — `app/test/a_pattern_score_is_never_a_percent.test.js`, `tests/test_a_pattern_score_is_never_a_percent.py`
-- L24687: THE DOLLAR GUARD READ A PRICE TABLE THAT WAS WRONG BOTH WAYS AND NEVER SAW THE CACHE — `tests/test_the_cost_table_is_the_list_price_and_the_cache_is_booked.py`
-- L24758: THREE DOORS HAD THREE ANSWERS TO WHETHER A CALL WAS STILL LIVE — `app/test/a_call_is_live_only_inside_its_window.test.js`
-- L24816: THE AUDIT PRINTED A CURRENT VALUE ITS MODEL HAD NEVER BEEN TOLD — `tests/test_the_audit_is_told_the_values_in_force.py`
-- L24838: A COUNT ON THE WALL CLOCK STRADDLED A MINUTE, AND THE LIMIT IT TESTED ROUNDS UP — `app/test/request_limits_are_shared_by_every_instance.test.js`
-- L24866: A COMMITTED INPUT WAS LOOKED FOR WHEREVER THE PROCESS STOOD, AND NOT FINDING IT BLOCKED EVERY ENTRY — `tests/test_durable_paths_are_not_cwd_dependent.py`
-- L24904: THE SEED WAS FOUND, LOADED AND TRUSTED, AND EVERY EVENT IN IT READ AS THE LEAST SEVERE KIND — `tests/conftest.py`
-- L24930: THE FIRST VERSION OF THAT FIXTURE LEAKED, AND THE FLAKE FILTER FORGAVE IT 89 TIMES — `tests/test_the_macro_gate_reads_the_shipped_calendar.py`
-- L24950: A HEX DIGEST CONTAINED "127", AND THE TEST READ THAT AS THE ADDRESS CROSSING — `app/test/gateway_routes.test.js`
-- L24972: THE AUDIT WAS GIVEN A SETTING'S NUMBER AND NOT WHAT THE NUMBER WAS, AND READ IT AS THE MARKET — `tests/test_the_audit_is_told_the_values_in_force.py`
-- L24997: THE STATUS TOOL ASKED ONE SYSTEMD MANAGER, AND THE BOX RAN ITS UNITS UNDER THE OTHER — `tests/test_systemd_units_supervise.py`
-- L25022: EVERY LIVE DECISION WAS LEARNED AS A PAPER ONE, AND ITS CONFLUENCE WAS ITS CONFIDENCE AGAIN — `tests/test_a_live_decision_is_recorded_as_live.py`
-- L25064: A LIVE CALL WAS PUBLIC ON NINE DOORS, AND THE PUSH THAT SENT ITS LEVELS OUTLIVED THE SIGN-OUT — `app/test/a_live_call_is_a_members.test.js`, `app/test/a_locked_call_renders_as_locked.test.js`
-- L25132: A GROUP WAS ANSWERED AS A PRIVATE CHAT, AND ANY GROUP THE BOT WAS WRITTEN IN SUBSCRIBED ITSELF TO THE CALLS — `tests/test_a_group_reads_a_teaser.py`
-- L25196: THREE THINGS WERE CALLED A TIER, AND THE ONE THE OPERATOR SET WAS THE ONE NOTHING READ — `app/test/a_plan_card_is_the_bots_tier.test.js`, `tests/test_a_tier_buys_what_its_card_says.py`
-- L25267: ONE GROUP'S ADMIN COULD SPEAK FOR THE BOT IN EVERY GROUP, AND THE LETTER'S PUSH CARRIED THE OPERATOR'S DOLLARS TO EVERY SUBSCRIBER — `app/test/the_letter_push_names_no_dollar.test.js`, `tests/test_a_group_admin_reaches_only_their_group.py`
-- L25302: A CHANGE TO AN ACCOUNT NEVER REACHED ITS OWNER, AND THE RESEND DOOR MAILED ADDRESSES THAT CANNOT EXIST — `app/test/an_account_change_reaches_its_owner.test.js`, `app/test/the_mailer_speaks_for_its_own_domain.test.js`, `tests/test_a_website_member_hears_of_their_tier.py`
-- L25364: THE SITE SPOKE FOURTEEN LANGUAGES, AND ON A PHONE THERE WAS NO WAY TO CHOOSE ONE — `app/test/a_language_can_be_chosen_on_every_page.smoke.test.js`
-- L25398: THE AUDIT CARD PRINTED A LOOSENING UNDER THE WORD "TIGHTENS", BECAUSE ITS DIRECTION WAS THE MODEL'S SENTENCE — `tests/test_the_audit_card_says_which_way_a_change_moves.py`
-- L25441: PAPER WAS OPEN BEHIND ONE DOOR AND SHUT AT THE FIVE A NEWCOMER USES FIRST — `tests/test_paper_is_open_at_every_door.py`
-- L25481: SIX SETTINGS, FIVE DOORS, AND THREE ANSWERS TO "DOES IT SURVIVE A RESTART" — `app/test/the_admin_page_is_the_operators_and_a_change_needs_2fa.test.js`, `tests/test_every_operator_setting_has_one_write_path.py`
-- L25543: TWENTY PEOPLE SCANNING IN ONE SECOND RAN TWENTY SCANS, AND ASKED THE TRADING CLIENT FOR 360 CANDLE SERIES — `app/test/a_crowd_that_misses_together_fetches_once.test.js`, `tests/test_a_crowd_that_scans_together_shares_one_read.py`
-- L25638: THE ADMIN PAGE'S FIRST READER WAS A PHONE, AND ITS FIRST WARNING WAS A SECOND READING OF THE MAILER — `app/test/the_admin_page_fits_a_phone.smoke.test.js`, `app/test/the_mail_warning_asks_the_mailer.test.js`
-- L25670: THE PRESALE WAS LIVE AND THE OPERATOR COULD NOT FIND IT
-- L25701: ONE SIGNED-IN USER COULD SPEND THE CHAT BUDGET EVERYONE ELSE ANSWERED FROM — `tests/test_one_user_cannot_spend_chats_whole_share.py`
-- L25740: FOUR COMMANDS CHANGED A MEMBER, EACH WITH ITS OWN RULES, AND NOTHING SAID WHO — `app/test/the_admin_members_are_the_operators_and_a_grant_is_telegrams.test.js`, `tests/test_a_member_changes_through_one_path.py`
-- L25786: EVERY CARD ASKED THE VENUE FOR THE SAME BALANCE, AND THE FUNDS CARD ADDED WHAT ANSWERED — `tests/conftest.py`, `tests/test_one_venue_read_serves_every_card.py`
-- L25827: RUNECLAW WENT INTO PI AS A SELF-HOSTED PACKAGE, AND RUNNING IT FOUND THREE THINGS NO TEST HAD — `app/test/the_dashboard_asks_for_its_token_where_prompt_cannot.smoke.test.js`, `tests/test_a_failed_boot_exits_with_its_own_error.py`, `tests/test_the_solohost_package_runs_what_it_says.py`
-- L25865: A SIGN-IN PROVIDER THE MAP DID NOT KNOW WOULD HAVE BEEN LOOKED UP BY TELEGRAM ID — `app/test/migration_ddl.test.js`, `app/test/pi_auth.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L25899: ADDENDUM, 2026-10-17: THE FRAME LIST PI GAVE LEFT OUT PI'S OWN PREVIEW — `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`
-- L25915: A PI TIP IS SETTLED BY PI'S RECORD OF THE PAYMENT, NEVER BY THE PAGE'S — `app/test/pi_payments.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L25949: THE PI APP GOT THE SITE'S SIGNALS AND CHARTS FROM THE SITE'S OWN PARTS, AND A RENDER THAT REPLACES THE SCREEN TAKES ITS CHARTS WITH IT — `app/test/arena_seasons.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L25987: THE TRAIL'S FIRST STEP WAS "BREAKEVEN" AT THE BARE ENTRY, SO EVERY STOP-OUT THERE PAID THE ROUND TRIP — `tests/test_the_first_trailing_step_is_breakeven_after_fees.py`
-- L26024: LIVE HAD A WIN RATE AND A PROFIT FACTOR AND NO SHARPE, BECAUSE NOTHING KEPT A DAY'S EQUITY — `tests/test_live_equity_is_recorded_once_a_day.py`
-- L26045: LIVE AND `--HONEST` MEASURED DIFFERENT SYSTEMS, AND THE AS-LIVE RUN SAYS WHICH DIFFERENCES MATTER — `tests/test_the_as_live_backtest_trades_the_way_live_does.py`
-- L26101: THE HONEST SWITCHES STAYED ON FOR THE REST OF THE SESSION, AND THE FLAKE FILTER FORGAVE EVERY TEST THEY BROKE — `tests/conftest.py`
-- L26127: THE PRESALE BAR'S TEST MEASURED THE PAGE BEFORE THE BAR, AND ONLY ON A LOADED BOX
-- L26144: THE ONE PRIVACY POLICY ANSWERED 404 AT ITS OWN CANONICAL URL, AND A SECOND COPY WOULD HAVE BEEN THE FIX THAT REPEATS THE INCIDENT — `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_policies_are_served_on_www.test.js`, `app/test/the_website_carries_what_it_serves.test.js`
-- L26223: SIGN IN WITH PI ON THE WEBSITE: THE TOKEN ARRIVES WHERE NO SERVER CAN READ IT, SO THE FLOW IS A PAGE, A STATE AND A QUESTION TO PI — `app/test/pi_signin_callback.smoke.test.js`, `app/test/pi_signin_on_the_website.test.js`
-- L26279: THE ARENA COULD READ NO PRICE ON THE LIVE HOST, AND EVERY SURFACE THAT COULD HAVE SAID SO SAID NOTHING — `app/test/the_arena_reads_its_prices_through_the_path_that_answers.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_verify_deploy_guard.py`
-- L26332: A CALL PAST ITS WINDOW OFFERED NOTHING, AND THE PI APP WIPED THE TICKET EVERY MINUTE — `app/test/a_closed_window_is_traded_as_your_own.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L26402: THE DAILY TREND RULE PASSED ON KRAKEN'S HISTORY, THE FIRST PASS IN THIRTEEN PRE-REGISTERED TESTS, AND IT IS A SLEEVE, NOT A BOT — `tests/test_each_strategy_scans_its_own_rule_now.py`, `tests/test_strategy_catalog.py`, `tests/test_the_daily_trend_sleeve_reads_and_places_nothing.py`
-- L26473: A LIVE ORDER STAYS IN THE MARKETS A CARD MEASURED — `tests/test_a_live_order_stays_in_the_measured_universe.py`
-- L26504: THE SLEEVE PAYS TWICE THE FUNDING THE VENUE AVERAGES, AND SURVIVES IT ONLY BECAUSE IT IS SMALL
-- L26530: /PAPER TOLD A PRACTICE ACCOUNT ITS TRADES WERE LIVE — `tests/test_paper_answers_from_the_admission_first.py`
-- L26546: A COLUMN ADDED BELOW THE SCHEMA FAST PATH NEVER REACHED PRODUCTION, AND NOTHING TIED THE RECONCILE LISTS TO THE ALTERS BENEATH THEM — `app/test/fast_path_reconciles_every_later_column.test.js`
-- L26568: THE WEB HOST FOLLOWS A REDIRECT ITSELF, SO NO OAUTH HOP EVER REACHED THE BROWSER — `app/test/helpers/navigation.js`, `app/test/no_route_answers_a_redirect_the_host_would_follow.test.js`, `app/test/the_policies_are_served_on_www.test.js`
-- L26609: AN ARMED SIGNER WITH NOWHERE TO SEND: EVERY TESTNET READ "NO RPC" — `tests/test_a_testnet_without_an_rpc_uses_the_public_one.py`
-- L26630: "DEEPSCAN" ANSWERED WITH THE SCAN'S PAIR LIST, AND THE DEEP SCAN PAGE WAITED FOR A RUN NOTHING SCHEDULES — `app/test/deep_scan_empty_state_names_the_door.test.js`, `tests/test_a_deep_scan_is_not_the_scan_on_file.py`
-- L26647: THE PI APP SHOWED A POSITION FLAT THAT WAS NOT, AND NEVER SAID HOW OLD ITS NUMBERS WERE — `app/test/a_position_prints_its_prices_to_their_size.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L26675: ONE COMMAND RE-DERIVES WHAT THE REPOSITORY PUBLISHES, AND IT CAN SAY NO — `tests/test_the_evidence_re_derives.py`
-- L26697: THE WEBSITE MOVED ONLY WHEN SOMEONE TYPED A SCAN, AND A VISITOR SAW NOTHING BUT LOCKS — `app/test/a_live_call_is_a_members.test.js`, `app/test/a_visitor_sample_is_not_chosen_by_the_query.test.js`, `tests/test_the_engine_keeps_the_website_fresh.py`
-- L26729: THE /START CARD SHOWED ONE BOOK — `tests/test_start_shows_the_paper_book_beside_the_live_one.py`
-- L26748: LIVE OFF MEANS PAPER, AND LIVE IS THE OPERATOR'S — `tests/test_live_off_is_paper_and_live_is_the_operators.py`
-- L26772: LIVE OFF LEFT A LIVE POSITION MANAGED BY NOTHING — `tests/test_live_off_winds_the_live_book_down.py`
-- L26797: A FLAG THAT SET A FIELD NOBODY READ — `tests/test_backtest_closer_target.py`
-- L26811: THE GUARD RAN ON ONE OF THE TWO WAYS THE BRIDGE STARTS (audit, 2026-11-07) — `tests/test_a_failure_names_its_class_not_its_message.py`, `tests/test_hackathon_archive_is_served.py`, `tests/test_the_server_does_not_sign_mainnet.py`
-- L26829: PAPER WAS THE MAIN MODE AND NOTHING TRADED ON IT — `tests/test_live_off_is_paper_and_live_is_the_operators.py`
-- L26846: THE PAPER CARDS, READ FOR THE FIRST TIME AS THE MAIN BOOK — `tests/test_an_unpriced_paper_mark_is_absent_not_zero.py`, `tests/test_the_details_button_reads_the_callers_account.py`
-- L26864: THE PAPER PERFORMANCE CARD AND THE CLOSE MESSAGE — `tests/test_performance_card_states.py`, `tests/test_the_details_button_reads_the_callers_account.py`
-- L26879: THE TAIWAN STOCK PERPS, ON TAIPEI'S HOURS — `tests/test_a_taiwan_stock_perp_is_a_stock_on_taipei_hours.py`
-- L26895: THE DUEL GOT FOUR CATEGORIES, AND EVERY SURFACE RENDERS A ROUND FROM THE ROUND'S OWN WORDS — `app/test/duel_engine.test.js`, `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/migration_ddl.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_duel_telegram_surface.py`
-- L26945: THE DUEL GOT A FOOTBALL ROUND, SETTLED BY A SCORE A FEED REPORTS, NOT BY A PRICE THE MARKET MOVES — `app/test/duel_engine.test.js`, `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/sports_feed.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_duel_telegram_surface.py`
-- L27000: THE DAILY DUEL GOT ITS OWN TELEGRAM BOT, AND IT IS NOT THE BOT — `tests/test_claude_md_accuracy.py`, `tests/test_launch_all_starts_both.py`, `tests/test_systemd_units_supervise.py`, `tests/test_the_duel_bot_is_its_own_process.py`
-- L27041: THE PI APP BECAME THREE TABS BEHIND A STICKY TOP, AND A DUEL ROUND SAYS WHEN IT SETTLES — `app/test/cache_buster_ratchet.test.js`, `app/test/duel_scenarios.test.js`, `app/test/i18n.test.js`, `app/test/miniapp_arena.test.js`, `app/test/pi_duel_block.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L27090: THE DUEL BECAME PROVABLE END TO END: THE ROUND SEALED AS DEALT, THE SETTLEMENT SEALED AS WRITTEN, BOTH IN THE DAILY ROOT — `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/provable_calls_spec.test.js`, `app/test/seal_roots.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
-- L27127: A REVIEW FROM OUTSIDE READ A SEASON'S NAME AS A USER LABEL, A SCREENSHOT FIXTURE AS A MOVING KICK-OFF, AND THE HOST'S BADGE SCRIPT AS OURS — `app/test/canonical_links.test.js`, `app/test/duel_scenarios.test.js`, `app/test/embed_arena_view.test.js`, `app/test/the_home_page_warns_about_impostors.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_theater_asks_for_the_contract_symbol.test.js`
-- L27165: THE TELEGRAM IMAGE CARDS WERE TEN RENDERERS WITH TEN PALETTES; NOW THEY ARE ONE LOOK, AND THE HONESTY TESTS NEVER NOTICED — `app/test/the_share_card_knows_which_book_the_trade_was_on.test.js`, `tests/png_text.py`, `tests/test_a_paper_close_sends_its_card.py`, `tests/test_a_signed_dollar_reads_as_money.py`, `tests/test_the_cards_share_one_look.py`, `tests/test_the_position_cards_print_the_score_the_record_holds.py`, `tests/test_the_synced_trade_says_which_book_it_was_on.py`
-
-## A ROOT ANCHORED ON TWO CHAINS IS TWO FACTS, AND THE PAGE THAT NAMED ONE CHAIN BY HAND NAMED THE WRONG ONE (line 27291)
-
-- L27339: THE SEALED STUDIES, ON THE PAGE WHERE A VISITOR READS THE CARDS — `app/test/the_agents_page_shows_the_sealed_studies.test.js`
-
-## A RENTED DATA SOURCE IS A LINE ON THE CARD AND A CHECK ON THE RECEIPT, NEVER A VERDICT, AND IT ANSWERS THREE WAYS (line 27362)
-
-
-## A DISPLAY NAME HAS NO INVERSE, AND A BUTTON THAT FINDS NOTHING HAS NOT CLOSED ANYTHING (line 27450)
-
-
-## A SLOT THAT SHOWS NOTHING WHEN ITS RENDERER DOES NOT RUN IS AN EMPTY CLAIM, AND A SHARE WITH NO IMAGE BORROWS THE HOME PAGE'S (line 27499)
-
-
-## A NOTE THAT OUTLIVES ITS ACTION DESCRIBES THE NEXT ONE, AND A DOOR THE APP DOES NOT HAVE IS NOT A DIRECTION (line 27561)
-
-
-## A COACH THAT CAN BE TOLD WHAT TO SAY IS NOT ONE THAT CANNOT SAY IT: THE RULE IS STRUCTURAL, AND THE FACTS ARE THE SERVER'S (line 27630)
-
-
-## A SENTENCE IS ITS OWN KEY, A LIST OF SENTENCES IS READ FROM THE CODE, AND ONE WORD WITH TWO JOBS IS TWO SENTENCES (line 27697)
-
-
-## A LAUNCHPAD THE AGENT CANNOT REACH: THE RULE MOVED FOR A PERSON'S WALLET, AND THE CHAIN, NOT THE BROWSER, SAYS WHAT HAPPENED (line 27793)
-
-- L27898: CHAT RUNS ON CLAUDE HAIKU 5.5 FOR EVERY CALLER, AND THE ADMIN-ONLY KEY GAINED ONE NAMED EXCEPTION — `tests/test_anthropic_admin_only.py`, `tests/test_chat_runs_on_claude_haiku_for_everyone.py`
-- L27925: THE WEEKLY PUBLIC RECORD IS A COMMITTED FILE, AND THE SLEEVE'S PART OF IT SAYS ONLY THAT ITS ROWS ARE KEPT — `app/test/letter.test.js`, `app/test/the_agents_page_shows_the_weekly_record.test.js`, `tests/test_the_weekly_public_record.py`
-
-## A TEST SUITE THAT IMPORTS THE REAL LIBRARY CANNOT SEE THE STUB PRODUCTION RUNS, A FRONT END ON ANOTHER ORIGIN NEEDS A DOOR, AND A CHAIN THAT REORGS 17 BLOCKS IS NOT CONFIRMED AT ONE (line 27978)
-
-
-## THREE MAINNETS, NO KEY OF OURS: A STAMP IS READ BACK FROM THE REGISTRY, A BITCOIN PROOF FROM THE HEADER, AND A PAYLOAD THAT DOES NOT FIT IS GIVEN ITS OWN TAG (line 28058)
-
-
-## A TRACK RECORD COUNTS ONLY WHAT WAS SEALED BEFORE IT RESOLVED, AND SAYS WHEN ITS SAMPLE IS TOO SMALL TO MEAN ANYTHING (line 28120)
-
-
-## A VERDICT NEEDS TWO READERS THAT AGREE, AND A DAY NEEDS TWO CHAINS THAT DO NOT SHARE A FATE (line 28157)
-
-
-## A WATCH THAT COULD NOT READ HAS NO FINDINGS, NOT ZERO OF THEM (line 28247)
-
-
-## A TEST THAT READS THE WALL CLOCK FAILS AT NIGHT, AND A PUBLIC ROUTE IS PUBLIC ONLY WHERE IT SAYS SO (line 28280)
-
-
-## AN ALERT SAYS WHAT CHANGED, AND A FINDING THAT COULD NOT BE READ HAS NOT CLEARED (line 28314)
-
-
-## CHIPS ARE A COUNT RECOMPUTED FROM THE CALLS, AND A CALL'S COLUMN LIST WAS MISSING THE FLAG THEY DEPEND ON (line 28400)
-
-
-## A REVIEW NAMES THE SETTLEMENT AND NEVER REWRITES IT, ONE VERDICT IS READ EVERYWHERE, AND A QUEUE THAT COULD NOT BE READ IS NOT EMPTY (line 28480)
-
-
-## CHIPS RIDE WITH A CALL, SO A TAP THAT CANNOT SAY HOW MANY MUST ASK FIRST, AND A WORD A BUILD CANNOT FIND IS NEVER TRANSLATED (line 28565)
-
-
-## A BADGE NOBODY COULD READ IS NOT "NOT ANCHORED", AND SEVEN ASKS AT ONCE SPEND A BUDGET MEANT FOR THIRTY A MINUTE (line 28628)
-
-
-## A HOST IS POST-QUANTUM WHEN IT CHOOSES THE HYBRID, AND A HANDSHAKE THAT NEVER HAPPENED IS NOT A CLASSICAL ONE (line 28663)
-
-
-## A SIGNATURE WHOSE CASE IS ITS VALUE MUST NOT BE LOWER-CASED, AND A COLUMN SIZED FOR ONE CHAIN DROPS ANOTHER'S ANCHOR (line 28710)
-
-
-## A VERIFIER THAT TRUSTS THE BUNDLE'S LABELS VERIFIES THE BUNDLE, AND A NEW DOOR ONTO A RECEIPT IS A NEW DOOR TO GUARD (line 28758)
-
-
-## MORE PLACES TO STAMP A ROOT ARE NOT MORE WITNESSES, AND A CONTRACT ADDRESS IS READ, NOT REMEMBERED (line 28832)
-
-
-## A SIGNED LAUNCH IS CHECKED WITH THE SIGNER'S PUBLIC KEY, AND A SHELL THAT ASSUMED AN ACCOUNT LEARNS TO RUN WITHOUT ONE (line 28889)
-
-
-## A COUNT OF VERIFIERS IS NOT A SAFETY RATING, AND NONE NEEDED IS NOT ONE (line 28963)
-
-
-## A CARD IS DRAWN FROM WHAT THE BROWSER CHECKED, AND A QR CODE CARRIES THE ORIGIN THE SERVER VOUCHES FOR (line 29014)
-
-
-## VOTERS THAT KEEP THEIR SIGNS ARE NOT WEIGHTS THAT PICK BETTER TRADES, AND A READY THAT LAPSES IS SAID (line 29084)
-
-- L29164: BETTER THAN THE HAND-TUNED WEIGHTS IS NOT GOOD (2026-11-07) — `tests/test_readiness_bar_needs_evidence.py`, `tests/test_the_weights_have_to_pick_better_trades.py`, `tests/test_voter_bar_needs_a_margin.py`
-
-## TAKING A SALE OFF A SITE IS A SWEEP OF EVERY SURFACE THAT ADVERTISED IT, AND THE RECORD THE TOOLING KEEPS IS NOT THE RECORD THE WEBSITE SHOWS (line 29194)
-
-
-## A TRANSLATED APP THAT PRINTS THE SERVER'S ENGLISH IS NOT TRANSLATED, AND THE ENGLISH IS READ FROM WHERE THE SERVER SAYS IT (line 29256)
-
-
-## THE COACH SPOKE THE PUBLIC PAGE'S CONTRACT, AND A REPLY CUT AT THE CAP WAS SHOWN WHOLE (line 29311)
-
-
-## The Bitcoin leg stalled behind one read with no timeout (22 Oct 2026) (line 29383)
-
-
-## A label written before the translator loaded stayed English, and a longer wait in the test hid it (22 Oct 2026) (line 29413)
-
-
-## A CHECK BEFORE SIGNING NAMES A SIGNATURE ONLY BY ITS OWN TYPE, AND A SIMULATION IS A READING OF ONE BLOCK (line 29441)
-
-
-## A REGISTRATION IS THE OWNER'S TRANSACTION, AND THE FILE LISTS ONLY WHAT WAS RECORDED (line 29527)
-
-
-## A SHARED LINK IS A SECOND SURFACE, AND ITS PREVIEW MAKES THE SAME CLAIM AS THE PAGE (line 29585)
-
-
-## AVALANCHE C-CHAIN IS THE FIFTH INDEPENDENCE GROUP, AND IT STAYS OUT OF THE REGISTRY UNTIL THE FLAG IS ON (line 29630)
-
-
-## THE SWARM WAS SCAFFOLDING NOBODY CONSTRUCTED, AND WIRING IT MEANT DECIDING WHO OWNS THE HALT (line 29664)
-
-
-## THE TELEMETRY DOORS: A GAUGE IS A CLAIM, A SOCKET IS A SURFACE, AND A CHAT ID IS A PERSON (line 29715)
-
-
-## NINE REVIEW FINDINGS ON THE FOUR NEW LAYERS: A SET EVENT WITH NOTHING BEHIND IT, A FLAT NOBODY VERIFIED, AND AN ID IN A SENTENCE (line 29800)
-
-
-## A STAND-IN SIGNER ACCEPTED WHAT THE REAL ONE REFUSED, AND A HASH-ONLY REGISTRY GAVE THE FIRST PUBLISHER THE LAST WORD (line 29846)
-
-
-## A VOTER THAT MUTED NOTHING READ AS DEAD WEIGHT, AND THE SAME A/B GAVE OPPOSITE VERDICTS ON TWO METRICS (line 29891)
-
-
-## THE PAPER BOOK FILLED EVERY LIMIT LIVE NEVER FILLED, AT THE BETTER PRICE (line 30068)
-
-
-## THREE MORE STRATEGY FAMILIES, SEALED FIRST: NONE MAKES MONEY, AND THE BOT'S SIGNALS HAVE RUN OUT OF FILTERS (line 30139)
-
-
-## /RESUME SAID CLEAR AND /START SAID PAUSED: THE CONTROL RESET ONE ENGINE AND THE CONFIRMS GATE ON ANOTHER (line 30176)
-
-
-## THE SCANNER'S PAPER FILL KEPT THE LIMITS WHOSE BAR CLOSED BACK, AND BOOKED THEM AT A PRICE THAT CLOSE HAD LEFT (line 30204)
-
-
-## THE FORWARD TEST COULD NEVER PASS: ITS TRADES DID NOT SAY WHEN THEY CLOSED, SO FUNDING COULD NOT BE PRICED (line 30244)
-
-
-## A BITGET ACCOUNT IN CLASSIC MODE WAS ASKED THE UNIFIED API ON EVERY CALL, AND THE REFUSAL WAS REPORTED AS A REJECTED KEY (line 30279)
-
-
-## THE LOCK PINNED TWENTY PACKAGES AND AN INSTALL BROUGHT SIXTY-SIX: THE REST HAD NO VERSION, NO HASH AND NO AUDIT (line 30321)
-
-
-## THE SCAN'S LIVE ORDERS GO OUT AT THE VENUE'S MINIMUM: A SIZE DECISION THAT ARMS NOTHING (line 30387)
-
-
-## A CLOSED TRADE CAME BACK FROM A STALE BACKUP ON EVERY RESTART, AND RECONCILE CLEARED IT EVERY TIME (line 30423)
-
-
-## THE BOT'S MEMORY CLIMBED FOR DAYS, AND NOTHING COULD SAY WHICH LINE WAS GROWING (line 30455)
-
-
-## EVERY CALL GOT ONE LOOK BEFORE ITS FIRST BAR CLOSED, AND THE CAP EVICTED IT STILL PENDING (line 30510)
-
-- L30593: EVERY EMAIL THE SITE SENDS NOW COMES FROM ONE SHELL, AND THE TWO THAT ARE NOT SECURITY MAIL CAN BE STOPPED FROM THE MAIL ITSELF — `app/test/a_plan_notice_lists_the_bots_ladder.test.js`, `app/test/an_account_change_reaches_its_owner.test.js`, `app/test/email_onboarding_job.test.js`, `app/test/email_opt_out.test.js`, `app/test/email_previews_are_current.test.js`, `app/test/email_templates.test.js`, `app/test/the_reset_button_opens_the_forgot_form.smoke.test.js`, `app/test/the_token_mails_are_branded.test.js`
-- L30653: THE DOWNGRADE EMAIL COULD NEVER BE SENT, BECAUSE THE BOT NEVER SAID WHAT THE PLAN HAD BEEN — `tests/test_a_member_changes_through_one_path.py`, `tests/test_a_tier_buys_what_its_card_says.py`, `tests/test_a_website_member_hears_of_their_tier.py`
-- L30676: A CLOSE ASKED THE VENUE ONCE BEFORE IT BOOKED A TICKER, AND THE RECORD COULD NOT SAY WHICH KIND OF FIGURE IT HELD — `tests/test_a_close_is_priced_by_the_exchange_fill.py`, `tests/test_dynamic_leverage_dedup.py`, `tests/test_the_leverage_is_clamped_before_the_order_is_submitted.py`
-- L30749: THE BOT AND THE WEBSITE SHOWED THE CONFLUENCE SCAN WHILE THE LIVE BOT TRADED V2.1: ONE READ-ONLY MODULE NOW FEEDS BOTH, AND THE SOURCE REPOSITORY'S README WAS NOT THE RECIPE THAT RUNS — `app/test/fixtures/dashboard_smoke_fixtures.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_v21_board_says_when_it_could_not_refresh.smoke.test.js`, `app/test/v21_board_model.test.js`, `app/test/v21_routes.test.js`, `app/test/v21_signals.test.js`, `app/test/v21_sync_carry.test.js`, `tests/build_v21_golden.py`, `tests/conftest.py`, `tests/test_agent_scorecard_projection.py`, `tests/test_the_benchmark_record_names_a_commit_main_carries.py`, `tests/test_v21_alerts.py`, `tests/test_v21_bars.py`, `tests/test_v21_cards.py`, `tests/test_v21_feed.py`, `tests/test_v21_indicators.py`, `tests/test_v21_parity.py`, `tests/test_v21_places_nothing.py`, `tests/test_v21_scan_payload.py`, `tests/test_v21_signal_rules.py`, `tests/test_v21_snapshot_and_flips.py`, `tests/test_v21_website_contract.py`, `tests/v21_reference.py`
-- L30884: AN ADMIN CAN TRADE THE V2.1 SIGNAL ON THEIR OWN BITGET KEY, OFF BY DEFAULT: THE WEBSITE MAY ASK FOR A TICKET AND NEVER GIVE THE OK, AND TWENTY MUTANTS SURVIVED TESTS THAT COULD NOT FAIL — `app/test/v21_trade_door.test.js`, `tests/build_v21_trade_golden.py`, `tests/test_max_leverage_is_the_ceiling.py`, `tests/test_one_signal_one_confidence.py`, `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`, `tests/test_the_server_does_not_sign_mainnet.py`, `tests/test_v21_trade_book_and_kill.py`, `tests/test_v21_trade_cards.py`, `tests/test_v21_trade_desk.py`, `tests/test_v21_trade_flags.py`, `tests/test_v21_trade_flow.py`, `tests/test_v21_trade_gateway.py`, `tests/test_v21_trade_keeper.py`, `tests/test_v21_trade_kill_reaches_every_entry.py`, `tests/test_v21_trade_orders.py`, `tests/test_v21_trade_orders_parity.py`, `tests/test_v21_trade_telegram.py`, `tests/test_v21_trade_venue.py`, `tests/v21_trade_fakes.py`
-- L31094: THE BOOT AUDIT ALIASED A COLUMN TO A WORD TIDB RESERVES, SO THE PLAINTEXT-SEED COUNT WAS NEVER TAKEN — `app/test/a_reserved_word_is_never_a_bare_alias.test.js`, `app/test/helpers/portfolio_route.js`, `app/test/helpers/tidb_reserved.js`, `app/test/totp_seed_audit.test.js`
-
-## A QUIET DAY IS A CLAIM TOO: SEAL IT ONLY ONCE NO CALL OF THE DAY CAN STILL BE SEALED, AND NEVER ON THE ABSENCE OF A FLIP (line 31126)
-
-
-## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31204)
-
-
-## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31238)
-
-- L31288: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
-- L31330: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
-
-## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31373)
-
-- L31431: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
-- L31462: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
-- L31538: THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT — `app/test/the_record_says_how_old_its_last_close_is.test.js`
-- L31590: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`
-
-## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31651)
-
-- L31653: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_no_new_unreachable_functions.py`, `tests/test_v21_open_in_telegram.py`, `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`
-
-## "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST FROM THE CARD'S, AND A SECOND PASS-OVER WOULD HAVE BEEN A SECOND ANSWER (line 31770)
-
-
-## THE SITE OFFERED EVERY MEMBER A LIVE ACCOUNT THE BOT WOULD NOT GIVE THEM (line 31835)
-
-
-## ORDINARY USERS PAPER TRADE, ADMINS MAY TRADE LIVE: FIVE DOORS THAT DID NOT KNOW IT (line 31912)
-
-- L31914: THE OWNER'S RULE OF 8 DECEMBER 2026 WAS CHECKED DOOR BY DOOR, AND FIVE DOORS STILL ANSWERED THE OLD ONE — `app/test/webtrade_live_confirm_needs_2fa_enrolled.test.js`, `tests/test_a_web_control_never_grants_live.py`, `tests/test_live_admin_only_fails_closed_and_says_so.py`, `tests/test_stake_is_admin_only.py`, `tests/test_the_v21_desk_knows_the_doors_admins.py`
+- L7055: AND THE COROLLARY SWEEP FOUND THE THIRD NOUN, HALF-BUILT
+- L7089: AND THE NORTH STAR'S OWN COUNT HAD ROTTED UNDER ITS OWN LIST — `tests/test_the_bot_can_say_what_it_does.py`, `tests/test_the_credential_writes_have_their_own_permission.py`, `tests/test_the_income_map_counts_its_own_list.py`, `tests/test_the_session_timeout_covers_what_it_claims.py`, `tests/test_the_tier_gate_is_asked_about_a_feature.py`
+- L7227: "USES FAIL-CLOSED SEMANTICS MATCHING `_load_state`" OVER A BODY WITH NO `try` AND SIX DEFAULTS THAT ARE EACH THE REASSURING ANSWER
+- L7244: THE SIBLING IN THE SAME FAMILY ALREADY REFUSES
+- L7274: THE DRIVE CAUGHT A DEFECT IN THE FIX THAT WOULD HAVE HALTED EVERY BOOT
+- L7282: AND THE CROSS-ACCOUNT CARD MAKES THE SAME CLAIM ABOUT THE SAME STATE
+- L7294: THE STAKES ARE SET ONE MODULE OVER
+- L7318: AND THE EXPOSURE WAS A PARTIAL TOTAL PRINTED AS WHOLE
+- L7333: THE EQUITY CLAIM IN MY OWN SCOPE NOTE DID NOT SURVIVE DRIVING — `tests/test_a_risk_state_nobody_read_is_not_a_safe_one.py`
+- L7367: AND THE SWEEP FROM THERE FOUND A HARD CAP PASSING ON MARGIN NOBODY READ
+- L7491: AND THE FULL GATE REFUSED THE SLICE ON A GUARD WHOSE BOUNDARY WAS A CHARACTER COUNT
+- L7505: AND THE CAP IT ENFORCED SAID THE SAME THING TO A $200 ACCOUNT AND A $20,000 ONE
+- L7517: THE RESERVE WAS THE SHARPEST OF THE FOUR, BECAUSE IT READS LIKE A PERCENT AND IS NOT ONE
+- L7527: THREE BASES, AND THE UNREAD ONE NEVER MOVES A BOUND IN EITHER DIRECTION
+- L7551: THE BALANCE IS READ ONCE PER ORDER AND THE FLAT FIGURES ARE THE CALLER'S — `tests/conftest.py`
+- L7644: THE TENTH WAS A `path:line` BLOCK, AND A GENERATOR IS THE WHOLE DIFFERENCE
+- L7669: THE REDUCTION REACHED THE NUMBER THAT CANCELS OUT
+- L7688: AND THE SENTENCE ASSERTED ITS OWN `≤`
+- L7717: THE HARNESS STUBBED THE FUNCTION UNDER TEST — `tests/leverage_drive.py`
+- L7725: SEVEN PINS ASSERTED A SPELLING AND BROKE ON A RENAME WHILE THEIR PROPERTY HELD — `tests/test_the_venue_gets_the_capped_leverage.py`
+- L7774: THE ORDER SENT TO THE VENUE WAS NOT THE ORDER THE CAPS AND THE LEVERAGE CHECKED, TWO WAYS — `tests/test_the_placed_order_is_the_checked_order.py`
+- L7824: A SCALP THAT ENTERED BY LIMIT TRAILED, ALTHOUGH ITS STRATEGY SAYS IT MUST NOT — `tests/test_a_trail_starts_only_where_its_strategy_trails.py`
+- L7840: A PARTIAL CLOSE WHOSE ORDER CALL RAISED WAS SENT AGAIN, AND A STOP MOVE THE VENUE REFUSED WAS NEVER ASKED FOR AGAIN — `tests/test_a_ladder_stage_is_neither_repeated_nor_left_half_done.py`
+- L7920: A VWAP REVERSION WAS CLOSED ON ITS OWN ENTRY, AND THAT WAS MOST OF THEM — `tests/test_a_vwap_reversion_is_not_closed_on_its_own_entry.py`
+- L7948: THE TRAIL DISTANCE EACH STRATEGY DECLARES REACHES NO POSITION — `tests/test_a_strategy_trail_distance_is_what_the_trail_reads.py`
+- L7980: MAIN WAS RED ON TEN TESTS, AND TWO OF THEM WERE A FLAG READ AS A CONFIDENCE — `tests/test_calibration_change1_gates.py`, `tests/test_chat_vision_unavailable.py`
+- L8000: THE RESEARCH DOSSIER PUBLISHED THE OPERATOR'S REALIZED P&L IN DOLLARS, PER COIN, TO ANONYMOUS CALLERS — `app/test/arena_reads_a_signal_in_the_exchange_spelling.test.js`, `app/test/daily_rune_reads_the_current_season.test.js`, `app/test/leaderboard_return_is_on_the_accounts_own_basis.test.js`, `app/test/research_track_record_carries_no_dollar.test.js`, `app/test/status_reads_the_database.test.js`
+- L8083: A HAND-TYPED TICKET WAS PUBLISHED AS "RUNECLAW SIGNAL · AI-GENERATED · CONFIDENCE 100%", AND SIX MORE SCHEDULED MESSAGES READ THE WRONG BOOK OR NONE — `tests/test_the_scheduled_posts_say_whose_book_they_read.py`
+- L8184: THE SCAN CARD'S ✅ PLACED A TRADE THE CARD NEVER SHOWED — `tests/test_a_null_candle_is_a_missing_series.py`, `tests/test_a_row_without_the_blend_is_not_a_calibration_sample.py`, `tests/test_a_scan_button_places_what_the_card_shows.py`, `tests/test_pro_scan_grades_and_publishes_what_it_measured.py`, `tests/test_the_analyze_ladder_keeps_sub_dollar_precision.py`
+- L8318: THE TIME-STOP ALERT READ FOUR HOURS NOTHING ELSE READ, AND TOLD HOLDERS TO CLOSE BY HAND A POSITION THE BOT CLOSES BY ITSELF
+- L8385: THE MORNING BRIEF COUNTED A RESTING ORDER AS AN OPEN POSITION, AND IN LIVE MODE IT COULD PRINT A PAPER ONE
+- L8398: A CLOSE THAT DID NOT HAPPEN WAS HEADED "CLOSED", SENT TO THE MODEL AS "TRADE_CLOSED", AND POSTED PUBLICLY AS A TRADE RESULT — `tests/test_lint_type_ratchets.py`, `tests/test_the_time_stop_alert_reads_the_plan.py`
+- L8440: A MERGE KEPT A STALE TOTAL, AND NO GATE COMPARED THE TWO — `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`
+- L8453: AND THE SAME REBASE MERGED TWO COPIES OF ONE GUARD, CLEANLY
+- L8483: A GUARD FOR THIS EXACT CLAIM ALREADY EXISTED, AND EIGHTEEN INSTANCES LIVED INSIDE ITS STATED LIMITS — `tests/default_comments.py`, `tests/test_flag_prose_matches_default.py`
+- L8531: AND READING THE OLD GUARD FIXED A GAP IN THE NEW ONE
+- L8538: A BLOCK THAT CLAIMS BOTH IS ITS OWN FINDING
+- L8560: AND THE OLD GUARD'S FIRST ASSERTION PASSED BY ACCIDENT OF A LINE BREAK
+- L8569: NO BASELINE — `tests/default_comments.py`, `tests/test_a_comment_names_the_default_the_flag_has.py`
+- L8578: AND THE FILE AN OPERATOR ACTUALLY READS WAS THE THIRD CLAIM SITE, WITH TWELVE OF THEM — `tests/test_a_comment_names_the_default_the_flag_has.py`
+- L8625: AND THE OPERATOR SAID "YES TO ALL", AND THE NEXT THREE FINDINGS WERE IN THE FIX'S OWN NEIGHBOURHOOD — `tests/test_a_fit_counted_under_an_older_rule_is_refit.py`, `tests/test_a_limit_idea_meets_the_reward_risk_minimum.py`, `tests/test_setup_expectancy_is_tested_before_it_is_ready.py`, `tests/test_the_analyze_card_says_why_this_analysis_declined.py`, `tests/test_the_calibrator_trains_on_what_was_measured.py`
+- L8727: THREE READERS TOOK THE CURVE'S FLAG FOR THE CURVE — `tests/test_a_fitted_curve_is_applied_once_and_only_when_fitted.py`
+- L8761: THE THESIS PROMPT ASKED FOR EIGHT KEYS AND THE BOT READS THREE — `tests/test_the_thesis_prompt_asks_for_what_is_read.py`
+- L8778: A CARD SHOWED A HOLD TIME AND NOTHING ABOUT THE CLOCK IT RAN AGAINST
+- L8795: ADOPTION GAVE A POSITION NOBODY ASSIGNED A STRATEGY THE DEFAULTS, AND THE DEFAULTS CLOSED IT
+- L8809: AND THE UNTRACKED BRANCH OF THE DETAILS BUTTON SET A FLAG NOTHING READ — `tests/test_a_position_card_states_its_time_exits.py`
+- L8820: A WIN COUNT FLATTERS A SETUP THAT LOSES MONEY, AND THE CARD HAD ONLY THE COUNT
+- L8843: THE JOURNAL'S LOADER SWALLOWED A FAILED READ — `tests/test_a_setups_record_is_its_net_r_per_trade.py`
+- L8855: AND THE NUDGE RAISED CONFIDENCE ON SETUPS WHOSE RECORD SAID NOT TO — `tests/test_the_nudge_needs_a_setup_that_made_money.py`
+- L8878: THE 16-HOUR "WHATEVER THE R" LIMIT WAS MEASURED, NOT CHANGED
+- L8889: TWO GATES FAILED THE FIRST FULL RUN OF THIS BRANCH, AND NEITHER WAS A REGRESSION IN WHAT THEY GUARD
+- L8902: THE PARITY CARD COMPARED LIVE AGAINST A BENCHMARK ITS OWN DOCUMENT HAD RETRACTED TWICE, AND ASKED A QUESTION IT HELD THE NUMBERS TO ANSWER
+- L8932: TWO VERDICTS, MADE BY THE CODE FROM FIGURES THE CARD ALREADY HELD
+- L8950: ELEVEN EXECUTION ABORTS WERE IN THE STRATEGY'S WIN RATE — `tests/test_the_parity_card_reads_the_benchmark_on_record.py`
+- L9026: A TICKER-PRICED CLOSE SAID "EXCHANGE HISTORY UNAVAILABLE" 175 TIMES AND NEVER WHY — `tests/test_a_ticker_priced_close_says_why.py`
+- L9147: A 0.58 IDEA AND A 0.92 IDEA WERE SIZED IDENTICALLY, AND SET TO THE SAME LEVERAGE, ON EVERY ACCOUNT WITHOUT A KELLY ESTIMATE
+- L9211: BOTH HALVES DEFAULT OFF AND SHADOW WHEN OFF
+- L9248: WHAT THE TRACE CANNOT SEE IS SAID, AND A SCAN KEEPS IT FROM BEING THE ORDINARY READING — `tests/test_the_ladder_shadow_is_readable.py`, `tests/test_trade_quality_chooses_size_and_leverage.py`
+- L9423: ONE LEDGER, TWO RECORDS
+- L9440: AND THE FULL GATE REFUSED THE SLICE ON A STAND-IN THAT SPELLED THREE PARAMETERS — `tests/test_the_bounds_shadow_is_readable.py`
+- L9473: "BECAUSE A `RiskEngine` CARRIES NO USER ID" WAS FILED, REPEATED TWICE, AND FALSE — `tests/test_the_ladder_shadow_is_readable.py`
+- L9538: A CONFIDENCE NOBODY COULD READ WAS THE MAXIMUM CONFIDENCE, AND THE READING THAT REFUSES IT WAS ALREADY IN THE TREE
+- L9561: `THESIS_JSON_SCHEMA` BOUNDS THE RANGE AND DOES NOT BIND ON A STOCK DEPLOY
+- L9585: THE READING ALREADY EXISTED, AND THE CLAMP LAUNDERED THE VALUE SO IT COULD NEVER FIRE
+- L9633: THE THIRD SITE IS DARK, AND THE RATCHET STRUCTURALLY CANNOT SEE IT
+- L9658: A CORPUS WHERE EVERY CONFIDENCE IS IN RANGE CANNOT TELL A CLAMP FROM A READING
+- L9687: AND THE GUARD WAS ONE LAYER TOO LATE
+- L9726: THE FOURTH COPY WAS CALLED A BACKSTOP AND WAS THE DEFECT — `tests/test_an_unreadable_confidence_is_not_the_maximum.py`
+- L9766: A STAMPED CONFIDENCE WAS A LICENCE TO SKIP THE HUMAN WHO HAD JUST BEEN ASKED
+- L9779: THE READING ALREADY EXISTED AND THE EXECUTION GATE WAS THE ONE CALLER THAT DID NOT ASK IT
+- L9789: IT IS NOT A SOURCE LIST, AND THE ANALYZER IS WHY
+- L9798: AND MY OWN DOCSTRING OVERSTATED ITS COVERAGE IN THE COMMIT THAT ADDED IT
+- L9809: THE UNREADABLE HALF IS A BACKSTOP AND SAYS SO
+- L9817: "ON THE NEXT TICK" WAS THE TEMPTING MISREADING AND IT DECIDES WHAT A FIXTURE HAS TO DO
+- L9828: A SCAN COULD NOT SEE THE TICK'S HALF, AND THE MUTATION THAT PROVED IT KEPT THE CALL
+- L9837: THREE WRITTEN CLAIMS WERE FALSE UNTIL THE FIX, AND THE FIX IS WHAT MAKES THEM TRUE
+- L9850: AND THE GUARD FOR EXACTLY THAT CLASS DECLINES IT TWICE OVER — `tests/default_comments.py`
+- L9863: WHAT THE READING CANNOT SEE IS STATED ON IT — `tests/test_a_hand_typed_ticket_is_not_auto_confirmed.py`
+- L9894: AND THE DOOR ONE SOURCE OVER WAS OPEN, WITH A COMMENT FOUR LINES ABOVE IT SAYING IT WAS SHUT
+- L9922: THE URGENT HALF WAS AT A SITE THE NOTE DID NOT NAME, AND IT NEEDED NO RACE
+- L9932: THE GUARD FOR IT WAS ONE FILE SHORT, AND ITS CLAIM IS WHAT GAVE IT AWAY
+- L9943: THE CONSTANTS WERE SPELLED THREE TIMES IN ONE FILE AND I KNEW ABOUT TWO
+- L9950: A SECOND CARRIER CANNOT ARRIVE SILENTLY
+- L9967: AND #422's OWN TEST HAD PINNED THIS AS THE CONTRACT — `tests/test_a_drift_re_offer_is_not_auto_confirmed.py`
+- L9981: "IT MUST BE RE-DRIVEN BEFORE ANYTHING IS SEQUENCED OFF IT" WAS RIGHT TO DEMAND THE DRIVE AND WRONG ABOUT WHAT IT WOULD FIND
+- L9994: AND THE SAME WALK FOUND A SECOND DOCUMENT COUNT THAT REALLY WAS STALE, WITH THE PRODUCT'S OWN CARD CONTRADICTING IT
+- L10004: THAT IS THE WHOLE OF WHAT LAYER 0 CAN HONESTLY MEAN HERE — `tests/test_the_income_map_census_is_the_one_a_walk_returns.py`
+- L10023: THE GUARD OVER THE LIVE-TRADE GATE WAS SATISFIED BY ITS OWN COMMENT, AND IT COVERED ONE DOOR OF SEVEN
+- L10047: A LIST OF THE THREE SITES SOMEBODY NAMED IS THE TEN-OF-ELEVEN SHAPE
+- L10079: AND THE GUARDIAN VERDICTS DROPPED WHAT THEY COULD NOT PRICE, THEN SEALED THE RESULT AS THE BOOK'S — `tests/test_a_guardian_verdict_says_what_it_could_not_price.py`, `tests/test_every_confirm_trade_door_is_gated.py`
+- L10221: THE THIRD READER OF THE BOOK WAS THE EMERGENCY EXIT, AND THE COMMENT TWELVE LINES ABOVE THE DEFECT DESCRIBED IT AS FIXED
+- L10234: THE INPUT IS ORDINARY AND SURVIVES RESTARTS
+- L10249: THE PARTIAL CASE IS THE DANGEROUS ONE, BECAUSE IT LOOKS LIKE A WORKING CARD
+- L10255: THREE FACTS, THREE DOCUMENTS
+- L10262: TWO SPELLINGS OF UNKNOWN IN ONE DOCUMENT WOULD BE THE SECOND-COPY SHAPE
+- L10299: THE GUARDIAN CONSOLE GOT IT FOR FREE, WHICH IS THE BOUNDARY ARGUMENT DOING ITS WORK — `tests/test_an_unpriceable_book_is_not_a_flat_one.py`
+- L10332: AND THE FOURTH READER WAS THE ONE WHOSE DOCSTRING CALLED ITSELF THE SIBLING THAT WAS MISSED
+- L10355: AND THE FIRST DRAFT OF THIS PARAGRAPH CLAIMED A PATH THAT DOES NOT REACH IT — `tests/test_a_sentry_says_what_it_could_not_price.py`
+- L10435: A VIEWER CLOSED THE OPERATOR'S LIVE POSITION BY TAPPING THE BUTTON THE PRODUCT HANDED THEM
+- L10456: THE MAP WAS UNREADABLE FROM OUTSIDE THE METHOD, WHICH IS WHY NOTHING NOTICED
+- L10466: IT DOES NOT REOPEN THE OWNER-TAG DECISION, AND THE DISTINCTION IS THE WHOLE ARGUMENT
+- L10480: TWO GATES, BECAUSE TWO THINGS WERE MISSING, AND THE WEAKER ONE IS DELIBERATE
+- L10493: TWO REFUSALS, BECAUSE THEY ARE TWO FACTS WITH TWO REMEDIES
+- L10498: ONE ROW IS NOT THE CLASS
+- L10511: AND MOVING THE MAP EXPOSED A ROW THAT HAD BEEN ACQUITTED BY ACCIDENT
+- L10531: TWO GUARDS PINNED A SPELLING AND BROKE ON THE MOVE WHILE THEIR PROPERTY HELD — `tests/test_a_close_button_needs_a_permission.py`
+- L10589: AND THE DETAILS BUTTON ONE BRANCH UP READ THE OPERATOR'S ACCOUNT FOR WHOEVER TAPPED IT — `tests/test_the_details_button_reads_the_callers_account.py`
+- L10651: AND A PER-USER ACCOUNT'S CLOSE WAS PUBLISHED AS THE AGENT'S OWN TRADE — `tests/test_a_close_reaches_whoever_holds_the_position.py`
+- L10734: AND THAT COOLDOWN WAS THE AGENT'S, AND THE PER-ACCOUNT ONE ALREADY EXISTED
+- L10758: THE LARGER FINDING WAS IN THE PAPER HALF: PRACTICE WAS SIZING REAL TRADES — `tests/test_a_loss_cools_only_the_account_that_took_it.py`
+- L10817: THE API BRIDGE'S EMERGENCY STOP HALTED A COPY, AND THE BOT KEPT TRADING
+- L10842: THE GUARD FOR THE SECOND ONE EXISTED AND GUARDED THE PATH PRODUCTION DOES NOT TAKE — `tests/test_a_reader_records_nothing_the_bot_owns.py`, `tests/test_the_bridge_is_a_reader_of_the_bots_state.py`
+- L10924: AND THE BRIDGE WAS NOT THE ONLY ONE — `tests/test_only_the_bot_writes_its_state.py`
+- L10971: A PERSON WHO TRADED TWO VENUES HAD ONE BOOK, AND THE SECOND VENUE ERASED THE FIRST — `tests/test_one_user_one_venue_one_book.py`
+- L11037: A FLAT BOOK CAME BACK FROM THE BACKUP ON EVERY RESTART — `tests/test_a_restart_does_not_bring_back_a_closed_position.py`, `tests/test_live_account_breakers.py`, `tests/test_recovered_from_closing_dedup.py`
+- L11108: ONE PERSON'S UNCONFIRMED TICKET PAUSED THE ENGINE FOR EVERY ACCOUNT — `tests/test_a_persons_pending_idea_is_not_the_engines.py`
+- L11153: A REFUSAL WAS ANNOUNCED "✅ EXECUTED" AND POSTED PUBLICLY AS A TRADE — `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_the_balance_view_is_never_somebody_elses.py`
+- L11230: THE CORRELATION CAPS BOUND EVERY BACKTEST AND NO LIVE ENTRY — `tests/test_the_live_risk_gates_read_the_live_book.py`
+- L11323: A RESTART LIFTED THE GOVERNOR'S PAUSE — `tests/test_a_restart_does_not_lift_the_governor.py`
+- L11344: A TRAILING MOVE ON A UTA ACCOUNT SPLIT ONE ORDER INTO TWO NAMES — `tests/test_a_uta_stop_move_keeps_one_combined_order.py`
+- L11361: THREE READERS ASKED FOR THE PLAN TABLE AND WERE HANDED THE REGULAR ONE — `tests/test_the_plan_listing_reaches_the_plan_table.py`
+- L11398: ONE /risk CARD SAID "CLEAR" ABOVE "BLOCKING NEW ENTRIES", AND BOTH WERE TRUE OF A DIFFERENT ACCOUNT — `tests/test_a_card_reads_the_callers_own_breaker_and_drawdown.py`
+- L11442: A REDUCTION THE CAP TOOK BACK WAS PRINTED AS A REDUCTION — `tests/test_a_reduction_the_cap_takes_back_is_not_a_reduction.py`
+- L11472: THE FLAT MARGIN'S DOCSTRING PROMISED A BOUND ITS CODE DID NOT CHECK — `tests/test_the_flat_margin_passes_the_risk_gate.py`
+- L11491: "NO LIVE SIGNAL MATCHES" WAS PRINTED FROM A QUERY THAT FAILED — `app/test/arena_seasons.test.js`, `app/test/copy_picks_say_what_they_could_not_read.test.js`
+- L11516: THE VAR GATE PRICED A $200 LIVE ACCOUNT AS A $10,000 ONE HOLDING NOTHING, AND THE THREE READS FILED BESIDE IT WERE EACH WHAT THE RECORD SAID — `tests/test_a_classic_stop_is_cancelled_in_the_plan_table.py`, `tests/test_the_adaptive_threshold_reads_the_record_of_its_mode.py`, `tests/test_the_var_gate_and_kelly_read_the_live_record.py`
+- L11650: THE GOVERNOR PAUSED LIVE TRADING, EVERY CARD SAID "ACTIVE", AND NOTHING COULD EVER LIFT IT — `tests/test_a_governor_pause_says_so_and_can_end.py`
+- L11721: A PAUSE CAN ALSO BE CLEARED BY HAND NOW, AND "CLEARED" HAD TO MEAN SOMETHING THAT SURVIVES A BOOT — `tests/test_resume_and_reset_clear_the_governor_pause.py`
+- L11779: THE WEB'S CONFIRM ANSWERED EVERY REFUSAL 200, AUDITED IT OK, AND THE PAGE TOASTED IT GREEN
+- L11802: ONE READING IN THE BROWSER TOO
+- L11813: THE WEB-LIVE GATE DECIDED WHO MAY TRADE AND NEVER ASKED WHOSE ACCOUNT
+- L11828: AND THE 2FA STEP-UP FAILED OPEN ON EVERY ANSWER IT COULD READ — `app/test/trade_confirm_reads_placed.test.js`, `app/test/webtrade_stepup_probe_fails_safe.test.js`, `tests/test_a_refused_web_confirm_is_not_a_confirmed_trade.py`, `tests/test_the_web_live_gate_needs_the_users_own_account.py`
+- L11857: THE ENVELOPE'S CEILINGS BOUND EVERY TRADE AND NO TRANSFER, AND EVERY ON-CHAIN PRODUCER ASKS AS A TRANSFER — `tests/test_a_revoke_that_did_not_land_says_so.py`, `tests/test_a_sign_request_is_authorized_on_what_it_signs.py`, `tests/test_an_empty_env_is_not_the_process_env.py`, `tests/test_the_envelope_caps_bind_an_on_chain_transfer.py`
+- L11941: AN ENTRY PRICE THAT IS NOT ON RECORD WAS PRICED AS ZERO, ON ALL THREE CLOSE PATHS
+- L11973: THE LIVE EXCHANGE SYNC CLOSED THE PAPER BOOK AGAINST THE LIVE VENUE
+- L11982: A ROW WITH NO READABLE SIZE VANISHED, AND ONE SPELLED "n/a" TOOK THE LIST WITH IT
+- L11992: AN ADOPTED LIMIT ORDER CARRIED A GUESSED LEVERAGE UNDER "REAL EXCHANGE DATA ONLY" — `tests/test_a_signature_match_asks_the_venue_before_suppressing.py`, `tests/test_an_adopted_limit_order_records_no_guessed_leverage.py`, `tests/test_an_unread_entry_is_an_unpriced_close.py`, `tests/test_an_unreadable_position_row_is_counted_not_dropped.py`, `tests/test_the_live_sync_leaves_the_paper_book_alone.py`
+- L12031: THE VENUE MAPPING REACHED THE ORDERS AND NOT THE READS THAT SAY WHAT THEY DID — `tests/test_a_per_user_executor_is_built_only_for_a_driven_venue.py`, `tests/test_a_read_back_asks_the_venue_in_its_own_spelling.py`, `tests/test_the_hyperliquid_probe_refuses_a_key_that_cannot_sign.py`, `tests/venue_symbol_reads.py`
+- L12122: THE ONE VENUE THE BOT TRADES ON WAS THE ONE THE MAPPING SKIPPED, UNDER A RULE THAT SAID NOT TO FIX IT — `tests/test_bitget_reads_the_perp.py`
+- L12170: "CROSSED" WAS BITGET'S WORD FOR CROSS MARGIN, AND HYPERLIQUID READ IT AS ISOLATED — `tests/test_margin_mode_reaches_each_venue_in_its_spelling.py`
+- L12215: THE MODEL WAS TOLD A FIELD WAS NEVER STATED, BESIDE THE VALUE THE VENUE HAD STATED FOR IT — `tests/test_a_venue_read_clears_what_adoption_could_not_read.py`
+- L12258: A LEVEL NOBODY STATED WAS READ AS ALREADY HIT, AND THE BOT CLOSED AN OPERATOR'S OWN ORDER A MINUTE AFTER IT FILLED — `tests/test_an_unstated_level_is_never_hit.py`
+- L12294: ANY LINKED USER'S /link WIPED THE AGENT'S PUBLISHED RECORD, AND THE ROUTE CALLED THAT "SERVER-ENFORCED" — `app/test/a_bot_push_naming_another_account_is_refused.test.js`, `tests/test_a_linked_users_sync_does_not_touch_the_agents_record.py`
+- L12360: `/me` PRINTED `EQUITY $10000.00 · OPEN P&L $0.00 · TRADES 0` FOR EVERY ACCOUNT, FROM THE SAME TABLE — `tests/test_me_shows_no_figure_nobody_recorded.py`
+- L12376: A CLOSED-TRADE FILE THE BOT COULD NOT READ WAS PUBLISHED AS THE AGENT'S WHOLE HISTORY
+- L12397: THE RULE FOR WHAT COUNTS AS A TRADE HAD NEVER RUN ON THE LIVE PATH
+- L12412: THE PUBLIC RECORD NOW SAYS WHAT WINDOW IT COVERS, AND WHAT WINDOW TO KEEP IS FILED AS A DECISION — `app/test/track_record_states_its_window.test.js`, `tests/test_an_unreadable_record_is_not_published_as_the_whole.py`, `tests/test_the_live_record_publishes_only_trades.py`
+- L12441: THE PUBLIC MIND-STREAM TOLD EVERY OPERATOR CLOSE IN DOLLARS, UNDER TWO COMMENTS SAYING THAT WAS ALREADY PUBLIC — `app/test/public_feed_carries_no_dollar.test.js`, `tests/test_the_public_feed_carries_no_dollar.py`
+- L12479: THE ANONYMOUS SCAN DROPPED THE NOTIONAL AND KEPT THE TWO NUMBERS THAT MULTIPLY INTO IT — `app/test/public_scan_carries_no_position_size.test.js`
+- L12502: "THE CALLER TREATS THAT AS UNKNOWN" WAS TRUE WHILE THE CACHE WAS FRESH — `app/test/sync_summary_unread_book_is_not_flat.test.js`, `tests/test_the_scan_says_when_it_read_no_balance_or_book.py`
+- L12548: EVERY CLOSED ROW ON THE SCAN PAYLOAD PUBLISHED AN EXIT OF ZERO — `tests/test_the_scan_publishes_the_exit_the_executor_recorded.py`
+- L12607: FIVE RECORDS WERE ERASED OR BROKEN BY THE READ BEFORE THEM, AND EACH READ SAID NOTHING LOUDER THAN DEBUG
+- L12677: A PAPER BOOK RECOVERED FROM ITS BACKUP REOPENED A CLOSED POSITION, AND NOTHING SAVED AFTER THE RECOVERY SURVIVED THE NEXT RESTART
+- L12693: AND THE PARKED FILE CAME BACK AS A PERSON
+- L12749: A CLOSE THAT WAS CANCELLED LEFT ITS POSITION "CLOSING" FOR GOOD, AFTER ITS STOPS HAD BEEN CANCELLED
+- L12780: AN EMERGENCY STOP WAS ACKNOWLEDGED AS DONE OVER THAT ROW
+- L12795: A FAILING TICK LOOP READ THE STOPS ONCE EVERY TEN MINUTES
+- L12818: A SHUTDOWN RAN A FULL MONITOR PASS ON ITS WAY OUT
+- L12827: THE NIGHTLY SELF-AUDIT ASKED THE MODEL AGAIN ON EVERY TICK OF ITS HOUR — `tests/test_a_cancelled_close_is_not_left_closing.py`, `tests/test_a_failed_self_audit_does_not_retry_every_tick.py`, `tests/test_a_failing_tick_loop_still_watches_the_stops.py`, `tests/test_a_flatten_does_not_skip_a_close_in_flight.py`, `tests/test_a_tap_timeout_does_not_cancel_the_scan.py`
+- L12907: A FILE THAT IS THERE AND WILL NOT READ IS NOT AN EMPTY ONE, AND FIFTEEN STORES READ IT AS EMPTY AND THEN SAVED OVER IT
+- L12941: ONE READING, THREE STATES
+- L12965: WHAT A READER GETS IS DECIDED BESIDE THE READER, NOT IN THE HELPER
+- L13004: THE RULE IS STRUCTURAL, AND IT WAS DRIVEN ON PLANTED SOURCE BEFORE THE REAL TREE — `tests/test_no_json_store_writes_over_a_failed_read.py`
+- L13024: WHAT WAS NOT CHANGED, AND WHY — `tests/test_a_reader_of_an_unreadable_store_fails_closed.py`, `tests/test_an_unreadable_store_is_not_an_empty_one.py`, `tests/test_no_json_store_writes_over_a_failed_read.py`, `tests/test_the_vault_and_three_more_stores_keep_an_unreadable_file.py`
+- L13087: A DRAWDOWN IS ONE ACCOUNT'S EQUITY AGAINST THAT ACCOUNT'S PEAK, AND A `/venue` SWITCH HANDED THE GATE A DIFFERENT ACCOUNT — `tests/test_the_live_drawdown_peak_belongs_to_its_account.py`
+- L13158: A KEY OR CONTROL CHANGE DROPPED A USER'S OPEN POSITIONS FROM THE MONITOR — `tests/test_an_invalidated_executor_is_rebuilt_before_the_monitor_runs.py`
+- L13196: THE PER-PERSON POSITION CAP COUNTED A PRACTICE BOOK NOBODY HAD TRADED — `tests/test_the_person_cap_counts_the_live_books.py`
+- L13263: THE SELF-CRITIQUE COUNTED EVERYBODY'S PRACTICE POSITIONS AS THE HEAT ON A LIVE TRADE — `tests/test_the_critique_counts_the_book_the_trade_opens_on.py`
+- L13297: THE PRACTICE BOOKS WERE RESTORED FROM THE WORKING DIRECTORY, AND THE OPERATOR'S OWN PAPER BOOK WAS RESTORED AS A USER — `tests/test_the_practice_books_restore_from_the_repo_root.py`
+- L13350: A LIMIT-FILL ABORT CARD NAMED NO CAUSE, BOOKED A GUESS AS THE REASON, PRINTED A GROSS PERCENT BESIDE NET DOLLARS, AND TIMED THE HOLD FROM WHEN THE ORDER WAS PLACED — `tests/test_a_limit_entry_is_timed_from_its_fill.py`, `tests/test_an_abort_card_says_why_and_what_it_cost.py`
+- L13461: A TEST THAT SWITCHED LOGGING OFF SWITCHED IT OFF FOR EVERY TEST AFTER IT — `tests/conftest.py`, `tests/test_a_test_that_switches_logging_off_hands_it_back.py`
+- L13493: THE ENGINE CARD BLAMED THE CLOSED-TRADE RECORD FOR A MARK THE VENUE OMITTED — `app/test/engine_card_names_the_unread_source.test.js`, `tests/test_the_engine_card_names_the_source_it_could_not_read.py`
+- L13529: THE BOT'S OWN CLOSE BOOKED A WINNING TRADE AS A LOSS OF THE FEES — `tests/test_an_unstated_fill_profit_is_not_a_break_even.py`
+- L13572: FUNDING IS A COST, THE VENUE STATES IT ON THE ROW THIS BOT ALREADY FETCHES, AND NOTHING READ IT
+- L13589: THE COMMENT OVER THE CALL SAID IT WAS HANDLED
+- L13597: WHICH FIGURE CONTAINS IT IS MEASURED, NOT READ OFF A DOC FOR A SIBLING ENDPOINT
+- L13613: THE RECORDED GROSS WAS THE PRICE MOVE MINUS THE FUNDING, UNDER THE NAME GROSS
+- L13624: A STATED ZERO IS A MEASUREMENT AND AN UNSTATED FUNDING IS NOT ZERO
+- L13636: THE CARD PRINTS IT ONLY WHERE IT BITES
+- L13663: AND THE LEAF WRITTEN TO HOLD THE JUDGEMENT HAD NO PRODUCTION CALLER, WHILE THE RECONCILE KEPT ITS OWN COPY OF IT
+- L13703: THE FOUR WERE THE CABLE
+- L13714: AND THE COMMENT PROMISED A CHECK THAT WAS TWO SPELLINGS OF ONE NUMBER — `tests/test_funding_is_a_cost_the_record_reads.py`
+- L13756: `/performance` HAD THREE WAYS TO SAY SOMETHING FALSE OR NOTHING, AND ONE OF THEM HAD NEVER RUN — `tests/test_the_performance_card_survives_what_it_could_not_read.py`
+- L13790: THE DAILY REPORT WAS THE ALL-TIME RECORD, AND THE PUBLIC CHANNELS WERE SENT IT AS THE DAY'S — `tests/test_the_daily_report_is_the_days.py`
+- L13823: FOURTEEN READERS OF THE CLOSED-TRADE RECORD, AND THREE ASKED WHETHER IT HAD READ — `tests/test_a_local_import_does_not_unbind_a_module_name.py`, `tests/test_every_closed_record_reader_asks_whether_it_read.py`
+- L13910: THE `/risk` CARD DREW ITS LEVERAGE GAUGE FROM A LITERAL `1.0` — `tests/test_the_risk_card_reads_the_leverage_it_shows.py`
+- L13946: ONE MESSAGE, TWO CONFIDENCES — AND THE PICTURE AND ITS CAPTION WERE BUILT IN THE SAME FUNCTION
+- L13973: TWO OF THE FIVE READ A BOOL AS A CONFIDENCE
+- L13985: THE ALERT GATE AND THE PRINTED FIGURE ARE ONE READING NOW
+- L13989: AN ATR QUANTISED ON AN ABSOLUTE GRID IS NOT A READING, AND THE RATIO BESIDE IT CANNOT REVEAL THAT
+- L13999: R:R IS THE FIGURE STRUCTURALLY INCAPABLE OF REVEALING IT
+- L14020: `dict.get` FIRES ITS DEFAULT FOR AN ABSENT KEY AND NEVER FOR A PRESENT ZERO
+- L14028: WHAT A CARD MAY PRINT IS A DIFFERENT QUESTION FROM WHAT A GATE MAY DECIDE
+- L14061: AND THE RULE THAT WAS MEANT TO STOP A SIXTH COPY MISSED THREE OF THE FIVE SURFACES IT WAS WRITTEN FOR, AND TWO OF THE THREE WAYS TO ASK
+- L14092: ONE MODULE READS THE FIELD AND IT IS THE ONE THAT DEFINES IT
+- L14101: AND THE RULE PARSES RAW SOURCE, WHICH IS THIS FILE'S OWN "STRIP COMMENTS FIRST" POINTING THE OTHER WAY — `tests/test_a_collapsed_setup_prints_no_ratio.py`, `tests/test_one_signal_one_confidence.py`
+- L14140: AND THE RULE THAT WIDENING PRODUCED COVERED ONE HALF OF THE PAIR, SO FOUR GATES WENT ON READING THE OTHER
+- L14155: THE FIRST ROW IS THE ONE WITH NO FLAG IN FRONT OF IT
+- L14171: THOSE TWO METHODS EXIST BECAUSE FIVE CALL SITES WROTE THE SAME COMPARISON TWICE AND MYPY COULD NOT NARROW IT
+- L14180: THE PUBLIC CHANNEL WAS PUBLISHING THE CALIBRATED FIGURE
+- L14190: THE RULE COVERS THE TWO SHAPES THE DEFECT TOOK AND NOT "ANY READ"
+- L14200: THE RECEIVER IS JUDGED BY NAME, WHICH OVER-REPORTS BY CONSTRUCTION, AND THE BASELINE IS WHERE THAT IS ANSWERED
+- L14225: AND THE DISPLAY HALF LANDED FROM SOMEWHERE ELSE WHILE THIS WAS OPEN, WHICH IS THE SAME SUBJECT FIXED TWICE AT ONE END
+- L14240: THE ROW THE WEBSITE SYNC BUILDS IS SEALED, SO AN ABSENCE THERE IS A MEASURED ZERO INSIDE A HASH
+- L14318: CI IS PAPER BY DEFAULT AND A DEFAULT IS NOT A GUARD — `tests/test_ci_cannot_enable_a_live_flag.py`
+- L14351: COMPLIANCE LOCK 4 REFUSED "NOTIONAL $25,000" ABOUT A MARGIN OF $25,000 — `tests/selftest_upgrade.py`
+- L14377: AND THE COMMENT WRITTEN TO SAY WHAT THE CAP DOES NOT BOUND NAMED A BACKSTOP THAT IS NOT ONE
+- L14393: `MAX_LEVERAGE` BINDS NOTHING — `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`
+- L14424: `MAX_LEVERAGE` IS THE CEILING NOW, AND THE ORDER THAT PROVED IT WAS NOT ONE NEEDED NO CEILING TO PASS
+- L14434: ONE READING, AND THE CONFIG PLACES ITS OWN FIGURES UNDER IT
+- L14527: AND THE FULL GATE REFUSED THE SLICE ON A PIN WHOSE FAR ANCHOR WAS THE LINE THE SLICE REWROTE
+- L14546: THE AUDIT'S ALLOW-LIST ADMITTED THE ONE VALUE THAT CLOSES THE GATE AND REFUSED EVERY VALUE IN THE UNIT THE FLAG READS — `tests/test_the_audits_allow_list_is_in_the_units_the_flag_reads.py`
+- L14573: AND THE ZERO-TRADE RUN WAS PAINTED RED AS A STRATEGY THAT LOST 0.97 POINTS
+- L14587: THE CARD NEVER SAID WHAT THE KNOB WAS AT — `tests/test_the_audits_allow_list_is_in_the_units_the_flag_reads.py`
+- L14613: A MARKET FILL NOBODY STATED WAS BOOKED AT THE TICKER READ BEFORE THE ORDER, AND EVERY SURFACE CALLED IT THE FILL
+- L14635: THE SOURCE TRAVELS WITH THE FIGURE, AND ONLY THE ESTIMATE IS A MARKER
+- L14693: A HOLD-MODE PROBE THAT FAILED WAS CACHED AS "ONE-WAY" FOR THE LIFE OF THE PROCESS, AND NOTHING PROBED AFTER A RESTART UNTIL THE FIRST ORDER — `tests/test_an_unread_hold_mode_is_not_one_way.py`
+- L14758: A COMBINED STATE FILE THAT COULD NOT BE READ BOOTED THE BREAKER CLOSED, FROM FILES NOBODY HAD WRITTEN SINCE THE MIGRATION — `tests/test_an_unreadable_combined_state_fails_closed.py`
+- L14804: THE ONE RAW CALL IN THE EXECUTOR SPOKE THE CLASSIC API TO A UNIFIED ACCOUNT, AND THE MOST AUTHORITATIVE CLOSE READ WAS DEAD ON EVERY CLOSE
+- L14849: AND THE BOT'S OWN CLOSE THREW THE VENUE'S MATCHED PRICE AWAY OVER A SECONDARY FIELD, AT THE LOOKUP'S OWN CALLER — `tests/test_the_history_stage_speaks_the_clients_api_family.py`
+- L14921: THE "REALIZED" FEE RATE WAS THE BOT'S OWN CONFIGURED ESTIMATE, COMPARED WITH THE MODEL AND CALLED BETTER THAN IT
+- L14945: THE RECORD SAYS WHICH FEES THE VENUE STATED, IN THREE WORDS
+- L14962: PARITY READS THE RATE OVER THE VENUE'S ROWS AND NAMES THEM
+- L14977: THREE FIXTURES CARRIED NO BASIS, SO EVERY FEE IN THE CORPUS HAD BEEN A STATED ONE BY DEFAULT — `app/test/parity_fee_note_names_the_stated_sample.test.js`, `tests/test_the_realized_fee_rate_is_the_venues.py`
+- L15021: AN ENTRY THE VENUE CONFIRMED NEITHER WAY WAS ANSWERED "NEVER SUBMITTED", AND ONE ORDER LIST READ PASSED AS A VERIFIED ABSENCE
+- L15038: A LIST THAT RAISED IS NOT A LIST THAT ANSWERED NOTHING
+- L15044: THE THIRD OUTCOME HAS ITS OWN WORD, AND NO DOOR READS IT AS EITHER OF THE OTHER TWO
+- L15066: NOTHING IS RE-SENT WHILE THE RECORD STANDS, AND THE REFUSAL IS ON THE SYMBOL
+- L15074: THE POSITIONS PASS ASKS FIRST, BY CLIENT ID — `app/test/trade_confirm_reads_placed.test.js`, `tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`
+- L15109: A CANCELLED LIMIT'S FINAL FILL WAS READ OFF THE SNAPSHOT TAKEN BEFORE THE CANCEL, WHENEVER THE READ AFTER IT RAISED — `tests/test_a_cancelled_limits_fill_is_read_after_the_cancel_or_not_at_all.py`
+- L15163: A PENDING ORDER PAST ITS HARD TIMEOUT WAS BOOKED "NEVER FILLED" ON THE CLOCK ALONE, AND THE BRANCH ABOVE MADE IT THE ORDINARY EXIT FOR AN UNREADABLE ORDER
+- L15178: AND IT FIRED ON A READABLE ORDER TOO
+- L15187: THE READ COMES FIRST, AND THE HARD TIMEOUT CLOSES ONLY WHAT CANNOT BE READ — `tests/test_a_stale_pending_order_is_closed_as_unread_not_as_never_filled.py`
+- L15228: THE WEB-LIVE ENVELOPE WAS ASKED ABOUT HALF THE ORDER — `tests/test_the_envelope_is_asked_about_the_leverage_the_order_runs_at.py`
+- L15289: A REFUSED WEB-LIVE CONFIRM SPENT THE DAY'S CAP ON AN ORDER THAT NEVER HAPPENED
+- L15307: THE RELEASE IS KEYED ON WHAT THIS ATTEMPT RECORDED, AND ONLY THE RECORDER CAN SAY
+- L15323: THE FILE-SIDE DROP HAS TO HAPPEN INSIDE THE MERGE — `tests/test_a_refused_web_live_confirm_takes_its_spend_back.py`
+- L15386: A HAND-TYPED TICKET'S MARGIN WAS POPPED ON THE WAY TO THE EXECUTOR, AND A REFUSAL LEFT THE IDEA PENDING WITHOUT IT
+- L15438: FOUR STAND-INS FORGOT THE NEXT TWO METHODS — `tests/test_a_tickets_margin_lives_as_long_as_its_idea.py`
+- L15472: A HAND-TYPED LIMIT AT OR THROUGH THE MARKET WAS RE-PRICED TO CURRENT MINUS HALF AN ATR, ITS STOP AND TARGET MOVED WITH IT, AND ANSWERED "LIMIT ORDER PLACED"
+- L15496: TWO RE-PRICE SITES, NEITHER ASKED WHOSE LEVELS THEY WERE MOVING
+- L15514: ONE READING OF "CROSSES" — `tests/test_a_typed_ticket_is_placed_at_the_levels_it_typed.py`
+- L15551: THE VENUE-MINIMUM ROUND-UP PLACED MORE THAN THE WEB-LIVE ENVELOPE HAD AUTHORIZED AND RECORDED — `tests/test_a_round_up_never_places_more_than_the_envelope_authorized.py`
+- L15598: THE AUTHORITY ENVELOPE WAS ASKED AT ONE DOOR, AND THREE SURFACES SAID "EVERY LIVE ORDER"
+- L15617: ONE LEAF, ASKED AT THE BOUNDARY EVERY DOOR CROSSES
+- L15714: AND THE FULL GATE REFUSED THE SLICE ON THE PARITY GUARD, WHICH READ THE ENVELOPE'S REFUSAL AS A GATE CONDITION NOBODY REPORTED — `tests/test_the_envelope_is_asked_at_every_door.py`
+- L15735: A USER STORE THAT FAILED TO LOAD ANSWERED "NOT REVOKED" AND "NO CAP" FOR EVERYONE, UNDER THE LIVE POLICY THAT SHIPS ON — `tests/test_a_user_store_that_failed_to_load_is_not_a_permissive_one.py`
+- L15795: A LIVE-PERMISSION WRITE THAT FAILED AT THE DISK WAS IN FORCE, ABSENT ON DISK, AND REPORTED AS "SOMETHING BROKE"
+- L15841: THE PREFLIGHT THAT SHIPPED THE PREVIOUS PUSH FORGAVE FIVE TESTS AS FLAKY, AND THE LEAK PROBE NAMED TWO FIXTURES OF MINE — `tests/test_a_permission_write_that_did_not_land_says_so.py`
+- L15879: THE DRIFT MARKET FALLBACK PLACED THE LIMIT'S QUANTITY AT A PRICE UP TO 5% PAST IT, AND NOTHING ASKED THE CAPS OR THE ENVELOPE AGAIN
+- L15903: THE PROVENANCE RIDES ON THE POSITION, AND SURVIVES A RESTART
+- L15917: ONE SEAM, ASKED BETWEEN THE HALT AND THE ORDER
+- L15935: A LEVERAGE THE RECORD DOES NOT HOLD IS NOT A MARGIN OF ZERO
+- L15956: THE CAPS FOUND WHAT THE OLDER DRIVES HAD APPROVED
+- L15972: AND THE NEIGHBOURING RUN FOUND THE PREVIOUS SLICE'S REGRESSION BEFORE THE FULL GATE DID — `tests/test_the_drift_fallback_places_what_was_approved.py`
+- L15996: THE ONE CAP THE RUNBOOK TELLS AN OPERATOR TO SET READ A TYPO AS THE DEFAULT, AND NaN AS NO CAP — `tests/test_the_per_user_cap_is_read_or_refused.py`
+- L16044: A NUMERIC KNOB THAT WOULD NOT PARSE WAS ITS DEFAULT, SILENTLY, ON 236 CONFIG READS — `tests/test_an_env_value_that_did_not_parse_is_said_every_boot.py`
+- L16082: THE FROZEN BENCHMARK FILLS EVERY TRADE AT 1x, AND EVERY OTHER FILL SITE COMMITS THE SAME FIGURE AS MARGIN AT 5x — `tests/test_the_benchmark_fills_at_the_leverage_it_states.py`
+- L16154: THE BREAKER CARD PRINTED "SEE CAUSE" WHERE THE GATE HAD A FIGURE, A WINNING DAY AS A LOSS, AND A RESTART AS A FRESH TRIP — `tests/test_the_breaker_card_says_what_the_gate_read.py`
+- L16253: THE CLEARED CARD SAID THE LIMITS WERE BACK WITHIN TOLERANCE, AND NOBODY HAD MEASURED THEM — `tests/test_the_cleared_card_says_how_it_cleared.py`
+- L16296: THE DRAWDOWN GATE COMPARED THE COIN'S WALLET BALANCE WITH A PEAK AND CALLED THE DIFFERENCE A DRAWDOWN — `tests/test_the_drawdown_gate_reads_the_account_marked_to_market.py`
+- L16335: THE POSITION SYNC REWROTE A UNIFIED ACCOUNT'S FILL FROM THE ROW THE GUARD HAD JUST DISCARDED — `tests/test_the_sync_reads_the_row_the_guard_reads.py`
+- L16385: THE UNIFIED-ACCOUNT FIX LEFT FIVE PLACES THAT STILL GUESSED, AND TWO CLIENTS THAT CROSSED EVENT LOOPS — `tests/test_a_known_unified_account_stays_unified_when_a_read_fails.py`, `tests/test_an_llm_client_is_used_on_the_loop_that_owns_it.py`, `tests/test_an_unread_settings_document_is_not_a_venue_that_stated_none.py`, `tests/test_one_reader_of_the_clients_uta_option.py`, `tests/test_the_venue_data_client_belongs_to_one_loop.py`
+- L16434: A PRACTICE CONFIRM WAS SIZED AND GATED ON THE OPERATOR'S LIVE ACCOUNT, AND THE MODE CARD SAID LIVE OVER IT — `tests/test_a_practice_confirm_reads_the_practice_book.py`
+- L16491: THE SEAM ABOVE IS DECIDED: A SELF-ADMITTED CONFIRM IS NEVER PLACED LIVE — `tests/test_a_self_admitted_confirm_is_never_placed_live.py`
+- L16512: A STRANGER WHO MESSAGED THE BOT WAS SHOWN THE OPERATOR'S LIVE ACCOUNT — `tests/test_a_close_button_needs_a_permission.py`, `tests/test_chat_prompt_describes_only_the_callers_book.py`, `tests/test_live_equity_truthful.py`, `tests/test_live_trader_allowlist.py`, `tests/test_the_balance_view_is_never_somebody_elses.py`, `tests/test_the_details_button_reads_the_callers_account.py`, `tests/test_the_record_cards_read_the_callers_book.py`, `tests/test_the_risk_card_reads_the_leverage_it_shows.py`, `tests/test_the_status_question_is_answered_by_the_status_card.py`, `tests/test_the_web_positions_panel_reads_the_callers_book.py`
+- L16592: /REVOKE DID NOT HOLD: THE NEXT MESSAGE LET THE PERSON BACK IN — `tests/test_self_admission_is_not_vouched.py`
+- L16602: SIX SMALL CLAIMS THE REVIEW OF THE SIXTY PRS FOUND ONE STEP OVER FROM A FIX — `tests/test_a_resting_limit_drifts_only_when_the_market_moves.py`, `tests/test_a_trail_stop_the_price_has_crossed_closes_the_position.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_journal_records_live_closes.py`, `tests/test_live_auth_halt.py`, `tests/test_the_breaker_card_says_what_the_gate_read.py`, `tests/test_the_drawdown_gate_reads_the_account_marked_to_market.py`
+- L16664: THE TOKEN WAS MINTED, AND EVERY SURFACE THAT NAMED IT STILL SAID IT DID NOT EXIST — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_handler_mixins.py`, `tests/test_the_token_card_reads_the_one_record.py`
+- L16695: THE LIVE /token PAGE COULD NOT READ THE RECORD: THE WEB DEPLOY SHIPS `app/` ALONE — `app/test/the_token_page_names_one_mint.test.js`, `app/test/the_website_carries_what_it_serves.test.js`
+- L16729: MOMENTUM HUNTER GATED ON A VOLUME RATIO THE LIVE SCANNER NEVER MEASURED, SO ITS DOOR WAS DEAD — `tests/test_the_scanner_measures_the_ratio_the_presets_gate_on.py`
+- L16767: THE FIRST HEARTBEAT AFTER A WEBSITE RESTART REPLACED THE SAVED SCAN WITH ONE TIMESTAMP — `app/test/a_heartbeat_after_a_restart_keeps_the_saved_scan.test.js`
+- L16799: AND THE BEAT KEPT IN MEMORY THEN HID THE SAVED SCAN FOR THE LIFE OF THE PROCESS — `app/test/a_heartbeat_after_a_restart_keeps_the_saved_scan.test.js`, `tests/test_a_stop_at_the_floor_reads_at_the_floor.py`, `tests/test_alt_sweep.py`, `tests/test_liquidity_sweep_own_close.py`, `tests/test_strategy_catalog.py`
+- L16860: /UNLINK CLOSED THE WEBSITE'S DOORS AND LEFT THE BOT'S OPEN, AND THE NET-WORTH DOOR HUNG UP ON ITS OWN ANSWER — `app/test/an_unlinked_telegram_chat_is_unlinked_at_every_door.test.js`, `app/test/the_networth_card_names_what_did_not_answer.test.js`, `tests/test_the_networth_door_outlasts_the_venue_it_waits_for.py`
+- L16905: A RISK BUDGET THAT BOUNDED THE NOTIONAL BOUNDED A LOSS FIVE TIMES ITS NAME, AND BOTH DECISIONS THE CHAPTER ABOVE FILED WERE MADE THE SAME DAY — `tests/test_the_risk_budget_is_a_loss_at_the_stop.py`
+- L16988: A HAND-TYPED RESTING LIMIT WAS CANCELLED BY THE ENGINE'S FRESHNESS RULES, WRITTEN FOR ITS OWN IDEAS — `tests/test_a_typed_ticket_rests_on_its_own_clock.py`
+- L17040: A SIGNATURE THAT FAILED KEPT THE DAY'S SPEND, AND TWENTY-SIX GATE LINES PRINTED THE EXCEPTION'S TEXT — `tests/test_a_failed_signature_takes_its_spend_back.py`, `tests/test_a_gate_error_line_names_the_class.py`
+- L17077: MAIN'S OWN STOP FLOOR BROKE MAIN'S OWN RED TEAM, AND THE FIRST FULL PREFLIGHT OF THIS ROUND IS WHAT SAID SO — `tests/test_core.py`, `tests/test_stop_distance_floor_is_final.py`
+- L17168: THE AGENT FEED'S THESIS EVENT PUBLISHED A SECOND CONFIDENCE, AND THE GUARD OVER THE CLASS ACQUITTED IT BY ITS LOOP VARIABLE'S NAME — `tests/command_gates.py`, `tests/test_the_agent_feeds_thesis_states_the_signal_rows_confidence.py`
+- L17203: THE SMITHII PRESALE WAS CONFIGURED TO MATCH GENESIS, AND SMITHII'S PROGRAM HAD NONE OF IT
+- L17293: THE FOLLOW FEATURE SELECTED SIGNALS BY A STATUS NO PRODUCER EVER WROTE — `app/test/copy_picks_read_the_bots_stated_window.test.js`, `tests/test_a_signal_states_when_it_stops_being_live.py`
+- L17331: A PRESET WITHDRAWN FROM FOLLOW KEPT SENDING ITS PICKS TO EVERY FOLLOW MADE BEFORE THE WITHDRAWAL — `app/test/agent_scorecard_metrics.test.js`, `app/test/copy.test.js`, `app/test/copy_watch.test.js`
+- L17359: "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST UNDER THE CARD'S NAME, FOR TWO OF THE FIVE CARDS
+- L17386: AN UNREADABLE SCORECARD SAID "NO TRACK RECORD PUBLISHED." — `app/test/strategies_marketplace.test.js`, `tests/test_an_unreadable_scorecard_is_not_an_absent_one.py`, `tests/test_reproduce_in_lab_runs_the_cards_backtest.py`
+- L17401: EVERY ENGINE SIGNAL'S SETUP CELL WAS FILED UNDER SOURCE "UNKNOWN" — `app/test/signal_analytics_absence.test.js`, `tests/test_website_signal_sync.py`
+- L17427: EVERY CANDLE CHART IS A TRADINGVIEW CHART, AND THE FIRST ONE WAS DRAWING ANOTHER SYMBOL'S LEVELS — `app/test/every_candle_chart_is_a_tradingview_chart.test.js`, `app/test/tv_charts_render.smoke.test.js`
+- L17524: THE ONE-READING RULE SAW ONE SPELLING OF THE FIELD, AND FOUR CARDS USED THE OTHER TWO — `tests/test_every_confidence_reader_asks_the_one_reading.py`, `tests/test_the_telegram_cards_print_the_one_confidence.py`
+- L17577: A TELEGRAM CHART IS A PICTURE, AND THE PICTURE HAD ITS OWN COPY OF THE CARD'S FIGURES — `app/test/embed_chart_page.test.js`, `app/test/tv_charts_render.smoke.test.js`, `tests/test_a_telegram_chart_links_the_live_chart.py`
+- L17638: NO SIGNAL WAS EVER RESOLVED, AND THE STATS PANEL PROMISED THAT OUTCOMES WOULD APPEAR — `app/test/signal_outcomes_reach_the_panels.test.js`, `tests/test_a_published_signal_is_resolved.py`
+- L17731: THE ARENA OPENED A CALL THAT HAD ALREADY ENDED, AT ALL THREE OF ITS DOORS — `app/test/an_ended_call_is_not_opened_in_the_arena.test.js`
+- L17790: TWO READERS OF A SIGNAL'S OUTCOME DECIDED FROM A FIELD THE PAYLOAD NEVER CARRIES — `app/test/a_resolved_call_reads_as_resolved.test.js`
+- L17831: `/signals` SAID "NO SIGNALS RECORDED YET" FOR EVERY SIGNAL THE BOT HAD EVER PUBLISHED — `tests/test_the_signal_history_reads_the_outcome_ledger.py`
+- L17878: THE ENGINE PUBLISHED THE SAME SETUP AS A NEW CALL EVERY FIVE MINUTES — `tests/test_a_re_offered_setup_is_one_call.py`
+- L17934: THE LAST ENGINE A TEST BUILT ANSWERED "HALTED?" FOR EVERY EXECUTOR AFTER IT — `tests/conftest.py`, `tests/test_a_test_that_builds_an_engine_hands_the_halt_check_back.py`
+- L17961: THE CHAPTER ABOVE CALLED THE RE-OFFER ALERT "PRIVATE", AND IT WENT TO EVERY WATCHING CHAT — `tests/test_a_re_offered_setup_is_one_call.py`, `tests/test_alert_audience.py`
+- L17999: A CALL THAT REACHED ITS ENTRY IN THE WINDOW'S LAST HOUR WAS RECORDED EXPIRED, AND EXPIRED IS FINAL — `tests/test_a_published_signal_is_resolved.py`
+- L18032: A RESTING LIMIT WAS SIZED AT THE MARKET PRICE AND FILLED AT ITS OWN — `tests/test_a_resting_limit_is_sized_at_its_own_price.py`
+- L18084: A PYRAMID ADD WAS APPROVED BESIDE A RESTING ORDER, AND THE EXECUTOR LET IT THROUGH — `tests/test_a_second_order_is_not_placed_beside_a_resting_one.py`
+- L18141: AND CONFIRM'S DUPLICATE CHECK READ THE OPERATOR'S BOOK FOR EVERY CALLER
+- L18153: A LIMIT THAT NEVER FILLED WAS PUBLISHED AS A TRADE RESULT, AND SOMETIMES AS AN EARLIER ONE — `tests/test_an_unfilled_order_is_not_a_trade_result.py`
+- L18190: A HALT STOPPED NEW CONFIRMS AND LEFT THE RESTING ORDERS ON THE VENUE, WHERE THEY FILLED — `tests/test_a_halt_cancels_a_resting_entry.py`
+- L18246: A SCAN CARD'S ✅ SAYS IT "PLACES THE ENTRY SHOWN, AS A LIMIT ORDER, WITH ITS STOP AND TARGET", AND FOUR SITES MOVED THE LEVELS AFTER THE TAP — `tests/test_a_scan_cards_levels_are_placed_as_shown.py`
+- L18306: A PULLBACK LIMIT WAS "DRIFTED" ON THE FIRST PASS WITH THE MARKET STANDING STILL — `tests/test_a_resting_limit_drifts_only_when_the_market_moves.py`
+- L18362: A RESTING LIMIT WAS ANNOUNCED AS OPENED THE MOMENT IT WAS PLACED, AND THE FILL THAT OPENED IT WAS ANNOUNCED NOWHERE PUBLIC — `tests/test_an_open_is_announced_when_the_position_opens.py`
+- L18456: THE /livepositions PICTURE CARD PRINTED FIGURES THE RECORD DOES NOT HOLD, AND /positions HAD THE SAME DEFECTS ONE COMMAND OVER, WITH TWO CRASHES — `tests/test_the_livepositions_card_prints_what_the_record_holds.py`
+- L18548: THE SL/TP RETRY WAS WRITTEN FOR A PLACER THAT CANCELLED FIRST, AND THE PLACER PLACES FIRST NOW — `tests/test_a_retry_places_only_the_missing_leg.py`
+- L18636: A POSITION CARD PRICED A PERP OFF THE SPOT BOOK, AND THE CONFIRM JUDGED A PERP ORDER THE SAME WAY
+- L18659: A TICKER THAT STATED NO PRICE PLACED THE ORDER — `tests/test_a_mark_is_read_on_the_market_the_position_trades.py`, `tests/venue_symbol_reads.py`
+- L18707: US SPOT CRYPTO ETF FLOWS: ONE READING, A PANEL, A PICTURE, AND NOTHING IN IT IS A ZERO THE SOURCE DID NOT STATE — `app/test/etf_flows_reads_what_the_source_stated.test.js`, `tests/test_the_etf_flows_picture_draws_the_websites_figures.py`
+- L18797: A TRAIL STOP THE PRICE HAS ALREADY CROSSED WAS SENT TO THE VENUE ON EVERY TICK, REFUSED EVERY TIME, AND NEVER ACTED ON — `tests/test_a_trail_stop_the_price_has_crossed_closes_the_position.py`
+- L18848: THE BACKTEST BOOKED A SUB-CENT FILL AT A DIFFERENT PRICE FROM THE ONE IT FILLED AT, AND ITS LADDER NEVER READ THE FEE MODEL IT WAS HANDED — `tests/test_a_backtest_fill_keeps_a_sub_cent_entry.py`, `tests/test_the_backtest_ladder_locks_what_the_live_ladder_locks.py`
+- L18909: THE ANALYZER ROUNDED FORTY-TWO LEVELS TO SIX DECIMAL PLACES, THE ATR'S DEFECT FORTY-TWO TIMES OVER — `tests/test_a_sub_cent_level_is_recorded_in_significant_digits.py`
+- L18966: THREE DETECTORS STILL WROTE A NUMBER THEY HAD NOT MEASURED — `tests/test_a_quiet_recent_whale_window_does_not_drop_the_voter.py`, `tests/test_an_unreadable_volume_is_not_an_average_bar.py`, `tests/test_core.py`, `tests/test_pattern_levels_are_recorded_not_rounded_to_the_cent.py`
+- L19016: A STOP THE ANALYZER FLOORED TO THE MINIMUM DISTANCE WAS REFUSED FOR BEING UNDER IT, ABOUT HALF THE TIME — `tests/test_a_stop_at_the_floor_reads_at_the_floor.py`
+- L19071: THE EXECUTOR'S LIMIT WAS PRICED OFF A VWAP THAT READ A NULL HIGH AS ZERO — `tests/test_a_null_candle_value_is_left_out_of_the_limit_levels.py`
+- L19093: AN EMPTY ORDER BOOK, AN EMPTY TRADE WINDOW AND A WINDOW WITH NO WHALE WERE EACH COUNTED AS A READING — `tests/test_an_empty_book_or_quiet_tape_is_not_an_order_flow_reading.py`
+- L19170: THE ENGINE'S SMART EXITS HAD A PRICE FOR THREE SYMBOLS
+- L19192: IN LIVE MODE A STALE PAPER POSITION FED THE LIVE ENGINE
+- L19214: ONE VWAP PER SYMBOL, IN MEMORY
+- L19235: A DRIFT RE-OFFER DROPPED WHAT KIND OF TRADE IT WAS — `tests/test_a_live_exit_reads_its_own_price_book_and_vwap.py`
+- L19265: A TEST THAT TWO FIGURES AGREE IS NOT ONE FIGURE — `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`, `tests/test_rerecord_never_blesses_a_regression.py`
+- L19301: A FILTER THAT MATCHES NOTHING IS ONE PASSING TEST — `app/test/js_honesty_ratchet.test.js`, `tests/test_a_baseline_total_is_the_sum_of_its_counts.py`, `tests/test_rerecord_never_blesses_a_regression.py`
+- L19375: TEN CHAT SENTENCES THAT CLAIMED A CHECK NOBODY MADE — `tests/test_a_chat_ticket_is_priced_from_the_analyzers_leg.py`, `tests/test_a_probe_that_checked_nothing_does_not_say_served.py`, `tests/test_a_tool_that_read_nothing_is_not_footed_read.py`, `tests/test_a_turn_outside_the_window_reaches_the_note.py`, `tests/test_chat_spends_only_its_share_of_the_llm_budget.py`, `tests/test_every_chat_refusal_is_in_the_users_language.py`, `tests/test_the_capability_card_reads_the_doors_the_web_dispatches.py`, `tests/test_the_onboarding_checklist_is_read_only.py`, `tests/test_the_open_question_is_not_the_one_being_asked.py`
+- L19463: A SLOW TEST IS NOT A HUNG ONE
+- L19474: SEVEN SMALL CLAIMS ON THE BOT'S OWN CARDS, FROM THE REVIEW OF THE SIXTY PRS — `app/test/news_web_ui.test.js`, `tests/conftest.py`, `tests/test_a_symbol_no_dossier_reads_is_said_as_such.py`, `tests/test_an_autonomous_live_order_needs_an_eligibility_record.py`, `tests/test_an_undated_headline_is_counted_not_dropped.py`, `tests/test_journal_records_live_closes.py`, `tests/test_the_connect_card_reads_per_user_live.py`, `tests/test_the_etf_flows_picture_draws_the_websites_figures.py`, `tests/test_the_preset_list_names_doors_that_open.py`
+- L19543: AN IDEA CARD OFFERED A TAP WITHOUT THE CLASS'S RECORD BESIDE IT — `tests/test_an_idea_card_carries_its_class_live_record.py`
+- L19575: EVERY CARD WITH A CONFIRM BUTTON CARRIES IT, THROUGH ONE READING — `tests/test_every_card_offering_an_idea_carries_its_context.py`
+- L19605: THE TURN CHECK THE BOT RAN FOR EVERY IDEA REACHED NOBODY WHO TAPS — `tests/test_an_idea_card_says_whether_its_turn_is_confirmed.py`
+- L19635: AND `/CLASSPF` COUNTS THE SAME TRADES NOW — `tests/test_classpf_counts_what_parity_counts.py`
+- L19653: THE ROADMAP PROMISED STREAMS THE LOCK TOOL CANNOT MAKE, AND THE SALE'S DATES LIVED IN PROSE
+- L19750: ANNOUNCING THE SALE MADE THE TOKEN RECORD A COPY OF THE SALE CONFIG — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_the_token_card_reads_the_one_record.py`
+- L19798: THE SALE OPENED AND EVERY SURFACE STILL SAID "ANNOUNCED" — `app/test/the_token_page_names_one_mint.test.js`, `tests/test_the_token_card_reads_the_one_record.py`
+- L19831: THE BAR AND THE BOT'S LINE ASK THE SAME QUESTION, SO THE PHASE MOVED OUT OF THE PAGE THAT FIRST ASKED IT
+- L19858: THE COMMUNITY LOCK RAN AHEAD OF ITS LINE AT EVERY STEP, AND ITS NOTE SAID ONLY AT TGE
+- L19876: A LOCK CANNOT BE EDITED, SO ITS ADDRESS IS PUBLISHED ONLY AFTER THE CHAIN HAS BEEN READ — `app/test/the_token_page_shows_the_locks.test.js`, `tests/test_the_rclaw_card_shows_the_locks.py`
+- L19926: THE GITHUB PAGE WAS A PUBLIC SURFACE THAT NAMED NO MINT, AND LINKED THE HOSTING PROVIDER — `app/test/canonical_host.test.js`, `tests/test_public_pages_link_the_live_repository.py`, `tests/test_the_readme_counts_what_runs.py`, `tests/test_the_readme_states_the_token_record.py`
+- L19968: THE TREASURY MULTISIG IS CUSTODY WITH A DELAY, AND "EXECUTED" ON A SCREEN WAS TWICE NOT THE PROPOSAL ASKED ABOUT — `app/test/the_token_page_shows_the_multisig.test.js`, `tests/test_the_rclaw_card_shows_the_locks.py`, `tests/test_the_rclaw_card_shows_the_multisig.py`, `tests/test_the_readme_states_the_token_record.py`
+- L20010: "DOCS" LINKED A SITE THIS REPOSITORY DOES NOT PUBLISH — `tests/test_public_pages_link_the_live_repository.py`
+- L20024: AN AUDIT LINK IS A CLAIM ABOUT WHICH CODE IS RUNNING, AND THIS ONE IS DATED — `app/test/the_token_page_names_smithii_audits.test.js`
+- L20043: /DOCS SERVES THE FOLDER THE README LINKS, AND ITS TABLE OF CONTENTS IS HELD TO THE FOLDER — `app/test/the_docs_page_serves_the_docs_folder.test.js`
+- L20068: A PAGE OF EVIDENCE WITH NO DATE WAS EVIDENCE OF NOTHING, AND IT DISAGREED WITH ITSELF — `tests/test_live_validation_page_states_the_recorded_sweep.py`, `tests/test_the_deep_backtest_record_describes_itself.py`
+- L20091: A FOLDER PROMOTED TO A PAGE INHERITS EVERY RULE THE PAGES KEEP — `app/test/canonical_host.test.js`, `tests/test_public_pages_link_the_live_repository.py`, `tests/test_the_readme_states_the_token_record.py`
+- L20104: EVERY DOCS PAGE WAS READ AGAINST THE CODE, AND NONE OF THE NINETEEN SURVIVED WHOLE — `tests/test_manifest_and_whynot.py`
+
+## Public-surface rules (line 20139)
+
+- L20147: THE GUARD ASKED WHICH FILES ARE PUBLIC AND THE ANSWER IS PER ROUTE — `tests/command_gates.py`
+- L20161: THE FIX REACHED THE VERDICT AND NOT THE ROWS BESIDE IT
+- L20168: AND THE PARITY JUSTIFICATION IS THE ONE THAT GUARD'S OWN HEADER RECORDS AS FALSE — `tests/test_the_public_report_carries_no_dollar.py`
+- L20187: A HANDLER-BOUNDED SCAN WAS THE OBVIOUS FIX AND IS WORSE
+- L20239: AND A GUARD HAD PINNED THE HALF-FIX AS THE CONTRACT
+- L20265: A MARKER IS THE DEFINITION, AND FIVE PIECES OF PROSE DESCRIBED IT WRONG
+- L20336: THE SCRUBBER'S UNIT WAS A LINE AND THE CARD'S UNIT IS A FIELD
+- L20374: THREE ABORT CARDS ANNOUNCED A FLATTEN AND NAMED NO CAUSE
+- L20451: SIGNED IN IS NOT THE OPERATOR, AND FOUR SURFACES READ IT AS THOUGH IT WERE
+- L20491: A FAILED CHAIN READ HAD ONE NAME FOR EVERY CAUSE, AND THE DEFI CARD HAD NONE — `app/test/a_chain_read_that_failed_says_why.test.js`, `app/test/defi.test.js`, `app/test/solana_wallet_detect.test.js`, `tests/test_an_unpriced_paper_mark_is_absent_not_zero.py`
+- L20542: THE ALLOWANCE X-RAY PRINTED ✅ OVER GRANTS IT NEVER READ, THREE WAYS — `app/test/allowance_xray_says_what_it_read.test.js`, `app/test/signed_in_is_not_the_operator.test.js`
+- L20565: THREE PUBLIC SIGNAL STATISTICS SAID MORE THAN THEIR ROWS DID — `app/test/both_mean_r_routes_say_which_rows_they_cover.test.js`, `app/test/setup_scoreboard_intervals.test.js`, `app/test/setup_survives_is_preregistered.test.js`, `app/test/the_calibration_chart_says_fitted_not_recorded.test.js`, `app/test/the_setup_board_shows_measured_cells_first.test.js`, `app/test/the_state_dir_is_the_bots_reading.test.js`, `tests/test_the_calibration_file_records_each_bins_trades.py`
+
+## A URL is a surface, and a slash in a path segment does not survive a hop (line 20640)
+
+- L20689: THREE WEB SURFACES SAID LESS THAN THEY HELD, FROM THE REVIEW OF THE SIXTY PRS — `app/test/agent_scorecard_metrics.test.js`, `app/test/engine_regime_panel_reads_the_one_regime.test.js`, `app/test/no_test_listens_on_a_port_the_os_hands_out.test.js`, `app/test/the_failure_reprint_reaches_a_file_that_died.test.js`, `tests/test_strategy_catalog.py`
+
+## Verifying a deploy (line 20737)
+
+- L20782: THREE BACKTEST READINGS FROM THE REVIEW OF THE SIXTY PRS, NONE OF WHICH MOVES A RECORDED NUMBER — `tests/test_backtest_preset_gates.py`, `tests/test_daily_vol_rotation.py`, `tests/test_eth_ma_trend.py`
+- L20811: THE WEB HOST REPLACES ITS INSTANCE EVERY SEVENTY SECONDS, AND THE LOGIN LIMITS LIVED IN ONE OF THEM — `app/test/auth_state_is_shared_by_every_instance.test.js`, `app/test/second_factor_lockout.test.js`
+- L20855: AND THE TIMED JOBS RAN ONLY IF AN INSTANCE OUTLIVED THEIR FIRST TICK — `app/test/jobs_run_on_one_schedule_across_instances.test.js`
+- L20886: AND EVERY PER-ROUTE LIMIT COUNTED PER INSTANCE, SO TWO INSTANCES MEANT TWICE THE LIMIT — `app/test/every_request_limit_has_its_own_bucket.test.js`, `app/test/request_limits_are_shared_by_every_instance.test.js`
+- L20931: A NEW INSTANCE GETS TRAFFIC BEFORE IT IS READY, SO ONE CALL IN TEN SAID "STARTING" — `app/test/the_pages_retry_the_sites_own_starting_answer.test.js`
+- L20970: THE STUCK INSTANCE WAS A CHECK THE DATABASE NEVER ANSWERED, READ AS "A TABLE IS MISSING" — `app/test/migration_ddl.test.js`
+- L21005: AN INSTANCE THAT REFUSED AT ONCE SOAKED UP THE CALLS, AND A RETRY COULD NOT REACH A SHARED READ — `app/test/a_new_instance_holds_a_call_instead_of_refusing_it.test.js`, `app/test/a_panel_waits_out_the_site_starting.smoke.test.js`
+
+## Writing tests that scan source (line 21050)
+
+- L21370: AND THE ENGINE VIEW'S REGIME PANEL PRINTED THE SEED THE CONTEXT ROW HAD LEARNT TO REFUSE — `app/test/engine_regime_panel_reads_the_one_regime.test.js`
+- L21502: ONE READING, THREE READERS — `app/test/decision_court_is_reached.test.js`, `app/test/decision_court_model.test.js`, `app/test/decision_court_renders.test.js`
+- L21703: EIGHT QUANTITIES ARE CALLED "DRAWDOWN" AND SIX WERE LABELLED THE SAME
+- L21730: AND THE LABEL WOULD HAVE RENDERED ZERO TIMES, TWICE — `tests/test_trade_live_mode.py`
+- L21911: AND THE DERIVATION IS WHAT MAKES THE TWO-BRANCH MERGE LOUD RATHER THAN WRONG — `tests/test_prepare_web_env.py`
+
+### Asserting a short string is ABSENT is the assertion that keeps misfiring (line 21966)
+
+
+### A module nothing calls is indistinguishable from one that does not work (line 22038)
+
+- L22229: THE CHAT'S SCORERS, ROUTER AND SEAMS: THIRTEEN SMALL CLAIMS FROM THE REVIEW OF THE SIXTY PRS — `tests/test_a_question_about_my_own_book_is_not_education.py`, `tests/test_an_env_value_that_did_not_parse_is_said_every_boot.py`, `tests/test_chat_draft.py`, `tests/test_chat_eval.py`, `tests/test_the_onboarding_checklist_is_read_only.py`, `tests/test_tool_readings_and_grounding.py`, `tests/test_web_gateway.py`
+- L22281: CHAT'S OWN DOLLAR CAP NEVER ASKED THE DAILY TOTAL — `tests/test_chat_spends_only_its_share_of_the_llm_budget.py`
+- L22302: THE AGENTS INTRO SAID EVERY AGENT WAS BACKTESTED; THE CARDS UNDER IT SAID WHICH ONES WERE NOT — `app/test/the_agents_intro_claims_only_what_a_card_carries.test.js`
+- L22333: A SHORT-ONLY STRATEGY DID NOT REFUSE A LONG AT CONFIRM, AND A LONG-ONLY COMMUNITY STRATEGY REFUSED EVERY LONG — `tests/test_a_chosen_side_is_enforced_at_confirm.py`
+- L22376: A PRESET THE LIVE BOT DOES NOT RUN COULD BE ARMED, AND IT VETOED BY SYMBOL LIST ALONE — `app/test/run_on_my_bot_needs_a_rule_the_bot_runs.test.js`, `tests/test_a_preset_the_live_bot_does_not_run_is_nobodys_strategy.py`
+- L22399: THE BENCHMARK OF RECORD WAS STAMPED AT A COMMIT THAT DOES NOT EXIST — `tests/test_the_benchmark_record_names_a_commit_main_carries.py`
+- L22449: A DRAWDOWN WAS PAINTED AS A GAIN, A PROFIT FACTOR OF 0 AS BREAK-EVEN, AND THE RADAR DOORS LEFT PHRASINGS BEHIND — `app/test/a_drawdown_is_a_magnitude_and_a_zero_profit_factor_is_a_loss.test.js`, `tests/test_the_radar_doors_take_their_phrasings.py`
+- L22514: A BACKTEST COUNTED THE LADDER'S FILLS AS TRADES — `tests/test_a_backtest_counts_positions_not_fills.py`
+- L22576: A BYBIT KEY WAS CHECKED ON BYBIT'S TESTNET AND TRADED ON ITS MAINNET — `app/test/the_venue_chip_names_the_exchange.test.js`, `tests/test_a_key_is_checked_where_its_venue_trades.py`
+- L22628: "APPLYING" HAD NO AGE, AND BITGET'S REFUSALS WERE STILL JSON — `app/test/a_pending_key_says_how_long_it_has_waited.test.js`, `tests/test_a_key_is_checked_where_its_venue_trades.py`
+- L22665: A REFUSED BYBIT KEY REWROTE A CONNECTED BITGET ROW, BECAUSE A MIGRATION NEVER RAN AND SAID NOTHING — `app/test/one_venue_s_status_never_rewrites_another.test.js`
+- L22699: A BYBIT EU KEY IS NOT A BYBIT KEY, AND A VENUE THAT TAKES NO ORDER MUST NOT TAKE THE TRADING SLOT — `app/test/a_balances_only_venue_says_so.test.js`, `tests/test_a_bybit_eu_key_is_named_and_read_for_balances.py`
+- L22762: THE WEBSITE'S OWN "NOT READY" READ AS "NOT CONNECTED TO THE BOT" — `app/test/the_site_s_own_not_ready_is_not_the_bot.test.js`
+- L22784: ONE ACCOUNT, TWO EXECUTORS, AND A STOP OF 0 READ AS "NONE WANTED" — `tests/test_a_fill_with_no_stop_on_record_gets_one.py`, `tests/test_one_account_one_executor.py`
+- L22841: AND THE CLOSE IT BOOKED TWICE STAYED BOOKED TWICE — `tests/test_a_close_booked_twice_is_struck_once.py`
+- L22894: AND THE CARD COULD NOT SAY WHY IT LEFT THE OPERATOR'S OWN BOOK ALONE — `tests/test_the_link_check_says_why_it_could_not_prove.py`
+- L22923: AND THEN IT COULD NOT SAY WHOSE — `tests/test_the_link_check_reads_each_key_once.py`
+- L22959: "BALANCE: 0.00 USDT FREE" WAS A READING NOBODY MADE — `tests/test_a_key_check_never_reads_a_missing_balance_as_zero.py`, `tests/test_the_exchange_card_names_every_linked_venue.py`
+- L22977: THE KEYS CARD WAS A COPY OF THE WEBSITE'S OWN LAST ACK — `app/test/the_keys_card_shows_what_the_bot_holds.test.js`, `tests/test_the_bot_reports_the_venues_it_holds.py`
+- L23015: A SWITCH NAMED FOR STOCK TRADING TURNED NOTHING OFF — `tests/test_the_house_does_not_auto_trade_stocks.py`
+- L23045: THE SAME CARD WAS GREEN FOR AN ORDER IT DID NOT PLACE — `tests/test_the_autoconfirm_card_is_green_only_when_it_places.py`
+- L23056: A REPLAY WAS ONE DAY LONG, AND THE FLAG THAT REOPENS A HALTED RUN DID NOTHING ON A PORTFOLIO — `tests/test_a_replay_s_day_is_the_bar_s_day.py`
+- L23098: A CARD MEASURED WITH AN OPERATOR'S RESET HAS TO SAY SO, AND REPRODUCE WITH IT — `app/test/agent_scorecard_metrics.test.js`, `app/test/the_lab_forwards_the_cards_breaker_reset.test.js`, `tests/test_a_card_says_how_often_its_breaker_tripped.py`, `tests/test_reproduce_in_lab_runs_the_cards_backtest.py`
+
+## Deploying so a dead bot cannot look like a live one (line 23141)
+
+- L23303: A PEAK WITH NO TIME BESIDE IT CANNOT SAY WHETHER TO ACT — `tests/test_phase_headroom.py`
+- L23319: THE NUDGE READ 110,529 ROWS FOR EVERY IDEA, AND THE STALL HAD NO NAME — `tests/test_the_learning_nudge_reads_once_and_off_the_loop.py`
+- L23372: ANONYMOUS CHAT SPENT THE BUDGET SIGNED-IN CHAT ANSWERS FROM — `app/test/the_public_chat_counts_a_visitor_not_an_address.test.js`, `tests/test_anonymous_chat_cannot_spend_the_signed_in_budget.py`
+- L23404: FIVE MORE CHAT SENTENCES SAID MORE THAN WAS TRUE — `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_a_public_turn_in_any_language_is_asked_for_no_levels.py`, `tests/test_the_chat_prompt_names_a_door_it_does_not_forbid.py`, `tests/test_the_public_chat_says_where_it_trades_and_who_taps.py`
+- L23448: THREE CARDS SAID MORE THAN THEY READ — `tests/test_a_group_of_closes_is_named_for_what_it_measured.py`, `tests/test_an_explanation_names_the_votes_that_drove_the_call.py`, `tests/test_the_costs_card_is_the_operators_spend_against_its_budget.py`
+- L23541: "WHY DIDN'T WE TRADE?" READ ONLY THE RISK GATE'S REFUSALS — `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`
+- L23579: AND THE MARKET QUESTIONS THE ROUTER MISSES WERE ANSWERED FROM NOTHING — `tests/test_a_market_question_is_answered_from_the_engines_read.py`
+- L23605: AND THE BRIDGE'S CHAT DESCRIBED ITS OWN EMPTY ENGINE AS THE BOT — `tests/test_a_process_that_is_not_the_bot_does_not_describe_its_own_state_as_the_bots.py`
+- L23627: AND AN UNREADABLE MODEL REPLY WAS CALLED AN AMBIGUOUS MARKET — `tests/test_a_declined_analysis_names_why_it_had_no_thesis.py`
+- L23655: "72%" WAS A SCORE, AND "HIGH PROBABILITY" WAS AN UNTESTED RULE — `app/test/a_confidence_is_a_score_on_every_page.test.js`, `tests/test_a_confidence_is_a_score_not_a_probability.py`, `tests/test_a_figure_the_model_was_not_given_is_checked.py`, `tests/test_the_cheaper_tier_is_asked_by_the_same_rules.py`, `tests/test_the_critique_names_heuristics_not_probabilities.py`, `tests/test_the_critique_replay_joins_each_approval_to_its_outcome.py`
+- L23718: THE LLM CHOSE EVERY LIVE DIRECTION, AND NOTHING HAD MEASURED IT — `tests/test_the_rule_engine_decides_and_the_llm_narrates.py`
+- L23764: TEN TIMES LEVERAGE, THE SAME TRADE: AN ORDER HAS TWO LEVERAGES NOW — `tests/leverage_worlds.py`, `tests/test_ten_x_keeps_the_five_x_trade.py`
+- L23857: THE LADDER EVERY CARD MEASURES NEVER RAN LIVE: THE VENUE'S TARGET CLOSED THE POSITION FIRST — `app/test/a_backstop_take_profit_says_where_it_scales_out.test.js`, `tests/test_the_venue_take_profit_is_the_ladders_backstop.py`
+
+## Operational docs (line 23897)
+
+- L23907: THE FREEZER LOST A BAR A PAGE, AND EVERY BACKTEST READ ACROSS THE HOLE — `tests/test_the_freezer_keeps_every_bar_of_every_page.py`
+- L23942: A NEW POSITION WORE AN OLD POSITION'S PRICE, AND THE DRAWDOWN GATE NEVER OPENED AGAIN — `tests/test_a_new_position_is_marked_at_its_fill.py`
+- L23968: THE LIMIT ENTRY SCANNER, PORTED: ITS FIRST CARD MEASURED SOMEONE ELSE'S EXITS, AND ITS PLAYBOOK SCORED WHAT IT NEVER READ — `tests/test_the_limit_scanner_card_says_what_runs_it.py`, `tests/test_the_limit_scanner_exits_are_its_own.py`, `tests/test_the_limit_scanner_scores_only_what_it_read.py`, `tests/test_the_scanner_backtest_rests_its_limit_from_the_next_bar.py`
+- L24061: A RULE NOTHING READ LIVE, AND FIVE DOORS THAT NAMED IT — `app/test/a_strategy_scan_shows_its_board_or_says_why.test.js`, `tests/test_each_strategy_scans_its_own_rule_now.py`, `tests/test_the_preset_list_names_doors_that_open.py`
+- L24113: THE CLOSE AND THE STOP SENT THE RECORD'S SIZE, AND THE VENUE HELD LESS — `tests/test_a_close_and_a_stop_send_what_the_venue_holds.py`
+- L24146: THE SIZED CLOSE STILL ASKED FOR TOO MUCH: THE BOOK WAS READ WITHOUT ITS PARAMS, AND WHAT IT HELD WAS UNDER THE MINIMUM — `tests/test_a_close_refused_for_size_is_flash_closed.py`, `tests/test_a_stop_refused_for_size_is_flattened.py`
+- L24208: EVERY RESTART HANDED EVERY DAILY CAP ITS WHOLE BUDGET BACK — `tests/test_the_day_s_llm_spend_outlives_a_restart.py`
+- L24236: THE PAGER'S HOLES WERE FILLED IN THEIR OWN WINDOWS, AND EVERY CARD MOVED — `app/test/a_drawdown_is_a_magnitude_and_a_zero_profit_factor_is_a_loss.test.js`, `app/test/agent_scorecard_metrics.test.js`, `app/test/copy.test.js`, `tests/test_a_frozen_dataset_s_holes_are_filled_in_its_own_window.py`, `tests/test_every_candle_read_is_hygiened.py`, `tests/test_strategy_catalog.py`, `tests/test_the_freezer_keeps_every_bar_of_every_page.py`
+- L24294: THE PUBLIC CHANNEL CALLED A RULE-ENGINE CALL AI-GENERATED, AT ITS GROSS RATIO — `tests/test_the_offline_card_says_what_an_outage_changes.py`, `tests/test_the_public_post_says_who_decided_and_what_the_fees_leave.py`
+- L24323: THE CHAT CORRECTED A TRUE NET RATIO INTO A FALSE ONE, AND EVERY OTHER CARD PRINTED THE PRICE RATIO ALONE — `tests/test_an_idea_card_says_what_the_fees_leave_of_its_ratio.py`
+- L24358: THE SCANNER'S PLAYBOOK NAMED A RISK LAYER, AND ONLY ITS TWO CAPS WERE TIGHTER THAN THE HOUSE'S — `tests/test_the_scanner_holds_its_own_portfolio_caps.py`
+- L24394: A LIVE RECORD HELD MORE THAN THE VENUE BECAUSE TWO BOOKING SITES WROTE WHAT WAS ASKED, AND NOTHING EVER LOWERED IT — `tests/test_a_record_is_trued_down_to_what_the_venue_holds.py`
+- L24440: THE WEBSITE PRINTED THE PRICE RATIO ALONE, AND TWO OF ITS DOORS PRICED FEES FOR AN ORDER NOBODY CHOSE — `app/test/an_idea_card_says_what_the_fees_leave_of_its_ratio.test.js`, `tests/test_the_website_is_sent_what_the_fees_leave_of_a_ratio.py`
+- L24492: A LIMIT THAT FILLED MID-TICK WAITED FOR THE TICK TO GET ITS STOP
+- L24540: A SECOND WRITER BETWEEN TICKS MADE FIVE SHARED READS ROUTINE — `tests/test_a_resting_fill_is_protected_between_ticks.py`, `tests/test_the_scan_lane_reads_shared_state_by_copy.py`
+- L24581: THE DUPLICATE MERGE DROPPED A REAL FILL, AND THE VENUE HELD MORE IN SILENCE — `tests/test_a_second_real_fill_is_folded_not_dropped.py`, `tests/test_one_non_fill_vocabulary.py`
+- L24641: A DETECTOR'S HAND-SET NUMBER WAS PRINTED AS A WIN RATE ON EVERY PATTERN SURFACE — `app/test/a_pattern_score_is_never_a_percent.test.js`, `tests/test_a_pattern_score_is_never_a_percent.py`
+- L24689: THE DOLLAR GUARD READ A PRICE TABLE THAT WAS WRONG BOTH WAYS AND NEVER SAW THE CACHE — `tests/test_the_cost_table_is_the_list_price_and_the_cache_is_booked.py`
+- L24760: THREE DOORS HAD THREE ANSWERS TO WHETHER A CALL WAS STILL LIVE — `app/test/a_call_is_live_only_inside_its_window.test.js`
+- L24818: THE AUDIT PRINTED A CURRENT VALUE ITS MODEL HAD NEVER BEEN TOLD — `tests/test_the_audit_is_told_the_values_in_force.py`
+- L24840: A COUNT ON THE WALL CLOCK STRADDLED A MINUTE, AND THE LIMIT IT TESTED ROUNDS UP — `app/test/request_limits_are_shared_by_every_instance.test.js`
+- L24868: A COMMITTED INPUT WAS LOOKED FOR WHEREVER THE PROCESS STOOD, AND NOT FINDING IT BLOCKED EVERY ENTRY — `tests/test_durable_paths_are_not_cwd_dependent.py`
+- L24906: THE SEED WAS FOUND, LOADED AND TRUSTED, AND EVERY EVENT IN IT READ AS THE LEAST SEVERE KIND — `tests/conftest.py`
+- L24932: THE FIRST VERSION OF THAT FIXTURE LEAKED, AND THE FLAKE FILTER FORGAVE IT 89 TIMES — `tests/test_the_macro_gate_reads_the_shipped_calendar.py`
+- L24952: A HEX DIGEST CONTAINED "127", AND THE TEST READ THAT AS THE ADDRESS CROSSING — `app/test/gateway_routes.test.js`
+- L24974: THE AUDIT WAS GIVEN A SETTING'S NUMBER AND NOT WHAT THE NUMBER WAS, AND READ IT AS THE MARKET — `tests/test_the_audit_is_told_the_values_in_force.py`
+- L24999: THE STATUS TOOL ASKED ONE SYSTEMD MANAGER, AND THE BOX RAN ITS UNITS UNDER THE OTHER — `tests/test_systemd_units_supervise.py`
+- L25024: EVERY LIVE DECISION WAS LEARNED AS A PAPER ONE, AND ITS CONFLUENCE WAS ITS CONFIDENCE AGAIN — `tests/test_a_live_decision_is_recorded_as_live.py`
+- L25066: A LIVE CALL WAS PUBLIC ON NINE DOORS, AND THE PUSH THAT SENT ITS LEVELS OUTLIVED THE SIGN-OUT — `app/test/a_live_call_is_a_members.test.js`, `app/test/a_locked_call_renders_as_locked.test.js`
+- L25134: A GROUP WAS ANSWERED AS A PRIVATE CHAT, AND ANY GROUP THE BOT WAS WRITTEN IN SUBSCRIBED ITSELF TO THE CALLS — `tests/test_a_group_reads_a_teaser.py`
+- L25198: THREE THINGS WERE CALLED A TIER, AND THE ONE THE OPERATOR SET WAS THE ONE NOTHING READ — `app/test/a_plan_card_is_the_bots_tier.test.js`, `tests/test_a_tier_buys_what_its_card_says.py`
+- L25269: ONE GROUP'S ADMIN COULD SPEAK FOR THE BOT IN EVERY GROUP, AND THE LETTER'S PUSH CARRIED THE OPERATOR'S DOLLARS TO EVERY SUBSCRIBER — `app/test/the_letter_push_names_no_dollar.test.js`, `tests/test_a_group_admin_reaches_only_their_group.py`
+- L25304: A CHANGE TO AN ACCOUNT NEVER REACHED ITS OWNER, AND THE RESEND DOOR MAILED ADDRESSES THAT CANNOT EXIST — `app/test/an_account_change_reaches_its_owner.test.js`, `app/test/the_mailer_speaks_for_its_own_domain.test.js`, `tests/test_a_website_member_hears_of_their_tier.py`
+- L25366: THE SITE SPOKE FOURTEEN LANGUAGES, AND ON A PHONE THERE WAS NO WAY TO CHOOSE ONE — `app/test/a_language_can_be_chosen_on_every_page.smoke.test.js`
+- L25400: THE AUDIT CARD PRINTED A LOOSENING UNDER THE WORD "TIGHTENS", BECAUSE ITS DIRECTION WAS THE MODEL'S SENTENCE — `tests/test_the_audit_card_says_which_way_a_change_moves.py`
+- L25443: PAPER WAS OPEN BEHIND ONE DOOR AND SHUT AT THE FIVE A NEWCOMER USES FIRST — `tests/test_paper_is_open_at_every_door.py`
+- L25483: SIX SETTINGS, FIVE DOORS, AND THREE ANSWERS TO "DOES IT SURVIVE A RESTART" — `app/test/the_admin_page_is_the_operators_and_a_change_needs_2fa.test.js`, `tests/test_every_operator_setting_has_one_write_path.py`
+- L25545: TWENTY PEOPLE SCANNING IN ONE SECOND RAN TWENTY SCANS, AND ASKED THE TRADING CLIENT FOR 360 CANDLE SERIES — `app/test/a_crowd_that_misses_together_fetches_once.test.js`, `tests/test_a_crowd_that_scans_together_shares_one_read.py`
+- L25640: THE ADMIN PAGE'S FIRST READER WAS A PHONE, AND ITS FIRST WARNING WAS A SECOND READING OF THE MAILER — `app/test/the_admin_page_fits_a_phone.smoke.test.js`, `app/test/the_mail_warning_asks_the_mailer.test.js`
+- L25672: THE PRESALE WAS LIVE AND THE OPERATOR COULD NOT FIND IT
+- L25703: ONE SIGNED-IN USER COULD SPEND THE CHAT BUDGET EVERYONE ELSE ANSWERED FROM — `tests/test_one_user_cannot_spend_chats_whole_share.py`
+- L25742: FOUR COMMANDS CHANGED A MEMBER, EACH WITH ITS OWN RULES, AND NOTHING SAID WHO — `app/test/the_admin_members_are_the_operators_and_a_grant_is_telegrams.test.js`, `tests/test_a_member_changes_through_one_path.py`
+- L25788: EVERY CARD ASKED THE VENUE FOR THE SAME BALANCE, AND THE FUNDS CARD ADDED WHAT ANSWERED — `tests/conftest.py`, `tests/test_one_venue_read_serves_every_card.py`
+- L25829: RUNECLAW WENT INTO PI AS A SELF-HOSTED PACKAGE, AND RUNNING IT FOUND THREE THINGS NO TEST HAD — `app/test/the_dashboard_asks_for_its_token_where_prompt_cannot.smoke.test.js`, `tests/test_a_failed_boot_exits_with_its_own_error.py`, `tests/test_the_solohost_package_runs_what_it_says.py`
+- L25867: A SIGN-IN PROVIDER THE MAP DID NOT KNOW WOULD HAVE BEEN LOOKED UP BY TELEGRAM ID — `app/test/migration_ddl.test.js`, `app/test/pi_auth.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L25901: ADDENDUM, 2026-10-17: THE FRAME LIST PI GAVE LEFT OUT PI'S OWN PREVIEW — `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`
+- L25917: A PI TIP IS SETTLED BY PI'S RECORD OF THE PAYMENT, NEVER BY THE PAGE'S — `app/test/pi_payments.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L25951: THE PI APP GOT THE SITE'S SIGNALS AND CHARTS FROM THE SITE'S OWN PARTS, AND A RENDER THAT REPLACES THE SCREEN TAKES ITS CHARTS WITH IT — `app/test/arena_seasons.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L25989: THE TRAIL'S FIRST STEP WAS "BREAKEVEN" AT THE BARE ENTRY, SO EVERY STOP-OUT THERE PAID THE ROUND TRIP — `tests/test_the_first_trailing_step_is_breakeven_after_fees.py`
+- L26026: LIVE HAD A WIN RATE AND A PROFIT FACTOR AND NO SHARPE, BECAUSE NOTHING KEPT A DAY'S EQUITY — `tests/test_live_equity_is_recorded_once_a_day.py`
+- L26047: LIVE AND `--HONEST` MEASURED DIFFERENT SYSTEMS, AND THE AS-LIVE RUN SAYS WHICH DIFFERENCES MATTER — `tests/test_the_as_live_backtest_trades_the_way_live_does.py`
+- L26103: THE HONEST SWITCHES STAYED ON FOR THE REST OF THE SESSION, AND THE FLAKE FILTER FORGAVE EVERY TEST THEY BROKE — `tests/conftest.py`
+- L26129: THE PRESALE BAR'S TEST MEASURED THE PAGE BEFORE THE BAR, AND ONLY ON A LOADED BOX
+- L26146: THE ONE PRIVACY POLICY ANSWERED 404 AT ITS OWN CANONICAL URL, AND A SECOND COPY WOULD HAVE BEEN THE FIX THAT REPEATS THE INCIDENT — `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_policies_are_served_on_www.test.js`, `app/test/the_website_carries_what_it_serves.test.js`
+- L26225: SIGN IN WITH PI ON THE WEBSITE: THE TOKEN ARRIVES WHERE NO SERVER CAN READ IT, SO THE FLOW IS A PAGE, A STATE AND A QUESTION TO PI — `app/test/pi_signin_callback.smoke.test.js`, `app/test/pi_signin_on_the_website.test.js`
+- L26281: THE ARENA COULD READ NO PRICE ON THE LIVE HOST, AND EVERY SURFACE THAT COULD HAVE SAID SO SAID NOTHING — `app/test/the_arena_reads_its_prices_through_the_path_that_answers.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_verify_deploy_guard.py`
+- L26334: A CALL PAST ITS WINDOW OFFERED NOTHING, AND THE PI APP WIPED THE TICKET EVERY MINUTE — `app/test/a_closed_window_is_traded_as_your_own.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L26404: THE DAILY TREND RULE PASSED ON KRAKEN'S HISTORY, THE FIRST PASS IN THIRTEEN PRE-REGISTERED TESTS, AND IT IS A SLEEVE, NOT A BOT — `tests/test_each_strategy_scans_its_own_rule_now.py`, `tests/test_strategy_catalog.py`, `tests/test_the_daily_trend_sleeve_reads_and_places_nothing.py`
+- L26475: A LIVE ORDER STAYS IN THE MARKETS A CARD MEASURED — `tests/test_a_live_order_stays_in_the_measured_universe.py`
+- L26506: THE SLEEVE PAYS TWICE THE FUNDING THE VENUE AVERAGES, AND SURVIVES IT ONLY BECAUSE IT IS SMALL
+- L26532: /PAPER TOLD A PRACTICE ACCOUNT ITS TRADES WERE LIVE — `tests/test_paper_answers_from_the_admission_first.py`
+- L26548: A COLUMN ADDED BELOW THE SCHEMA FAST PATH NEVER REACHED PRODUCTION, AND NOTHING TIED THE RECONCILE LISTS TO THE ALTERS BENEATH THEM — `app/test/fast_path_reconciles_every_later_column.test.js`
+- L26570: THE WEB HOST FOLLOWS A REDIRECT ITSELF, SO NO OAUTH HOP EVER REACHED THE BROWSER — `app/test/helpers/navigation.js`, `app/test/no_route_answers_a_redirect_the_host_would_follow.test.js`, `app/test/the_policies_are_served_on_www.test.js`
+- L26611: AN ARMED SIGNER WITH NOWHERE TO SEND: EVERY TESTNET READ "NO RPC" — `tests/test_a_testnet_without_an_rpc_uses_the_public_one.py`
+- L26632: "DEEPSCAN" ANSWERED WITH THE SCAN'S PAIR LIST, AND THE DEEP SCAN PAGE WAITED FOR A RUN NOTHING SCHEDULES — `app/test/deep_scan_empty_state_names_the_door.test.js`, `tests/test_a_deep_scan_is_not_the_scan_on_file.py`
+- L26649: THE PI APP SHOWED A POSITION FLAT THAT WAS NOT, AND NEVER SAID HOW OLD ITS NUMBERS WERE — `app/test/a_position_prints_its_prices_to_their_size.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L26677: ONE COMMAND RE-DERIVES WHAT THE REPOSITORY PUBLISHES, AND IT CAN SAY NO — `tests/test_the_evidence_re_derives.py`
+- L26699: THE WEBSITE MOVED ONLY WHEN SOMEONE TYPED A SCAN, AND A VISITOR SAW NOTHING BUT LOCKS — `app/test/a_live_call_is_a_members.test.js`, `app/test/a_visitor_sample_is_not_chosen_by_the_query.test.js`, `tests/test_the_engine_keeps_the_website_fresh.py`
+- L26731: THE /START CARD SHOWED ONE BOOK — `tests/test_start_shows_the_paper_book_beside_the_live_one.py`
+- L26750: LIVE OFF MEANS PAPER, AND LIVE IS THE OPERATOR'S — `tests/test_live_off_is_paper_and_live_is_the_operators.py`
+- L26774: LIVE OFF LEFT A LIVE POSITION MANAGED BY NOTHING — `tests/test_live_off_winds_the_live_book_down.py`
+- L26799: A FLAG THAT SET A FIELD NOBODY READ — `tests/test_backtest_closer_target.py`
+- L26813: THE GUARD RAN ON ONE OF THE TWO WAYS THE BRIDGE STARTS (audit, 2026-11-07) — `tests/test_a_failure_names_its_class_not_its_message.py`, `tests/test_hackathon_archive_is_served.py`, `tests/test_the_server_does_not_sign_mainnet.py`
+- L26831: PAPER WAS THE MAIN MODE AND NOTHING TRADED ON IT — `tests/test_live_off_is_paper_and_live_is_the_operators.py`
+- L26848: THE PAPER CARDS, READ FOR THE FIRST TIME AS THE MAIN BOOK — `tests/test_an_unpriced_paper_mark_is_absent_not_zero.py`, `tests/test_the_details_button_reads_the_callers_account.py`
+- L26866: THE PAPER PERFORMANCE CARD AND THE CLOSE MESSAGE — `tests/test_performance_card_states.py`, `tests/test_the_details_button_reads_the_callers_account.py`
+- L26881: THE TAIWAN STOCK PERPS, ON TAIPEI'S HOURS — `tests/test_a_taiwan_stock_perp_is_a_stock_on_taipei_hours.py`
+- L26897: THE DUEL GOT FOUR CATEGORIES, AND EVERY SURFACE RENDERS A ROUND FROM THE ROUND'S OWN WORDS — `app/test/duel_engine.test.js`, `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/migration_ddl.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_duel_telegram_surface.py`
+- L26947: THE DUEL GOT A FOOTBALL ROUND, SETTLED BY A SCORE A FEED REPORTS, NOT BY A PRICE THE MARKET MOVES — `app/test/duel_engine.test.js`, `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/sports_feed.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`, `tests/test_duel_telegram_surface.py`
+- L27002: THE DAILY DUEL GOT ITS OWN TELEGRAM BOT, AND IT IS NOT THE BOT — `tests/test_claude_md_accuracy.py`, `tests/test_launch_all_starts_both.py`, `tests/test_systemd_units_supervise.py`, `tests/test_the_duel_bot_is_its_own_process.py`
+- L27043: THE PI APP BECAME THREE TABS BEHIND A STICKY TOP, AND A DUEL ROUND SAYS WHEN IT SETTLES — `app/test/cache_buster_ratchet.test.js`, `app/test/duel_scenarios.test.js`, `app/test/i18n.test.js`, `app/test/miniapp_arena.test.js`, `app/test/pi_duel_block.test.js`, `app/test/the_arena_shows_the_daily_duel.smoke.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L27092: THE DUEL BECAME PROVABLE END TO END: THE ROUND SEALED AS DEALT, THE SETTLEMENT SEALED AS WRITTEN, BOTH IN THE DAILY ROOT — `app/test/duel_routes.test.js`, `app/test/duel_scenarios.test.js`, `app/test/provable_calls_spec.test.js`, `app/test/seal_roots.test.js`, `app/test/the_duel_page_says_when_the_feed_failed.smoke.test.js`, `app/test/the_pi_app_signs_in_with_pi.smoke.test.js`
+- L27129: A REVIEW FROM OUTSIDE READ A SEASON'S NAME AS A USER LABEL, A SCREENSHOT FIXTURE AS A MOVING KICK-OFF, AND THE HOST'S BADGE SCRIPT AS OURS — `app/test/canonical_links.test.js`, `app/test/duel_scenarios.test.js`, `app/test/embed_arena_view.test.js`, `app/test/the_home_page_warns_about_impostors.test.js`, `app/test/the_pi_app_is_the_arena_and_nothing_else.test.js`, `app/test/the_theater_asks_for_the_contract_symbol.test.js`
+- L27167: THE TELEGRAM IMAGE CARDS WERE TEN RENDERERS WITH TEN PALETTES; NOW THEY ARE ONE LOOK, AND THE HONESTY TESTS NEVER NOTICED — `app/test/the_share_card_knows_which_book_the_trade_was_on.test.js`, `tests/png_text.py`, `tests/test_a_paper_close_sends_its_card.py`, `tests/test_a_signed_dollar_reads_as_money.py`, `tests/test_the_cards_share_one_look.py`, `tests/test_the_position_cards_print_the_score_the_record_holds.py`, `tests/test_the_synced_trade_says_which_book_it_was_on.py`
+
+## A ROOT ANCHORED ON TWO CHAINS IS TWO FACTS, AND THE PAGE THAT NAMED ONE CHAIN BY HAND NAMED THE WRONG ONE (line 27293)
+
+- L27341: THE SEALED STUDIES, ON THE PAGE WHERE A VISITOR READS THE CARDS — `app/test/the_agents_page_shows_the_sealed_studies.test.js`
+
+## A RENTED DATA SOURCE IS A LINE ON THE CARD AND A CHECK ON THE RECEIPT, NEVER A VERDICT, AND IT ANSWERS THREE WAYS (line 27364)
+
+
+## A DISPLAY NAME HAS NO INVERSE, AND A BUTTON THAT FINDS NOTHING HAS NOT CLOSED ANYTHING (line 27452)
+
+
+## A SLOT THAT SHOWS NOTHING WHEN ITS RENDERER DOES NOT RUN IS AN EMPTY CLAIM, AND A SHARE WITH NO IMAGE BORROWS THE HOME PAGE'S (line 27501)
+
+
+## A NOTE THAT OUTLIVES ITS ACTION DESCRIBES THE NEXT ONE, AND A DOOR THE APP DOES NOT HAVE IS NOT A DIRECTION (line 27563)
+
+
+## A COACH THAT CAN BE TOLD WHAT TO SAY IS NOT ONE THAT CANNOT SAY IT: THE RULE IS STRUCTURAL, AND THE FACTS ARE THE SERVER'S (line 27632)
+
+
+## A SENTENCE IS ITS OWN KEY, A LIST OF SENTENCES IS READ FROM THE CODE, AND ONE WORD WITH TWO JOBS IS TWO SENTENCES (line 27699)
+
+
+## A LAUNCHPAD THE AGENT CANNOT REACH: THE RULE MOVED FOR A PERSON'S WALLET, AND THE CHAIN, NOT THE BROWSER, SAYS WHAT HAPPENED (line 27795)
+
+- L27900: CHAT RUNS ON CLAUDE HAIKU 5.5 FOR EVERY CALLER, AND THE ADMIN-ONLY KEY GAINED ONE NAMED EXCEPTION — `tests/test_anthropic_admin_only.py`, `tests/test_chat_runs_on_claude_haiku_for_everyone.py`
+- L27927: THE WEEKLY PUBLIC RECORD IS A COMMITTED FILE, AND THE SLEEVE'S PART OF IT SAYS ONLY THAT ITS ROWS ARE KEPT — `app/test/letter.test.js`, `app/test/the_agents_page_shows_the_weekly_record.test.js`, `tests/test_the_weekly_public_record.py`
+
+## A TEST SUITE THAT IMPORTS THE REAL LIBRARY CANNOT SEE THE STUB PRODUCTION RUNS, A FRONT END ON ANOTHER ORIGIN NEEDS A DOOR, AND A CHAIN THAT REORGS 17 BLOCKS IS NOT CONFIRMED AT ONE (line 27980)
+
+
+## THREE MAINNETS, NO KEY OF OURS: A STAMP IS READ BACK FROM THE REGISTRY, A BITCOIN PROOF FROM THE HEADER, AND A PAYLOAD THAT DOES NOT FIT IS GIVEN ITS OWN TAG (line 28060)
+
+
+## A TRACK RECORD COUNTS ONLY WHAT WAS SEALED BEFORE IT RESOLVED, AND SAYS WHEN ITS SAMPLE IS TOO SMALL TO MEAN ANYTHING (line 28122)
+
+
+## A VERDICT NEEDS TWO READERS THAT AGREE, AND A DAY NEEDS TWO CHAINS THAT DO NOT SHARE A FATE (line 28159)
+
+
+## A WATCH THAT COULD NOT READ HAS NO FINDINGS, NOT ZERO OF THEM (line 28249)
+
+
+## A TEST THAT READS THE WALL CLOCK FAILS AT NIGHT, AND A PUBLIC ROUTE IS PUBLIC ONLY WHERE IT SAYS SO (line 28282)
+
+
+## AN ALERT SAYS WHAT CHANGED, AND A FINDING THAT COULD NOT BE READ HAS NOT CLEARED (line 28316)
+
+
+## CHIPS ARE A COUNT RECOMPUTED FROM THE CALLS, AND A CALL'S COLUMN LIST WAS MISSING THE FLAG THEY DEPEND ON (line 28402)
+
+
+## A REVIEW NAMES THE SETTLEMENT AND NEVER REWRITES IT, ONE VERDICT IS READ EVERYWHERE, AND A QUEUE THAT COULD NOT BE READ IS NOT EMPTY (line 28482)
+
+
+## CHIPS RIDE WITH A CALL, SO A TAP THAT CANNOT SAY HOW MANY MUST ASK FIRST, AND A WORD A BUILD CANNOT FIND IS NEVER TRANSLATED (line 28567)
+
+
+## A BADGE NOBODY COULD READ IS NOT "NOT ANCHORED", AND SEVEN ASKS AT ONCE SPEND A BUDGET MEANT FOR THIRTY A MINUTE (line 28630)
+
+
+## A HOST IS POST-QUANTUM WHEN IT CHOOSES THE HYBRID, AND A HANDSHAKE THAT NEVER HAPPENED IS NOT A CLASSICAL ONE (line 28665)
+
+
+## A SIGNATURE WHOSE CASE IS ITS VALUE MUST NOT BE LOWER-CASED, AND A COLUMN SIZED FOR ONE CHAIN DROPS ANOTHER'S ANCHOR (line 28712)
+
+
+## A VERIFIER THAT TRUSTS THE BUNDLE'S LABELS VERIFIES THE BUNDLE, AND A NEW DOOR ONTO A RECEIPT IS A NEW DOOR TO GUARD (line 28760)
+
+
+## MORE PLACES TO STAMP A ROOT ARE NOT MORE WITNESSES, AND A CONTRACT ADDRESS IS READ, NOT REMEMBERED (line 28834)
+
+
+## A SIGNED LAUNCH IS CHECKED WITH THE SIGNER'S PUBLIC KEY, AND A SHELL THAT ASSUMED AN ACCOUNT LEARNS TO RUN WITHOUT ONE (line 28891)
+
+
+## A COUNT OF VERIFIERS IS NOT A SAFETY RATING, AND NONE NEEDED IS NOT ONE (line 28965)
+
+
+## A CARD IS DRAWN FROM WHAT THE BROWSER CHECKED, AND A QR CODE CARRIES THE ORIGIN THE SERVER VOUCHES FOR (line 29016)
+
+
+## VOTERS THAT KEEP THEIR SIGNS ARE NOT WEIGHTS THAT PICK BETTER TRADES, AND A READY THAT LAPSES IS SAID (line 29086)
+
+- L29166: BETTER THAN THE HAND-TUNED WEIGHTS IS NOT GOOD (2026-11-07) — `tests/test_readiness_bar_needs_evidence.py`, `tests/test_the_weights_have_to_pick_better_trades.py`, `tests/test_voter_bar_needs_a_margin.py`
+
+## TAKING A SALE OFF A SITE IS A SWEEP OF EVERY SURFACE THAT ADVERTISED IT, AND THE RECORD THE TOOLING KEEPS IS NOT THE RECORD THE WEBSITE SHOWS (line 29196)
+
+
+## A TRANSLATED APP THAT PRINTS THE SERVER'S ENGLISH IS NOT TRANSLATED, AND THE ENGLISH IS READ FROM WHERE THE SERVER SAYS IT (line 29258)
+
+
+## THE COACH SPOKE THE PUBLIC PAGE'S CONTRACT, AND A REPLY CUT AT THE CAP WAS SHOWN WHOLE (line 29313)
+
+
+## The Bitcoin leg stalled behind one read with no timeout (22 Oct 2026) (line 29385)
+
+
+## A label written before the translator loaded stayed English, and a longer wait in the test hid it (22 Oct 2026) (line 29415)
+
+
+## A CHECK BEFORE SIGNING NAMES A SIGNATURE ONLY BY ITS OWN TYPE, AND A SIMULATION IS A READING OF ONE BLOCK (line 29443)
+
+
+## A REGISTRATION IS THE OWNER'S TRANSACTION, AND THE FILE LISTS ONLY WHAT WAS RECORDED (line 29529)
+
+
+## A SHARED LINK IS A SECOND SURFACE, AND ITS PREVIEW MAKES THE SAME CLAIM AS THE PAGE (line 29587)
+
+
+## AVALANCHE C-CHAIN IS THE FIFTH INDEPENDENCE GROUP, AND IT STAYS OUT OF THE REGISTRY UNTIL THE FLAG IS ON (line 29632)
+
+
+## THE SWARM WAS SCAFFOLDING NOBODY CONSTRUCTED, AND WIRING IT MEANT DECIDING WHO OWNS THE HALT (line 29666)
+
+
+## THE TELEMETRY DOORS: A GAUGE IS A CLAIM, A SOCKET IS A SURFACE, AND A CHAT ID IS A PERSON (line 29717)
+
+
+## NINE REVIEW FINDINGS ON THE FOUR NEW LAYERS: A SET EVENT WITH NOTHING BEHIND IT, A FLAT NOBODY VERIFIED, AND AN ID IN A SENTENCE (line 29802)
+
+
+## A STAND-IN SIGNER ACCEPTED WHAT THE REAL ONE REFUSED, AND A HASH-ONLY REGISTRY GAVE THE FIRST PUBLISHER THE LAST WORD (line 29848)
+
+
+## A VOTER THAT MUTED NOTHING READ AS DEAD WEIGHT, AND THE SAME A/B GAVE OPPOSITE VERDICTS ON TWO METRICS (line 29893)
+
+
+## THE PAPER BOOK FILLED EVERY LIMIT LIVE NEVER FILLED, AT THE BETTER PRICE (line 30070)
+
+
+## THREE MORE STRATEGY FAMILIES, SEALED FIRST: NONE MAKES MONEY, AND THE BOT'S SIGNALS HAVE RUN OUT OF FILTERS (line 30141)
+
+
+## /RESUME SAID CLEAR AND /START SAID PAUSED: THE CONTROL RESET ONE ENGINE AND THE CONFIRMS GATE ON ANOTHER (line 30178)
+
+
+## THE SCANNER'S PAPER FILL KEPT THE LIMITS WHOSE BAR CLOSED BACK, AND BOOKED THEM AT A PRICE THAT CLOSE HAD LEFT (line 30206)
+
+
+## THE FORWARD TEST COULD NEVER PASS: ITS TRADES DID NOT SAY WHEN THEY CLOSED, SO FUNDING COULD NOT BE PRICED (line 30246)
+
+
+## A BITGET ACCOUNT IN CLASSIC MODE WAS ASKED THE UNIFIED API ON EVERY CALL, AND THE REFUSAL WAS REPORTED AS A REJECTED KEY (line 30281)
+
+
+## THE LOCK PINNED TWENTY PACKAGES AND AN INSTALL BROUGHT SIXTY-SIX: THE REST HAD NO VERSION, NO HASH AND NO AUDIT (line 30323)
+
+
+## THE SCAN'S LIVE ORDERS GO OUT AT THE VENUE'S MINIMUM: A SIZE DECISION THAT ARMS NOTHING (line 30389)
+
+
+## A CLOSED TRADE CAME BACK FROM A STALE BACKUP ON EVERY RESTART, AND RECONCILE CLEARED IT EVERY TIME (line 30425)
+
+
+## THE BOT'S MEMORY CLIMBED FOR DAYS, AND NOTHING COULD SAY WHICH LINE WAS GROWING (line 30457)
+
+
+## EVERY CALL GOT ONE LOOK BEFORE ITS FIRST BAR CLOSED, AND THE CAP EVICTED IT STILL PENDING (line 30512)
+
+- L30595: EVERY EMAIL THE SITE SENDS NOW COMES FROM ONE SHELL, AND THE TWO THAT ARE NOT SECURITY MAIL CAN BE STOPPED FROM THE MAIL ITSELF — `app/test/a_plan_notice_lists_the_bots_ladder.test.js`, `app/test/an_account_change_reaches_its_owner.test.js`, `app/test/email_onboarding_job.test.js`, `app/test/email_opt_out.test.js`, `app/test/email_previews_are_current.test.js`, `app/test/email_templates.test.js`, `app/test/the_reset_button_opens_the_forgot_form.smoke.test.js`, `app/test/the_token_mails_are_branded.test.js`
+- L30655: THE DOWNGRADE EMAIL COULD NEVER BE SENT, BECAUSE THE BOT NEVER SAID WHAT THE PLAN HAD BEEN — `tests/test_a_member_changes_through_one_path.py`, `tests/test_a_tier_buys_what_its_card_says.py`, `tests/test_a_website_member_hears_of_their_tier.py`
+- L30678: A CLOSE ASKED THE VENUE ONCE BEFORE IT BOOKED A TICKER, AND THE RECORD COULD NOT SAY WHICH KIND OF FIGURE IT HELD — `tests/test_a_close_is_priced_by_the_exchange_fill.py`, `tests/test_dynamic_leverage_dedup.py`, `tests/test_the_leverage_is_clamped_before_the_order_is_submitted.py`
+- L30751: THE BOT AND THE WEBSITE SHOWED THE CONFLUENCE SCAN WHILE THE LIVE BOT TRADED V2.1: ONE READ-ONLY MODULE NOW FEEDS BOTH, AND THE SOURCE REPOSITORY'S README WAS NOT THE RECIPE THAT RUNS — `app/test/fixtures/dashboard_smoke_fixtures.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_v21_board_says_when_it_could_not_refresh.smoke.test.js`, `app/test/v21_board_model.test.js`, `app/test/v21_routes.test.js`, `app/test/v21_signals.test.js`, `app/test/v21_sync_carry.test.js`, `tests/build_v21_golden.py`, `tests/conftest.py`, `tests/test_agent_scorecard_projection.py`, `tests/test_the_benchmark_record_names_a_commit_main_carries.py`, `tests/test_v21_alerts.py`, `tests/test_v21_bars.py`, `tests/test_v21_cards.py`, `tests/test_v21_feed.py`, `tests/test_v21_indicators.py`, `tests/test_v21_parity.py`, `tests/test_v21_places_nothing.py`, `tests/test_v21_scan_payload.py`, `tests/test_v21_signal_rules.py`, `tests/test_v21_snapshot_and_flips.py`, `tests/test_v21_website_contract.py`, `tests/v21_reference.py`
+- L30886: AN ADMIN CAN TRADE THE V2.1 SIGNAL ON THEIR OWN BITGET KEY, OFF BY DEFAULT: THE WEBSITE MAY ASK FOR A TICKET AND NEVER GIVE THE OK, AND TWENTY MUTANTS SURVIVED TESTS THAT COULD NOT FAIL — `app/test/v21_trade_door.test.js`, `tests/build_v21_trade_golden.py`, `tests/test_max_leverage_is_the_ceiling.py`, `tests/test_one_signal_one_confidence.py`, `tests/test_the_compliance_cap_is_the_quantity_it_checks.py`, `tests/test_the_server_does_not_sign_mainnet.py`, `tests/test_v21_trade_book_and_kill.py`, `tests/test_v21_trade_cards.py`, `tests/test_v21_trade_desk.py`, `tests/test_v21_trade_flags.py`, `tests/test_v21_trade_flow.py`, `tests/test_v21_trade_gateway.py`, `tests/test_v21_trade_keeper.py`, `tests/test_v21_trade_kill_reaches_every_entry.py`, `tests/test_v21_trade_orders.py`, `tests/test_v21_trade_orders_parity.py`, `tests/test_v21_trade_telegram.py`, `tests/test_v21_trade_venue.py`, `tests/v21_trade_fakes.py`
+- L31096: THE BOOT AUDIT ALIASED A COLUMN TO A WORD TIDB RESERVES, SO THE PLAINTEXT-SEED COUNT WAS NEVER TAKEN — `app/test/a_reserved_word_is_never_a_bare_alias.test.js`, `app/test/helpers/portfolio_route.js`, `app/test/helpers/tidb_reserved.js`, `app/test/totp_seed_audit.test.js`
+
+## A QUIET DAY IS A CLAIM TOO: SEAL IT ONLY ONCE NO CALL OF THE DAY CAN STILL BE SEALED, AND NEVER ON THE ABSENCE OF A FLIP (line 31128)
+
+
+## A RELAYED DETAIL IS THE GATEWAY'S SENTENCE, NOT ONLY THE HANDLER'S: PASS ON A CLASS NAME OR NOTHING (line 31206)
+
+
+## THE SITE CALLED ITS CHECKS SAFE AND STILL OFFERED A TOKEN PAGE: THE PUBLIC WORDING RULE (line 31240)
+
+- L31290: A BODY THE PARSER REFUSED WAS ANSWERED 500, AND ITS FIRST CHARACTERS WENT TO THE LOG — `app/test/a_refused_body_is_a_4xx_and_never_logged.test.js`, `app/test/botcheck.test.js`
+- L31332: THE VENUE PICKER'S APPLY ENCODED ITS BODY TWICE, SO EVERY SAVE WAS A 500, AND THE WIRING TEST CALLED IT WIRED — `app/test/the_venue_save_sends_an_object_not_a_string.test.js`, `app/test/venue_picker_model.test.js`
+
+## THE MARKETS TAB PRINTED "$$", READ AN API ITS SOURCE HAD RETIRED, AND DATED ITS AIRDROP LIST WITH A CONSTANT (line 31375)
+
+- L31433: THE BOARD SAID A FLIP WAS AN ENTRY FOR 30 MINUTES WHILE THE LIVE EXECUTION BOT USED 90: THE RECIPE STAYS THIS REPOSITORY'S, AND THE BOARD CAN NOW SAY WHERE LIVE DIFFERS — `app/test/the_v21_board_says_when_live_execution_may_differ.test.js`
+- L31464: A DEAD TUNNEL AND A CAPPED WORKSPACE WERE ASKED AGAIN ON EVERY MESSAGE FOR A WEEK: EACH ENDPOINT NOW HAS A BREAKER, AND A PAUSE IS SAID, NOT HIDDEN — `tests/test_a_dead_llm_endpoint_is_paused_not_asked_again.py`, `tests/test_a_failure_names_only_doors_its_surface_has.py`, `tests/test_chat_chrome_i18n.py`, `tests/test_llm_fallback_chains.py`, `tests/test_no_new_unreachable_functions.py`
+- L31540: THE HERO SHOWED A RECORD 54 DAYS OLD AS IF IT WERE CURRENT, AND A NEW CLOSE WAITED FIVE MINUTES TO REACH IT — `app/test/the_record_says_how_old_its_last_close_is.test.js`
+- L31592: THE LIVE V2.1 BOT JOINED THE AGENTS TAB WITH NO RECORD ON THE WEBSITE: ITS SIX READINGS SAY "NOT MEASURED", AND THE LINEUP HAS ONE ORDER — `app/test/copy.test.js`, `app/test/the_agent_lineup_has_one_order.test.js`, `app/test/the_agents_tab_shows_the_live_v21_bot.test.js`
+
+## A CARD'S IDEA TOOK ITS ATR FROM ITS STOP, AND ONLY THE REAL CONFIRM COULD SAY SO (line 31653)
+
+- L31655: AN ADMIN CAN OPEN A V2.1 SIGNAL FROM TELEGRAM THROUGH THE ENGINE'S OWN CONFIRM, OFF BY DEFAULT — `tests/command_gates.py`, `tests/test_a_close_button_needs_a_permission.py`, `tests/test_a_refusal_is_never_announced_as_a_trade.py`, `tests/test_duplicate_entry_guard.py`, `tests/test_every_confirm_trade_door_is_gated.py`, `tests/test_global_kill_switch.py`, `tests/test_no_new_unreachable_functions.py`, `tests/test_v21_open_in_telegram.py`, `tests/test_why_no_trade_counts_every_analysis_by_the_stage_that_ended_it.py`
+
+## "REPRODUCE IN LAB" RAN A DIFFERENT BACKTEST FROM THE CARD'S, AND A SECOND PASS-OVER WOULD HAVE BEEN A SECOND ANSWER (line 31772)
+
+
+## THE SITE OFFERED EVERY MEMBER A LIVE ACCOUNT THE BOT WOULD NOT GIVE THEM (line 31837)
+
+
+## ORDINARY USERS PAPER TRADE, ADMINS MAY TRADE LIVE: FIVE DOORS THAT DID NOT KNOW IT (line 31914)
+
+- L31916: THE OWNER'S RULE OF 8 DECEMBER 2026 WAS CHECKED DOOR BY DOOR, AND FIVE DOORS STILL ANSWERED THE OLD ONE — `app/test/webtrade_live_confirm_needs_2fa_enrolled.test.js`, `tests/test_a_web_control_never_grants_live.py`, `tests/test_live_admin_only_fails_closed_and_says_so.py`, `tests/test_stake_is_admin_only.py`, `tests/test_the_v21_desk_knows_the_doors_admins.py`

@@ -140,6 +140,9 @@ function periodEnd(sub) {
 function fromSubscription(base, sub, member) {
   const subscription = idOf(sub && sub.id);
   if (!subscription || typeof sub.status !== 'string') return { unreadable: 'subscription' };
+  // Our Checkout writes the member on the session and the subscription. One
+  // that names no member of ours was not opened here: nothing to sync.
+  if (!member) return { ignore: 'not_ours' };
   const holds = HOLDING.has(sub.status);
   const until = holds ? periodEnd(sub) : null;
   if (holds && until === null) return { unreadable: 'period_end' };
@@ -181,8 +184,10 @@ async function syncFromEvent(e, opts) {
     case 'customer.subscription.deleted': {
       const subscription = idOf(o.id);
       if (!subscription) return { unreadable: 'subscription' };
+      const member = memberOf(o.metadata);
+      if (!member) return { ignore: 'not_ours' };
       return { sync: Object.assign({}, base, {
-        member: memberOf(o.metadata), subscription, customer: idOf(o.customer),
+        member, subscription, customer: idOf(o.customer),
         status: 'canceled', until: null, renews: false,
       }) };
     }
@@ -192,8 +197,16 @@ async function syncFromEvent(e, opts) {
       if (!subscription) return { ignore: 'not_a_subscription' };
       const meta = (o.subscription_details && o.subscription_details.metadata)
         || (parent && parent.metadata) || null;
+      // The invoice's snapshot of the subscription's metadata, or else the
+      // subscription itself, read back from Stripe: the bot is told whose.
+      let member = memberOf(meta);
+      if (!member) {
+        const sub = await fetchSub(subscription);
+        member = memberOf(sub && sub.metadata);
+      }
+      if (!member) return { ignore: 'not_ours' };
       return { sync: Object.assign({}, base, {
-        member: memberOf(meta), subscription, customer: idOf(o.customer),
+        member, subscription, customer: idOf(o.customer),
         status: 'payment_failed', until: null, renews: false,
       }) };
     }

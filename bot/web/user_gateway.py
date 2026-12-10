@@ -4759,17 +4759,22 @@ async def handle_stripe_sync(request: web.Request) -> web.Response:
     of a member's Pro subscription (``UserStore.apply_stripe_sync``).
 
     Sent by the website's webhook (app/routes/billing.js) after it has checked
-    Stripe's signature, behind the shared secret. Body: ``member`` (or null to
-    match by subscription), ``event_id``, ``created``, ``subscription``,
+    Stripe's signature, behind the shared secret. Body: ``member`` (the key
+    the website's Checkout wrote on the subscription; an event naming none is
+    not ours and never sent), ``event_id``, ``created``, ``subscription``,
     ``customer``, ``status``, ``until``, ``renews``.
+
+    The member is authorised as on every member route here (``_guard_user``:
+    admitted, authorised, within its rate), after it is found: never a member
+    created here, since the record was made when the Checkout was opened.
 
     200 for an event recorded (applied, a duplicate, or stale), so the
     website answers Stripe 2xx and Stripe stops retrying. 400 for a body that
-    is not an event, 404 for no such member, 409 for a second subscription
-    while one holds Pro (recorded, not applied: the operator refunds it). Any
-    other failure is a 503 naming the class, which the website passes on to
-    Stripe as a 5xx so Stripe delivers the event again. Never a member
-    created here: the record was made when the Checkout was opened.
+    is not an event, 404 for no such member, 403 for a member the guard no
+    longer authorises, 409 for a second subscription while one holds Pro
+    (recorded, not applied: the operator refunds it). Any other failure is a
+    503 naming the class, which the website passes on to Stripe as a 5xx so
+    Stripe delivers the event again.
     """
     tg_handler = request.app["tg_handler"]
     try:
@@ -4778,11 +4783,19 @@ async def handle_stripe_sync(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "reason": "bad_event"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"ok": False, "reason": "bad_event"}, status=400)
-    member = None
-    if body.get("member") is not None:
-        member = _billing_member(body.get("member"))
-        if member is None:
-            return web.json_response({"ok": False, "reason": "bad_member"}, status=400)
+    member = _billing_member(body.get("member"))
+    if member is None:
+        return web.json_response({"ok": False, "reason": "bad_member"}, status=400)
+    try:
+        known = tg_handler.users.get(member) is not None
+    except Exception as exc:  # noqa: BLE001
+        return web.json_response({"ok": False, "reason": "unreadable",
+                                  "detail": type(exc).__name__}, status=503)
+    if not known:
+        return web.json_response({"ok": False, "reason": "no_member"}, status=404)
+    denied: Optional[web.Response] = _guard_user(tg_handler, member)
+    if denied is not None:
+        return denied
     try:
         got = tg_handler.users.apply_stripe_sync(
             member, event_id=body.get("event_id"), created=body.get("created"),

@@ -275,18 +275,22 @@ class _Handler:
         return set()
 
 
-def _call(handler, method, path, users, body=None):
+def _call(handler, method, path, users, body=None, seen=None):
     from unittest.mock import AsyncMock
 
     from aiohttp import web
     from aiohttp.test_utils import make_mocked_request
     app = web.Application()
-    app["tg_handler"] = _Handler(users)
+    host = _Handler(users)
+    app["tg_handler"] = host
     app["engine"] = None
     req = make_mocked_request(method, path, app=app)
     if body is not None:
         req.json = AsyncMock(return_value=body)
-    return asyncio.run(handler(req))
+    out = asyncio.run(handler(req))
+    if seen is not None:
+        seen["limited"] = list(host.limited)
+    return out
 
 
 def _wire(**kw):
@@ -308,14 +312,36 @@ def test_the_sync_route_records_the_event(store):
 @pytest.mark.parametrize("body, status", [
     (_wire(member="999"), 404),
     (_wire(member="not an id"), 400),
+    (_wire(member=None), 400),
     (_wire(event_id=""), 400),
     (["not", "an", "object"], 400),
 ])
 def test_the_sync_route_refuses_what_it_cannot_apply(store, body, status):
     from bot.web import user_gateway
+    before = set(store.all_tiers())
     r = _call(user_gateway.handle_stripe_sync, "POST", "/billing/stripe/sync", store, body)
     assert r.status == status
     assert store.get_tier("42") == "basic"
+    assert set(store.all_tiers()) == before, "no member is created by an event"
+
+
+def test_the_sync_route_asks_the_member_guard_every_member_route_asks(store):
+    """The member a Stripe event names is authorised the way every member
+    route here is (`_guard_user`): admitted, authorised, within its rate. A
+    member the bot no longer authorises is refused, and nothing is written."""
+    from bot.web import user_gateway
+    store._users["42"]["authorized"] = False
+    r = _call(user_gateway.handle_stripe_sync, "POST", "/billing/stripe/sync", store, _wire())
+    assert r.status == 403
+    assert store.get_tier("42") == "basic"
+    assert "stripe" not in store.get("42")
+    # The other arm: authorised again, the same event lands, through the guard.
+    store._users["42"]["authorized"] = True
+    app_handler = {}
+    r = _call(user_gateway.handle_stripe_sync, "POST", "/billing/stripe/sync", store, _wire(),
+              seen=app_handler)
+    assert r.status == 200 and store.get_tier("42") == "pro"
+    assert app_handler["limited"] == ["web:42"], "the per-member rate limit was asked"
 
 
 def test_a_second_subscription_is_a_conflict_the_website_can_report(store):

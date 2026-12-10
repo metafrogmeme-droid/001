@@ -358,17 +358,25 @@ test('subscription.deleted ends it, whatever status it carries', async () => {
   assert.equal((await billing.syncFromEvent(event('customer.subscription.deleted', odd), {})).sync.status, 'canceled');
 });
 
-test('invoice.payment_failed ends it, matched by subscription on either API shape', async () => {
+test('invoice.payment_failed ends it, on either API shape, for the member its subscription names', async () => {
   const old = { id: 'in_1', object: 'invoice', subscription: 'sub_1', customer: 'cus_1',
     subscription_details: { metadata: { member: 'web:61' } } };
-  const got = (await billing.syncFromEvent(event('invoice.payment_failed', old, 'evt_f', 5), {})).sync;
+  const got = (await billing.syncFromEvent(event('invoice.payment_failed', old, 'evt_f', 5), {
+    fetchSubscription: async () => { throw new Error('the snapshot names the member'); } })).sync;
   assert.deepEqual(got, { member: 'web:61', event_id: 'evt_f', created: 5, subscription: 'sub_1',
     customer: 'cus_1', status: 'payment_failed', until: null, renews: false });
+  // A snapshot without the member: the subscription is read back from Stripe for it.
   const basil = { id: 'in_2', object: 'invoice', customer: 'cus_1',
     parent: { subscription_details: { subscription: 'sub_1', metadata: {} } } };
-  const g2 = (await billing.syncFromEvent(event('invoice.payment_failed', basil), {})).sync;
+  const fetched = [];
+  const g2 = (await billing.syncFromEvent(event('invoice.payment_failed', basil), {
+    fetchSubscription: async (id) => { fetched.push(id); return SUB; } })).sync;
+  assert.deepEqual(fetched, ['sub_1']);
   assert.equal(g2.subscription, 'sub_1');
-  assert.equal(g2.member, null, 'no member in the event: the bot matches the subscription');
+  assert.equal(g2.member, 'web:61');
+  // A subscription our checkout did not open names no member of ours: ignored.
+  assert.deepEqual(await billing.syncFromEvent(event('invoice.payment_failed', basil), {
+    fetchSubscription: async () => Object.assign({}, SUB, { metadata: {} }) }), { ignore: 'not_ours' });
   const oneOff = { id: 'in_3', object: 'invoice', customer: 'cus_1' };
   assert.deepEqual(await billing.syncFromEvent(event('invoice.payment_failed', oneOff), {}),
     { ignore: 'not_a_subscription' });
@@ -399,9 +407,17 @@ test('the session\'s own member wins over the subscription\'s', async () => {
   assert.equal(got.member, '424242');
 });
 
-test('a member key that is not one of ours is not passed on', async () => {
+test('a member key that is not one of ours is not passed on: the event is not ours', async () => {
   const forged = Object.assign({}, SUB, { metadata: { member: '../admin' } });
-  assert.equal((await billing.syncFromEvent(event('customer.subscription.updated', forged), {})).sync.member, null);
+  for (const type of ['customer.subscription.updated', 'customer.subscription.deleted']) {
+    assert.deepEqual(await billing.syncFromEvent(event(type, forged), {}), { ignore: 'not_ours' }, type);
+    assert.deepEqual(await billing.syncFromEvent(event(type, Object.assign({}, SUB, { metadata: {} })), {}),
+      { ignore: 'not_ours' }, type);
+  }
+  const session = { id: 'cs_1', mode: 'subscription', payment_status: 'paid', subscription: 'sub_1',
+    customer: 'cus_1', metadata: {} };
+  assert.deepEqual(await billing.syncFromEvent(event('checkout.session.completed', session), {
+    fetchSubscription: async () => Object.assign({}, SUB, { metadata: {} }) }), { ignore: 'not_ours' });
 });
 
 test('an event type this server does not sell on is ignored', async () => {
@@ -472,6 +488,14 @@ test('an event the bot can never apply is acknowledged, not retried for three da
     assert.equal(r.status, 200, reason);
     assert.deepEqual(r.json(), { received: true, reason });
   }
+  // A member the bot no longer authorises (its member guard's 403) is final too.
+  botAnswer = async () => ({ status: 403, data: { error: 'not_authorized', detail: 'x' } });
+  const refused = await deliver(event('customer.subscription.updated', SUB));
+  assert.equal(refused.status, 200);
+  assert.deepEqual(refused.json(), { received: true, reason: 'not_authorized' });
+  // The other arm: a rate limit is not final, so Stripe delivers again.
+  botAnswer = async () => ({ status: 429, data: { error: 'rate_limited' } });
+  assert.equal((await deliver(event('customer.subscription.updated', SUB))).status, 503);
 }));
 
 test('an ignored type is acknowledged and the bot is not asked', withFlag('1', async () => {

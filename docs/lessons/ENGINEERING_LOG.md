@@ -6992,9 +6992,11 @@ caller as its own message. It dies on the send count and on the planted
 **THE GATE IS ASKED ABOUT A FEATURE AND WHAT A CALLER HOLDS IS A SKILL — and
 `check_user` answers `(True, "ok")` for a name it does not hold.** Its own
 docstring calls that "ungated feature", so the wrong noun is not an error, it
-is a SILENT PASS. `FEATURE_MIN_TIER` has nine keys and eight of them are also
-the name of the skill that runs them; the ninth is not, because `premium_scan`
-is run by the skill `pro_scan`. That is the whole difference, and
+is a SILENT PASS. `FEATURE_MIN_TIER` has eleven keys. Nine are sold as skills,
+and eight of them are also the name of the skill that runs them; the ninth is
+not, because `premium_scan` is run by the skill `pro_scan`. (The other two,
+`full_scorecard` and `custom_alerts`, gate part of a command's answer and are
+asked by name, never dispatched.) That is the whole difference, and
 `tier_gate.feature_for` is the one reading of it — added when the web was
 found passing the SKILL, under a comment ending *"and so does anything else
 that gates by what it is about to DISPATCH."* `chat_tools._tier_verdict` gates
