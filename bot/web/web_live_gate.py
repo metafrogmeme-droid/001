@@ -113,21 +113,13 @@ def live_open_to_account(engine: Any, tg_id: str) -> bool:
     and `web_live_admin.user_readiness`), and it is the engine's:
     `RuneClawEngine.live_admin_only_refuses`, the reading the confirm and the
     control pull ask, so no readiness surface can call an account live-ready
-    whose confirm is a paper fill. Only an answer of ``False`` opens it: a
-    reading that raises, or answers anything but a bool (a mock's attribute),
-    has not answered. With no reading to ask, the rule alone decides
-    (``getattr(CONFIG, "live_admin_only", True)``, the fail-closed read every
-    other site uses), so a host without the engine refuses everyone while the
-    rule is in force.
+    whose confirm is a paper fill. Asked through `live_admin_only.refuses`,
+    the fail-closed answer every door shares: only a reading of ``False``
+    opens it, and with no reading to ask the rule alone decides, so a host
+    without the engine refuses everyone while the rule is in force.
     """
-    fn = getattr(engine, "live_admin_only_refuses", None)
-    if callable(fn):
-        try:
-            return fn(tg_id) is False
-        except Exception:
-            return False
-    from bot.config import CONFIG
-    return getattr(CONFIG, "live_admin_only", True) is False
+    from bot.utils import live_admin_only
+    return not live_admin_only.refuses(live_admin_only.reading_of(engine), tg_id)
 
 
 def evaluate(*, feature_enabled: bool, bot_is_live: bool, user_opted_in: bool,

@@ -55,6 +55,7 @@ import logging
 from typing import Callable, Optional
 
 from bot.utils.credential_pull import _request, SYNC_SECRET  # reuse the channel
+from bot.utils import live_admin_only
 from bot.utils.user_store import StoreWriteHeld
 
 log = logging.getLogger(__name__)
@@ -81,29 +82,6 @@ def _paper_mode_available() -> bool:
         return False
 
 
-def _live_admin_only_in_force() -> bool:
-    """LIVE_ADMIN_ONLY as configured; a config that cannot be read is in force."""
-    try:
-        from bot.config import CONFIG
-        return bool(getattr(CONFIG, "live_admin_only", True))
-    except Exception:                                         # pragma: no cover
-        return True
-
-
-def _live_control_refused(check: Optional[Callable[[str], bool]], tg: str) -> bool:
-    """Whether ``tg``'s live-trading controls are refused. Fail closed: with no
-    reading nobody can be read as an admin, so the rule alone decides; a
-    reading that raises refuses; only a real ``False`` admits."""
-    if check is None:
-        return _live_admin_only_in_force()
-    try:
-        return check(tg) is not False
-    except Exception as exc:
-        log.warning("control pull: who %s is could not be read (%s) -- their "
-                    "live-trading controls are refused", tg, type(exc).__name__)
-        return True
-
-
 def process_pending_controls(rows, store,
                              allowlist_check: Optional[Callable[[str], bool]] = None,
                              on_change: Optional[Callable[[str], None]] = None,
@@ -116,8 +94,10 @@ def process_pending_controls(rows, store,
     enforces it — it's surfaced to the UI). ``on_change(telegram_id)`` fires after
     a successful apply so the caller can refresh per-user state.
     ``live_control_refused(telegram_id) -> bool`` decides the live-trading
-    controls (margin cap, leaving paper, venues): True refuses them. See the
-    module docstring; None means LIVE_ADMIN_ONLY alone decides.
+    controls (margin cap, leaving paper, venues): True refuses them. It is
+    asked through `live_admin_only.refuses`, the one fail-closed answer every
+    door shares: None means LIVE_ADMIN_ONLY alone decides, a reading that
+    raises refuses, and only a real ``False`` admits.
     """
     acks: list[dict] = []
     paper_available = _paper_mode_available()
@@ -136,7 +116,7 @@ def process_pending_controls(rows, store,
             # refused, whatever the reading would say.
             asks_live_control = (margin is not None or paused is False
                                  or raw_venues is not None)
-            refused = asks_live_control and _live_control_refused(live_control_refused, tg)
+            refused = asks_live_control and live_admin_only.refuses(live_control_refused, tg)
             refused_what: list[str] = []
             live_rejected = None
             if live is not None:
