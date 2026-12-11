@@ -148,6 +148,32 @@
     return v >= 0 ? 'up' : 'down';
   }
 
+  // An order-book SIZE. fmtK is a volume formatter, and under 1,000 it rounds
+  // to a whole number: the Markets order book printed a 0.0002 BTC level as
+  // "0" and 2.7514 BTC as "3" — a size the venue stated, shown as none. Under
+  // 1,000 a size keeps four significant digits; from 1,000 up it is fmtK's.
+  function fmtQty(n) {
+    if (n == null || !isFinite(n)) return '--';
+    const v = Number(n);
+    if (Math.abs(v) >= 1000) return fmtK(v);
+    return v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+  }
+
+  // A dollar volume, or an em dash. `'$' + fmtK(null)` printed "$--" in the
+  // RWA and meme radars for a volume the feed never reported.
+  function usdVol(v) {
+    return v != null && isFinite(v) && String(v).trim() !== '' ? '$' + fmtK(v) : '—';
+  }
+
+  // "(2 of 3 reported one)" beside a figure taken over PART of its rows, and
+  // nothing beside an absent one: a sample caveat next to a dash hedges a
+  // number that is not there. The same rule as lib/card_nums.js `cover`,
+  // which the Telegram cards print; this is the website's side of it.
+  function sampleNote(value, scored, total) {
+    return (value != null && scored > 0 && total != null && scored < total)
+      ? ` <span class="muted">(${scored} of ${total} reported one)</span>` : '';
+  }
+
   // ── the watch-only answer: renderer start ─
   // The address check lives in solana_wallet.js. When that script did not
   // load (a stale cache, a blocked script), nothing checked the address, and
@@ -2244,6 +2270,10 @@
     // the Deep Scan view). Reuses the synced batch — populated after a deep scan.
     renderPanel(C('mkpat'), async () => {
       const scan = await getScan();
+      // A failed /scan read with nothing on hand is not "no deep scan in the
+      // last 6 hours": it is the error state and its Retry. A scan already on
+      // hand from an earlier read still renders, with its own timestamp.
+      if (!scan && cache.scanOk === false) throw new Error('scan read failed');
       const ds = scan && scan.deepscan;
       if (!ds || !(ds.hits || []).length) return null;
       const open = ds.hits.filter(h => !isLocked(h));
@@ -2271,7 +2301,7 @@
             <td><b>${esc(x.base)}</b></td>
             <td class="num r">${fmtPrice(x.dex_mid)}</td>
             <td class="num r">${x.cex_price != null ? fmtPrice(x.cex_price) : '—'}</td>
-            <td class="num r ${moveClass(x.delta_bps)}">${x.delta_bps != null ? (x.delta_bps >= 0 ? '+' : '') + fmt(x.delta_bps, 1) + ' bps' : '—'}</td></tr>`).join('')}</tbody>
+            <td class="num r ${moveClass(x.delta_bps)}">${x.delta_bps != null ? (x.delta_bps >= 0 ? '+' : '') + fmt(x.delta_bps, 1) + '&nbsp;bps' : '—'}</td></tr>`).join('')}</tbody>
         </table></div>
         <p class="muted small" style="margin-top:var(--s2)">${esc(d.execution_note)}</p>`;
     }, { timeoutMs: 14000, empty: { icon: 'icon-globe', text: T('dd.e_dex', 'No pairs quoted on both venues right now — the comparison needs a symbol listed on each side.') } });
@@ -2339,8 +2369,19 @@
           legend.textContent = `${pts.length} live tokens across ${cats.length} sectors`
             + (unread ? ` (${unread} more had no readable 24h change and are not plotted)` : '')
             + ' · green = up, red = down over 24h · distance = volume · height = momentum · hover to name. Visualization only — it never trades.';
+        } else if (legend) {
+          // An empty plot used to keep the markup's "Each blip is a live
+          // token" over a plane with no blip on it.
+          legend.textContent = wasRead(r)
+            ? 'Nothing is plotted: no tracked token carried a readable 24h change in this read.'
+            : 'Nothing is plotted: the token read behind this radar failed.';
         }
-      } catch (_) { /* radar is decorative — never block the view */ }
+      } catch (_) {
+        // The radar is decorative and never blocks the view, but it does not
+        // keep describing blips it never drew.
+        const legend = document.getElementById('radar3dLegend');
+        if (legend) legend.textContent = 'Nothing is plotted: the radar could not read its tokens or could not draw them.';
+      }
     })();
 
     // RWA & on-chain radar — live sector read from public venue tickers.
@@ -2348,13 +2389,22 @@
       const r = await fetchJSON('/api/market/rwa', { auth: false, timeoutMs: 12000 });
       const d = r.data;
       mustRead(r);
-      if (!d || !d.sector || !d.sector.listed) return null;
+      // Three answers, as the Telegram card (lib/rwa.js) gives them: a body
+      // with no sector, or a feed that answered with no markets at all, read
+      // nothing; a read where none of the tracked tokens is listed is the
+      // empty state. That state used to say the radar "lights up when live
+      // tickers are reachable" over 926 tickers read.
+      if (!d || !d.sector) throw new Error('RWA radar payload unreadable');
+      if (!d.markets_read) throw new Error('RWA radar read no markets');
+      if (!d.sector.listed) return null;
       const s = d.sector;
       const chip = (v) => v == null ? '—'
-        : `<b class="num ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${fmt(v, 2)}%</b>`;
+        : `<b class="num ${pnlClass(v)}">${signed(v, 2)}%</b>`;
+      // The sector's change and volume are sums over the tokens that REPORTED
+      // one; over part of them they say so, as the Telegram card does.
       const head = `<p class="muted small">Tokenized real-world assets, read through this venue's live perpetual tickers.
-          Sector 24h (volume-weighted): ${chip(s.change_24h_pct)}${s.vs_btc_pct != null ? ` · vs BTC ${chip(s.vs_btc_pct)}` : ''}
-          · ${s.listed} tokens listed · $${fmtK(s.volume_24h_usd)} volume.
+          Sector 24h (volume-weighted): ${chip(s.change_24h_pct)}${sampleNote(s.change_24h_pct, s.change_scored, s.listed)}${s.vs_btc_pct != null ? ` · vs BTC ${chip(s.vs_btc_pct)}` : ''}
+          · ${s.listed} tokens listed · ${usdVol(s.volume_24h_usd)} volume${sampleNote(s.volume_24h_usd, s.volume_scored, s.listed)}.
           Market intelligence only — nothing here trades.</p>`;
       const cats = d.categories.filter(c => c.listed).map((c) => `
         <h3 class="small" style="margin:var(--s3) 0 var(--s1);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)">
@@ -2366,10 +2416,10 @@
             <td><b>${esc(t.base)}</b></td>
             <td class="num r">${fmtPrice(t.price)}</td>
             <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 2) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
-            <td class="num r">$${fmtK(t.volume_24h_usd)}</td></tr>`).join('')}</tbody>
+            <td class="num r">${usdVol(t.volume_24h_usd)}</td></tr>`).join('')}</tbody>
         </table></div>`).join('');
       return head + cats;
-    }, { timeoutMs: 14000, empty: { icon: 'icon-coin', text: 'The RWA radar lights up when live tickers are reachable.' } });
+    }, { timeoutMs: 14000, empty: { icon: 'icon-coin', text: 'The venue answered, and none of the tracked RWA tokens is listed on it right now.' } });
 
     // US spot crypto ETF flows (app/lib/etf_flows.js, the reading Telegram's
     // /etf draws too). A read that reached no asset is the route's 502 and
@@ -2430,7 +2480,7 @@
           ${d.wallet_linked ? 'Readiness hints read from your linked wallet (read-only).' : 'Link a wallet (Sign-In with Ethereum) for readiness hints.'}</p>`
         + cards
         + `<p class="small muted" style="margin-top:var(--s2)"><i>${esc(d.anti_sybil)}</i></p>`;
-    }, { timeoutMs: 22000, empty: { icon: 'icon-sparkle', text: 'The airdrop radar is loading its curated catalog.' } });
+    }, { timeoutMs: 22000, empty: { icon: 'icon-sparkle', text: 'The curated airdrop catalog answered with no campaign in it right now.' } });
 
     // Meme & AI-token radar — live DEX pairs with the safety read up front.
     // Ranked by real volume (never by pump %); risk tier rides every row.
@@ -2451,23 +2501,20 @@
         high: '<span class="badge" style="color:var(--text-2)">high</span>',
       };
       const s = d.summary;
-      // The volume total is over the rows that REPORTED one. `$--` with no
-      // sample beside it would read as a whole-universe figure.
-      const volSample = (s.volume_24h_usd != null && s.volume_scored > 0
-        && s.volume_total != null && s.volume_scored < s.volume_total)
-        ? ` <span class="muted">(${s.volume_scored} of ${s.volume_total} reported one)</span>` : '';
+      // The volume total is over the rows that REPORTED one, and a total no
+      // row reported is a dash: it used to print "$--".
       // `0 at extreme risk` reads as three signals checked on every row.
       const riskSample = s.risk_unread
         ? ` <span class="muted">(${s.risk_unread} of ${s.tokens} missing a risk signal)</span>` : '';
-      const head = `<p class="muted small">${s.tokens} trending on-chain tokens · $${fmtK(s.volume_24h_usd)} 24h volume${volSample}
-          · <b class="${s.extreme_risk ? 'down' : ''}">${s.extreme_risk} at extreme risk</b>${riskSample}.
+      const head = `<p class="muted small">${s.tokens} trending on-chain tokens · ${usdVol(s.volume_24h_usd)} 24h volume${sampleNote(s.volume_24h_usd, s.volume_scored, s.volume_total)}
+          · <b class="${s.extreme_risk ? 'neg' : ''}">${s.extreme_risk} at extreme risk</b>${riskSample}.
           Ranked by real volume, never by pump %.</p>`;
       const rows = d.tokens.slice(0, 12).map(t => `<tr>
           <td><b>${esc(t.symbol)}</b> <span class="muted small">${esc(t.chain_label)}</span></td>
           <td class="num r">${fmtPrice(t.price_usd)}</td>
           <td class="num r ${moveClass(t.change_24h_pct)}">${t.change_24h_pct != null ? (t.change_24h_pct >= 0 ? '+' : '') + fmt(t.change_24h_pct, 1) + '%' : '—'}${sparkBar(t.change_24h_pct)}</td>
-          <td class="num r">${t.volume_24h_usd != null ? '$' + fmtK(t.volume_24h_usd) : '—'}</td>
-          <td class="num r">${t.liquidity_usd != null ? '$' + fmtK(t.liquidity_usd) : '—'}</td>
+          <td class="num r">${usdVol(t.volume_24h_usd)}</td>
+          <td class="num r">${usdVol(t.liquidity_usd)}</td>
           <td class="r" title="${esc(riskTitle(t.risk))}">${TIER[t.risk.tier] || `<span class="badge muted">${esc(t.risk.tier)}</span>`}</td>
         </tr>`).join('');
       return head
@@ -2484,11 +2531,14 @@
       const d = r.data;
       mustRead(r);
       if (!d || !(d.bases || []).length) return null;
+      // The bias is printed at ONE precision: raw, one column read "+0",
+      // "+0.125" and "-0.05". The &nbsp;s keep "8 pools" and "96 thin" on one
+      // line on a phone, where they broke after the number.
       const rows = d.bases.map(b => `<tr>
-          <td><b>${esc(b.base)}</b> <span class="muted small">${b.pairs} pools</span></td>
-          <td class="num r ${b.flow_bias >= 0 ? 'up' : 'down'}">${b.flow_bias >= 0 ? '+' : ''}${b.flow_bias}</td>
+          <td><b>${esc(b.base)}</b> <span class="muted small">${b.pairs}&nbsp;pools</span></td>
+          <td class="num r ${moveClass(b.flow_bias)}">${signed(b.flow_bias, 3)}</td>
           <td class="num r">${fmt(b.buy_share_pct, 1)}%</td>
-          <td class="num r">${b.txns_24h.toLocaleString()}${b.sample === 'thin' ? ' <span class="muted small">thin</span>' : ''}</td>
+          <td class="num r">${b.txns_24h.toLocaleString()}${b.sample === 'thin' ? '&nbsp;<span class="muted small">thin</span>' : ''}</td>
           <td class="num r">$${fmtK(b.volume_24h_usd)}</td>
         </tr>`).join('');
       return `<p class="muted small">${esc(d.note)}</p>
@@ -2505,12 +2555,14 @@
       const d = r.data;
       mustRead(r);
       if (!d || !(d.rows || []).length) return null;
+      // Every APR at two decimals: printed raw, "+0.1%" sat beside "-9.62%".
+      const apr = (v) => (v == null || !isFinite(v) ? '—' : signed(v, 2) + '%');
       const rows = d.rows.map(x => `<tr>
           <td><b>${esc(x.base)}</b></td>
-          <td class="r"><b>${esc(x.long_venue)}</b> <span class="num muted small">${x.long_apr >= 0 ? '+' : ''}${x.long_apr}%</span></td>
-          <td class="r"><b>${esc(x.short_venue)}</b> <span class="num muted small">${x.short_apr >= 0 ? '+' : ''}${x.short_apr}%</span></td>
-          <td class="num r">${x.spread_apr}%</td>
-          <td class="num r">${x.dex_basis_bps != null ? (x.dex_basis_bps >= 0 ? '+' : '') + fmt(x.dex_basis_bps, 1) + ' bps' : '—'}</td>
+          <td class="r"><b>${esc(x.long_venue)}</b> <span class="num muted small">${apr(x.long_apr)}</span></td>
+          <td class="r"><b>${esc(x.short_venue)}</b> <span class="num muted small">${apr(x.short_apr)}</span></td>
+          <td class="num r">${x.spread_apr == null || !isFinite(x.spread_apr) ? '—' : fmt(x.spread_apr, 2) + '%'}</td>
+          <td class="num r">${x.dex_basis_bps != null ? signed(x.dex_basis_bps, 1) + '&nbsp;bps' : '—'}</td>
         </tr>`).join('');
       return `<p class="muted small">${esc(d.mechanics)}${d.stale ? ' <b>Scan is stale — verify before acting.</b>' : ''}
           ${d.report_age_minutes != null ? ` Scan age: ${d.report_age_minutes} min.` : ''}</p>
@@ -2555,7 +2607,7 @@
         <thead><tr><th>Coin</th><th class="r">Paper carry</th><th class="r">Held / seen</th><th class="r">Last spread</th></tr></thead>
         <tbody>${arb.carries.slice(0, 8).map(c => `<tr><td><b>${esc(c.base)}</b></td>
           <td class="num r ${ArbCarry.cls(c.earned_pct)}">${esc(ArbCarry.pct(c.earned_pct))}</td>
-          <td class="num r">${esc(ArbCarry.hours(c.held_hours))} / ${esc(ArbCarry.hours(c.observed_hours))}</td>
+          <td class="num r">${esc(ArbCarry.hours(c.held_hours))}&nbsp;/&nbsp;${esc(ArbCarry.hours(c.observed_hours))}</td>
           <td class="num r">${c.last_spread_apr == null ? '—' : Number(c.last_spread_apr).toFixed(1) + '%'}</td></tr>`).join('')}</tbody></table></div>
         <p class="small muted mt-2">Total paper carry <b class="num ${ArbCarry.cls(carried.pct)}">${esc(ArbCarry.pct(carried.pct))}</b> ${esc(ArbCarry.sample(carried))} over ${arb.snapshots || 0} snapshots. A real 2-venue round trip costs ~0.24% of notional in fees.</p>
         ${arbVerdictLine(arb)}`;
@@ -2726,14 +2778,20 @@
         const r = await fetchJSON(`/api/market/depth/${sym}`, { auth: false, timeoutMs: 10000 });
         mustRead(r);
         const d = r.data?.data;
-        if (!d || !d.asks) return null;
-        const rows = (side, arr) => arr.slice(0, 6).map(([p, q]) => `
-          <div class="kv-row"><span class="num ${side === 'bid' ? 'pos' : 'neg'}">${fmtPrice(parseFloat(p))}</span><b class="muted">${fmtK(parseFloat(q))}</b></div>`).join('');
+        // A 200 with no book in it is a read that failed; a book with no
+        // levels on either side is the venue's answer, and the empty state.
+        // `!d.asks` let `[]` through, so an empty book drew two bare
+        // BIDS / ASKS headings with nothing under them.
+        if (!d || !Array.isArray(d.asks) || !Array.isArray(d.bids)) throw new Error('order book payload unreadable');
+        if (!d.asks.length && !d.bids.length) return null;
+        const rows = (side, arr) => (arr.length ? arr.slice(0, 6).map(([p, q]) => `
+          <div class="kv-row"><span class="num ${side === 'bid' ? 'pos' : 'neg'}">${fmtPrice(parseFloat(p))}</span><b class="muted">${fmtQty(parseFloat(q))}</b></div>`).join('')
+          : '<p class="muted small">none resting</p>');
         return `<div class="grid grid-2" style="gap:var(--s3)">
-          <div><div class="stat"><div class="k">Bids</div></div>${rows('bid', d.bids || [])}</div>
-          <div><div class="stat"><div class="k">Asks</div></div>${rows('ask', d.asks || [])}</div>
+          <div><div class="stat"><div class="k">Bids</div></div>${rows('bid', d.bids)}</div>
+          <div><div class="stat"><div class="k">Asks</div></div>${rows('ask', d.asks)}</div>
         </div>`;
-      }, { timeoutMs: 12000, empty: { text: 'Order book unavailable.' } });
+      }, { timeoutMs: 12000, empty: { text: 'The venue answered with an empty order book for this pair.' } });
     }
     async function drawFunding() {
       renderPanel(C('funding'), async () => {
@@ -2802,7 +2860,7 @@
               <span style="position:absolute;${bull ? 'left' : 'right'}:50%;width:${w / 2}%;height:100%;background:var(${bull ? '--up' : '--down'})"></span>
               <span style="position:absolute;left:50%;top:-2px;width:1px;height:11px;background:var(--line-2)"></span>
             </span>
-            <span class="num small ${bull ? 'up' : 'down'}" style="flex:0 0 48px;text-align:right">${signed(v.c * 100, 0)}</span>
+            <span class="num small ${bull ? 'pos' : 'neg'}" style="flex:0 0 48px;text-align:right">${signed(v.c * 100, 0)}</span>
           </div>`;
         }).join('') : '<div class="muted small">No active voters this bar.</div>';
 
@@ -2849,14 +2907,26 @@
 
     async function drawUniverse() {
       renderPanel(C('universe'), async () => {
-        const [tickers, scan, prof] = await Promise.all([getTickers(), getScan(), getUserProfile()]);
+        const [tk, scan, prof] = await Promise.all([readRefTickers(12000), getScan(), getUserProfile()]);
         updateConnChip();
+        // Three answers. A failed ticker read used to fall through getTickers()
+        // to an empty cache and paint the EMPTY state ("the exchange proxy may
+        // be unreachable", no Retry). Now: nothing read and nothing on hand is
+        // the error state; a failed refresh over prices already on screen
+        // keeps them and says they are the previous read; a read that listed
+        // nothing is the empty state.
+        const stale = tk.state !== 'read';
+        const tickers = stale ? cache.tickers : tk.map;
+        if (stale && !Object.keys(tickers).length) throw new Error('ticker read failed');
         const filter = (document.getElementById('uniSearch')?.value || '').toUpperCase();
         const scanSyms = scan?.symbols || {};
         const pinned = new Set(prof.watchlist || []);
         let rows = Object.values(tickers);
         if (!rows.length) return null;
+        const staleNote = stale
+          ? `<p class="muted small">The last ticker read failed — these are the prices from the read before it.</p>` : '';
         if (filter) rows = rows.filter(t => t.symbol.includes(filter));
+        if (!rows.length) return staleNote + `<p class="muted small">No pair matches “${esc(filter)}”.</p>`;
         // Watchlist pins float to the top (kept across devices via the
         // profile API); the rest sort by 24h volume as before.
         rows.sort((a, b) => {
@@ -2864,7 +2934,7 @@
           if (pa !== pb) return pb - pa;
           return parseFloat(b.quoteVolume || 0) - parseFloat(a.quoteVolume || 0);
         });
-        return `<div class="tbl-wrap"><table class="tbl tbl--collapse">
+        return staleNote + `<div class="tbl-wrap"><table class="tbl tbl--collapse">
           <thead><tr><th aria-label="${T('aria.pinned', 'Pinned')}"></th><th>Pair</th><th class="r">Price</th><th class="r">24h</th><th class="r">Volume</th><th>Engine</th></tr></thead>
           <tbody>${rows.slice(0, 30).map(t => {
             const chg = parseFloat(t.change24h) * 100;
@@ -2874,12 +2944,12 @@
               <td data-label="Pin"><button class="btn btn--ghost btn--sm" data-pin="${esc(t.symbol)}" type="button" title="${isPinned ? 'Unpin from watchlist' : 'Pin to watchlist'}" aria-pressed="${isPinned}" style="padding:2px 7px">${isPinned ? '★' : '☆'}</button></td>
               <td data-label="Pair"><b>${esc(t.symbol.replace('USDT', ''))}</b><span class="muted">/USDT</span></td>
               <td data-label="Price" class="r num">${fmtPrice(parseFloat(t.lastPr))}</td>
-              <td data-label="24h" class="r num ${pnlClass(chg)}">${signed(chg, 2)}%</td>
-              <td data-label="Volume" class="r num muted">${fmtK(parseFloat(t.quoteVolume))}</td>
+              <td data-label="24h" class="r num ${pnlClass(chg)}">${isFinite(chg) ? signed(chg, 2) + '%' : '—'}</td>
+              <td data-label="Volume" class="r num muted">${usdVol(parseFloat(t.quoteVolume))}</td>
               <td data-label="Engine">${tag ? `<span class="chip ${tag.status === 'setup' ? 'chip--gold' : tag.status === 'alert' ? 'chip--warn' : ''}">${esc(tag.status_label || '')}</span>` : '<span class="muted small">—</span>'}</td>
             </tr>`;
           }).join('')}</tbody></table></div>`;
-      }, { empty: { text: 'No market data — the exchange proxy may be unreachable.' }, timeoutMs: 12000 });
+      }, { empty: { text: 'The exchange answered with no USDT-perpetual tickers.' }, timeoutMs: 14000 });
     }
     document.getElementById('uniSearch').addEventListener('input', drawUniverse);
     // Pin toggles — delegated so it survives the 15s re-render loop.
@@ -3159,6 +3229,8 @@
         getScan(),
         fetchJSON('/api/signals?limit=40', { auth: false }).catch(() => ({ data: {} })),
       ]);
+      // The Markets tab's pattern read reads the same scan; see there.
+      if (!scan && cache.scanOk === false) throw new Error('scan read failed');
       const idx = deepScanIndex(scan);
       if (!idx.size) return null;
       const wanted = new Set((sig.data?.signals || []).map(s => dsBase(s.symbol)));
@@ -3493,7 +3565,7 @@
         <span class="small" style="font-family:var(--font-data);flex:0 0 44%">${esc(String(v.n).replace(/_/g, ' ').slice(0, 24))}</span>
         <span style="flex:1;height:7px;border-radius:4px;background:var(--surface-3);position:relative;overflow:hidden">
           <span style="position:absolute;${bull ? 'left' : 'right'}:50%;width:${w / 2}%;height:100%;background:var(${bull ? '--up' : '--down'})"></span></span>
-        <span class="num small ${bull ? 'up' : 'down'}" style="flex:0 0 44px;text-align:right">${signed(v.c * 100, 0)}</span></div>`;
+        <span class="num small ${bull ? 'pos' : 'neg'}" style="flex:0 0 44px;text-align:right">${signed(v.c * 100, 0)}</span></div>`;
     }).join('') : '<div class="muted small">No active voters this bar.</div>';
     return meter + `<div class="mt-3"><div class="stat mb-2"><div class="k">Why — top voters</div></div>${rows}</div>`;
   }
@@ -4038,6 +4110,8 @@
 
     renderPanel(C('dscards'), async () => {
       const scan = await getScan();
+      // The Markets tab's pattern read reads the same scan; see there.
+      if (!scan && cache.scanOk === false) throw new Error('scan read failed');
       const ds = scan && scan.deepscan;
       if (!ds || !(ds.hits || []).length) return null;
       const fresh = deepScanFreshness(ds.generated_at);

@@ -32003,3 +32003,48 @@ point will call it. When the process drives the framework's lifecycle
 by hand, every hook that entry point would have run (`post_init`,
 `post_stop`, the stop signals the chapter on graceful stop names) is
 unowned. Test that the process runs the code, as well as the code itself.
+
+## THE MARKETS TAB'S COLOURS WERE NEVER DRAWN, AND ITS EMPTY STATES ANSWERED FAILED READS
+
+**A CLASS THAT NO RULE OUTRANKS IS A COLOUR NOBODY SEES.**
+11 December 2026. The owner asked for the Markets tab's remaining display
+bugs to be found and fixed on desktop and phone widths. The tab was rendered
+in Chromium at 1280, 390 and 360 px over the live public `/api/market/*`
+answers, then over empty and failed ones. Every 24h move, basis and funding
+rate printed in the muted grey. The cells carried `up`, `down`, `pos` or
+`neg`, and the green or red spark bar beside them looked right, so a review
+of the markup passed. `.tbl td` and `.stat .v` each set a colour more
+specific than the bare `.pos`/`.neg`, and the dashboard's `up`/`down` had no
+rule at all. `app/public/styles.css` now colours those classes at the
+specificity of the rule they override. A cell with no move class keeps the
+muted colour.
+
+- A formatter answers one question. `fmtK` is a volume formatter that rounds
+  anything under 1,000 to a whole number, so the order book printed a
+  0.0002 BTC level as "0". `fmtQty` in `app/public/js/dashboard.js` prints a
+  size. `fmtPrice` in `app/public/js/app.js` kept six decimals, which dropped
+  a sub-cent memecoin's digits, and now keeps four significant digits under a
+  cent. `'$' + fmtK(null)` printed "$--", which `usdVol` replaces with a dash.
+  `sampleNote` prints the "(1 of 2 reported one)" the Telegram cards already
+  print beside a total taken over part of its rows.
+- An empty state is reachable only from a read that worked. The Universe
+  table painted its empty state, without Retry, over a failed ticker read. The
+  pattern read said "No deep scan in the last 6 hours" over a failed scan read,
+  on the Markets tab, the Deep Scan view and the Signals view. The RWA radar
+  said it "lights up when live tickers are reachable" over 926 tickers read.
+  An empty order book drew two bare headings, and the airdrop catalog said it
+  "is loading" after it had loaded.
+- On a phone, a figure and its unit share a no-break space ("+1.7 bps",
+  "2058h / 2765h", "8 pools") and a panel badge does not wrap at its hyphen.
+- The guards are `app/test/the_markets_tab_prints_what_it_read.test.js`,
+  which runs each loader in a vm, and
+  `app/test/the_markets_tab_reads_on_a_phone.smoke.test.js`, which reads the
+  computed colour and the line boxes in Chromium. Each fix was mutated back.
+  The router's `&nbsp;bps` and the flow table's `&nbsp;thin` survive the
+  browser test because those columns never wrap in its fixture, so the vm test
+  is their only guard.
+
+**What it teaches.** Read a colour as the browser computes it, not as the
+markup names it. Ask which state each sentence in a panel is reachable from:
+an empty-state sentence that names a cause ("unreachable", "loading") is a
+claim about a read that has not failed.
