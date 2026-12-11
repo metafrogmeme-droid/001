@@ -6,7 +6,7 @@
  * like a page-weight problem. It is not one: the built pages load in ~58 KB.
  * The site is a fresh build that references six files, the video is
  * `preload="metadata"` so none of it is fetched until somebody presses play,
- * and 20.5 MB of the directory is referenced by NOTHING — not by the built
+ * and 20.0 MB of the directory is referenced by NOTHING — not by the built
  * output, not by `site/src`, not by `app/`, not by the docs, not by the README.
  *
  * So there are two different numbers and they answer different questions:
@@ -162,7 +162,7 @@ test('no NEW unreferenced asset joins the publish', () => {
 })
 
 test('the baseline is a measurement, not a number typed into prose', () => {
-  // The docstring above quotes 20.5 MB and ~58 KB. Both are pinned here, so a
+  // The docstring above quotes 20.0 MB and ~58 KB. Both are pinned here, so a
   // change that moves either fails rather than leaving this file describing a
   // site that no longer exists — the defect the whole `site/test` suite was
   // written against.
@@ -170,7 +170,7 @@ test('the baseline is a measurement, not a number typed into prose', () => {
     .split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean)
   const mb = baseline.reduce((n, f) => n + fs.statSync(path.join(REPO, f)).size, 0) / 1048576
   assert.ok(mb > 19 && mb < 22,
-    `the unreferenced pile is ${mb.toFixed(1)} MB; this file's prose says 20.5 MB`)
+    `the unreferenced pile is ${mb.toFixed(1)} MB; this file's prose says 20.0 MB`)
 
   const kb = eagerBytes(path.join(OUT, 'index.html')) / 1024
   assert.ok(kb > 40 && kb < 80,

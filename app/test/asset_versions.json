@@ -36,8 +36,8 @@
     "sha": "24877786b8bfe1ba"
   },
   "js/app.js": {
-    "v": 18,
-    "sha": "bc5e2f885209dfb1"
+    "v": 19,
+    "sha": "3a4c9b662fcfa1f4"
   },
   "js/arb-carry-model.js": {
     "v": 2,
@@ -124,8 +124,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 266,
-    "sha": "829639bc8acf4594"
+    "v": 267,
+    "sha": "4599f6320ca1c93b"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -532,8 +532,8 @@
     "sha": "e3239d42e6c63232"
   },
   "styles.css": {
-    "v": 54,
-    "sha": "5dc27781be0f7e56"
+    "v": 55,
+    "sha": "745ad42e35ab5d4a"
   },
   "vendor/lightweight-charts.standalone.production.js": {
     "v": 1,

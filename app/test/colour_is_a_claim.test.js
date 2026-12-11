@@ -95,7 +95,11 @@ const BASELINE = {
   // the symbol modal each coloured `dist_pct >= 0` on the VWAP chip, which
   // painted a green "VWAP above +0.00%" at exactly the VWAP. One reading
   // (ChartReadModel) decides the class now, and it has a third answer.
-  'js/dashboard.js': 8,
+  // Was 8. The Markets tab's RWA sector chip and on-chain flow bias cell
+  // each coloured `v >= 0`; they go through the guarded helpers now
+  // (pnlClass, moveClass), so an absent value cannot paint
+  // (the_markets_tab_prints_what_it_read.test.js).
+  'js/dashboard.js': 6,
   'js/engine-card-model.js': 1,
   'js/sandbox.js': 2,
   'js/strengthmap.js': 1,

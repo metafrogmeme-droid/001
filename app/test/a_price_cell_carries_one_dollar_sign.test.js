@@ -47,8 +47,8 @@ function fnText(src, name) {
 }
 
 const HELPERS = [
-  ...['esc', 'fmt', 'fmtPrice', 'fmtK', 'mustRead'].map((n) => fnText(APPJS, n)),
-  ...['moveClass', 'sparkBar', 'riskTitle'].map((n) => fnText(DASH, n)),
+  ...['esc', 'fmt', 'fmtPrice', 'fmtK', 'signed', 'pnlClass', 'mustRead'].map((n) => fnText(APPJS, n)),
+  ...['moveClass', 'sparkBar', 'riskTitle', 'fmtQty', 'usdVol', 'sampleNote'].map((n) => fnText(DASH, n)),
 ].join('\n');
 
 /** The panel's real inline loader, run over `data` as the route's answer. */
@@ -84,7 +84,10 @@ function oneDollar(cell, what) {
 
 test('the RWA & on-chain radar prints PENDLE and JTO with one "$"', async () => {
   const html = await render('rwa', {
-    sector: { listed: 2, change_24h_pct: 1.2, vs_btc_pct: 0.4, volume_24h_usd: 6.2e6 },
+    // lib/rwa.js always states how many markets the venue read; a body
+    // without it is now refused as unreadable.
+    markets_read: 926, universe: 26,
+    sector: { listed: 2, change_24h_pct: 1.2, change_scored: 2, vs_btc_pct: 0.4, volume_24h_usd: 6.2e6, volume_scored: 2 },
     categories: [{
       title: 'DeFi', listed: 2, tracked: 2, change_24h_pct: 0.8, blurb: 'Yield and staking tokens.',
       tokens: [
@@ -112,7 +115,10 @@ test('the meme radar prints its price with one "$"', async () => {
   });
   const cells = cellsOf(html, 'PEPE');
   oneDollar(cells[1], 'PEPE\'s price');
-  assert.equal(cells[1], '$0.000012');
+  // Was '$0.000012': six decimals dropped the last two significant digits.
+  // fmtPrice keeps four significant digits under a cent now
+  // (the_markets_tab_prints_what_it_read.test.js).
+  assert.equal(cells[1], '$0.00001234');
 });
 
 test('the DEX / CEX table prints both prices with one "$", and an absent one as a dash', async () => {

@@ -314,6 +314,8 @@ code { font-family: var(--font-data); font-size: .9em; background: var(--surface
 }
 .panel-title .icon { width: 15px; height: 15px; color: var(--gold); }
 .panel-title .right { margin-left: auto; display: flex; gap: var(--s2); align-items: center; text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* "READ-ONLY" and "MANUAL-FIRST" broke at the hyphen on a phone. */
+.panel-title .badge { white-space: nowrap; }
 
 /* Grid helpers */
 .grid { display: grid; gap: var(--s3); }
@@ -465,6 +467,14 @@ code { font-family: var(--font-data); font-size: .9em; background: var(--surface
 .tbl td .num, .tbl td.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .tbl tbody tr:hover { background: var(--surface-2); }
 .tbl tbody tr:last-child td { border-bottom: none; }
+/* A move class on a table cell or a stat figure. `.tbl td` and `.stat .v`
+   each set a colour MORE specific than the bare `.pos`/`.neg` above, and the
+   dashboard's `.up`/`.down` (moveClass) had no rule at all, so every 24h move,
+   basis and funding rate on the Markets tab printed grey beside a spark bar
+   that was green or red. A cell with no move class (nothing read) keeps the
+   muted colour: unknown is never green. */
+.tbl td.pos, .tbl td.up, .stat .v.pos, .stat .v.up { color: var(--up); }
+.tbl td.neg, .tbl td.down, .stat .v.neg, .stat .v.down { color: var(--down); }
 
 /* Mobile collapse: rows become key/value cards via data-label */
 @media (max-width: 639px) {

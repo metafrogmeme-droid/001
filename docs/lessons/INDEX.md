@@ -827,6 +827,10 @@ about to change before changing it.
 
 - L31970: A HOOK HANDED TO PTB AS `post_init` NEVER RAN, BECAUSE THE PROCESS NEVER CALLED THE METHOD THAT RUNS IT — `tests/test_the_menu_and_about_text_reach_telegram.py`
 
-## THE CONFIRM KNEW LIVE WAS AN ADMIN'S, AND EVERY CONTROL THAT STEERS IT TOOK A MEMBER'S WORD (line 32007)
+## THE MARKETS TAB'S COLOURS WERE NEVER DRAWN, AND ITS EMPTY STATES ANSWERED FAILED READS (line 32007)
 
-- L32009: LIVE_ADMIN_ONLY MADE A MEMBER'S CONFIRM A PAPER FILL. THE CONTROLS THAT STEER LIVE TRADING, AND THE SURFACES THAT SAY "READY", NEVER ASKED IT — `app/test/live_controls_are_admin_only.test.js`, `app/test/the_checklist_offers_live_only_to_an_admin.smoke.test.js`, `tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`, `tests/test_the_control_pull_keeps_live_controls_an_admins.py`, `tests/test_the_income_map_says_who_may_run_a_command.py`, `tests/test_the_telegram_live_controls_are_an_admins.py`, `tests/test_the_web_live_gate_asks_live_admin_only.py`
+- L32009: A CLASS THAT NO RULE OUTRANKS IS A COLOUR NOBODY SEES — `app/test/the_markets_tab_prints_what_it_read.test.js`, `app/test/the_markets_tab_reads_on_a_phone.smoke.test.js`
+
+## THE CONFIRM KNEW LIVE WAS AN ADMIN'S, AND EVERY CONTROL THAT STEERS IT TOOK A MEMBER'S WORD (line 32052)
+
+- L32054: LIVE_ADMIN_ONLY MADE A MEMBER'S CONFIRM A PAPER FILL. THE CONTROLS THAT STEER LIVE TRADING, AND THE SURFACES THAT SAY "READY", NEVER ASKED IT — `app/test/live_controls_are_admin_only.test.js`, `app/test/the_checklist_offers_live_only_to_an_admin.smoke.test.js`, `tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`, `tests/test_the_control_pull_keeps_live_controls_an_admins.py`, `tests/test_the_income_map_says_who_may_run_a_command.py`, `tests/test_the_telegram_live_controls_are_an_admins.py`, `tests/test_the_web_live_gate_asks_live_admin_only.py`

@@ -440,7 +440,7 @@ test('the page prints text, loads api-retry first and says where the OK is', () 
   assert.match(HTML, /name="robots" content="noindex"/);
   assert.match(HTML, /rel="canonical" href="https:\/\/www\.humanoid-traders\.com\/v21trade"/);
   assert.equal(HTML.match(/property="og:site_name" content="([^"]*)"/)[1], 'Humanoid Traders');
-  assert.match(HTML, /styles\.css\?v=54/);
+  assert.match(HTML, /styles\.css\?v=55/);
   assert.match(HTML, /role="main"/);
   assert.equal((HTML.match(/<script\b/g) || []).length, 2);
   assert.ok(HTML.indexOf('/js/api-retry.js') < HTML.indexOf('/js/v21trade.js'));
