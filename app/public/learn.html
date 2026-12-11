@@ -215,7 +215,7 @@
   }
 
   async function load() {
-    if (!tok) {
+    if (!signedIn) {
       note(T('ln.signed_out', 'Sign in to open your study room — the diary is private to your account.'), 'bad');
       $('save').disabled = true;
       $('body').disabled = true;
@@ -306,7 +306,7 @@
     $('lessons').innerHTML = '<article class="lesson-body">' + r.html + '</article>' + quizHtml
       + '<div class="row">'
       + '<button class="btn btn--ghost btn--sm" id="lessonBack" type="button">← ' + esc(T('ln.back', 'All lessons')) + '</button>'
-      + (tok && !DONE[slug]
+      + (signedIn && !DONE[slug]
         ? '<button class="btn btn--primary btn--sm" id="lessonDone" type="button" data-slug="' + esc(slug) + '">✓ ' + esc(T('ln.mark_read', 'Mark as read')) + '</button>'
         : '')
       + '</div>';
@@ -368,7 +368,7 @@
         return;
       }
       LESSONS = r.lessons;
-      if (tok) {
+      if (signedIn) {
         var p = await api('/progress');
         ((p.ok && p.data && p.data.done) || []).forEach(function (s) { DONE[s] = true; });
         // The tutor appears only when the AI channel actually answers —
@@ -384,7 +384,7 @@
   // ── The weekly Study Letter — parts render per-language by tid, the
   // composer's English is the fallback, an unknown tid falls back whole.
   async function loadLetter() {
-    if (!tok) return;
+    if (!signedIn) return;
     try {
       var r = await api('/letter');
       var L = r.ok && r.data && r.data.letter;
