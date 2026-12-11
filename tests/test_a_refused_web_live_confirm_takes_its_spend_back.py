@@ -294,7 +294,11 @@ class _LiveEngine(FakeEngine):
 
 
 @pytest.fixture
-def live(monkeypatch, envelope):
+def live(monkeypatch, envelope, members_may_trade_live):
+    """A member's confirm down the per-user live path, which exists only where
+    LIVE_ADMIN_ONLY lets members trade live (`members_may_trade_live`). Under
+    the rule the web live gate refuses a member first
+    (tests/test_the_web_live_gate_asks_live_admin_only.py)."""
     monkeypatch.setattr(ug, "_GATEWAY_SECRET", SECRET)
     monkeypatch.setenv("WEB_LIVE_TRADING_ENABLED", "1")
     monkeypatch.setattr(ug, "CONFIG", SimpleNamespace(

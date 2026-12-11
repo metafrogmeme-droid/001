@@ -4221,7 +4221,11 @@
           return `<span class="mode-badge ${cls}">${esc((m || 'off').toUpperCase())}</span>`;
         };
         const checks = d.live_checklist || {};
+        // One row per precondition the bot's gate checks (`_CHECKS` in
+        // bot/web/web_live_gate.py), in its order: a missing row is a tick
+        // the member never sees fail.
         const labels = { feature_enabled: 'Operator enabled live web trading', bot_is_live: 'Bot in live mode',
+          live_open_to_account: 'Admin account (live trading is admin-only)',
           routes_to_own_account: 'Operator enabled per-user live accounts',
           user_opted_in: 'You enabled live for your account', has_own_keys: 'Your own exchange keys connected',
           envelope_enforcing: 'Authority Envelope in enforce mode' };

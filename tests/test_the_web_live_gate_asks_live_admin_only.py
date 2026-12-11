@@ -262,3 +262,21 @@ async def test_the_weblive_card_hands_the_engine_its_reading(monkeypatch):
     member, admin = sent
     assert "NOT ready" in member and "admin-only" in member
     assert "READY for live web trading" in admin and "NOT ready" not in admin
+
+
+def test_the_members_dashboard_checklist_has_a_row_for_every_gate_row():
+    """The Account view prints one tick per key of its own label table, not
+    per key the bot sends, so a row missing there is a refusal the member
+    never sees: six green ticks over no READY badge, and nothing to say why.
+    A scan, because no Python test can run the panel; bounded by the panel's
+    own function and its label table."""
+    import re
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "app/public/js/dashboard.js").read_text()
+    start = src.index("async function drawAuthority()")
+    end = src.index("async function authPost(", start)
+    panel = src[start:end]
+    tables = re.findall(r"const labels = \{(.*?)\};", panel, re.S)
+    assert len(tables) == 1, "expected the panel's one label table"
+    keys = re.findall(r"(\w+):\s*'", tables[0])
+    assert keys == [k for k, _ in g._CHECKS]

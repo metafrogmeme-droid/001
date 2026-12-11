@@ -225,8 +225,13 @@ class _LiveEngine(FakeEngine):
 
 
 @pytest.fixture
-def web_live(monkeypatch, tmp_path):
-    """Every web-live gate input satisfied; `per_user` decides the sixth."""
+def web_live(monkeypatch, tmp_path, members_may_trade_live):
+    """Every web-live gate input satisfied; `per_user` decides the per-user row.
+
+    LIVE_ADMIN_ONLY off (`members_may_trade_live`): this file drives a
+    member's confirm down the per-user live path, which exists only where the
+    owner's rule lets members trade live. Under the rule the gate refuses a
+    member first (tests/test_the_web_live_gate_asks_live_admin_only.py)."""
     monkeypatch.setattr(ug, "_GATEWAY_SECRET", SECRET)
     monkeypatch.setenv("WEB_LIVE_TRADING_ENABLED", "1")
     monkeypatch.setenv("WEB_LIVE_LEDGER_PATH", str(tmp_path / "ledger.json"))

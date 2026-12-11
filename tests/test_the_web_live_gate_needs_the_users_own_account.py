@@ -27,7 +27,13 @@ import pytest
 from bot.web import web_live_gate as g
 
 ALL = dict(feature_enabled=True, bot_is_live=True, user_opted_in=True,
-           has_own_keys=True, envelope_enforcing=True, routes_to_own_account=True)
+           has_own_keys=True, envelope_enforcing=True, routes_to_own_account=True,
+           live_open_to_account=True)
+
+#: An engine whose reading says LIVE_ADMIN_ONLY admits the caller (an admin),
+#: so the rows below measure per-user live and nothing else. A member is
+#: refused by that rule first: tests/test_the_web_live_gate_asks_live_admin_only.py.
+ADMIN = SimpleNamespace(live_admin_only_refuses=lambda tg: False)
 
 
 def test_every_other_input_satisfied_and_per_user_off_is_refused_by_name():
@@ -39,11 +45,12 @@ def test_every_other_input_satisfied_and_per_user_off_is_refused_by_name():
     assert all(v for k, v in d.checklist.items() if k != "routes_to_own_account")
 
 
-def test_all_six_allow():
+def test_all_seven_allow():
     d = g.evaluate(**ALL)
     assert d.allowed is True
     assert set(d.checklist) == {"feature_enabled", "bot_is_live", "routes_to_own_account",
-                                "user_opted_in", "has_own_keys", "envelope_enforcing"}
+                                "live_open_to_account", "user_opted_in", "has_own_keys",
+                                "envelope_enforcing"}
 
 
 def test_it_is_asked_before_the_users_own_steps():
@@ -94,7 +101,7 @@ def _admin_readiness(monkeypatch, per_user):
     monkeypatch.setattr(adm, "_has_own_keys", lambda tg: True)
     monkeypatch.setattr(adm, "_envelope_enforcing", lambda tg: True)
     users = SimpleNamespace(web_live_enabled=lambda tg: True)
-    return adm.user_readiness(users, "web:5")
+    return adm.user_readiness(users, "web:5", engine=ADMIN)
 
 
 def test_the_operators_readiness_card_reads_it(monkeypatch):
@@ -120,7 +127,7 @@ def _gateway_decision(monkeypatch, per_user):
                         lambda: SimpleNamespace(credential_state=lambda tg: "readable"))
     monkeypatch.setattr(ug, "_web_envelope_enforcing", lambda app, tg: True)
     handler = SimpleNamespace(users=SimpleNamespace(web_live_enabled=lambda tg: True))
-    return ug._web_live_decision({}, handler, "web:5")
+    return ug._web_live_decision({"engine": ADMIN}, handler, "web:5")
 
 
 def test_the_gateway_decision_reads_it(monkeypatch):
