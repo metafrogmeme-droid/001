@@ -112,10 +112,18 @@ class TestAVouchedAccount:
         assert "OFF" in out and "trades live" in out
         assert "already practice" not in out
 
-    def test_with_the_flag_on_can_still_switch(self, store, flag):
+    def test_with_the_flag_on_can_still_switch_on_and_leaving_paper_is_an_admins(
+            self, store, flag):
         flag(True)
         _vouched(store)
         assert "SIMULATED" in _paper(_Host(store), "on")
         assert store.sim_opt_in(UID) is True
-        assert "LIVE" in _paper(_Host(store), "off")
+        # Leaving paper is an admin's under LIVE_ADMIN_ONLY
+        # (tests/test_the_telegram_live_controls_are_an_admins.py): a vouched
+        # member is refused and the switch stays on; an admin switches.
+        assert "Blocked by your rule" in _paper(_Host(store), "off")
+        assert store.sim_opt_in(UID) is True
+        admin = _Host(store)
+        admin.engine = types.SimpleNamespace(live_admin_only_refuses=lambda uid: False)
+        assert "LIVE" in _paper(admin, "off")
         assert store.sim_opt_in(UID) is False

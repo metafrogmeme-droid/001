@@ -57,6 +57,9 @@ class _Selection:
         self.writes.append((uid, list(wanted)))
         return True, ""
 
+    def raw_selection(self, uid):
+        return []
+
 
 @pytest.fixture
 def venues(monkeypatch):

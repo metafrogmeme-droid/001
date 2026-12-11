@@ -565,6 +565,13 @@ class _Selection:
 
 class TestVenuesCountsThisPersonsBook:
 
+    @pytest.fixture(autouse=True)
+    def _members_choose_venues(self, members_may_trade_live):
+        """LIVE_ADMIN_ONLY off: this class measures a member's per-user live
+        book, which exists only where the rule lets members trade live. Under
+        the rule a member's `/venues <venue>` is refused before any count
+        (tests/test_the_telegram_live_controls_are_an_admins.py)."""
+
     def _run(self, monkeypatch, eng, store, args):
         import asyncio
         sel = _Selection()
