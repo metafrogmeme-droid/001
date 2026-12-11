@@ -32128,3 +32128,46 @@ run alone, imports the keeper under its `_no_sleep` patch and spins forever
 tests look for `chrome-linux/chrome` and skip where Playwright ships
 `chrome-linux64/`. CI installs no Chromium either, so the dashboard arms run
 only where `RC_SMOKE_CHROMIUM` names a binary.
+
+## THE STUDY ROOM THREW ON EVERY VISIT, AND ITS TESTS READ ONLY ITS SOURCE
+
+**A DELETED DECLARATION LEAVES ITS READS BEHIND, AND A STRING SCAN CANNOT SEE THEM.**
+11 December 2026. The owner reported that `app/public/learn.html` threw
+`tok is not defined`. On 30 October the commit that moved the site onto the
+HttpOnly session cookie (300c6e24) deleted `var tok = …` and the Bearer
+header from the page, rewrote `signedIn` to read only the `rc_auth=1` flag,
+and left four reads of `tok`. Every visitor, signed in or not, then hit a
+ReferenceError:
+
+- `load()` threw before its signed-out branch, so a signed-out visitor got no
+  "Sign in" note and a live Save button;
+- `loadLessons()` threw inside a try whose catch is silent, so the lesson
+  shelf never rendered for anyone;
+- `openLesson()` would have thrown while building a lesson (nothing reached
+  it, because the shelf it is opened from never rendered);
+- `loadLetter()` threw, so a signed-in reader never got the Study Letter.
+
+The four gates now read `signedIn`, the page's existing reading. It is the
+test `hasSessionCookie()` makes in `app/public/js/app.js`. A new `tok` from
+localStorage would have brought back the token the cookie commit removed. It
+would also have kept a cookie session reading as signed out. The page's
+`api()` sends cookies and no Authorization header, and `i18n-core.js` trades a
+leftover localStorage token for the cookie and reloads. So a token with no
+cookie is not a session this page can use.
+
+- The learn_* tests scan the page for strings, and every string was still
+  there. `app/test/the_study_room_runs_signed_in_and_signed_out.test.js` runs
+  the page's inline script in a vm against a stub DOM and a stub fetch. It
+  asserts what a signed-out visitor, a cookie session and a token-only
+  visitor each see, and which reads each one sends. All fourteen mutants were
+  killed: each gate put back to `tok`, forced open, or forced shut, a
+  localStorage token counted as a session, and a looser cookie test.
+- `app/test/pages_render.smoke.test.js` saw the error in Chromium, at two of
+  the four sites. The silent catch hid the third, and the fourth was never
+  reached. It skips in CI, which installs no Chromium. So the page stayed
+  broken for six weeks behind a green CI.
+
+**What it teaches.** When you delete a declaration, grep for its reads in the
+same commit. A test that only matches a page's text proves the text is there,
+not that the page runs. When a catch swallows an error, check what the page
+shows after it, because the error itself never reaches the console.

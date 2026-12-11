@@ -834,3 +834,7 @@ about to change before changing it.
 ## THE CONFIRM KNEW LIVE WAS AN ADMIN'S, AND EVERY CONTROL THAT STEERS IT TOOK A MEMBER'S WORD (line 32052)
 
 - L32054: LIVE_ADMIN_ONLY MADE A MEMBER'S CONFIRM A PAPER FILL. THE CONTROLS THAT STEER LIVE TRADING, AND THE SURFACES THAT SAY "READY", NEVER ASKED IT — `app/test/live_controls_are_admin_only.test.js`, `app/test/the_checklist_offers_live_only_to_an_admin.smoke.test.js`, `tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`, `tests/test_the_control_pull_keeps_live_controls_an_admins.py`, `tests/test_the_income_map_says_who_may_run_a_command.py`, `tests/test_the_telegram_live_controls_are_an_admins.py`, `tests/test_the_web_live_gate_asks_live_admin_only.py`
+
+## THE STUDY ROOM THREW ON EVERY VISIT, AND ITS TESTS READ ONLY ITS SOURCE (line 32132)
+
+- L32134: A DELETED DECLARATION LEAVES ITS READS BEHIND, AND A STRING SCAN CANNOT SEE THEM — `app/test/pages_render.smoke.test.js`, `app/test/the_study_room_runs_signed_in_and_signed_out.test.js`
