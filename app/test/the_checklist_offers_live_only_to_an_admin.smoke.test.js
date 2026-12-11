@@ -123,10 +123,14 @@ test('the checklist offers the exchange and live steps only to an admin', SKIP ?
   }
 });
 
-// The Account view, same two accounts: the profile's LIVE-CAPABLE chip and the
-// note beside the live toggle. Telegram is linked in both, which is what used
-// to earn every member the chip.
-async function accountFor(browser, base, { plan, allowlisted }) {
+// The Account view, same two accounts: the profile's LIVE-CAPABLE chip, and
+// which controls the live-controls panel offers. Telegram is linked in both,
+// which is what used to earn every member the chip. A member is offered the
+// controls that de-risk (pause, emergency stop) and none that steer live
+// trading (the live toggle, the margin cap, the venue picker): the route
+// refuses a member each of those, so offering one is inviting a refusal.
+// `posted` records each body the panel's Apply sends to /api/controls.
+async function accountFor(browser, base, { plan, allowlisted }, act = null) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   try {
     await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
@@ -138,8 +142,13 @@ async function accountFor(browser, base, { plan, allowlisted }) {
       '/api/controls/status': { linked: true, live_enabled: false, allowlisted, paused: false, max_margin: null,
         venues: [], venues_pending: null, venues_mode: null, pending: false },
     };
+    const posted = [];
     await ctx.route('**/api/**', (route) => {
       const u = new URL(route.request().url());
+      if (route.request().method() === 'POST' && u.pathname === '/api/controls') {
+        posted.push(route.request().postDataJSON());
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+      }
       const body = Object.prototype.hasOwnProperty.call(bodies, u.pathname) ? bodies[u.pathname] : fixtureFor(u.pathname);
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
@@ -148,12 +157,30 @@ async function accountFor(browser, base, { plan, allowlisted }) {
     const page = await ctx.newPage();
     await page.goto(`${base}/dashboard#account`, { waitUntil: 'load' });
     await page.waitForSelector('#c-aprof .kv-row', { timeout: 15000 });
-    await page.waitForSelector('#ctlLive', { timeout: 15000 });
-    return await page.evaluate(() => ({
-      profile: document.getElementById('c-aprof').textContent,
-      toggle: document.getElementById('ctlLive').closest('label').textContent.replace(/\s+/g, ' ').trim(),
-      subtitle: (document.querySelector('.view-head .sub') || { textContent: '' }).textContent,
-    }));
+    await page.waitForSelector('#ctlPause', { timeout: 15000 });
+    const seen = await page.evaluate(() => {
+      const live = document.getElementById('ctlLive');
+      const note = document.querySelector('#c-actl [data-ctl-admin-only]');
+      return {
+        profile: document.getElementById('c-aprof').textContent,
+        // The admin's toggle caption, or the sentence a member reads in its place.
+        toggle: (live ? live.closest('label') : note || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(),
+        subtitle: (document.querySelector('.view-head .sub') || { textContent: '' }).textContent,
+        offers: {
+          live: !!live,
+          margin: !!document.getElementById('ctlMargin'),
+          venues: !!document.getElementById('venSave'),
+          pause: !!document.getElementById('ctlPause'),
+          stop: !!document.getElementById('ctlStop'),
+        },
+      };
+    });
+    if (act) {
+      await act(page);
+      await page.waitForFunction(() => /Queued|Failed|Blocked/.test(
+        (document.getElementById('ctlMsg') || { textContent: '' }).textContent), null, { timeout: 15000 });
+    }
+    return { ...seen, posted };
   } finally {
     await ctx.close();
   }
@@ -166,14 +193,39 @@ test('the Account view claims live trading only for an admin', SKIP ? { skip: SK
     const member = await accountFor(browser, base, { plan: 'free', allowlisted: true });
     assert.ok(!member.profile.includes('LIVE-CAPABLE'), `a linked member is not called live-capable: ${member.profile}`);
     assert.ok(member.profile.includes('PAPER'), 'a member reads PAPER');
-    assert.ok(member.toggle.includes(ADMIN_ONLY), `a member's live toggle says who trades live: ${member.toggle}`);
+    assert.ok(member.toggle.includes(ADMIN_ONLY), `a member is told who trades live: ${member.toggle}`);
     assert.ok(!member.toggle.includes('operator approval'), `a member is not told an approval would make it live: ${member.toggle}`);
+    assert.deepStrictEqual(member.offers, { live: false, margin: false, venues: false, pause: true, stop: true },
+      'a member is offered the controls that de-risk and none that steer live trading');
     assert.strictEqual(member.subtitle, 'Profile, connections and trading controls', 'the Account view does not promise live-trading controls');
 
     const admin = await accountFor(browser, base, { plan: 'admin', allowlisted: false });
     assert.ok(admin.profile.includes('LIVE-CAPABLE'), `a linked admin is live-capable: ${admin.profile}`);
     assert.ok(admin.toggle.includes('operator approval'), `an admin's live toggle names its approval: ${admin.toggle}`);
     assert.ok(!admin.toggle.includes(ADMIN_ONLY), 'an admin is not told it cannot trade live');
+    assert.deepStrictEqual(admin.offers, { live: true, margin: true, venues: true, pause: true, stop: true },
+      'an admin is offered every live control');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+// What Apply SENDS, not only what the panel shows: a member's body carries
+// no live field, so pausing never rides beside a live change the route would
+// refuse for the whole request; an admin's carries the live switch.
+test('a member\'s Apply sends only the pause; an admin\'s sends the live switch too', SKIP ? { skip: SKIP } : {}, async () => {
+  const { server, base } = await serve();
+  const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+  const pauseAndApply = async (page) => {
+    await page.$eval('#ctlPause', (el) => { el.checked = true; });
+    await page.click('#ctlSave');
+  };
+  try {
+    const member = await accountFor(browser, base, { plan: 'free', allowlisted: true }, pauseAndApply);
+    assert.deepStrictEqual(member.posted, [{ paused: true }], `a member's Apply: ${JSON.stringify(member.posted)}`);
+    const admin = await accountFor(browser, base, { plan: 'admin', allowlisted: false }, pauseAndApply);
+    assert.deepStrictEqual(admin.posted, [{ live_enabled: false, paused: true }], `an admin's Apply: ${JSON.stringify(admin.posted)}`);
   } finally {
     await browser.close();
     server.close();
