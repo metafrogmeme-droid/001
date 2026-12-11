@@ -4295,7 +4295,11 @@
           return `<span class="mode-badge ${cls}">${esc((m || 'off').toUpperCase())}</span>`;
         };
         const checks = d.live_checklist || {};
+        // One row per precondition the bot's gate checks (`_CHECKS` in
+        // bot/web/web_live_gate.py), in its order: a missing row is a tick
+        // the member never sees fail.
         const labels = { feature_enabled: 'Operator enabled live web trading', bot_is_live: 'Bot in live mode',
+          live_open_to_account: 'Admin account (live trading is admin-only)',
           routes_to_own_account: 'Operator enabled per-user live accounts',
           user_opted_in: 'You enabled live for your account', has_own_keys: 'Your own exchange keys connected',
           envelope_enforcing: 'Authority Envelope in enforce mode' };
@@ -7184,8 +7188,9 @@
       // OMIT, not guard: the venue picker decorates this panel and one dead
       // source must not blank the live-trading controls beside it. A failed
       // read leaves `connected` empty, which the model renders as "nothing
-      // connected" rather than as an empty selection.
-      const cs = await fetchJSON('/api/credentials/status').catch(() => null);
+      // connected" rather than as an empty selection. Read for an admin only:
+      // a member is not offered the picker.
+      const cs = admin ? await fetchJSON('/api/credentials/status').catch(() => null) : null;
       const c = r.data || {};
       const liveEff = c.live_enabled && c.allowlisted;
       return `<div class="row mb-3">
@@ -7197,10 +7202,15 @@
           ${c.pending ? `<span class="chip">${esc(T('ctl.applying', 'applying…'))}</span>` : ''}
         </div>
         <div class="stack">
-          <label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${admin ? esc(T('ctl.needs_approval', '(also needs operator approval)')) : esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</span></label>
+          ${admin ? `<label class="switch"><input type="checkbox" id="ctlLive" ${c.live_enabled ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.live_trading', 'Live trading'))} <span class="muted small">${esc(T('ctl.needs_approval', '(also needs operator approval)'))}</span></label>`
+            // A member is offered the controls that de-risk and none that
+            // steer live trading: POST /api/controls refuses a member the live
+            // switch, the margin cap and leaving paper, and /venues refuses
+            // the picker, so each would be an invitation to a refusal.
+            : `<p class="muted small" data-ctl-admin-only>${esc(T('dd.live_admin_only', 'Paper trading for everyone. Live trading is admin-only.'))}</p>`}
           <label class="switch"><input type="checkbox" id="ctlPause" ${c.paused ? 'checked' : ''}><span class="track"></span>${esc(T('ctl.pause', 'Pause — route everything to paper'))}</label>
-          <div class="field" style="max-width:220px"><label for="ctlMargin">${esc(T('ctl.max_margin', 'Max margin per trade ($, 0 = no cap)'))}</label>
-            <input class="input input--num" id="ctlMargin" type="number" min="0" step="1" value="${c.max_margin != null ? c.max_margin : ''}"></div>
+          ${admin ? `<div class="field" style="max-width:220px"><label for="ctlMargin">${esc(T('ctl.max_margin', 'Max margin per trade ($, 0 = no cap)'))}</label>
+            <input class="input input--num" id="ctlMargin" type="number" min="0" step="1" value="${c.max_margin != null ? c.max_margin : ''}"></div>` : ''}
           <div class="row">
             <button class="btn btn--primary btn--sm" id="ctlSave">${esc(T('ctl.apply', 'Apply'))}</button>
             <button class="btn btn--danger btn--sm" id="ctlStop">${esc(T('ctl.emergency_stop', 'Emergency stop'))}</button>
@@ -7208,17 +7218,21 @@
           </div>
           <p class="muted small">${esc(T('ctl.stop_note', 'Emergency stop disables live, pauses, and closes your open positions.'))}</p>
         </div>
-        ${venuePickerHtml(c, wasRead(cs) ? (cs.data?.venues || []) : null)}`;
+        ${admin ? venuePickerHtml(c, wasRead(cs) ? (cs.data?.venues || []) : null) : ''}`;
     }, { empty: { text: T('ctl.unavailable', 'Controls unavailable.') } });
     onView('click', async (e) => {
       if (e.target.id === 'ctlSave') {
         const msg = document.getElementById('ctlMsg');
         msg.textContent = T('ctl.applying', 'applying…');
-        const body = {
-          live_enabled: document.getElementById('ctlLive').checked,
-          paused: document.getElementById('ctlPause').checked,
-        };
-        const m = document.getElementById('ctlMargin').value.trim();
+        // Only the controls the panel offered: a member's body carries the
+        // pause alone, so it never rides beside a live field the route would
+        // refuse the whole request for.
+        const liveEl = document.getElementById('ctlLive');
+        const marginEl = document.getElementById('ctlMargin');
+        const body = {};
+        if (liveEl) body.live_enabled = liveEl.checked;
+        body.paused = document.getElementById('ctlPause').checked;
+        const m = marginEl ? marginEl.value.trim() : '';
         if (m !== '') body.max_margin = Number(m);
         const r = await RC.postWithStepUp('/api/controls', body);
         msg.textContent = r.ok ? T('venue.queued', 'Queued — the bot applies it within a minute.')
@@ -7236,10 +7250,12 @@
         const r = await fetchJSON('/api/controls/venues', {
           method: 'POST', body: { venues },
         });
-        // The route answers `pending`, never `live`, and so does this.
+        // The route answers `pending`, never `live`, and so does this. A
+        // refusal is read by its sentence (`detail`) where the route gives
+        // one: the admin-only 403's `error` is a code, `admin_only`.
         msg.textContent = r.ok
           ? T('venue.queued', 'Queued — the bot applies it within a minute.')
-          : (r.data?.error || T('venue.failed', 'Failed.'));
+          : (r.data?.detail || r.data?.error || T('venue.failed', 'Failed.'));
         if (r.ok) showView('account');
       }
       if (e.target.id === 'ctlStop') {

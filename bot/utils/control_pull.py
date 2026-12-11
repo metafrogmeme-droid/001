@@ -14,6 +14,18 @@ an admin's ``/grant_live`` on Telegram. An enable is acked with the stored value
 and the website's Emergency stop relies on it. The ack reports ``allowlisted``
 separately, as before.
 
+THE OTHER LIVE-TRADING CONTROLS ARE AN ADMIN'S TOO (owner rule above). A member's
+live margin cap (the engine reads it only for their live orders), their request
+to leave paper, and the venues their live orders route to were applied for
+whoever's row it was. Each is now applied only for a caller ``live_control_refused``
+does not refuse: the engine hands in ``live_admin_only_refuses``, LIVE_ADMIN_ONLY in
+force and the caller not an operator, the reading that makes a member's live
+confirm a paper fill. A refused control is not applied and the ack says
+``<control>_rejected: "admin_only"`` beside what the store holds. No reading
+handed in means nobody can be read as an admin; a reading that raises refuses;
+only a real ``False`` admits. The website refuses the same four first
+(``app/routes/controls.js``); this does not trust it to have.
+
 PAUSE-TO-PAPER IS GATED THE SAME WAY, AND WAS NOT
 --------------------------------------------------
 ``paused`` sets ``sim_opt_in``, which ``engine.confirm_trade`` honours only when
@@ -30,9 +42,11 @@ The web path just never asked. It now applies the same precondition and reports
 ``paused_effective``, which is the only field that answers "will my next trade be
 simulated?".
 
-Turning pause OFF is always applied, whatever the flag says. Only the direction
-that claims protection needs the feature to exist; refusing to clear a stale
-opt-in would strand a user in a paper mode they asked to leave.
+Turning pause OFF is applied whatever that flag says. Only the direction that
+claims protection needs the feature to exist; refusing to clear a stale opt-in
+would strand a user in a paper mode they asked to leave. It is refused only
+under LIVE_ADMIN_ONLY, for a member (below): leaving paper is a live-trading
+control, and under that rule a member's confirms are paper either way.
 """
 
 from __future__ import annotations
@@ -41,6 +55,7 @@ import logging
 from typing import Callable, Optional
 
 from bot.utils.credential_pull import _request, SYNC_SECRET  # reuse the channel
+from bot.utils import live_admin_only
 from bot.utils.user_store import StoreWriteHeld
 
 log = logging.getLogger(__name__)
@@ -69,13 +84,20 @@ def _paper_mode_available() -> bool:
 
 def process_pending_controls(rows, store,
                              allowlist_check: Optional[Callable[[str], bool]] = None,
-                             on_change: Optional[Callable[[str], None]] = None) -> list[dict]:
+                             on_change: Optional[Callable[[str], None]] = None,
+                             live_control_refused: Optional[Callable[[str], bool]] = None,
+                             ) -> list[dict]:
     """Apply each pending control row to ``store``; return acks with applied state.
 
     NULL columns mean "leave unchanged". ``allowlist_check(telegram_id) -> bool``
     reports operator pre-approval (does NOT change behaviour here — the bot's gate
     enforces it — it's surfaced to the UI). ``on_change(telegram_id)`` fires after
     a successful apply so the caller can refresh per-user state.
+    ``live_control_refused(telegram_id) -> bool`` decides the live-trading
+    controls (margin cap, leaving paper, venues): True refuses them. It is
+    asked through `live_admin_only.refuses`, the one fail-closed answer every
+    door shares: None means LIVE_ADMIN_ONLY alone decides, a reading that
+    raises refuses, and only a real ``False`` admits.
     """
     acks: list[dict] = []
     paper_available = _paper_mode_available()
@@ -88,6 +110,14 @@ def process_pending_controls(rows, store,
             live = _coerce_bool(r.get("live_enabled"))
             paused = _coerce_bool(r.get("paused"))
             margin = r.get("max_margin")
+            raw_venues = r.get("venues")
+            # Asked once per row, and only when the row holds a live-trading
+            # control: a row that only turns live off or pauses is never
+            # refused, whatever the reading would say.
+            asks_live_control = (margin is not None or paused is False
+                                 or raw_venues is not None)
+            refused = asks_live_control and live_admin_only.refuses(live_control_refused, tg)
+            refused_what: list[str] = []
             live_rejected = None
             if live is not None:
                 # ENABLING IS NEVER APPLIED FROM HERE. Every row is the user's
@@ -111,8 +141,12 @@ def process_pending_controls(rows, store,
             if paused is not None:
                 # Storing a True the engine will ignore is what made the website
                 # show "paused" over a live account. Refuse it instead, and say
-                # so. Clearing the opt-in always applies.
-                if paused and not paper_available:
+                # so. Clearing the opt-in applies for anyone LIVE_ADMIN_ONLY
+                # admits: leaving paper is a live-trading control.
+                if paused is False and refused:
+                    paused_rejected = "admin_only"
+                    refused_what.append("leaving paper")
+                elif paused and not paper_available:
                     paused_rejected = "paper_mode_disabled"
                     log.warning(
                         "control pull: user %s asked to pause to paper, but "
@@ -120,16 +154,35 @@ def process_pending_controls(rows, store,
                         "confirmed trades still execute live", tg)
                 else:
                     store.set_sim_opt_in(tg, paused)
+            margin_rejected = None
             if margin is not None:
-                m = float(margin)
-                store.set_max_margin(tg, m if m > 0 else None)  # 0 clears the cap
+                if refused:
+                    # The engine reads a member's cap only for their live
+                    # orders: setting, lowering and clearing it are all an
+                    # admin's under LIVE_ADMIN_ONLY.
+                    margin_rejected = "admin_only"
+                    refused_what.append("margin cap")
+                else:
+                    m = float(margin)
+                    store.set_max_margin(tg, m if m > 0 else None)  # 0 clears the cap
             applied_margin = store.max_margin(tg)
             stored_pause = bool(store.sim_opt_in(tg))
             # MULTI-VENUE. `None` means the row proposed no venue change — the
             # user touched some other control — and must NOT be read as "clear
             # my venues". '' DOES mean clear. Collapsing the two would drop
             # somebody's selection every time they moved their margin cap.
-            applied_venues = _apply_venue_selection(tg, r.get("venues"))
+            # A refused proposal is read back as None: nothing is applied and
+            # the ack carries the selection the bot holds.
+            venues_rejected = None
+            if raw_venues is not None and refused:
+                venues_rejected = "admin_only"
+                refused_what.append("venues")
+                raw_venues = None
+            applied_venues = _apply_venue_selection(tg, raw_venues)
+            if refused_what:
+                log.warning(
+                    "control pull: user %s is not an admin under LIVE_ADMIN_ONLY "
+                    "-- NOT applied: %s", tg, ", ".join(refused_what))
             ack = {
                 "user_id": uid,
                 "live_enabled": bool(store.can_trade_live(tg)),
@@ -160,6 +213,10 @@ def process_pending_controls(rows, store,
                 ack["live_rejected"] = live_rejected
             if paused_rejected:
                 ack["paused_rejected"] = paused_rejected
+            if margin_rejected:
+                ack["margin_rejected"] = margin_rejected
+            if venues_rejected:
+                ack["venues_rejected"] = venues_rejected
             acks.append(ack)
             if on_change:
                 on_change(tg)
@@ -226,7 +283,8 @@ def _apply_venue_selection(telegram_id, raw) -> Optional[str]:
         log.warning("control pull: venue selection unreadable for %s: %s", uid, exc)
         return None
 
-def pull_and_apply_controls(store=None, allowlist_check=None, on_change=None) -> int:
+def pull_and_apply_controls(store=None, allowlist_check=None, on_change=None,
+                            live_control_refused=None) -> int:
     """Fetch pending control changes, apply, ack. Returns #acked. No-op when the
     sync secret is unset (default deployment unaffected)."""
     if not SYNC_SECRET or store is None:
@@ -235,7 +293,9 @@ def pull_and_apply_controls(store=None, allowlist_check=None, on_change=None) ->
     rows = (resp or {}).get("pending", []) if resp else []
     if not rows:
         return 0
-    acks = process_pending_controls(rows, store, allowlist_check=allowlist_check, on_change=on_change)
+    acks = process_pending_controls(rows, store, allowlist_check=allowlist_check,
+                                    on_change=on_change,
+                                    live_control_refused=live_control_refused)
     if acks:
         _request("/api/bot/sync/controls/ack", {"acks": acks})
     return len(acks)

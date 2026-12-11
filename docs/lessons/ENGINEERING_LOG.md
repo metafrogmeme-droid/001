@@ -32048,3 +32048,83 @@ muted colour.
 markup names it. Ask which state each sentence in a panel is reachable from:
 an empty-state sentence that names a cause ("unreachable", "loading") is a
 claim about a read that has not failed.
+
+## THE CONFIRM KNEW LIVE WAS AN ADMIN'S, AND EVERY CONTROL THAT STEERS IT TOOK A MEMBER'S WORD
+
+**LIVE_ADMIN_ONLY MADE A MEMBER'S CONFIRM A PAPER FILL. THE CONTROLS THAT STEER LIVE TRADING, AND THE SURFACES THAT SAY "READY", NEVER ASKED IT.**
+11 December 2026. The follow-up to the chapter above, which left the
+website's live toggle offered. A live-trading control is one whose only
+effect is on live orders or on whether an account trades live: turning live
+on, the live margin cap, leaving paper, and choosing venues. The ones that
+de-risk (live off, pause, the emergency stop) stay open to everyone.
+`/stake` and `/unstake` were already an admin's (the chapter above).
+
+- **The website's controls route queued them for anyone.**
+  `app/routes/controls.js` now refuses a member live on, a margin cap of any
+  value (0 included), leaving paper and `/venues` with a 403 `admin_only`,
+  before any 2FA code is asked for. Admin means `isOperator`, the plan read
+  from the database; a read that fails is not an admin.
+  `app/test/live_controls_are_admin_only.test.js`.
+- **The bot's control pull applied them.** A member's margin cap, un-pause
+  and venue selection were written to the bot's own stores. The pull now asks
+  `RuneClawEngine.live_admin_only_refuses` and acks `margin_rejected`,
+  `paused_rejected` or `venues_rejected` as `admin_only`; de-risk fields in
+  the same row still apply.
+  `tests/test_the_control_pull_keeps_live_controls_an_admins.py`.
+- **Two surfaces said "READY" for a member.** `bot/web/web_live_gate.py`
+  decided from six inputs, none of them the rule, so `/authority/status`
+  answered `live_ready: true` (a READY badge on the member's dashboard) and
+  the operator's `/weblive` card said "READY for live web trading", over a
+  confirm that was a paper fill. The gate has a seventh input,
+  `live_open_to_account`, and the dashboard's checklist a row for it.
+  `tests/test_the_web_live_gate_asks_live_admin_only.py`.
+- **Telegram's `/venues <venue>` and `/paper off` were a trader's.** They are
+  the twins of the website's venue picker and of leaving paper. Both now
+  refuse a member: "Blocked by your rule: live trading is admin-only, so your
+  account paper trades and nothing was changed." The census in
+  `tests/test_the_telegram_live_controls_are_an_admins.py` pins the other
+  live-trading commands as admin-gated, by the derivation
+  `tests/test_the_income_map_says_who_may_run_a_command.py` already owns.
+- **The panel offered what the route refuses.** `app/public/js/dashboard.js`
+  shows a member the pause and the emergency stop, and the sentence
+  "Live trading is admin-only" in the live toggle's place. Apply sends only
+  the fields the panel offered.
+  `app/test/the_checklist_offers_live_only_to_an_admin.smoke.test.js`.
+
+**One reading.** `RuneClawEngine.live_admin_only_refuses` is the rule
+applied to one caller, and `bot/utils/live_admin_only.py` is how every door
+asks it. With no reading, the rule alone decides; a reading that raises, or
+answers anything but `False`, refuses. The confirm, the pull, the web gate
+and both Telegram commands ask that one function. Before this, the pull and
+the gate each carried their own copy of the fallback.
+
+**Two admin readings, and why they cannot open a door.** The website asks
+`isOperator` (the plan in the database). The bot asks `_is_operator_user`
+(`TELEGRAM_CHAT_ID`, `ADMIN_TELEGRAM_IDS`, or a stored role `admin`). They can
+disagree. Each door refuses on its own reading, so a disagreement refuses: a
+website admin the bot does not know is queued by the route and refused by the
+pull.
+
+**What it teaches.** A rule enforced at the order is not enforced at the
+controls. When a rule makes an action a no-op for someone, every control
+that steers that action is still a claim: a member who can set a live margin
+cap has been told it means something. Three of the old tests stayed green
+only because a stand-in engine had no reading and the old code never asked
+for one. A host with no reading now fails closed, and a file that tests the
+per-user live path itself opts out by name (`members_may_trade_live`). A
+mutant that read an absent config field as "off" survived every test until
+one handed the reading a config without the field, because the real CONFIG
+always carries it.
+
+**Not done here.** The authority-envelope routes stay open to members: they
+only tighten, and they place nothing. The gateway still trusts the
+`telegram_id` a request carries. Other `stepUpBlock` callers still pass an
+account with no 2FA through. Two test-harness defects were found and left:
+`run_keeper(..., pause=asyncio.sleep)` and `run_feed(..., sleep=asyncio.sleep)`
+bind their default when the module is first imported, so
+`tests/test_an_unverified_submission_is_neither_a_fill_nor_a_failure.py`,
+run alone, imports the keeper under its `_no_sleep` patch and spins forever
+(unchanged main too; the full suite imports the keeper first). The smoke
+tests look for `chrome-linux/chrome` and skip where Playwright ships
+`chrome-linux64/`. CI installs no Chromium either, so the dashboard arms run
+only where `RC_SMOKE_CHROMIUM` names a binary.

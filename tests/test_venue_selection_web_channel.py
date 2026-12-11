@@ -118,13 +118,30 @@ def test_an_unreadable_store_does_not_crash_the_whole_control_pull():
 
 def test_the_pull_applies_venues_and_acks_them():
     """#58 for a sync channel: a helper the puller never calls moves nothing,
-    and the website would show an empty selection for ever."""
-    import inspect
+    and the website would show an empty selection for ever.
 
+    Driven through `process_pending_controls` on the real selection store:
+    it was a scan for the call's text, which a gated call no longer matches
+    and which could not see whether the call is reached. The venues live
+    orders route to are an admin's control since 11 December, so the row is
+    an admin's; a member's row is read back and not applied
+    (tests/test_the_control_pull_keeps_live_controls_an_admins.py).
+    """
+    from bot.core.venue_selection import get_venue_selection_store
     from bot.utils import control_pull
-    src = inspect.getsource(control_pull.process_pending_controls)
-    assert '_apply_venue_selection(tg, r.get("venues"))' in src, (
+    from tests.test_control_pull import ADMIN_ROW, _FakeStore, _row
+
+    row = _row(tg="7")
+    row["venues"] = "bitget,bybit"
+    ack = control_pull.process_pending_controls([row], _FakeStore(), **ADMIN_ROW)[0]
+    assert get_venue_selection_store().raw_selection("7") == ["bitget", "bybit"], (
         "the pulled venues field is never applied")
-    assert '"venues": applied_venues' in src, (
+    assert ack["venues"] == "bitget,bybit", (
         "the ack does not carry the venues, so the website can never learn "
         "what the bot actually holds")
+
+    member = _row(tg="8")
+    member["venues"] = "bitget"
+    ack = control_pull.process_pending_controls([member], _FakeStore())[0]
+    assert get_venue_selection_store().raw_selection("8") == []
+    assert ack["venues"] == "" and ack["venues_rejected"] == "admin_only"

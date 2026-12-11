@@ -63,6 +63,14 @@ class _FakeStore:
         return self.margin
 
 
+# Since 11 Dec 2026 the live-trading controls (margin cap, leaving paper,
+# venues) apply only for a row the engine's LIVE_ADMIN_ONLY reading admits
+# (tests/test_the_control_pull_keeps_live_controls_an_admins.py). A test about
+# what those controls DO hands in an admin's reading; with none, nobody can be
+# read as an admin and the rule (on by default) refuses them.
+ADMIN_ROW = {"live_control_refused": lambda tg: False}
+
+
 def _row(uid=1, tg="999", live=None, margin=None, paused=None):
     return {"user_id": uid, "telegram_id": tg, "live_enabled": live,
             "max_margin": margin, "paused": paused}
@@ -86,13 +94,19 @@ class TestProcessControls:
         assert ("live", False) in s.calls
         assert acks[0]["live_enabled"] is False
 
-    def test_margin_cap_set_and_cleared(self):
+    def test_an_admins_margin_cap_is_set_and_cleared_and_a_members_is_not(self):
         s = _FakeStore()
-        ctl.process_pending_controls([_row(margin=250)], s)
+        ctl.process_pending_controls([_row(margin=250)], s, **ADMIN_ROW)
         assert ("margin", 250.0) in s.calls and s.margin == 250.0
         # 0 clears the cap (-> None)
-        ctl.process_pending_controls([_row(margin=0)], s)
+        ctl.process_pending_controls([_row(margin=0)], s, **ADMIN_ROW)
         assert ("margin", None) in s.calls
+        # A member's row (no admin reading): neither is written.
+        s = _FakeStore()
+        for m in (250, 0):
+            ack = ctl.process_pending_controls([_row(margin=m)], s)[0]
+            assert ack["margin_rejected"] == "admin_only"
+        assert s.calls == []
 
     def test_pause(self, paper_enabled):
         s = _FakeStore()
@@ -130,7 +144,8 @@ class TestProcessControls:
     def test_combined_change(self, paper_enabled):
         # An enable in a combined row is rejected and the rest applies ...
         s = _FakeStore()
-        acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s)
+        acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s,
+                                            **ADMIN_ROW)
         kinds = [c[0] for c in s.calls]
         assert set(kinds) == {"margin", "paused"}
         a = acks[0]
@@ -139,9 +154,15 @@ class TestProcessControls:
         # ... and a disable in a combined row applies with the rest.
         s = _FakeStore()
         s.live = True
-        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s)
+        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s,
+                                            **ADMIN_ROW)
         assert {c[0] for c in s.calls} == {"live", "margin", "paused"}
         assert acks[0]["live_enabled"] is False and "live_rejected" not in acks[0]
+        # A member's combined row: the pause applies, the cap does not.
+        s = _FakeStore()
+        acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s)
+        assert {c[0] for c in s.calls} == {"paused"}
+        assert acks[0]["margin_rejected"] == "admin_only" and acks[0]["max_margin"] is None
 
 
 class TestPauseRequiresPaperMode:
@@ -181,9 +202,16 @@ class TestPauseRequiresPaperMode:
         """
         monkeypatch.setattr(ctl, "_paper_mode_available", lambda: False)
         s = _FakeStore(); s.paused = True
-        acks = ctl.process_pending_controls([_row(paused=0)], s)
+        acks = ctl.process_pending_controls([_row(paused=0)], s, **ADMIN_ROW)
         assert ("paused", False) in s.calls and s.paused is False
         assert acks[0]["paused"] is False
+        # Leaving paper is a live-trading control: a member's row is refused,
+        # and under LIVE_ADMIN_ONLY their confirms are paper either way.
+        s = _FakeStore()
+        s.paused = True
+        acks = ctl.process_pending_controls([_row(paused=0)], s)
+        assert s.calls == [] and acks[0]["paused"] is True
+        assert acks[0]["paused_rejected"] == "admin_only"
 
     def test_a_stale_stored_optin_is_reported_as_not_effective(self, monkeypatch):
         """Operator enables the feature, user pauses, operator disables it.
@@ -206,17 +234,25 @@ class TestPauseRequiresPaperMode:
         # "still applies". The margin cap is the one this test is about.
         s = _FakeStore()
         s.live = True
-        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s)
+        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s,
+                                            **ADMIN_ROW)
         assert set(c[0] for c in s.calls) == {"live", "margin"}
         assert acks[0]["live_enabled"] is False and acks[0]["max_margin"] == 100.0
         assert acks[0]["ok"] is True
         # Both refused at once (an enable and a pause): the cap still applies.
         s = _FakeStore()
-        acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s)
+        acks = ctl.process_pending_controls([_row(live=1, margin=100, paused=1)], s,
+                                            **ADMIN_ROW)
         assert set(c[0] for c in s.calls) == {"margin"}
         assert acks[0]["live_rejected"] == "admin_only"
         assert acks[0]["paused_rejected"] == "paper_mode_disabled"
         assert acks[0]["max_margin"] == 100.0 and acks[0]["ok"] is True
+        # A member's row: the disable applies, the cap is an admin's.
+        s = _FakeStore()
+        s.live = True
+        acks = ctl.process_pending_controls([_row(live=0, margin=100, paused=1)], s)
+        assert set(c[0] for c in s.calls) == {"live"}
+        assert acks[0]["margin_rejected"] == "admin_only" and acks[0]["ok"] is True
 
     def test_availability_fails_closed_when_config_is_unreadable(self, monkeypatch):
         """Unknown must never read as "protected"."""

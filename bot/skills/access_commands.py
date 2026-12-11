@@ -557,9 +557,11 @@ class AccessCommands:
     async def _cmd_weblive(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """/weblive <web:id> [on|off] — web live-trading readiness + enablement.
 
-        Operator-only. With no action it prints the five-precondition readiness
+        Operator-only. With no action it prints the seven-precondition readiness
         card for that web user; ``on``/``off`` flips their dedicated
-        web_live_enabled opt-in (one of the five gates). The GLOBAL switch stays
+        web_live_enabled opt-in (one of the seven gates). The card is built
+        with the bot's engine, whose reading answers whether LIVE_ADMIN_ONLY
+        admits the account. The GLOBAL switch stays
         the deployment env var WEB_LIVE_TRADING_ENABLED — this never turns the
         whole capability on, only a single user's opt-in, and moves no funds."""
         if not self._is_admin(update):
@@ -586,7 +588,8 @@ class AccessCommands:
                     return
                 audit(system_log, f"Operator set web_live_enabled={action} for {target}",
                       action="op_weblive_toggle", result=action)
-            card = adm.human_readable(target, adm.user_readiness(self.users, target))
+            card = adm.human_readable(target, adm.user_readiness(
+                self.users, target, engine=getattr(self, "engine", None)))
             await self._send(update, f"<pre>{html.escape(card)}</pre>")
         except Exception as exc:
             system_log.warning("/weblive failed: %s", exc)

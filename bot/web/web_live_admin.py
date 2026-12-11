@@ -1,6 +1,6 @@
 """Operator-facing readiness + enablement for web live trading.
 
-The web live gate (``web_live_gate.evaluate``) is pure — it decides from six
+The web live gate (``web_live_gate.evaluate``) is pure — it decides from seven
 booleans. This module SOURCES those booleans for a given user from the live
 stores (credential store, per-user Authority Envelope store, user store) and
 the operator feature switch, so an operator can see exactly what stands between
@@ -42,9 +42,14 @@ def _envelope_enforcing(tg_id: str) -> bool:
         return False
 
 
-def user_readiness(users: Any, tg_id: str) -> dict:
-    """Source the six gate inputs for ``tg_id`` and evaluate. Returns
-    ``{allowed, reason, checklist}`` — the operator's readiness view."""
+def user_readiness(users: Any, tg_id: str, engine: Any = None) -> dict:
+    """Source the seven gate inputs for ``tg_id`` and evaluate. Returns
+    ``{allowed, reason, checklist}`` — the operator's readiness view.
+
+    ``engine`` is the bot's: the owner's rule that live trading is an admin's
+    is asked of its one reading (`web_live_gate.live_open_to_account`). With
+    none, the rule alone decides, and while it is in force the card says NOT
+    ready for everyone rather than READY for a member."""
     opt_in = False
     fn = getattr(users, "web_live_enabled", None)
     if callable(fn):
@@ -55,6 +60,7 @@ def user_readiness(users: Any, tg_id: str) -> dict:
     dec = web_live_gate.evaluate(
         feature_enabled=web_live_gate.feature_enabled(),
         bot_is_live=CONFIG.is_live(),
+        live_open_to_account=web_live_gate.live_open_to_account(engine, tg_id),
         routes_to_own_account=web_live_gate.routes_to_own_account(CONFIG),
         user_opted_in=opt_in,
         has_own_keys=_has_own_keys(tg_id),
@@ -77,6 +83,7 @@ def set_user_enabled(users: Any, tg_id: str, enabled: bool) -> bool:
 _CHECK_LABELS = {
     "feature_enabled": "Operator feature switch (WEB_LIVE_TRADING_ENABLED)",
     "bot_is_live": "Bot in live mode",
+    "live_open_to_account": "Live trading open to this account (LIVE_ADMIN_ONLY admits it)",
     "routes_to_own_account": "Per-user live accounts on (PER_USER_LIVE_ENABLED)",
     "user_opted_in": "User's web_live_enabled opt-in",
     "has_own_keys": "User's own exchange keys connected",

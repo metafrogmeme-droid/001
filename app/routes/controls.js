@@ -7,9 +7,17 @@
  * row, the bot PULLS + applies it via its UserStore (the source of truth), then
  * acks back the applied state.
  *
- * Safety: enabling live only flips the user-store flag — the bot's _can_trade_live
- * gate STILL requires the operator's env allowlist, so the web can never grant
- * live access the operator hasn't pre-approved.
+ * LIVE-TRADING CONTROLS ARE AN ADMIN'S (owner rule since 8 Dec 2026: ordinary
+ * users paper trade, admins may trade live). A control is a live-trading
+ * control when its only effect is on live orders or on whether an account
+ * trades live: turning live on, any change to the live margin cap, leaving
+ * paper, and the venues live orders route to. `liveControlRefusal` refuses
+ * each for anyone who is not an admin, before any 2FA prompt and before
+ * anything is queued. The controls that only de-risk stay open to every
+ * member: turning live off, pausing to paper, and /stop. The bot's control
+ * pull refuses the same four again for anyone it does not read as an admin
+ * under LIVE_ADMIN_ONLY (bot/utils/control_pull.py), and it never applies a
+ * web request to turn live ON for anyone: a grant is an admin's /grant_live.
  */
 
 const express = require('express');
@@ -23,9 +31,22 @@ const { stepUpBlock } = require('../lib/stepup');
 const { uidKey } = require('../lib/second_factor_lockout');
 const { foreignIdentityBlock } = require('../lib/identity');
 const { secLog } = require('../lib/seclog');
+const { isOperator } = require('../lib/operator_view');
 
 const router = express.Router();
 router.use(authMiddleware);
+
+const ADMIN_ONLY_DETAIL = 'Blocked by your rule: live trading is admin-only. Your account '
+  + 'paper trades; turning live off, pausing and the emergency stop stay open to you.';
+
+// The one admin check for a live-trading control: the plan, re-read from the
+// database (`isOperator`, the reading every operator-only control here uses).
+// A read that fails is not an admin. Returns the response to send, or null.
+async function liveControlRefusal(req) {
+  if (await isOperator(req)) return null;
+  secLog('controls_live_admin_only', req);
+  return { status: 403, body: { error: 'admin_only', detail: ADMIN_ONLY_DETAIL } };
+}
 
 // Per-user limits on the mutating control endpoints. Emergency stop gets its own
 // (slightly tighter) bucket so a settings-spam can't exhaust the stop budget.
@@ -83,6 +104,22 @@ router.post('/', ctlLimit, async (req, res) => {
     const b = req.body || {};
     // Normalise: undefined/missing -> NULL (leave unchanged). Validate types.
     const live = (b.live_enabled === undefined || b.live_enabled === null) ? null : (b.live_enabled ? 1 : 0);
+    const paused = (b.paused === undefined || b.paused === null) ? null : (b.paused ? 1 : 0);
+    let margin = null;
+    if (b.max_margin !== undefined && b.max_margin !== null && b.max_margin !== '') {
+      const m = Number(b.max_margin);
+      if (!Number.isFinite(m) || m < 0) return res.status(400).json({ error: 'max_margin must be a non-negative number' });
+      margin = Math.min(m, 1e9);
+    }
+    // An admin's alone: turning live on, leaving paper, and the live margin
+    // cap (the bot reads a member's cap only for their live orders). Asked
+    // before the step-ups below, so a member is never prompted for a code
+    // for a change that is then refused. Turning live off and pausing are
+    // not asked: de-risking is never gated.
+    if (live === 1 || paused === 0 || margin !== null) {
+      const refused = await liveControlRefusal(req);
+      if (refused) return res.status(refused.status).json(refused.body);
+    }
     // 2FA step-up: ENABLING live trading is the money-unlock — require a fresh
     // code when 2FA is enrolled. Disabling live, pausing, and lowering margin
     // stay frictionless so de-risking is never gated (the /stop path never is).
@@ -91,13 +128,6 @@ router.post('/', ctlLimit, async (req, res) => {
         'Enter your 6-digit authenticator code to enable live trading.',
         uidKey(req.user.user_id));
       if (blk) { secLog('controls_enable_2fa', req); return res.status(blk.status).json(blk.body); }
-    }
-    const paused = (b.paused === undefined || b.paused === null) ? null : (b.paused ? 1 : 0);
-    let margin = null;
-    if (b.max_margin !== undefined && b.max_margin !== null && b.max_margin !== '') {
-      const m = Number(b.max_margin);
-      if (!Number.isFinite(m) || m < 0) return res.status(400).json({ error: 'max_margin must be a non-negative number' });
-      margin = Math.min(m, 1e9);
     }
 
     // RAISING the cap is a money-unlock too, and the comment above said so
@@ -171,6 +201,10 @@ router.post('/venues', ctlLimit, async (req, res) => {
     if (!u[0] || !u[0].telegram_linked) {
       return res.status(400).json({ error: 'Link your Telegram account first.' });
     }
+    // Which venues LIVE orders route to: an admin's control, clearing
+    // included (see liveControlRefusal).
+    const refused = await liveControlRefusal(req);
+    if (refused) return res.status(refused.status).json(refused.body);
 
     const parsed = parseSelection(req.body && req.body.venues);
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });

@@ -6859,9 +6859,10 @@ class RuneClawEngine:
                 audit(system_log, f"Applied {n} web credential request(s)",
                       action="web_credentials_pull", result="OK")
             # Web wallet (3a): also pull live-control changes (live on/off, margin
-            # cap, pause) and apply them via the UserStore. The allowlist is
-            # reported to the UI but still enforced by the live gate — the web
-            # cannot grant live access the operator hasn't pre-approved.
+            # cap, pause, venues) and apply them via the UserStore. The pull
+            # never turns live on, and applies the live-trading controls (margin,
+            # leaving paper, venues) only for a caller LIVE_ADMIN_ONLY admits:
+            # `live_admin_only_refuses`, the reading a confirm is paper by.
             store = getattr(self, "_user_store", None)
             if store is not None:
                 from bot.utils.control_pull import pull_and_apply_controls
@@ -6871,6 +6872,7 @@ class RuneClawEngine:
                 m = await asyncio.to_thread(
                     pull_and_apply_controls,
                     store=store, allowlist_check=self._is_operator_user,
+                    live_control_refused=self.live_admin_only_refuses,
                     on_change=self.invalidate_user_executor)
                 if m:
                     audit(system_log, f"Applied {m} web control change(s)",
@@ -9190,6 +9192,24 @@ class RuneClawEngine:
         refused on it instead (`practice_fill.admission_unread`)."""
         return admission_unread(getattr(self, "_user_store", None), user_id)
 
+    def live_admin_only_refuses(self, user_id) -> bool:
+        """Whether LIVE_ADMIN_ONLY keeps this caller off live trading: the rule
+        is in force and the caller is not an operator (`_is_operator_user`).
+
+        THE ONE READING behind two doors: a member's confirm on a live engine
+        is a paper fill (`confirm_is_practice`), and a member's live-trading
+        controls from the website are not applied (`control_pull`, handed this
+        method by the sync loop). So whoever may not steer live trading
+        confirms on paper, and whoever confirms live may steer it. An identity
+        that cannot be read is not an operator.
+        """
+        if not getattr(CONFIG, "live_admin_only", True):
+            return False
+        try:
+            return not self._is_operator_user(user_id)
+        except Exception:
+            return True
+
     def confirm_is_practice(self, user_id: str) -> bool:
         """Whether this caller's confirm opens a PRACTICE row rather than a
         live order: a self-admitted account; any person while the operator
@@ -9222,13 +9242,10 @@ class RuneClawEngine:
                 return True
             # Live is the operator's alone (LIVE_ADMIN_ONLY): a member's
             # confirm on a live engine is a paper fill. An identity that
-            # cannot be read is not an operator.
-            if getattr(CONFIG, "live_admin_only", True) and CONFIG.is_live():
-                try:
-                    if not self._is_operator_user(user_id):
-                        return True
-                except Exception:
-                    return True
+            # cannot be read is not an operator. The reading is the one the
+            # live-trading controls are refused by.
+            if CONFIG.is_live() and self.live_admin_only_refuses(user_id):
+                return True
         if not CONFIG.paper_sim_opt_in_enabled or not user_id or user_id in ("auto", ""):
             return False
         store = getattr(self, "_user_store", None)

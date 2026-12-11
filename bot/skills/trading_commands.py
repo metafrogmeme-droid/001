@@ -588,6 +588,29 @@ def _r4(v: Optional[float]) -> Optional[float]:
 
 
 
+#: What a member reads when a Telegram command would steer live trading. The
+#: website's controls route says the same thing (app/routes/controls.js).
+LIVE_CONTROL_REFUSAL = (
+    "🔒 Blocked by your rule: live trading is admin-only, so your "
+    "account paper trades and nothing was changed.")
+
+
+def live_control_refusal(engine, tg_id: str) -> Optional[str]:
+    """The refusal for a command that steers live trading (``/venues`` with a
+    selection, ``/paper off``), or None when the caller may.
+
+    Asked of `live_admin_only.refuses` over the engine's reading
+    (`RuneClawEngine.live_admin_only_refuses`): the one fail-closed answer the
+    control pull and the web live gate also ask, and the reading a member's
+    confirm is a paper fill by. With no engine to ask, LIVE_ADMIN_ONLY alone
+    decides.
+    """
+    from bot.utils import live_admin_only
+    if live_admin_only.refuses(live_admin_only.reading_of(engine), tg_id):
+        return LIVE_CONTROL_REFUSAL
+    return None
+
+
 def paper_mode_reason(engine, tg_id: str) -> Optional[str]:
     """Why this caller's confirms are paper because of the bot's mode, as the
     card says it, or None when the mode does not make them paper.
@@ -835,6 +858,13 @@ class TradingCommands:
 
         args = [a.strip().lower() for a in (ctx.args or []) if a.strip()]
         if args:
+            # Choosing venues routes live orders: an admin's, under
+            # LIVE_ADMIN_ONLY, as POST /api/controls/venues is. Reading the
+            # selection (no arguments) stays open.
+            _refused = live_control_refusal(getattr(self, "engine", None), tg_id)
+            if _refused is not None:
+                await self._send(update, _refused)
+                return
             wanted = [] if args[0] in ("none", "off", "clear", "single") else args
             ok, why = await _aio.to_thread(
                 store.set_selection, tg_id, wanted,
@@ -1351,6 +1381,14 @@ class TradingCommands:
             else:
                 await self._send(update, "⚠️ Could not enable paper mode (unknown user — use /start first).")
         elif action in ("off", "disable", "stop", "live"):
+            # Leaving paper is an admin's under LIVE_ADMIN_ONLY, as it is on
+            # the website (`paused: false`). On a live engine the paper reason
+            # above already answered; on a paper engine this wrote the switch
+            # and promised LIVE.
+            _refused = live_control_refusal(getattr(self, "engine", None), tg_id)
+            if _refused is not None:
+                await self._send(update, _refused)
+                return
             try:
                 _saved = self.users.set_sim_opt_in(tg_id, False)
             except StoreWriteHeld as exc:

@@ -11,8 +11,10 @@ users paper trade, admins may trade live, and a grant is an admin's act
 So ENABLING is never applied from this path. The ack reports what the store
 actually holds, says why (`live_rejected: "admin_only"`), and a warning is
 logged. DISABLING still applies, because it only de-risks and the website's
-Emergency stop (`/api/controls/stop`) relies on it. Paused, margin and
-venues are unchanged. Both arms are driven, on a fake store that records
+Emergency stop (`/api/controls/stop`) relies on it. The other live-trading
+controls (margin cap, leaving paper, venues) apply only for an admin's row
+since 11 December (tests/test_the_control_pull_keeps_live_controls_an_admins.py).
+Both arms are driven, on a fake store that records
 every call and on the real `UserStore`.
 """
 from __future__ import annotations
@@ -21,7 +23,7 @@ import logging
 
 import bot.utils.control_pull as ctl
 from bot.utils.user_store import UserStore
-from tests.test_control_pull import _FakeStore, _row
+from tests.test_control_pull import ADMIN_ROW, _FakeStore, _row
 
 TG = "999"
 
@@ -90,7 +92,14 @@ class TestDisablingStillApplies:
         assert acks[0]["live_enabled"] is False and "live_rejected" not in acks[0]
 
     def test_the_other_controls_in_a_rejected_row_still_apply(self):
+        # An admin's row: the cap beside a refused enable still applies.
         s = _FakeStore()
-        acks = ctl.process_pending_controls([_row(live=1, margin=100)], s)
+        acks = ctl.process_pending_controls([_row(live=1, margin=100)], s, **ADMIN_ROW)
         assert ("margin", 100.0) in s.calls and acks[0]["max_margin"] == 100.0
         assert acks[0]["live_rejected"] == "admin_only"
+        # A member's row: both are an admin's (LIVE_ADMIN_ONLY), and neither applies.
+        s = _FakeStore()
+        acks = ctl.process_pending_controls([_row(live=1, margin=100)], s)
+        assert s.calls == []
+        assert acks[0]["live_rejected"] == "admin_only"
+        assert acks[0]["margin_rejected"] == "admin_only"

@@ -253,6 +253,10 @@ class TestTheCommandsSayWhatIsInForce:
         store._users[UID]["admitted_by"] = "admin:1"
         store._users[UID]["sim_opt_in"] = not live  # the opposite of what the command sets
         host = _Cmd(store)
+        # The admin `_Cmd` is, to the engine's reading as well: leaving paper
+        # is an admin's under LIVE_ADMIN_ONLY, and a member's `/paper off` is
+        # refused before any write (tests/test_the_telegram_live_controls_are_an_admins.py).
+        host.engine = types.SimpleNamespace(live_admin_only_refuses=lambda uid: False)
         _run(tc.TradingCommands._cmd_paper(host, object(), _ctx(action)))
         assert len(host.sent) == 1
         out = host.sent[0]

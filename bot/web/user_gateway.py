@@ -2343,9 +2343,14 @@ def _web_live_decision(app, tg_handler, tg_id: str):
         user_opted_in = bool(opt_in_fn(tg_id)) if callable(opt_in_fn) else False
     except Exception:
         user_opted_in = False
+    # The owner's rule that live trading is an admin's, asked of the engine's
+    # one reading -- the one this caller's confirm is a paper fill by -- so
+    # `/authority/status` cannot call a member live-ready.
+    engine = app.get("engine") if hasattr(app, "get") else None
     return web_live_gate.evaluate(
         feature_enabled=web_live_gate.feature_enabled(),
         bot_is_live=CONFIG.is_live(),
+        live_open_to_account=web_live_gate.live_open_to_account(engine, tg_id),
         routes_to_own_account=web_live_gate.routes_to_own_account(CONFIG),
         user_opted_in=user_opted_in,
         has_own_keys=has_keys,

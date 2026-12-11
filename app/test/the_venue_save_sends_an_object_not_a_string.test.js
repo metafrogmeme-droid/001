@@ -23,6 +23,13 @@
  * the in-memory database files a pending_controls row in the controls form's
  * columns and has no venues column, so a row read back could not show it.
  *
+ * The account is an ADMIN's. Since 8 December the venues live orders route to
+ * are an admin's control (owner rule: ordinary users paper trade, admins may
+ * trade live), the route refuses a member before reading the selection, and
+ * the panel offers the picker to admins only
+ * (live_controls_are_admin_only.test.js). The last route case below presses
+ * Apply as a member and reads that refusal.
+ *
  * Run: npm test  (node --test test/)
  */
 
@@ -70,7 +77,7 @@ function lift(src, head) {
 // A value made inside the sandbox, as plain data this realm can compare.
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
-let server, base, token, uid;
+let server, base, token, uid, memberToken;
 
 test.before(async () => {
   await pool.execute('INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)',
@@ -80,6 +87,7 @@ test.before(async () => {
   await pool.execute('UPDATE users SET telegram_id = ? WHERE id = ?', ['9077', uid]);
   const [u] = await pool.execute('SELECT * FROM users WHERE id = ?', [uid]);
   u[0].telegram_linked = true; // MemoryDB: set the flag directly
+  u[0].plan = 'admin';         // the picker and its route are an admin's
   for (const venue of ['bitget', 'bybit']) {
     await pool.execute(
       `INSERT INTO exchange_venue_status (user_id, exchange, connected, last_error)
@@ -87,6 +95,23 @@ test.before(async () => {
       [uid, venue, true]);
   }
   token = jwt.sign({ user_id: uid, email: 'venues@test.io' }, process.env.JWT_SECRET);
+
+  // A member with the same two venues connected: everything but the plan.
+  await pool.execute('INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)',
+    ['venues-member@test.io', 'x', 'M']);
+  const [mrows] = await pool.execute('SELECT id FROM users WHERE email = ?', ['venues-member@test.io']);
+  const memberUid = mrows[0].id;
+  await pool.execute('UPDATE users SET telegram_id = ? WHERE id = ?', ['9078', memberUid]);
+  const [mu] = await pool.execute('SELECT * FROM users WHERE id = ?', [memberUid]);
+  mu[0].telegram_linked = true;
+  mu[0].plan = 'free';
+  for (const venue of ['bitget', 'bybit']) {
+    await pool.execute(
+      `INSERT INTO exchange_venue_status (user_id, exchange, connected, last_error)
+       VALUES (?, ?, ?, NULL) ON DUPLICATE KEY UPDATE connected = VALUES(connected)`,
+      [memberUid, venue, true]);
+  }
+  memberToken = jwt.sign({ user_id: memberUid, email: 'venues-member@test.io' }, process.env.JWT_SECRET);
 
   const app = express();
   // The parser server.js mounts for every route without its own: strict, the
@@ -107,7 +132,7 @@ test.after(() => server && server.close());
  * answered, the parameters of each pending_controls write it asked for, and
  * what the member was shown.
  */
-async function pressApply(picked) {
+async function pressApply(picked, as = token) {
   const handed = [];
   const wire = [];
   const statuses = [];
@@ -116,7 +141,7 @@ async function pressApply(picked) {
   const views = [];
   const msg = { textContent: '' };
   const ctx = vm.createContext({
-    TOKEN: token,
+    TOKEN: as,
     AbortController, setTimeout, clearTimeout,
     handed,
     // The browser's fetch, against the test server: the same request, byte
@@ -172,9 +197,9 @@ test('Apply hands fetchJSON the selection as an object, and the wire carries it 
   assert.deepEqual(sent, { venues: ['bitget', 'bybit'] });
 });
 
-test('the route takes it: the member reads "Queued" and the selection is stored as sent', async () => {
+test('the route takes it: the admin reads "Queued" and the selection is stored as sent', async () => {
   const r = await pressApply(['bybit']);
-  assert.deepEqual(r.statuses, [200], `the route answered ${r.statuses}, and the member read "${r.msg}"`);
+  assert.deepEqual(r.statuses, [200], `the route answered ${r.statuses}, and the admin read "${r.msg}"`);
   assert.deepEqual(r.answers, [{ ok: true, pending: true, venues: ['bybit'] }]);
   assert.equal(r.msg, 'Queued — the bot applies it within a minute.');
   assert.deepEqual(r.views, ['account']);
@@ -193,8 +218,18 @@ test('the route reads what was sent: a venue that is not connected is refused by
   const r = await pressApply(['bitget', 'okx']);
   assert.deepEqual(r.statuses, [400]);
   assert.equal(r.msg, 'connect these before selecting them: okx');
-  assert.deepEqual(r.views, [], 'a refused selection moved the member off the panel');
+  assert.deepEqual(r.views, [], 'a refused selection moved the admin off the panel');
   assert.deepEqual(r.writes, [], 'a refused selection was stored');
+});
+
+test('a member pressing Apply reads the admin-only refusal, and nothing is stored', async () => {
+  const r = await pressApply(['bitget'], memberToken);
+  assert.deepEqual(r.statuses, [403]);
+  assert.equal(r.answers[0].error, 'admin_only');
+  assert.equal(r.msg, r.answers[0].detail, 'the member did not read why');
+  assert.match(r.msg, /^Blocked by your rule: live trading is admin-only\./);
+  assert.deepEqual(r.views, []);
+  assert.deepEqual(r.writes, [], 'a member\'s live venue routing was stored');
 });
 
 // ── every other page ────────────────────────────────────────────────────────
