@@ -170,6 +170,13 @@
   function fmtPrice(n) {
     if (n == null || !isFinite(n)) return '--';
     const v = Number(n);
+    // Below a cent, a count of decimals is the wrong unit. Six of them printed
+    // a memecoin at 1.368e-6 as "$0.000001" (a quarter of its price gone) and
+    // anything under $0.000005 as "$0.00". Four significant digits keep a
+    // sub-cent price a price; from a cent up nothing changes.
+    if (v !== 0 && Math.abs(v) < 0.01) {
+      return '$' + v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+    }
     const d = v >= 1000 ? 2 : v >= 1 ? 4 : 6;
     return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: d });
   }

@@ -134,6 +134,22 @@ module.exports = [
       sol: { hist: null, metrics: null },
     }, Date.parse('2026-09-29T00:00:00Z'));
   })()],
+  // The Markets tab's order book and RWA radar refuse a body with no book or
+  // no sector as a failed read, so the generic `{ data: {} }` below paints
+  // their error state. The book is Bitget's merge-depth shape (the route
+  // relays it); the radar is built BY the reading (`buildRadar`) over planted
+  // tickers, one with no volume and one with no 24h change.
+  ['/api/market/depth', { code: '00000', data: {
+    asks: [['60001.5', '1.6676'], ['60002.0', '0.0002']],
+    bids: [['60000.9', '2.7514'], ['60000.1', '0.19']],
+  } }],
+  ['/api/market/rwa', require('../../lib/rwa').buildRadar({
+    BTCUSDT: { price: 60000, change: 1.2, volume: 2.5e9 },
+    ONDOUSDT: { price: 0.2177, change: -4.22, volume: null },
+    CFGUSDT: { price: 0.04585, change: -1.06, volume: 187582 },
+    ETHUSDT: { price: 2400, change: -0.6, volume: 1.1e9 },
+    PENDLEUSDT: { price: 0.9858, change: null, volume: 5.1e6 },
+  })],
   // The v2.1 board door's answer to a member: made BY the website's reader
   // (`readBoard`) from the reading the bot's contract fixture holds, at that
   // reading's own time, so this is the door's shape and cannot drift from

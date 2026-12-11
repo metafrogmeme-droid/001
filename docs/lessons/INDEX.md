@@ -826,3 +826,7 @@ about to change before changing it.
 ## THE "/" MENU AND THE ABOUT TEXT WERE NEVER REGISTERED: POST_INIT RUNS ONLY FROM RUN_POLLING (line 31968)
 
 - L31970: A HOOK HANDED TO PTB AS `post_init` NEVER RAN, BECAUSE THE PROCESS NEVER CALLED THE METHOD THAT RUNS IT — `tests/test_the_menu_and_about_text_reach_telegram.py`
+
+## THE MARKETS TAB'S COLOURS WERE NEVER DRAWN, AND ITS EMPTY STATES ANSWERED FAILED READS (line 32007)
+
+- L32009: A CLASS THAT NO RULE OUTRANKS IS A COLOUR NOBODY SEES — `app/test/the_markets_tab_prints_what_it_read.test.js`, `app/test/the_markets_tab_reads_on_a_phone.smoke.test.js`

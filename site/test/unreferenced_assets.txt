@@ -5,7 +5,7 @@
 # tree. Pinned by site/test/payload_budget.test.js, which fails on a NEW
 # entry and equally on a STALE one.
 #
-# Total: 20.5 MB across 22 files.
+# Total: 20.0 MB across 21 files.
 # The site itself loads in ~58 KB — none of this is on the critical path.
 #
 # THE DECISION, AND WHY IT IS NOT "DELETE THEM"
@@ -37,12 +37,21 @@
 # If the operator disagrees, recovery is exact and one command per file:
 #     git show 6645bab:website/qr_bot.png > website/qr_bot.png
 #
+# THE OPERATOR DID, FOR ONE FILE. On 11 Dec 2026 the owner asked for the
+# "Paper Mode" graphic to come off the website, and website/paper_card.png was
+# that graphic (the homepage's own copy, app/public/paper_card.webp, went in
+# #828). It is deleted, not listed: the "22 basenames" above is the count when
+# the search was run. app/test/the_paper_mode_graphic_is_not_published.test.js
+# keys on the image's bytes, so a copy under any name fails it. Recovery, if
+# ever wanted, is its blob:
+#     git cat-file -p 59b245d1886178cd5268b376f7d224cfd25f0484 > website/paper_card.png
+#
 # Several of these will also never be referenced BY DESIGN, and reading the
-# list as 22 mistakes gets that wrong. The header images are sized for
+# list as 21 mistakes gets that wrong. The header images are sized for
 # uploading to other platforms — mule_page_header_1600x600 and
 # website_header_2400x800 are dimensions, not filenames — so the copy that
 # matters lives on those platforms and this is the source. The infographics
-# (13 MB of the 20.5) are deck material. A future "cleanup" should know that
+# (13 MB of the 20.0) are deck material. A future "cleanup" should know that
 # before treating the list as a to-do.
 website/audit_card.png   # 0.45 MB
 website/backtest_card.png   # 0.50 MB
@@ -60,7 +69,6 @@ website/infographic_system_architecture.png   # 1.65 MB
 website/judge_mode_card.png   # 0.51 MB
 website/mcp_card.png   # 0.51 MB
 website/mule_page_header_1600x600.jpg   # 0.23 MB
-website/paper_card.png   # 0.56 MB
 website/qr_bot.png   # 0.57 MB
 website/risk_engine_card.png   # 0.51 MB
 website/scan-elite-2.jpg   # 0.35 MB
