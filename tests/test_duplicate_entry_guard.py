@@ -38,6 +38,10 @@ class _FakeEngine:
     # check runs, unless a test gives it one.
     _self_admitted_practice = RuneClawEngine._self_admitted_practice
     confirm_is_practice = RuneClawEngine.confirm_is_practice
+    # Asked by confirm_is_practice on a live engine (LIVE_ADMIN_ONLY). This
+    # stand-in has no `_is_operator_user`, and the real reading answers an
+    # identity it cannot read as "not an operator", as before.
+    live_admin_only_refuses = RuneClawEngine.live_admin_only_refuses
     _practice_book_symbols = RuneClawEngine._practice_book_symbols
     # Whose paper book an unattended confirm opens on (live turned off):
     # the real readings, so this stand-in cannot forget the next one.
