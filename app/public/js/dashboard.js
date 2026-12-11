@@ -7162,10 +7162,12 @@
         const r = await fetchJSON('/api/controls/venues', {
           method: 'POST', body: { venues },
         });
-        // The route answers `pending`, never `live`, and so does this.
+        // The route answers `pending`, never `live`, and so does this. A
+        // refusal is read by its sentence (`detail`) where the route gives
+        // one: the admin-only 403's `error` is a code, `admin_only`.
         msg.textContent = r.ok
           ? T('venue.queued', 'Queued — the bot applies it within a minute.')
-          : (r.data?.error || T('venue.failed', 'Failed.'));
+          : (r.data?.detail || r.data?.error || T('venue.failed', 'Failed.'));
         if (r.ok) showView('account');
       }
       if (e.target.id === 'ctlStop') {
