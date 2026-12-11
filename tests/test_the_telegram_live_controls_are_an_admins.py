@@ -245,3 +245,17 @@ def test_every_live_trading_command_is_admin_gated():
     assert open_ == {}, f"live-trading commands a member can run: {open_}"
     # The other arm: the census can tell a member's command from an admin's.
     assert [c for c in MEMBER_COMMANDS if guards[c][0] is True] == []
+
+
+def test_a_config_without_the_rule_is_in_force(monkeypatch):
+    """The rule's default is ON: a config that does not carry the field (a
+    stand-in, an older build) is not a measurement that members may trade
+    live. The real CONFIG always carries it, so only a planted one reaches
+    the default."""
+    import bot.config
+    from bot.utils import live_admin_only
+    monkeypatch.setattr(bot.config, "CONFIG", SimpleNamespace())
+    assert live_admin_only.rule_in_force() is True
+    assert live_admin_only.refuses(None, UID) is True
+    monkeypatch.setattr(bot.config, "CONFIG", SimpleNamespace(live_admin_only=False))
+    assert live_admin_only.refuses(None, UID) is False
