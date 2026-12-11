@@ -207,7 +207,8 @@ class TestPauseRequiresPaperMode:
         assert acks[0]["paused"] is False
         # Leaving paper is a live-trading control: a member's row is refused,
         # and under LIVE_ADMIN_ONLY their confirms are paper either way.
-        s = _FakeStore(); s.paused = True
+        s = _FakeStore()
+        s.paused = True
         acks = ctl.process_pending_controls([_row(paused=0)], s)
         assert s.calls == [] and acks[0]["paused"] is True
         assert acks[0]["paused_rejected"] == "admin_only"
