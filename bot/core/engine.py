@@ -7371,6 +7371,10 @@ class RuneClawEngine:
         # manual Telegram /scan (a different, simpler scanner) — it never saw
         # what the autonomous engine actually generates and trades on.
         if _synced_ideas:
+            # The board's LONG trend gate reads its 4h trend first (nothing
+            # when it is off, the default; it publishes, it places nothing).
+            from bot.core import board_trend_gate
+            await board_trend_gate.prepare(self, _synced_ideas)
             self._publish_engine_ideas(_synced_ideas)
 
         from bot.config import RUNTIME
@@ -10958,6 +10962,8 @@ class RuneClawEngine:
                       action="force_scan_publish", result="NOT_PUBLISHED",
                       data={"ideas": [i.id for i in registered], "why": unpublished_why})
         elif registered:
+            from bot.core import board_trend_gate
+            await board_trend_gate.prepare(self, registered)
             self._publish_engine_ideas(registered)
 
         # Auto-confirm through the tick's own selection and the tick's own loop.

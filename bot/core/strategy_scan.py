@@ -195,8 +195,9 @@ async def read_bars(exchange: Any, symbols: list[str], need: int,
     return rows, unread
 
 
-async def read_trends(exchange: Any, symbols: list[str],
-                      now_ms: int) -> tuple[dict[str, Optional[str]], dict[str, str]]:
+async def read_trends(exchange: Any, symbols: list[str], now_ms: int, *,
+                      timeout_s: float = SCAN_TIMEOUT_S,
+                      ) -> tuple[dict[str, Optional[str]], dict[str, str]]:
     """Each market's 4h trend at ``now_ms`` as the v2.1 recipe reads it, and
     the markets whose 4h candles could not be read.
 
@@ -206,7 +207,9 @@ async def read_trends(exchange: Any, symbols: list[str],
     newest candle or two equal averages are None, never a side. A fetch that
     raises or times out is unread, named by its exception class, never its
     message. The backtest reads the same trend off its own 1h bars
-    (`BacktestEngine._trend_4h_side`).
+    (`BacktestEngine._trend_4h_side`). ``timeout_s`` bounds the whole read;
+    the board's LONG trend gate (`board_trend_gate.prepare`) asks for less
+    than the scan door does, because a publish waits on it.
     """
     from bot.core.v21 import recipe
     from bot.core.v21.feed import read_series
@@ -232,7 +235,7 @@ async def read_trends(exchange: Any, symbols: list[str],
     tasks = {sym: asyncio.ensure_future(one(sym)) for sym in symbols}
     if not tasks:
         return sides, unread
-    _done, pending = await asyncio.wait(tasks.values(), timeout=SCAN_TIMEOUT_S)
+    _done, pending = await asyncio.wait(tasks.values(), timeout=timeout_s)
     for task in pending:
         task.cancel()
     if pending:

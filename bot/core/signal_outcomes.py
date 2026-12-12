@@ -198,6 +198,17 @@ def market_for(symbol: object) -> Optional[str]:
     return None
 
 
+#: The two directions a call is made in, in the order a card prints them.
+DIRECTIONS = ("LONG", "SHORT")
+
+
+def call_direction(row: dict) -> Optional[str]:
+    """``LONG`` or ``SHORT``, as either producer writes it (``LONG``,
+    ``Direction.LONG``), or None when the row names neither."""
+    d = str(row.get("direction", "")).split(".")[-1].upper()
+    return d if d in DIRECTIONS else None
+
+
 @dataclass(frozen=True)
 class Resolution:
     """What one signal did, as far as the bars say."""
@@ -214,8 +225,8 @@ class Resolution:
 
 def _levels(row: dict):
     """(long, entry, stop, target) or None when they do not describe a trade."""
-    d = str(row.get("direction", "")).split(".")[-1].upper()
-    if d not in ("LONG", "SHORT"):
+    d = call_direction(row)
+    if d is None:
         return None
     e, s, t = (_f(row.get(k)) for k in ("entry_price", "stop_loss", "take_profit"))
     if e is None or s is None or t is None or e <= 0 or s <= 0 or t <= 0:
@@ -392,8 +403,8 @@ def call_market(row: dict) -> Optional[tuple[str, str]]:
     from bot.core.symbol_form import normalize_symbol
 
     m = market_for(row.get("symbol"))
-    d = str(row.get("direction", "")).split(".")[-1].upper()
-    if m is None or d not in ("LONG", "SHORT"):
+    d = call_direction(row)
+    if m is None or d is None:
         return None
     return normalize_symbol(m), d
 
@@ -801,6 +812,37 @@ def mark_outcomes_synced(sent: dict, path=None) -> int:
 #: The per-pair counts a summary carries, in the order a card prints them.
 SUMMARY_COUNTS = ("calls", "target", "stop", "other", "open", "unknown")
 
+#: A UTC day, for one call per symbol, direction and day.
+DAY_MS = 86_400_000
+
+
+def _tally() -> dict:
+    """An empty count: every word at zero, and an R sum with its own count."""
+    return {**{k: 0 for k in SUMMARY_COUNTS}, "r_sum": 0.0, "r_n": 0}
+
+
+def _count(p: dict, v: dict) -> None:
+    """Count one ledger entry into ``p``: its word, and its R when it is
+    scored and finite. The one reading of a word for every figure a summary
+    carries, so a pair, a direction and a day cannot count a word apart."""
+    p["calls"] += 1
+    st = v.get("status")
+    if st == TARGET:
+        p["target"] += 1
+    elif st == STOP:
+        p["stop"] += 1
+    elif st in TERMINAL:
+        p["other"] += 1
+    elif st in PENDING:
+        p["open"] += 1
+    else:
+        p["unknown"] += 1
+    if st in SCORED:
+        r = _f(v.get("r"))
+        if r is not None:
+            p["r_sum"] += r
+            p["r_n"] += 1
+
 
 def ledger_summary(path=None) -> Optional[dict]:
     """What the ledger holds, per pair, for the cards that report the record.
@@ -820,47 +862,61 @@ def ledger_summary(path=None) -> Optional[dict]:
     covers travels with it (the oldest publication time on record, the keep
     period and the row cap), because the ledger prunes and a card that did not
     say so would read as the whole history.
+
+    ``directions`` counts each direction twice, with the same words. ``raw``
+    is every call. ``daily`` is one call per symbol, direction and UTC day:
+    the first published that day (the lower key on an exact tie), whatever
+    became of the others, so a setup re-published through the day counts once
+    and the call kept is never chosen by its result. The market is read as
+    ``call_market`` reads it, so ``BTC`` and ``BTC/USDT`` are one. A call
+    whose market or publication time does not read cannot be placed in a day:
+    it is in ``raw`` only, and counted as ``unplaced``. A call that names
+    neither direction is in neither, and counted as ``no_direction``, so the
+    two raw counts and it add up to the total.
     """
     got = read_json_store(path or ledger_path(), check=_check)
     if got.state == "unreadable":
         return None
     sigs = (got.data or {}).get("signals", {}) or {}
     pairs: dict[str, dict] = {}
+    directions: dict[str, dict[str, Any]] = {
+        d: {"raw": _tally(), "daily": _tally(), "unplaced": 0} for d in DIRECTIONS}
+    first: dict[tuple[str, str, int], tuple[int, str, dict]] = {}
+    no_direction = 0
     oldest: Optional[int] = None
     skipped = 0
-    for v in sigs.values():
+    for k, v in sigs.items():
         if not isinstance(v, dict):
             skipped += 1
             continue
         raw = v.get("row")
         row = raw if isinstance(raw, dict) else {}
         sym = str(row.get("symbol") or "").strip() or "?"
-        p = pairs.setdefault(sym, {**{k: 0 for k in SUMMARY_COUNTS}, "r_sum": 0.0, "r_n": 0})
-        p["calls"] += 1
-        st = v.get("status")
-        if st == TARGET:
-            p["target"] += 1
-        elif st == STOP:
-            p["stop"] += 1
-        elif st in TERMINAL:
-            p["other"] += 1
-        elif st in PENDING:
-            p["open"] += 1
-        else:
-            p["unknown"] += 1
-        if st in SCORED:
-            r = _f(v.get("r"))
-            if r is not None:
-                p["r_sum"] += r
-                p["r_n"] += 1
+        _count(pairs.setdefault(sym, _tally()), v)
         ms = parse_time_ms(row.get("created_at"))
         if ms is not None and (oldest is None or ms < oldest):
             oldest = ms
+        d = call_direction(row)
+        if d is None:
+            no_direction += 1
+            continue
+        _count(directions[d]["raw"], v)
+        cm = call_market(row)
+        if cm is None or ms is None:
+            directions[d]["unplaced"] += 1
+            continue
+        day = (cm[0], d, ms // DAY_MS)
+        kept = first.get(day)
+        if kept is None or (ms, str(k)) < kept[:2]:
+            first[day] = (ms, str(k), v)
+    for (_market, d, _day), (_ms, _key, v) in first.items():
+        _count(directions[d]["daily"], v)
     total: dict = {k: sum(p[k] for p in pairs.values()) for k in SUMMARY_COUNTS}
     total["r_sum"] = sum(p["r_sum"] for p in pairs.values())
     total["r_n"] = sum(p["r_n"] for p in pairs.values())
     return {"pairs": pairs, "total": total, "oldest_ms": oldest, "skipped": skipped,
-            "keep_resolved_s": KEEP_RESOLVED_S, "max_rows": MAX_ROWS}
+            "keep_resolved_s": KEEP_RESOLVED_S, "max_rows": MAX_ROWS,
+            "directions": directions, "no_direction": no_direction}
 
 
 def publish_signals(rows: Sequence[dict], sync_fn: Optional[Callable[[list], None]] = None,
@@ -873,8 +929,19 @@ def publish_signals(rows: Sequence[dict], sync_fn: Optional[Callable[[list], Non
     ledger could not say, every row is pushed as it always was and the answer
     is ``{}``: a re-offer counted twice is the recoverable mistake, and a call
     withheld on a guess is not.
+
+    With the board's LONG trend gate on (``bot.core.board_trend_gate``, off by
+    default), a LONG row whose market's 4h trend is down is neither recorded
+    nor pushed. A fault in the gate publishes every row, as an unread trend
+    does.
     """
     rows = [r for r in rows or () if isinstance(r, dict)]
+    try:
+        from bot.core.board_trend_gate import apply as _trend_gate
+        rows = _trend_gate(rows)
+    except Exception as exc:  # noqa: BLE001 -- a gate fault must never cost the push
+        logger.warning("board trend gate failed (%s); every row is published",
+                       type(exc).__name__)
     if not rows:
         return {}
     got: Optional[Recorded] = None

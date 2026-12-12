@@ -30,6 +30,10 @@ BASIS = ("Each call is walked on hourly candles from when it was published: its 
          "target scores its own reward÷risk in R, its stop scores −1R, gross of "
          "fees (a call has no size). OTH ended with no R: not filled, an "
          "ambiguous bar, no exit within 7 days, or unscorable. OPN is pending.")
+DIRECTION_BASIS = ("By direction: raw counts every call; 1/day keeps one call per "
+                   "symbol, direction and UTC day, the first published that day "
+                   "whatever became of the rest, so a setup re-published through "
+                   "the day counts once.")
 
 _HEAD = f" {'PAIR':<9}{'CALL':>5}{'T':>4}{'S':>4}{'OTH':>4}{'OPN':>4}{'HIT':>5}{'AVG R':>7}"
 
@@ -48,6 +52,38 @@ def hit_text(target: int, stop: int) -> str:
 def avg_r_text(r_sum: float, r_n: int) -> str:
     """The mean R over the calls that carry one, or a dash over none."""
     return "—" if r_n <= 0 else f"{r_sum / r_n:+.2f}"
+
+
+def tally_text(p: dict) -> str:
+    """One count in words: its calls, the levels reached, the mean R with its
+    denominator, the calls that ended with no R and those still pending."""
+    return (f"{p['calls']} call(s) · {p['target']} target / {p['stop']} stop "
+            f"(hit {hit_text(p['target'], p['stop'])} of the {p['target'] + p['stop']} "
+            f"that reached a level) · avg R {avg_r_text(p['r_sum'], p['r_n'])} over "
+            f"{p['r_n']} · {p['other']} ended with no R · {p['open']} pending")
+
+
+def _direction_lines(summary: dict) -> list[str]:
+    """Each direction raw and one call a day (``ledger_summary``'s
+    ``directions``), and the calls in neither. No line for a summary that
+    carries no split."""
+    dirs = summary.get("directions")
+    if not isinstance(dirs, dict):
+        return []
+    lines = []
+    for d in ("LONG", "SHORT"):
+        x = dirs.get(d)
+        if not isinstance(x, dict):
+            continue
+        lines.append(f"{d} raw: {tally_text(x['raw'])}")
+        lines.append(f"{d} 1/day: {tally_text(x['daily'])}")
+        if x["unplaced"]:
+            lines.append(f"{x['unplaced']} {d} call(s) have no symbol and UTC day to "
+                         f"place them in: they are in {d} raw and not in {d} 1/day.")
+    if summary.get("no_direction"):
+        lines.append(f"{summary['no_direction']} call(s) name neither LONG nor SHORT "
+                     f"and are in neither direction.")
+    return lines
 
 
 def _row(label: str, p: dict) -> str:
@@ -110,11 +146,9 @@ def render(summary: Optional[dict], grouping: Optional[tuple] = None, *,
             lines.append("</pre>")
 
     t = summary["total"]
-    lines.append(html.escape(
-        f"All: {t['calls']} call(s) · {t['target']} target / {t['stop']} stop "
-        f"(hit {hit_text(t['target'], t['stop'])} of the {t['target'] + t['stop']} "
-        f"that reached a level) · avg R {avg_r_text(t['r_sum'], t['r_n'])} over "
-        f"{t['r_n']} · {t['other']} ended with no R · {t['open']} pending"))
+    lines.append(html.escape(f"All: {tally_text(t)}"))
+    by_direction = _direction_lines(summary)
+    lines.extend(html.escape(line) for line in by_direction)
     if t.get("unknown"):
         where = "in CALL and in no other column" if per_pair else "in the calls and in no other figure"
         lines.append(html.escape(
@@ -124,6 +158,8 @@ def render(summary: Optional[dict], grouping: Optional[tuple] = None, *,
         lines.append(skip_line)
     lines.append("")
     lines.append(f"<i>{html.escape(BASIS)}</i>")
+    if by_direction:
+        lines.append(f"<i>{html.escape(DIRECTION_BASIS)}</i>")
     lines.append(f"<i>{html.escape(_span(summary))}</i>")
     if not per_pair and note:
         lines.append(note)
