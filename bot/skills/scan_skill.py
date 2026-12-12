@@ -1368,6 +1368,28 @@ def _push_scan_to_dashboard(results: list[dict], engine=None, payload: dict | No
         log.warning("Dashboard scan push failed: %s", exc)
 
 
+async def _push_scan(results: list[dict], engine=None, payload: dict | None = None) -> None:
+    """`_push_scan_to_dashboard`, with the 4h trend the board's LONG trend
+    gate asks about read first (`board_trend_gate.prepare`).
+
+    The gate is off by default, and then this is the push and nothing else:
+    no payload is built here and no candle is read. On, the payload is built
+    here when the caller has none, so the push sends the object whose rows
+    the trend was read for. A failure to read is logged and the push goes
+    ahead; the gate publishes a LONG whose trend it could not read.
+    """
+    from bot.core import board_trend_gate
+    if board_trend_gate.gate_on():
+        try:
+            if payload is None:
+                payload = _build_scan_payload(results, engine)
+            await board_trend_gate.prepare(engine, _scan_signal_rows(payload))
+        except Exception as exc:  # noqa: BLE001 -- the push decides, and says, on its own
+            log.warning("Board trend read before the scan push skipped: %s",
+                        type(exc).__name__)
+    _push_scan_to_dashboard(results, engine, payload=payload)
+
+
 # ── Symbol universe ────────────────────────────────────────────────
 # No count in this banner on purpose. The bridge's twin of this list once
 # said 66 while holding 70; prose counts drift the first time a symbol is
@@ -1606,7 +1628,7 @@ async def website_scan(engine, top_n: int = 10) -> Optional[int]:
     if not readable:
         return None
     payload = _build_scan_payload(readable[:top_n], engine)
-    _push_scan_to_dashboard(readable, engine, payload=payload)
+    await _push_scan(readable, engine, payload=payload)
     return len(readable)
 
 
@@ -1863,7 +1885,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
 
     # Push scan data to website dashboard
     all_results = sorted((r for r in raw if r), key=lambda x: x["score"], reverse=True)
-    _push_scan_to_dashboard(all_results, engine, payload=_scan_payload)
+    await _push_scan(all_results, engine, payload=_scan_payload)
 
 
 async def _scan_filtered(update: Update, context: ContextTypes.DEFAULT_TYPE,
@@ -1896,7 +1918,7 @@ async def _scan_filtered(update: Update, context: ContextTypes.DEFAULT_TYPE,
 
     # Push all scan results (not just filtered) to dashboard
     all_results = sorted((r for r in raw if r is not None), key=lambda x: x["score"], reverse=True)
-    _push_scan_to_dashboard(all_results, engine)
+    await _push_scan(all_results, engine)
 
 
 async def _scan_single(update: Update, context: ContextTypes.DEFAULT_TYPE,
