@@ -94,7 +94,7 @@ def _chart(sig: Dict[str, Any]) -> Dict[str, Any]:
         return round((float(p) - entry) / unit, 4)
 
     def x(ts: int) -> float:
-        return round((ts - first) / step, 4)
+        return round(float(ts - first) / step, 4)
 
     vmax = max(float(row[5]) for row in rows)
     bars = []

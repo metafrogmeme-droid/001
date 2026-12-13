@@ -202,7 +202,7 @@
     "postmortem": "kapanmış tek bir işlemin otopsisi — /postmortem [SEMBOL veya işlem kimliği]",
     "incidentpack": "bir adres ve zaman penceresi için salt okunur olay paketi, test ağı, yalnızca yönetici",
     "sigdecode": "bir imza isteğini kamu sinyallerine çöz, bir hüküm değil",
-    "chartpatterns": "grafik formasyonu sinyalleri kâğıt kartlar olarak — /chartpatterns BTC, /chartpatterns alerts on; hiçbir şey yerleştirmez, varsayılan olarak kapalı"
+    "chartpatterns": "grafik formasyonu sinyalleri kâğıt kartlar olarak — /chartpatterns <symbol>, /chartpatterns alerts on; hiçbir şey yerleştirmez, varsayılan olarak kapalı"
   },
   "menu": {
     "start": "Kaydolun ve durumu görün",

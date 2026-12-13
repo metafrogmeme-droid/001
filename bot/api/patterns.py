@@ -69,7 +69,7 @@ async def patterns_feed() -> Any:
     }
     if reading.state != OK:
         out["message"] = (_MESSAGES.get(reading.state)
-                          or f"feed unreadable: refused by rule {reading.reason}")
+                          or f"feed unreadable ({reading.reason}), so no cards are shown")
         return out
     rows = sorted((s for s in reading.signals if s["status"] == "open"),
                   key=lambda s: s["decision_close_ts"], reverse=True)[:MAX_CARDS]
@@ -109,7 +109,7 @@ async def patterns_scoreboard() -> Any:
         out["message"] = scoreboard.EMPTY_TEXT
         return out
     if res.state == INVALID:
-        out["message"] = f"paper results unreadable: refused by rule {res.reason}"
+        out["message"] = f"paper results unreadable ({res.reason})"
         return out
     board = scoreboard.summarize(res.trades, gate_status=gate)
     out["rows"] = scoreboard.board_rows(board)

@@ -24,6 +24,7 @@ const path = require('node:path');
 
 const PC = require('../public/js/pattern-cards.js');
 const { codeOnly } = require('./helpers/code_only');
+const { fnText } = require('./helpers/fn_slice');
 
 const FIX = path.join(__dirname, '..', '..', 'tests', 'fixtures', 'patterns');
 const FEED = JSON.parse(fs.readFileSync(path.join(FIX, 'web_feed.json'), 'utf8'));
@@ -115,7 +116,7 @@ test('absent, stale and refused feeds are sentences with no cards', () => {
   const cases = [
     [{ state: 'absent', message: 'no signals yet' }, 'Pattern feed: no signals yet.'],
     [{ state: 'stale', message: 'feed stale: the newest file is more than nine hours old, so no cards are shown' }, /^Pattern feed: feed stale/],
-    [{ state: 'invalid', reason: 'no_prices', message: 'feed unreadable: refused by rule no_prices' }, /refused by rule no_prices/],
+    [{ state: 'invalid', reason: 'no_prices', message: 'feed unreadable (no_prices), so no cards are shown' }, /^Pattern feed: feed unreadable \(no_prices\)/],
     [{ state: 'ok', cards: [], message: 'no open signals right now' }, 'Pattern feed: no open signals right now.'],
   ];
   for (const [feed, want] of cases) {
@@ -178,9 +179,8 @@ test('the scoreboard prints the payload\'s figures, with n beside each, and labe
 test('no result figure is written into the page code', () => {
   const src = codeOnly(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'pattern-cards.js'), 'utf8'));
   const dash = codeOnly(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'dashboard.js'), 'utf8'));
-  const start = dash.indexOf('async function renderPatterns()');
-  assert.ok(start > 0);
-  const body = dash.slice(start, dash.indexOf('async function renderLab()', start));
+  const body = fnText(dash, 'renderPatterns');
+  assert.ok(body.includes('RCPatternCards'), 'the slice is the tab renderer');
   // A percentage, an R multiple, an n= count, or "x of y": the four shapes a result takes.
   const RESULT = /\d+(\.\d+)?\s*%|[+\u2212-]\d+(\.\d+)?R\b|\bn=\d|\b\d+ of \d+\b/;
   for (const [name, code] of [['pattern-cards.js', src], ['renderPatterns', body]]) {

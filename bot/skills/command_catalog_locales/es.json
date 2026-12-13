@@ -202,7 +202,7 @@
     "postmortem": "autopsia de una operación cerrada — /postmortem [SÍMBOLO o id de la operación]",
     "incidentpack": "paquete de incidente de solo lectura para una dirección y una ventana, red de prueba, solo administrador",
     "sigdecode": "decodificar una solicitud de firma en señales públicas, no un veredicto",
-    "chartpatterns": "señales de patrones de gráfico como tarjetas en papel — /chartpatterns BTC, /chartpatterns alerts on; no coloca nada, desactivado por defecto"
+    "chartpatterns": "señales de patrones de gráfico como tarjetas en papel — /chartpatterns <symbol>, /chartpatterns alerts on; no coloca nada, desactivado por defecto"
   },
   "menu": {
     "start": "Regístrate y mira cómo están las cosas",

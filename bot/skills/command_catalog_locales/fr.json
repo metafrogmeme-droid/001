@@ -202,7 +202,7 @@
     "postmortem": "autopsie d'un trade clôturé — /postmortem [SYMBOLE ou id du trade]",
     "incidentpack": "dossier d'incident en lecture seule pour une adresse et une fenêtre, réseau de test, réservé à l'administrateur",
     "sigdecode": "décoder une demande de signature en signaux publics, pas un verdict",
-    "chartpatterns": "signaux de figures chartistes en cartes papier — /chartpatterns BTC, /chartpatterns alerts on ; ne place rien, désactivé par défaut"
+    "chartpatterns": "signaux de figures chartistes en cartes papier — /chartpatterns <symbol>, /chartpatterns alerts on ; ne place rien, désactivé par défaut"
   },
   "menu": {
     "start": "S'inscrire et voir où en sont les choses",

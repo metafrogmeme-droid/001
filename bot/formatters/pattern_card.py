@@ -224,12 +224,12 @@ class _Draw(card_theme.Draw):
         self.d.text((x * S, baseline * S), text, fill=fill, font=f, anchor="ls")
 
     def text_right(self, right: float, baseline: float, text: str, fill, f) -> float:
-        w = f.getlength(text) / S
+        w = float(f.getlength(text)) / S
         self.text_at(right - w, baseline, text, fill, f)
         return w
 
     def text_center(self, cx: float, baseline: float, text: str, fill, f) -> float:
-        w = f.getlength(text) / S
+        w = float(f.getlength(text)) / S
         self.text_at(cx - w / 2, baseline, text, fill, f)
         return w
 
@@ -261,7 +261,7 @@ def _gradient(size: Tuple[int, int], c0, c1, angle: str = "180"):
         t = Image.linear_gradient("L").resize((w, h))
     # Interpolate in premultiplied space, as CSS does: a faint bright stop
     # mixed with a dense dark one must not pass through a bright mid-tone.
-    a0, a1 = c0[3] / 255.0, c1[3] / 255.0
+    a0, a1 = float(c0[3]) / 255.0, float(c1[3]) / 255.0
 
     def alpha_at(v: int) -> float:
         k = v / 255.0
@@ -417,15 +417,16 @@ def _owl(img, x: float, y: float, size: float, ring_inset: float) -> None:
     rr = size / 2 + ring_inset
     _glow(img, (cx - rr, cy - rr, cx + rr, cy + rr), rr, CYAN, .35, 14)
     px = int(round(size * S))
-    owl = _OWL_CACHE.get(px)
-    if owl is None:
+    if px not in _OWL_CACHE:
+        loaded = None
         try:
             with Image.open(OWL_PATH) as src:
-                owl = src.convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
+                loaded = src.convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
         except (OSError, ValueError):
-            owl = False
-        _OWL_CACHE[px] = owl
-    if owl:
+            loaded = None   # no owl file: the ring is drawn without it
+        _OWL_CACHE[px] = loaded
+    owl = _OWL_CACHE[px]
+    if owl is not None:
         halo = owl.getchannel("A").filter(ImageFilter.GaussianBlur(7 * S)).point(lambda v: int(v * .35))
         hl = Image.new("RGBA", owl.size, CYAN + (255,))
         hl.putalpha(halo)
@@ -447,7 +448,7 @@ def _baseline_for_center(f, cy: float, text: str = "H") -> float:
     """The baseline that centres capitals of ``f`` on ``cy``."""
     try:
         _x0, top, _x1, bottom = f.getbbox(text, anchor="ls")
-        return cy - (top + bottom) / 2 / S
+        return cy - float(top + bottom) / 2 / S
     except Exception:
         return cy + _ascent(f) / 3
 
@@ -457,7 +458,7 @@ def _badge(img, d: _Draw, right: float, cy: float, text: str, size: float, pad_x
     """A pill badge right-aligned at ``right``, centred on ``cy``; its width."""
     f = face("chakra-semibold", size, .16)
     label = text.upper()
-    w = f.getlength(label) / S + 2 * pad_x
+    w = float(f.getlength(label)) / S + 2 * pad_x
     h = size * 1.25 + 2 * pad_y
     box = (right - w, cy - h / 2, right, cy + h / 2)
     if paper:
@@ -575,7 +576,7 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
     barW = (o["frac"] * (plotR - padL)) / (xb + .5)
 
     def cx(x: float) -> float:
-        return padL + (x + .5) * barW
+        return float(padL + (x + .5) * barW)
 
     xbC = cx(xb)
     bodyW = max(4.0, barW * .58)
@@ -594,7 +595,7 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
     sc = (plotBot - plotTop) / (hi - lo)
 
     def Y(v: float) -> float:
-        return plotTop + (hi - v) * sc
+        return float(plotTop + (hi - v) * sc)
 
     # grid
     g = 46
@@ -656,7 +657,8 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
     cf = face("chakra-semibold", o["callFont"], o["callLs"] / o["callFont"])
     t.text_at(xbC + 18, ey - 12 if long_ else ey + 26, call, CYAN_SOFT, cf)
     # level chips, with the design's collision avoidance
-    items = [{"y": Y(tp), "text": f"TP{i + 1} {card['levels']['targets'][i]}", "k": "tp"} for i, tp in enumerate(tps)]
+    items: List[Dict[str, Any]] = [
+        {"y": Y(tp), "text": f"TP{i + 1} {card['levels']['targets'][i]}", "k": "tp"} for i, tp in enumerate(tps)]
     items += [{"y": Y(E), "text": "ENTRY " + card["levels"]["entry"], "k": "e"},
               {"y": Y(Sv), "text": "STOP " + card["levels"]["stop"], "k": "st"}]
     items.sort(key=lambda it: it["y"])

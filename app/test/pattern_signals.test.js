@@ -243,3 +243,87 @@ test('the route is mounted under optionalAuth and a rate limit, and reaches only
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(codeOnly(server), /app\.use\('\/api\/chartpatterns', require\('\.\/routes\/chart_patterns'\)\)/);
 });
+
+// --- live arming is left alone -------------------------------------------------
+//
+// Every piece of website code this feature adds, read with comments stripped.
+// It names no live switch, no arming door and no key, reads no environment
+// variable but its own flag and the bridge's address, requires nothing but
+// what a GET relay needs, and the card code asks the network for nothing.
+
+const APP = path.join(__dirname, '..');
+const { fnText } = require('./helpers/fn_slice');
+
+function marked(file) {
+  const src = fs.readFileSync(path.join(APP, file), 'utf8');
+  const a = src.indexOf('// --- Pattern signals begin ---');
+  const b = src.indexOf('// --- Pattern signals end ---');
+  assert.ok(a >= 0 && b > a, `${file}: the Pattern signals block is not where it was`);
+  assert.equal(src.indexOf('// --- Pattern signals begin ---', a + 1), -1, `${file}: two Pattern signals blocks`);
+  return src.slice(a, b);
+}
+
+function websiteSources() {
+  const read = (f) => fs.readFileSync(path.join(APP, f), 'utf8');
+  return [
+    ['routes/chart_patterns.js', read('routes/chart_patterns.js')],
+    ['lib/pattern_signals_flag.js', read('lib/pattern_signals_flag.js')],
+    ['public/js/pattern-cards.js', read('public/js/pattern-cards.js')],
+    ['dashboard.js renderPatterns', fnText(read('public/js/dashboard.js'), 'renderPatterns')],
+    ['admin_preview.js block', marked('lib/admin_preview.js')],
+    ['server.js block', marked('server.js')],
+  ].map(([name, src]) => [name, codeOnly(src)]);
+}
+
+const LIVE_NAMES = /LIVE_ADMIN_ONLY|ADMIN_V21|AUTO_CONFIRM|WEB3_LIVE|LIVE_EXEC|ALLOW_MAINNET|mainnet_guard|eligibility|PRIVATE_KEY|privateKey|HYPERLIQUID|BITGET|signTransaction|sendRawTransaction|\bwallet\b|\bsecret\b/i;
+const NETWORK = /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|\bimport\(/;
+
+/** Every rule a piece of website code breaks, by name. */
+function websiteViolations(name, code) {
+  const out = [];
+  const live = code.match(new RegExp(LIVE_NAMES.source, 'gi')) || [];
+  for (const m of live) out.push(`name:${m}`);
+  const env = [...code.matchAll(/process\.env\.([A-Za-z0-9_]+)|process\.env\[([^\]]+)\]/g)].map((m) => m[1] || m[2]);
+  const envOk = name === 'routes/chart_patterns.js' ? ['BOT_API_URL'] : [];
+  for (const e of env) if (!envOk.includes(e)) out.push(`env:${e}`);
+  // The tab asks for its data through the page's own fetchJSON (the two GETs
+  // above); the card code itself asks the network for nothing.
+  if (name === 'public/js/pattern-cards.js' && NETWORK.test(code)) out.push('network');
+  if (name === 'routes/chart_patterns.js') {
+    const reqs = [...code.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]).sort();
+    const ok = ['../auth', '../lib/admin_preview', '../lib/pattern_signals_flag', '../lib/rate_limit', 'express', 'http', 'https'];
+    for (const r of reqs) if (!ok.includes(r)) out.push(`require:${r}`);
+  }
+  return out;
+}
+
+test('the website code names no live switch, reads no env but its own, and the card code asks the network for nothing', () => {
+  const sources = websiteSources();
+  assert.equal(sources.length, 6);
+  for (const [name, code] of sources) {
+    assert.ok(code.length > 40, `${name} came out empty`);
+    assert.deepEqual(websiteViolations(name, code), [], name);
+  }
+  // The one flag the website reads is read through the flag module, by name.
+  const flagSrc = sources.find(([n]) => n === 'lib/pattern_signals_flag.js')[1];
+  assert.match(flagSrc, /const FLAG = 'PATTERN_SIGNALS_ENABLED';/);
+  assert.match(flagSrc, /src\[FLAG\]/);
+});
+
+test('each website rule catches a planted violation', () => {
+  const cases = [
+    ['routes/chart_patterns.js', "if (process.env.LIVE_ADMIN_ONLY) {}", 'name:LIVE_ADMIN_ONLY'],
+    ['routes/chart_patterns.js', "const k = process.env.JWT_SECRET;", 'env:JWT_SECRET'],
+    ['lib/pattern_signals_flag.js', "const u = process.env.BOT_API_URL;", 'env:BOT_API_URL'],
+    ['routes/chart_patterns.js', "const v = require('../lib/v21_trade');", 'require:../lib/v21_trade'],
+    ['public/js/pattern-cards.js', "fetch('/api/x')", 'network'],
+    ['public/js/pattern-cards.js', "new WebSocket(u)", 'network'],
+    ['dashboard.js renderPatterns', "if (admin.ADMIN_V21_TRADE_LIVE) {}", 'name:ADMIN_V21'],
+    ['admin_preview.js block', "READERS.X = (env) => env.AUTO_CONFIRM_LIVE_ENABLED;", 'name:AUTO_CONFIRM'],
+    ['server.js block', "app.use('/x', require('./routes/eligibility'));", 'name:eligibility'],
+  ];
+  for (const [name, plant, rule] of cases) {
+    assert.ok(websiteViolations(name, codeOnly(plant)).includes(rule), `${name}: ${plant} -> ${rule}`);
+  }
+  assert.deepEqual(websiteViolations('routes/chart_patterns.js', codeOnly('// never reads LIVE_ADMIN_ONLY\nconst a = 1;')), []);
+});

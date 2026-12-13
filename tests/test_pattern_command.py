@@ -175,7 +175,7 @@ def test_an_unknown_coin_says_none(store, monkeypatch):
 @pytest.mark.parametrize("state,needle", [
     ("absent", "no signals yet"),
     ("stale", "feed stale"),
-    ("invalid", "refused by rule"),
+    ("invalid", "unreadable ("),
 ])
 def test_a_feed_that_is_not_ok_draws_no_card(store, monkeypatch, state, needle):
     monkeypatch.setenv("PATTERN_SIGNALS_ENABLED", "1")

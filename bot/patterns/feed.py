@@ -13,8 +13,8 @@ prose and ``tests/fixtures/patterns/*.schema.json`` its structural half.
 THREE OUTCOMES, NOT TWO. A missing file is ``absent`` ("no signals yet", "no
 results yet"): nothing has been written, which is a fact and not a failure.
 A file that does not meet the contract is ``invalid`` and is refused WHOLE:
-the reading carries no signal and no trade, and every surface says "feed
-unavailable". A valid feed older than :data:`STALE_AFTER_MS` is ``stale`` and
+the reading carries no signal and no trade, and every surface says the feed
+is unreadable and names the rule. A valid feed older than :data:`STALE_AFTER_MS` is ``stale`` and
 carries no signal either. A refusal names the rule and the field, never a
 value from the file.
 
@@ -182,7 +182,7 @@ def validate_signals(doc: Any, *, now_ms: int) -> Dict[str, Any]:
     Returns ``doc`` itself (never modified) once every rule holds.
     """
     _scan_order_words(doc, "signals")
-    _keys_ok(doc, SIGNALS_KEYS, "signals")
+    checked = _keys_ok(doc, SIGNALS_KEYS, "signals")
     v = doc["schema_version"]
     if not _is_int(v) or v != SCHEMA_VERSION:
         raise FeedRefused("schema_version", "signals.schema_version")
@@ -212,7 +212,7 @@ def validate_signals(doc: Any, *, now_ms: int) -> Dict[str, Any]:
         if sig["id"] in seen:
             raise FeedRefused("duplicate_id", f"signals[{i}].id")
         seen.add(sig["id"])
-    return doc
+    return checked
 
 
 def _check_gate(gate: Any, gen: int) -> None:

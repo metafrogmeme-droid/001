@@ -218,7 +218,7 @@ CALLBACK_PERMISSION: dict[str, str] = {
     # cannot run the command cannot press the button that stands for it.
     "onb:v21": "scan",
     "onb:alerts": "scan",
-    # A pattern card's "Alerts: on/off": `scan` is what `/patterns` asks at
+    # A pattern card's "Alerts: on/off": `scan` is what `/chartpatterns` asks at
     # its `@guard`. The branch applies PATTERN_SIGNALS_ENABLED and the admin
     # preview; the tap saves the chat's choice and places nothing.
     "patal:": "scan",

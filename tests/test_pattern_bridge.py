@@ -77,7 +77,7 @@ def test_the_feed_serves_open_cards_newest_first_without_prices(client):
 @pytest.mark.parametrize("state,needle", [
     ("absent", "no signals yet"),
     ("stale", "feed stale"),
-    ("invalid", "refused by rule"),
+    ("invalid", "feed unreadable ("),
 ])
 def test_a_feed_that_is_not_ok_has_a_state_and_no_cards(client, monkeypatch, state, needle):
     if state == "stale":

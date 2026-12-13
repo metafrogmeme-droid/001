@@ -202,7 +202,7 @@
     "postmortem": "تشريح صفقة مغلقة واحدة — /postmortem [الرمز أو معرّف الصفقة]",
     "incidentpack": "حزمة حادث للقراءة فقط لعنوان واحد ونافذة زمنية، شبكة اختبار، للمسؤول فقط",
     "sigdecode": "فك طلب توقيع إلى إشارات عامة، وليس حكما",
-    "chartpatterns": "إشارات أنماط الرسم البياني كبطاقات ورقية — /chartpatterns BTC، /chartpatterns alerts on؛ لا تضع أي أمر، معطّلة افتراضياً"
+    "chartpatterns": "إشارات أنماط الرسم البياني كبطاقات ورقية — /chartpatterns <symbol>، /chartpatterns alerts on؛ لا تضع أي أمر، معطّلة افتراضياً"
   },
   "menu": {
     "start": "سجّل واطّلع على الوضع الحالي",

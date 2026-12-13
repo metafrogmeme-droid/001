@@ -1,7 +1,7 @@
 """/chartpatterns — chart-pattern signals as paper cards. Paper only.
 
     /chartpatterns              the three newest open signals, a card each
-    /chartpatterns BTC          only that coin's pairs
+    /chartpatterns <symbol>     only that symbol's pairs
     /chartpatterns all          up to ten open signals, one line each
     /chartpatterns alerts on    a card in this chat when a new signal appears
     /chartpatterns alerts off   (at most five a day; off until a chat says on)
@@ -47,7 +47,7 @@ _BASE = re.compile(r"^[A-Z0-9]{2,20}$")
 HELP_TEXT = (
     "<b>/chartpatterns</b> — chart-pattern signals, paper only.\n\n"
     "/chartpatterns — the three newest open signals, a card each\n"
-    "/chartpatterns BTC — only that coin's pairs\n"
+    "/chartpatterns &lt;symbol&gt; — only that symbol's pairs\n"
     "/chartpatterns all — up to ten open signals, one line each\n"
     "/chartpatterns alerts on — a card in this chat when a new signal appears, at most five a day\n"
     "/chartpatterns alerts off — stop them\n\n"
@@ -95,7 +95,7 @@ def feed_problem(reading: feed.FeedReading) -> Optional[str]:
         return ("Pattern feed stale: the newest file is more than nine hours old, "
                 "so no cards are shown.")
     if reading.state == feed.INVALID:
-        return f"Pattern feed unreadable: refused by rule {reading.reason}."
+        return f"Pattern feed unreadable ({reading.reason}), so no cards are shown."
     return None
 
 
@@ -104,7 +104,7 @@ def scoreboard_line(store: feed.StoreReading) -> str:
     if res.state == feed.ABSENT:
         return f"Paper scoreboard: {scoreboard.EMPTY_TEXT}"
     if res.state != feed.OK:
-        return f"Paper scoreboard: unreadable, refused by rule {res.reason}"
+        return f"Paper scoreboard: unreadable ({res.reason})"
     board = scoreboard.summarize(res.trades, gate_status=store.feed.gate_status)
     return scoreboard.summary_line(board)
 
@@ -172,10 +172,11 @@ class PatternCommands:
             return
         base: Optional[str] = None
         if first and first != "all":
-            base = args[0].upper().split("/")[0]
-            if not _BASE.match(base):
+            asked = str(args[0]).upper().split("/")[0]
+            if not _BASE.match(asked):
                 await self._send(update, preview + "Unknown option. Try /chartpatterns help.")
                 return
+            base = asked
         store = feed.read_store()
         problem = feed_problem(store.feed)
         if problem is not None:
