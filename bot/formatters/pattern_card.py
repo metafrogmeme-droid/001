@@ -544,6 +544,25 @@ def _dashed(d, x0: float, x1: float, y: float, color, width: float, dash: Tuple[
         x = e + off
 
 
+def clear_of(x: float, w: float, baseline: float, size: float, box: Tuple[float, float, float, float],
+             lo: float, hi: float) -> float:
+    """The centre for a label ``w`` wide, centred on ``x`` at ``baseline``,
+    that does not overlap ``box`` (x0, y0, x1, y1).
+
+    Unchanged when it does not overlap; otherwise moved left or right,
+    whichever is the shorter move, and kept inside [lo, hi]. The web card
+    (``clearOf`` in app/public/js/pattern-cards.js) asks the same question.
+    """
+    top, bottom = baseline - size * 0.8, baseline + 2
+    x0, y0, x1, y1 = box
+    if bottom < y0 or top > y1 or x + w / 2 < x0 or x - w / 2 > x1:
+        return x
+    left = x0 - 6 - w / 2
+    right = x1 + 6 + w / 2
+    nx = left if x - left <= right - x else right
+    return min(max(nx, lo + w / 2), hi - w / 2)
+
+
 def _dashed_seg(d, a, b, color, width: float, dash: Tuple[float, float]) -> None:
     (xa, ya), (xb, yb) = a, b
     length = math.hypot(xb - xa, yb - ya)
@@ -642,11 +661,25 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
             _dashed_seg(d, a, b, _a(rgb, .6), 2.4, (5, 6))
         else:
             d.line([(a[0] * S, a[1] * S), (b[0] * S, b[1] * S)], fill=rgb + (255,), width=int(round(2.4 * S)))
+    # the volume caption's place, worked out before the pivot labels so that
+    # a label under a low is not drawn across it
+    base = H - 16
+    vt = card["volume"]["chart_text"]
+    vf = face("chakra", o["lblFont"] - 1, 1.3 / (o["lblFont"] - 1))
+    vtw = float(vf.getlength(vt)) / S
+    tall = 0.0
+    for i, b in enumerate(bars):
+        if xbC - barW - vtw - 6 < cx(i) < xbC - barW + 2:
+            tall = max(tall, b["v"] * o["volH"])
+    cap_base = base - max(22.0, tall + 8)
+    cap = (xbC - barW - vtw, cap_base - (o["lblFont"] - 1) * 0.8, xbC - barW, cap_base + 2)
     # pivot labels
     lf = face("chakra-semibold", o["lblFont"], 1.4 / o["lblFont"])
     for p in ch["pivots"]:
         dy = 22 if p["below"] else -12
-        t.text_center(cx(p["x"]), Y(p["y"]) + dy + 5, p["label"], LABEL_TEXT, lf)
+        yl = Y(p["y"]) + dy + 5
+        lx_ = clear_of(cx(p["x"]), float(lf.getlength(p["label"])) / S, yl, o["lblFont"], cap, padL, plotR)
+        t.text_center(lx_, yl, p["label"], LABEL_TEXT, lf)
     # breakout marker and callout
     ey = Y(E)
     d.ellipse([(xbC - 13) * S, (ey - 13) * S, (xbC + 13) * S, (ey + 13) * S], outline=_a(CYAN, .75), width=2 * S)
@@ -685,7 +718,6 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
                             fill=bg + (255,), outline=_a(stroke, .7), width=S)
         t.text_center(lx + lw / 2, it["cy"] + 6.5 * o["chipFont"] / 18, it["text"], fg, chip_f)
     # volume strip
-    base = H - 16
     d.line([(padL * S, base * S), (plotR * S, base * S)], fill=_a(CYAN, .18), width=S)
     confirmed = card["volume"]["confirmed"]
     for i, b in enumerate(bars):
@@ -694,14 +726,7 @@ def _chart(card: Dict[str, Any], layout: str, W: float, H: float):
         fill = _a(TEAL, 1) if hl else _a(DIM, .5)
         x = cx(i)
         d.rectangle([(x - bodyW / 2) * S, (base - h) * S, (x + bodyW / 2) * S, base * S], fill=fill)
-    vt = card["volume"]["chart_text"]
-    vf = face("chakra", o["lblFont"] - 1, 1.3 / (o["lblFont"] - 1))
-    vtw = vf.getlength(vt) / S
-    tall = 0.0
-    for i, b in enumerate(bars):
-        if xbC - barW - vtw - 6 < cx(i) < xbC - barW + 2:
-            tall = max(tall, b["v"] * o["volH"])
-    t.text_right(xbC - barW, base - max(22.0, tall + 8), vt, VOL_TEXT if confirmed else AMBER, vf)
+    t.text_right(xbC - barW, cap_base, vt, VOL_TEXT if confirmed else AMBER, vf)
     return img
 
 

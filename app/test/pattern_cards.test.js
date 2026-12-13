@@ -190,3 +190,47 @@ test('no result figure is written into the page code', () => {
   }
   assert.ok(RESULT.test('57%') && RESULT.test('+1.2R') && RESULT.test('n=30') && RESULT.test('17 of 30'), 'the scan can fail');
 });
+
+// --- a pivot label is never drawn across the volume caption -------------------
+// The same rule as the Telegram card (clear_of in bot/formatters/pattern_card.py).
+// The web cannot measure text under Node, so widths are the renderer's own
+// approximation, the one it decides with.
+
+test('clearOf moves a label only when it overlaps, and keeps it in the plot', () => {
+  const box = [100, 90, 200, 102];
+  assert.equal(PC.clearOf(150, 40, 70, 14, box, 0, 600), 150);
+  assert.equal(PC.clearOf(260, 40, 100, 14, box, 0, 600), 260);
+  assert.ok(PC.clearOf(120, 40, 100, 14, box, 0, 600) + 20 <= 94 + 1e-9);
+  assert.ok(PC.clearOf(190, 40, 100, 14, box, 0, 600) - 20 >= 206 - 1e-9);
+  assert.equal(PC.clearOf(120, 40, 100, 14, box, 90, 600), 110);
+});
+
+function chartTexts(svg) {
+  return [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"([^>]*)>([^<]*)<\/text>/g)].map((m) => {
+    const size = Number((/font-size="([\d.]+)"/.exec(m[3]) || [])[1]);
+    const ls = Number((/letter-spacing="([\d.]+)"/.exec(m[3]) || [0, 0])[1]);
+    const anchor = (/text-anchor="(\w+)"/.exec(m[3]) || [])[1] || 'start';
+    const text = m[4].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+    return { x: Number(m[1]), y: Number(m[2]), size, ls, anchor, text };
+  });
+}
+
+test('no pivot label crosses the volume caption, on any fixture card, in either layout', () => {
+  for (const card of FEED.cards) {
+    for (const layout of ['A', 'B']) {
+      const texts = chartTexts(PC.chartSvg(card, layout));
+      const cap = texts.find((t) => t.text === card.volume.chart_text);
+      assert.ok(cap && cap.anchor === 'end', `${card.id} ${layout}: no caption`);
+      const capW = cap.text.length * (cap.size * 0.62 + cap.ls);
+      const pivots = card.chart.pivots.map((p) => p.label);
+      const labels = texts.filter((t) => pivots.includes(t.text) && t.anchor === 'middle');
+      assert.equal(labels.length, pivots.length, `${card.id} ${layout}: a pivot label is missing`);
+      for (const l of labels) {
+        const w = l.text.length * (l.size * 0.62 + l.ls);
+        const apart = l.x + w / 2 < cap.x - capW || l.x - w / 2 > cap.x
+          || l.y + 2 < cap.y - cap.size * 0.8 || l.y - l.size * 0.8 > cap.y + 2;
+        assert.ok(apart, `${card.id} ${layout}: "${l.text}" crosses "${cap.text}"`);
+      }
+    }
+  }
+});

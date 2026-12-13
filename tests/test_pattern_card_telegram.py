@@ -300,3 +300,69 @@ def test_a_name_too_long_for_one_line_is_split_not_cut():
 def test_an_unknown_layout_is_refused():
     with pytest.raises(ValueError):
         pattern_card.render_pattern_card(_card(LONG_ID), layout="C")
+
+
+# ── a pivot label is never drawn across the volume caption ───────────────────
+
+def test_clear_of_moves_a_label_only_when_it_overlaps():
+    box = (100.0, 90.0, 200.0, 102.0)
+    # Clear of it, above or to the side: unchanged.
+    assert pattern_card.clear_of(150.0, 40.0, 70.0, 14, box, 0.0, 600.0) == 150.0
+    assert pattern_card.clear_of(260.0, 40.0, 100.0, 14, box, 0.0, 600.0) == 260.0
+    # Across its left half: moved left, past it with a margin.
+    x = pattern_card.clear_of(120.0, 40.0, 100.0, 14, box, 0.0, 600.0)
+    assert x + 20 <= 100 - 6 + 1e-9
+    # Across its right half: moved right.
+    x = pattern_card.clear_of(190.0, 40.0, 100.0, 14, box, 0.0, 600.0)
+    assert x - 20 >= 200 + 6 - 1e-9
+    # Never pushed out of the plot.
+    assert pattern_card.clear_of(120.0, 40.0, 100.0, 14, box, 90.0, 600.0) == 110.0
+
+
+def _texts_and_caption(card, layout, monkeypatch):
+    """Every centred label and the volume caption, as boxes, from one render."""
+    labels, caption = [], []
+    orig_center, orig_right = pattern_card._Draw.text_center, pattern_card._Draw.text_right
+
+    def center(self, cx, baseline, text, fill, f):
+        w = orig_center(self, cx, baseline, text, fill, f)
+        labels.append((text, cx - w / 2, cx + w / 2, baseline, f.size / pattern_card.S))
+        return w
+
+    def right(self, r, baseline, text, fill, f):
+        w = orig_right(self, r, baseline, text, fill, f)
+        if text == card["volume"]["chart_text"]:
+            caption.append((r - w, r, baseline, f.size / pattern_card.S))
+        return w
+
+    monkeypatch.setattr(pattern_card._Draw, "text_center", center)
+    monkeypatch.setattr(pattern_card._Draw, "text_right", right)
+    pattern_card.render_pattern_card(card, layout)
+    return labels, caption
+
+
+@pytest.mark.parametrize("layout", ["A", "B"])
+@pytest.mark.parametrize("sid", [s["id"] for s in _signals()])
+def test_no_pivot_label_crosses_the_volume_caption(sid, layout, monkeypatch):
+    card = view.card_view(_sig(sid), gate_status="pending", trades=[], results_state="absent")
+    labels, caption = _texts_and_caption(card, layout, monkeypatch)
+    assert len(caption) == 1, caption
+    cx0, cx1, cb, cs = caption[0]
+    pivots = {p["label"] for p in _sig(sid)["pivots"]}
+    drawn_pivots = [lb for lb in labels if lb[0] in pivots]
+    assert {lb[0] for lb in drawn_pivots} == pivots
+    for text, x0, x1, b, size in drawn_pivots:
+        apart = x1 < cx0 or x0 > cx1 or b + 2 < cb - cs * 0.8 or b - size * 0.8 > cb + 2
+        assert apart, (text, (x0, x1, b), (cx0, cx1, cb))
+
+
+def test_the_ict_fixture_is_the_case_that_needed_the_move(monkeypatch):
+    # The fixture must be able to produce the collision: without the move, the
+    # ICT card's "LIQUIDITY GRAB" sits on the caption in layout A.
+    monkeypatch.setattr(pattern_card, "clear_of", lambda x, *a, **k: x)
+    card = view.card_view(_sig("pat-20261213T0400Z-btc-ict"), gate_status="pending", trades=[],
+                          results_state="absent")
+    labels, caption = _texts_and_caption(card, "A", monkeypatch)
+    cx0, cx1, cb, cs = caption[0]
+    lg = next(lb for lb in labels if lb[0] == "LIQUIDITY GRAB")
+    assert not (lg[2] < cx0 or lg[1] > cx1 or lg[3] + 2 < cb - cs * 0.8 or lg[3] - lg[4] * 0.8 > cb + 2)

@@ -52,6 +52,24 @@
     return 'pc' + String(card.id || 'x').replace(/[^A-Za-z0-9]/g, '').slice(-24) + layout;
   }
 
+  /**
+   * The centre for a label `w` wide, centred on `x` at `baseline`, that does
+   * not overlap `box` [x0, y0, x1, y1]: unchanged when it does not, else moved
+   * left or right, whichever is the shorter move, and kept inside [lo, hi].
+   * The Telegram card (`clear_of` in bot/formatters/pattern_card.py) asks the
+   * same question.
+   */
+  function clearOf(x, w, baseline, size, box, lo, hi) {
+    const top = baseline - size * 0.8;
+    const bottom = baseline + 2;
+    const [x0, y0, x1, y1] = box;
+    if (bottom < y0 || top > y1 || x + w / 2 < x0 || x - w / 2 > x1) return x;
+    const left = x0 - 6 - w / 2;
+    const right = x1 + 6 + w / 2;
+    const nx = x - left <= right - x ? left : right;
+    return Math.min(Math.max(nx, lo + w / 2), hi - w / 2);
+  }
+
   /* ---------- the chart, in R from entry (a port of the design's chartSVG) ---------- */
   function chartSvg(card, layout) {
     const o = CHART_OPTS[layout];
@@ -108,11 +126,23 @@
       const d = l.style === 'dash' ? ' stroke-dasharray="5 6" stroke-opacity=".6"' : '';
       out.push(`<line x1="${r2(cx(l.a[0]))}" y1="${r2(Y(l.a[1]))}" x2="${r2(cx(l.b[0]))}" y2="${r2(Y(l.b[1]))}" stroke="${TONES[l.tone] || TONES.cyan}" stroke-width="2.4"${d}/>`);
     });
+    // the volume caption's place, worked out before the pivot labels so that
+    // a label under a low is not drawn across it
+    const base = H - 16;
+    const vt = card.volume.chart_text;
+    const vtw = vt.length * ((o.lblFont - 1) * 0.62 + 1.3);
+    let tall = 0;
+    bars.forEach((b, x) => { if (cx(x) > xbC - barW - vtw - 6 && cx(x) < xbC - barW + 2) tall = Math.max(tall, b.v * o.volH); });
+    const capBase = base - Math.max(22, tall + 8);
+    const cap = [xbC - barW - vtw, capBase - (o.lblFont - 1) * 0.8, xbC - barW, capBase + 2];
     // pivot labels
     const lbl = `font-family="Chakra Petch, sans-serif" font-weight="600" font-size="${o.lblFont}" letter-spacing="1.4"`;
     ch.pivots.forEach((p) => {
       const dy = p.below ? 22 : -12;
-      out.push(`<text x="${r2(cx(p.x))}" y="${r2(Y(p.y) + dy + 5)}" text-anchor="middle" ${lbl} fill="#bfe9f2" ${T(p.label)}</text>`);
+      const yl = Y(p.y) + dy + 5;
+      const pw = String(p.label).length * (o.lblFont * 0.62 + 1.4);
+      const px = clearOf(cx(p.x), pw, yl, o.lblFont, cap, padL, plotR);
+      out.push(`<text x="${r2(px)}" y="${r2(yl)}" text-anchor="middle" ${lbl} fill="#bfe9f2" ${T(p.label)}</text>`);
     });
     // breakout marker and callout
     const ey = Y(E);
@@ -142,7 +172,6 @@
       out.push(`<text x="${r2(lx + lw / 2)}" y="${r2(it.cy + 6.5 * o.chipFont / 18)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="600" font-size="${o.chipFont}" fill="${c[2]}" ${T(it.text)}</text>`);
     });
     // volume strip: only the breakout bar is lit, and only when volume confirmed it
-    const base = H - 16;
     const confirmed = card.volume.confirmed === true;
     out.push(`<line x1="${padL}" x2="${r2(plotR)}" y1="${base}" y2="${base}" stroke="#3fe0f2" stroke-opacity=".18"/>`);
     bars.forEach((b, x) => {
@@ -150,11 +179,7 @@
       const h = Math.max(3, b.v * o.volH);
       out.push(`<rect x="${r2(cx(x) - bodyW / 2)}" y="${r2(base - h)}" width="${r2(bodyW)}" height="${r2(h)}" fill="${lit ? '#2dd4bf' : '#5f7c8c'}" fill-opacity="${lit ? 1 : 0.5}"/>`);
     });
-    const vt = card.volume.chart_text;
-    const vtw = vt.length * ((o.lblFont - 1) * 0.62 + 1.3);
-    let tall = 0;
-    bars.forEach((b, x) => { if (cx(x) > xbC - barW - vtw - 6 && cx(x) < xbC - barW + 2) tall = Math.max(tall, b.v * o.volH); });
-    out.push(`<text x="${r2(xbC - barW)}" y="${r2(base - Math.max(22, tall + 8))}" text-anchor="end" font-family="Chakra Petch, sans-serif" font-size="${o.lblFont - 1}" letter-spacing="1.3" fill="${confirmed ? '#7ff0df' : '#f5c451'}" ${T(vt)}</text>`);
+    out.push(`<text x="${r2(xbC - barW)}" y="${r2(capBase)}" text-anchor="end" font-family="Chakra Petch, sans-serif" font-size="${o.lblFont - 1}" letter-spacing="1.3" fill="${confirmed ? '#7ff0df' : '#f5c451'}" ${T(vt)}</text>`);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
   }
 
@@ -462,7 +487,7 @@
 
   const api = {
     BREAKPOINT, SIZES, BANNER,
-    layoutFor, chartSvg, cardHtml, feedHtml, scoreboardHtml, unavailableHtml, isUnavailable, wire,
+    layoutFor, clearOf, chartSvg, cardHtml, feedHtml, scoreboardHtml, unavailableHtml, isUnavailable, wire,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RCPatternCards = api;

@@ -86,7 +86,9 @@ B square 1080×1080. Levels are in R: targets `+R`, stop `−1.0R`, entry `E`. N
 coin price is drawn. The badge is "PAPER SIGNAL — not a trade call"; the footer
 reads "RUNECLAW · PAPER SIGNAL · 4H CLOSE <UTC time>" and "Paper test · not
 financial advice"; the caption reads "DETECTED · <PATTERN> · <PAIR> <TF>". The
-chart is the signal's last closed candles (at most 40).
+chart is the signal's last closed candles (at most 40). A pivot label that would be
+drawn across the volume caption moves sideways until it clears it, the same way
+in both renderers.
 
 The hit-rate tile, from `results.json` only (`bot/patterns/scoreboard.py`):
 
@@ -108,6 +110,21 @@ they show the same strings. The fonts (Orbitron, Chakra Petch, JetBrains Mono,
 Inter) are vendored under the SIL Open Font License from google/fonts, with
 the licence texts beside them in `bot/formatters/fonts/` and
 `app/public/fonts/patterns/`.
+
+### Screenshots
+
+Rendered from the test fixtures (`tests/fixtures/patterns/`), not from a live
+feed: the pairs, levels and times are fixture values. The web shots are the
+Patterns tab against the bridge's recorded answers for that fixture; in the
+full-page phone shot the fixed bottom bar and chat button are hidden, because a
+full-page capture paints them mid-page.
+
+| Telegram, layout A | Telegram, layout B |
+|---|---|
+| ![layout A, long](assets/patterns/telegram-A-long.png) | ![layout B, long](assets/patterns/telegram-B-long.png) |
+| ![layout A, short](assets/patterns/telegram-A-short.png) | ![layout B, short](assets/patterns/telegram-B-short.png) |
+
+Web: [desktop](assets/patterns/web-desktop.jpg), [phone](assets/patterns/web-phone.jpg).
 
 ## Telegram: `/chartpatterns`
 
