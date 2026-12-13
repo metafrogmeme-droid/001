@@ -42,6 +42,7 @@ from bot.api.auth_routes import auth_router
 from bot.utils.client_ip import client_ip
 from bot.web import ops_reads, telemetry_stream
 from bot.api.lab import lab_router
+from bot.api.patterns import patterns_router
 from bot.core.chart_patterns import scan_all_chart_patterns
 from bot.core.analyzer import _detect_candlestick_patterns
 from bot.utils.models import (
@@ -388,6 +389,10 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 # Strategy Lab: frozen-snapshot backtests for the web dashboard (bounded,
 # single-job, subprocess-isolated — see bot/api/lab.py).
 app.include_router(lab_router, tags=["lab"])
+# Pattern signals: the strategy lab's paper feed, read and checked, for the
+# website's Patterns tab. Two GETs, nothing writes (bot/api/patterns.py); the
+# website applies PATTERN_SIGNALS_ENABLED and the admin preview.
+app.include_router(patterns_router, tags=["patterns"])
 
 # ── Auth dependency for state-changing endpoints ────────────────
 _DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN", "")
