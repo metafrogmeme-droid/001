@@ -13,7 +13,13 @@ one that works:
   short list of helpers named below, each with its reason;
 * what they import transitively: never the engine, the executor, the
   credential store, the risk gate, the mainnet guard, the config that holds
-  the live flags, the exchange library, or the v2.1 order doors;
+  the live flags, the exchange library, or the v2.1 order doors. One helper
+  is a named boundary: the shared closed-candle read
+  (``bot.backtest.data_loader``) builds exchange clients in functions the
+  view never calls, and asks ``bot.config`` whether to drop a forming candle.
+  Its reach is measured at run time instead: one reading through a
+  candles-only stub, in a fresh interpreter, loads exactly the modules
+  pinned in :data:`A_READING_LOADS` and no other one on the list;
 * what they call: no method that places, changes or cancels an order, moves
   money or signs;
 * which environment variables they name: the view's own flag and the state
@@ -50,13 +56,34 @@ ALLOWED_OUTSIDE = {
     "bot.core.v21.bars": "the candle type, its parsing and the UTC bucket arithmetic",
     "bot.core.v21.indicators": "Wilder ATR, the UT Bot trail and the EMA, held to the live code",
     "bot.core.v21.recipe": "the 18 pairs, the 15m check and the two sides: one list, not two",
+    "bot.core.v21.feed": "read_series, the keyless closed-candle read with its catch-up, and the "
+                         "loop's timing (the 4h feed's own, so one read, not two)",
+    "bot.utils.json_store": "read_json_store, the three-state read of the stats file",
+    "bot.utils.paths": "state_path, where the stats file lives",
 }
+
+#: Helpers whose imports the static walk does not follow, each with why. Their
+#: reach is measured by running a reading (:data:`A_READING_LOADS`).
+BOUNDARY = {
+    "bot.backtest.data_loader": "fetch_closed_ohlcv, the paged closed-candle read every feed "
+                                "uses; its other functions build ccxt clients the view never "
+                                "asks for, and the forming-candle check reads bot.config",
+}
+
+#: The order-path modules one reading loads, exactly: the forming-candle check
+#: of the shared read asks ``CONFIG.analyzer`` (an analyzer setting, not a
+#: live flag), and importing the config loads its secrets vault. Nothing in
+#: either is called by the view. Pinned both ways: a new one fails, and one
+#: that stops loading must come off this list.
+A_READING_LOADS = frozenset({"bot.config", "bot.core.secrets_vault"})
 
 #: Never reachable from the view, directly or through anything it imports.
 ORDER_PATH = (
     "bot.core.engine",
     "bot.core.live_executor",
     "bot.core.exchange_credentials",
+    "bot.core.secrets_vault",
+    "bot.core.venues",
     "bot.core.v21_open",
     "bot.core.v21_receipts",
     "bot.core.v21_trade",
@@ -174,11 +201,11 @@ def _parents(name: str) -> list[str]:
     return [".".join(parts[:i]) for i in range(1, len(parts))]
 
 
-def closure(start: str) -> set[str]:
+def closure(start: str, stop: frozenset[str] = frozenset()) -> set[str]:
     """Every repository module ``start`` imports, transitively, its packages included.
 
     Modules outside the repository (the standard library, third parties) are
-    in the result by name and not followed.
+    in the result by name and not followed; nor are the modules in ``stop``.
     """
     seen: set[str] = set()
     todo = [start, *_parents(start)]
@@ -190,7 +217,7 @@ def closure(start: str) -> set[str]:
             continue
         seen.add(name)
         path = module_path(name)
-        if path is None:
+        if path is None or name in stop:
             continue
         found = imported_modules(path.read_text(encoding="utf-8"), name,
                                  is_package=path.name == "__init__.py")
@@ -290,9 +317,59 @@ def test_the_order_path_list_names_real_modules():
 
 def test_nothing_the_view_imports_reaches_the_order_path():
     for name in VIEW_MODULES:
-        reached = closure(name)
+        reached = closure(name, stop=frozenset(BOUNDARY))
         hit = sorted(door for door in ORDER_PATH if reaches(reached, door))
         assert not hit, f"{name} reaches {hit}"
+
+
+def test_the_signal_core_reaches_nothing_even_through_the_boundary():
+    """Everything but the feed: no boundary, every import followed. (The
+    package's own name stands for all its modules, the feed among them; its
+    ``__init__`` imports nothing.)"""
+    init = module_path(PACKAGE_NAME)
+    assert init is not None
+    assert imported_modules(init.read_text(encoding="utf-8"), PACKAGE_NAME, is_package=True) == set()
+    for path in files_of(PACKAGE_NAME):
+        name = module_name(path)
+        if name in (PACKAGE_NAME, f"{PACKAGE_NAME}.feed"):
+            continue
+        hit = sorted(door for door in ORDER_PATH if reaches(closure(name), door))
+        assert not hit, f"{name} reaches {hit}"
+
+
+def test_the_boundary_is_only_reached_through_the_feed():
+    for path in files_of(PACKAGE_NAME):
+        name = module_name(path)
+        if name in (PACKAGE_NAME, f"{PACKAGE_NAME}.feed"):
+            continue
+        reached = closure(name, stop=frozenset(BOUNDARY))
+        assert not any(reaches(reached, b) for b in BOUNDARY), name
+
+
+def test_a_reading_loads_only_the_pinned_modules_of_the_order_path(tmp_path):
+    """The runtime truth for the boundary: drive one reading of all 18 pairs
+    through a candles-only stub in a fresh interpreter, then list what loaded."""
+    missing = str(tmp_path / "none.json")
+    script = (
+        "import asyncio, json, sys\n"
+        "from pathlib import Path\n"
+        "from tests.test_v21_90m_feed import CandleOnlyExchange, getter, NOW\n"
+        "from bot.core.v21_90m import feed\n"
+        "async def go():\n"
+        "    return await feed.refresh_feed90(feed.Feed90State(), getter(CandleOnlyExchange(NOW)),\n"
+        f"                                     now_ms=NOW, stats_path=Path({missing!r}))\n"
+        "snap = asyncio.run(go())\n"
+        "print(json.dumps({'read': snap['counts']['read'], 'modules': sorted(sys.modules)}))\n"
+    )
+    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(REPO), "PYTHONDONTWRITEBYTECODE": "1",
+           "HOME": str(tmp_path)}
+    out = subprocess.run([sys.executable, "-c", script], cwd=REPO, env=env,
+                         capture_output=True, text=True, timeout=300, check=True)
+    result = json.loads(out.stdout.strip().splitlines()[-1])
+    assert result["read"] == 18
+    loaded = set(result["modules"])
+    hit = {door for door in ORDER_PATH if reaches(loaded, door)}
+    assert hit == A_READING_LOADS, sorted(hit)
 
 
 def test_a_fresh_interpreter_loads_none_of_the_order_path():

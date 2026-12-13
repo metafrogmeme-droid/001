@@ -1,0 +1,52 @@
+{
+ "schema_version": 1,
+ "_doc": "MEASURED windows verified by Dev Researcher on 13 Dec 2026 from files on the box. Use ONLY as a test fixture in 001 (mark it fixture); the real file is produced by Dev and delivered at deploy time with Patrick's yes. Sleeve = VPS2 shadow sleeve 'v21' (the 90m legacy sleeve). It is NOT the live recipe: no chop gate, 26 symbols (18 crypto + 8 non-crypto), 5x leverage, 12 USDT margin, 1000 USDT start equity.",
+ "sleeve": "v21 (90m shadow sleeve)",
+ "differences_from_live": [
+  "no chop gate (live 90m uses 0.15)",
+  "5x leverage (live crypto is 10x since 13 Dec)",
+  "includes 8 non-crypto pairs (live is close-only for those)"
+ ],
+ "as_of": "2026-12-11T08:03:00+01:00",
+ "windows": [
+  {
+   "id": "gate_window",
+   "label": "Shadow Arena gate window",
+   "from": "2026-11-27T09:11Z",
+   "to": "2026-12-10T04:45Z",
+   "basis": "mark_to_market",
+   "closed_trades": 768,
+   "profit_factor": 1.0234,
+   "net_return_pct": 3.5577,
+   "max_drawdown_pct": -6.5949,
+   "verdict": "PASS",
+   "source": "trade-analysis-2026-12-10/board.json (official scoreboard)"
+  },
+  {
+   "id": "realized_to_11dec_crypto",
+   "label": "Realized, crypto pairs only, to 11 Dec 04:16Z",
+   "from": "2026-11-27T09:45Z",
+   "to": "2026-12-11T04:16Z",
+   "basis": "realized",
+   "closed_trades": 673,
+   "profit_factor": 1.0499,
+   "net_return_pct": 1.3,
+   "max_drawdown_pct": -6.82,
+   "verdict": null,
+   "source": "recomputed by Dev from trade-analysis-2026-12-11/sleeves/v21.jsonl (unofficial)"
+  },
+  {
+   "id": "since_8dec_crypto",
+   "label": "Realized, crypto pairs, since 8 Dec 06:00Z",
+   "from": "2026-12-08T06:00Z",
+   "to": "2026-12-11T04:16Z",
+   "basis": "realized",
+   "closed_trades": 167,
+   "profit_factor": 0.426,
+   "net_return_pct": -3.49,
+   "max_drawdown_pct": null,
+   "verdict": null,
+   "source": "recomputed by Dev from trade-analysis-2026-12-11/sleeves/v21.jsonl (unofficial)"
+  }
+ ]
+}

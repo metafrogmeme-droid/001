@@ -47,6 +47,7 @@ from .signal import (
     trend_bias,
     trend_multiplier,
 )
+from .stats import RECORD_KEYS
 
 SCHEMA_VERSION = 1
 STRATEGY = "v2.1 90m"
@@ -72,6 +73,7 @@ READ_ROW_KEYS = (
 UNREAD_ROW_KEYS = ("symbol", "base", "state", "reason", "detail")
 SNAPSHOT_KEYS = (
     "v", "strategy", "now_ms", "as_of_ms", "fresh_until_ms", "rows", "counts", "recipe", "charts",
+    "record",
 )
 CHART_KEYS = ("unit", "bars_r", "closed", "trail_r")
 
@@ -162,22 +164,29 @@ def snapshot_row(
         "fresh_until_ms": replay.fresh_until_ms,
         "since_ms": replay.since_ms,
         "trend": trend,
-        "trend_multiplier": _multiplier_text(trend_multiplier(reading.side, trend)),
+        # For the side the row shows, not the UT Bot's: a held or waiting
+        # change is not the position, and a card prints this beside the side.
+        "trend_multiplier": _multiplier_text(trend_multiplier(replay.side, trend)),
         "slope": _slope_text(reading.slope),
         "gate_holds": reading.gate_holds,
     }
     return row, _chart(reading)
 
 
-def assemble_snapshot(rows: Iterable[Mapping], charts: Mapping[str, Mapping], now_ms: int) -> dict:
-    """The snapshot for a reading made at ``now_ms``.
+def assemble_snapshot(
+    rows: Iterable[Mapping], charts: Mapping[str, Mapping], now_ms: int, record: Mapping,
+) -> dict:
+    """The snapshot for a reading made at ``now_ms``, with the shadow record beside it.
 
     Every pair of the recipe appears once, in the recipe's order. One that
     was not handed in is named unread; it is not left out. A row for a pair
     the recipe does not list, a second row for the same pair, a row with a
-    key that is not published, a state this code does not know, or a chart
-    for a pair with no read row raises ``ValueError``.
+    key that is not published, a state this code does not know, a chart for
+    a pair with no read row, or a record that is not the stats reader's
+    raises ``ValueError``.
     """
+    if set(record) != set(RECORD_KEYS):
+        raise ValueError("the record carries keys the snapshot does not publish")
     known = recipe.SYMBOLS
     by_symbol: dict[str, dict] = {}
     for row in rows:
@@ -222,6 +231,7 @@ def assemble_snapshot(rows: Iterable[Mapping], charts: Mapping[str, Mapping], no
         "counts": {"symbols": len(ordered), "read": read, "unread": len(ordered) - read},
         "recipe": recipe.describe_recipe(),
         "charts": published,
+        "record": {key: record[key] for key in RECORD_KEYS},
     }
 
 

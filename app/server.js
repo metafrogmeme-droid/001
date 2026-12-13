@@ -458,6 +458,8 @@ app.use('/api/guardian/readiness', require('./routes/guardian_readiness'));
 app.use('/api/guardian/review', require('./routes/guardian_review'));
 app.use('/api/guardian', require('./routes/guardian'));
 app.use('/api/signals', signalsRouter);
+// The v2.1 90m view: read-only, behind V21_90M_VIEW_ENABLED (routes/v21_90m.js).
+app.use('/api/v21-90m', require('./routes/v21_90m'));
 // One signal's thesis. Query key, not a path segment: a symbol slash does
 // not survive a hop, and a signal id is allowed to carry one.
 app.use('/api/signal', require('./routes/signal_page'));

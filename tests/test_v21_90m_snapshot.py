@@ -48,6 +48,9 @@ from tests.v21_90m_candles import (
 
 D = Decimal
 BTC = "BTCUSDT"
+#: The record the stats reader gives with no file: pending, no numbers.
+PENDING = {"status": "pending", "reason": None, "as_of_ms": None, "sleeve": None,
+           "differences": [], "windows": [], "shown": []}
 #: Keys that would carry a price or an account's position. None may appear
 #: anywhere in a snapshot, at any depth.
 FORBIDDEN_KEYS = frozenset({
@@ -87,8 +90,9 @@ def test_a_read_row_says_what_the_ut_bot_reads_and_what_the_strategy_stands_on()
     assert row["bar_ts"] == T0 + 20 * BAR
     assert row["bar_closed"] is False
     assert row["trend"] == recipe.LONG
-    # The multiplier is the one the UT Bot's side would trade at: short, against a long trend.
-    assert row["trend_multiplier"] == "0.5"
+    # Every field of the row describes the side it shows: long, with a long
+    # trend. Not the held short's 0.5, which a card would print beside LONG.
+    assert row["trend_multiplier"] == "1.0"
     assert row["slope"] == "0.0000"
     assert row["gate_holds"] is True
     assert row["fresh_until_ms"] is None
@@ -188,7 +192,7 @@ def test_an_unread_trend_is_said_and_carries_no_multiplier():
 
 def test_every_pair_appears_once_in_the_recipes_order():
     row, chart = hand_row()
-    snap = assemble_snapshot([row], {BTC: chart}, HAND_NOW)
+    snap = assemble_snapshot([row], {BTC: chart}, HAND_NOW, PENDING)
     assert tuple(snap) == SNAPSHOT_KEYS
     assert [r["symbol"] for r in snap["rows"]] == list(recipe.SYMBOLS)
     others = [r for r in snap["rows"] if r["symbol"] != BTC]
@@ -202,7 +206,7 @@ def test_every_pair_appears_once_in_the_recipes_order():
 def test_one_unread_pair_does_not_blank_the_board():
     row, chart = hand_row()
     rows = [row, missing_row("ETHUSDT", "read_failed", "TimeoutError")]
-    snap = assemble_snapshot(rows, {BTC: chart}, HAND_NOW)
+    snap = assemble_snapshot(rows, {BTC: chart}, HAND_NOW, PENDING)
     by = {r["symbol"]: r for r in snap["rows"]}
     assert by[BTC]["state"] == "read"
     assert by["ETHUSDT"]["reason"] == "read_failed" and by["ETHUSDT"]["detail"] == "TimeoutError"
@@ -211,19 +215,21 @@ def test_one_unread_pair_does_not_blank_the_board():
 def test_the_snapshot_refuses_a_row_it_does_not_publish():
     row, chart = hand_row()
     with pytest.raises(ValueError):
-        assemble_snapshot([{**row, "close": "91"}], {}, HAND_NOW)
+        assemble_snapshot([{**row, "close": "91"}], {}, HAND_NOW, PENDING)
     with pytest.raises(ValueError):
-        assemble_snapshot([{**row, "symbol": "XAUUSDT"}], {}, HAND_NOW)
+        assemble_snapshot([{**row, "symbol": "XAUUSDT"}], {}, HAND_NOW, PENDING)
     with pytest.raises(ValueError):
-        assemble_snapshot([row, row], {}, HAND_NOW)
+        assemble_snapshot([row, row], {}, HAND_NOW, PENDING)
     with pytest.raises(ValueError):
-        assemble_snapshot([row], {"ETHUSDT": chart}, HAND_NOW)   # a chart with no read row
+        assemble_snapshot([row], {"ETHUSDT": chart}, HAND_NOW, PENDING)   # a chart with no read row
     with pytest.raises(ValueError):
-        assemble_snapshot([{**row, "signal_state": "open"}], {}, HAND_NOW)
+        assemble_snapshot([{**row, "signal_state": "open"}], {}, HAND_NOW, PENDING)
+    with pytest.raises(ValueError):
+        assemble_snapshot([row], {}, HAND_NOW, {**PENDING, "equity": "1000"})
 
 
 def test_a_snapshot_is_current_through_the_next_close_and_five_minutes():
-    snap = assemble_snapshot([], {}, HAND_NOW)
+    snap = assemble_snapshot([], {}, HAND_NOW, PENDING)
     assert snap["as_of_ms"] == HAND_NOW
     assert snap["fresh_until_ms"] == HAND_NOW + Q + 5 * recipe.MINUTE_MS
     assert snapshot_current_at(snap, snap["fresh_until_ms"]) is True
