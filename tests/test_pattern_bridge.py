@@ -19,12 +19,10 @@ import json
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
-fastapi = pytest.importorskip("fastapi")
-from fastapi import FastAPI  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from bot.api import patterns as bridge  # noqa: E402
+from bot.api import patterns as bridge
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "patterns"
 

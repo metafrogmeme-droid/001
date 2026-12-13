@@ -325,7 +325,7 @@
     if (!feed || typeof feed !== 'object' || Array.isArray(feed)) return unreadable('pattern feed');
     const lay = SIZES[layout] ? layout : 'B';
     const banner = previewBanner(feed);
-    if (feed.state === 'off') return sentence(typeof feed.message === 'string' ? feed.message : 'Pattern signals are not on yet', 'icon-clock');
+    if (feed.state === 'off') return sentence(typeof feed.message === 'string' ? feed.message : 'Pattern signals are not on yet', 'icon-info');
     if (feed.state === 'unavailable') return unavailableHtml(feed, 'pattern feed');
     if (feed.state === 'absent' || feed.state === 'stale' || feed.state === 'invalid') {
       if (typeof feed.message !== 'string') return banner + unreadable('pattern feed');
@@ -345,7 +345,7 @@
   function scoreboardHtml(board) {
     if (!board || typeof board !== 'object' || Array.isArray(board)) return unreadable('paper scoreboard');
     const banner = previewBanner(board);
-    if (board.state === 'off') return sentence(typeof board.message === 'string' ? board.message : 'Pattern signals are not on yet', 'icon-clock');
+    if (board.state === 'off') return sentence(typeof board.message === 'string' ? board.message : 'Pattern signals are not on yet', 'icon-info');
     if (board.state === 'unavailable') return unavailableHtml(board, 'paper scoreboard');
     const label = typeof board.label === 'string' && board.label ? board.label : 'Paper results';
     const head = `<p class="pcs-label" ${T(label)}</p>`;

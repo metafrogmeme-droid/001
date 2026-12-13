@@ -22,13 +22,11 @@ import re
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-PIL = pytest.importorskip("PIL")
-from PIL import Image  # noqa: E402
-
-from bot.formatters import pattern_card  # noqa: E402
-from bot.patterns import view  # noqa: E402
-from tests.png_text import drawn  # noqa: E402
+from bot.formatters import pattern_card
+from bot.patterns import view
+from tests.png_text import drawn
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "patterns"

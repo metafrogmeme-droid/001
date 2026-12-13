@@ -163,6 +163,14 @@ Not `/api/patterns`: that is Deep Scan's live read for one symbol. There is no
 POST, PUT, PATCH or DELETE, the route forwards nothing the caller sends, and
 the tab has no button, link or form on a card.
 
+The flag and the admin preview are applied by the website, not by the bridge.
+The bridge binds `127.0.0.1` unless `API_BRIDGE_HOST` says otherwise, and its
+two routes are recorded as reasoned exemptions in the `fastapi-route-auth` rule
+of `scripts/guard_lint.py`, the same way Deep Scan's `/patterns/{symbol}` is.
+A caller who reaches the bridge's port directly reads the paper feed whatever
+the flag says. That feed has levels in R, no account, no dollar amount and no
+caller input.
+
 ## What holds it
 
 | test | holds |
