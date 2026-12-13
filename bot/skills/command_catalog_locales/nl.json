@@ -201,7 +201,8 @@
     "arbpair": "een delta-neutraal fundingpaar op je gekoppelde beurzen bemeten — /arbpair BTC [usd]; een voorstel dat niets plaatst",
     "postmortem": "autopsie van één gesloten trade — /postmortem [SYMBOOL of trade-id]",
     "incidentpack": "alleen-lezen incidentpakket voor één adres en een tijdvenster, testnet, alleen voor de beheerder",
-    "sigdecode": "een handtekeningverzoek ontleden tot openbare signalen, geen oordeel"
+    "sigdecode": "een handtekeningverzoek ontleden tot openbare signalen, geen oordeel",
+    "chartpatterns": "grafiekpatroonsignalen als papieren kaarten — /chartpatterns BTC, /chartpatterns alerts on; plaatst niets, standaard uit"
   },
   "menu": {
     "start": "Registreer en zie hoe het ervoor staat",
@@ -237,6 +238,7 @@
     "flags": "🚩 Feature-flags en hun status",
     "gates": "🚦 Waarom signalen worden tegengehouden",
     "users": "👥 Gebruikers beheren",
-    "health": "🩺 Systeemgezondheid"
+    "health": "🩺 Systeemgezondheid",
+    "chartpatterns": "🧩 Patroonsignalen, alleen papier"
   }
 }

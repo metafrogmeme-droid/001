@@ -830,7 +830,10 @@ def test_the_telegram_card_would_be_a_mostly_false_answer_here():
     # group (8 Dec 2026: ordinary users paper trade, and there is no paper
     # Earn): a non-admin's /help no longer names them, so both left the
     # count and the fall-through alike.
-    assert (named, nothing, len(hits)) == (114, 105, 9), (named, nothing, hits)
+    # And again for /chartpatterns (13 Dec 2026): a bare "chartpatterns"
+    # reaches no rule, so the paper pattern feed is a command a caller types;
+    # the web's door to the same cards is the dashboard's Patterns tab.
+    assert (named, nothing, len(hits)) == (115, 106, 9), (named, nothing, hits)
     # The sharpest one: the universe sweep answered by a single-asset read.
     assert hits.get("scan") == "analyze_asset", hits
 

@@ -855,6 +855,22 @@ class AlertsMonitor:
         except Exception as exc:
             system_log.warning("v2.1 trade keeper did not start: %s", type(exc).__name__)
 
+        # Pattern signal alerts (bot/patterns/alerts.py): opt-in per chat, and
+        # nothing is sent while PATTERN_SIGNALS_ENABLED is off. Reads the feed
+        # the strategy lab writes; writes only its own choices file.
+        self._pattern_alert_task = None
+        try:
+            from bot.skills.pattern_commands import run_pattern_alerts
+
+            async def _pattern_card_to_chat(chat_id: str, png, caption: str, markup) -> bool:
+                landed = await _notify_chats([chat_id], "PATTERN_SIGNAL", caption,
+                                             photo=png, reply_markup=markup)
+                return bool(landed)
+
+            self._pattern_alert_task = asyncio.create_task(run_pattern_alerts(_pattern_card_to_chat))
+        except Exception as exc:
+            system_log.warning("pattern alerts did not start: %s", type(exc).__name__)
+
     async def stop_monitor(self) -> None:
         """Stop the proactive monitor."""
         self.monitor.stop()
@@ -880,6 +896,13 @@ class AlertsMonitor:
             keeper_task.cancel()
             try:
                 await keeper_task
+            except asyncio.CancelledError:
+                pass
+        pattern_task = getattr(self, "_pattern_alert_task", None)
+        if pattern_task is not None:
+            pattern_task.cancel()
+            try:
+                await pattern_task
             except asyncio.CancelledError:
                 pass
         extra = getattr(self, "_claw_watch_task", None)

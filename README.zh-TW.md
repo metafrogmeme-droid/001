@@ -519,6 +519,7 @@ python -m bot.main --mode scan
 | `/fullscan` | 完整掃描整個交易宇宙 |
 | `/v21` | 實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單） |
 | `/deepscan` | 含形態的深度掃描 |
+| `/chartpatterns` | 圖形型態訊號，以紙上卡片呈現 — /chartpatterns BTC、/chartpatterns alerts on；不下任何單，預設關閉 |
 | `/analyze` | 深入分析單一幣種 — /analyze SOL |
 | `/quant` | 統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h |
 | `/alpha` | 每日 alpha 洞察卡 |

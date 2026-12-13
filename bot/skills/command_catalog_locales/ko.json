@@ -201,7 +201,8 @@
     "arbpair": "연결된 거래소에서 델타 중립 펀딩 페어 규모 산정 — /arbpair BTC [usd]; 아무것도 주문하지 않는 제안",
     "postmortem": "청산된 거래 1건의 부검 — /postmortem [심볼 또는 거래 ID]",
     "incidentpack": "주소 하나와 시간 창의 읽기 전용 사건 묶음, 테스트넷, 관리자 전용",
-    "sigdecode": "서명 요청을 공개 신호로 해독한다. 판정이 아니다"
+    "sigdecode": "서명 요청을 공개 신호로 해독한다. 판정이 아니다",
+    "chartpatterns": "차트 패턴 신호를 페이퍼 카드로 — /chartpatterns BTC, /chartpatterns alerts on; 주문을 내지 않으며 기본값은 꺼짐"
   },
   "menu": {
     "start": "등록하고 현재 상황 보기",
@@ -237,6 +238,7 @@
     "flags": "🚩 기능 플래그와 상태",
     "gates": "🚦 시그널이 차단되는 이유",
     "users": "👥 사용자 관리",
-    "health": "🩺 시스템 상태"
+    "health": "🩺 시스템 상태",
+    "chartpatterns": "🧩 패턴 신호, 페이퍼 전용"
   }
 }

@@ -587,6 +587,7 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/fullscan` | full scan of the whole universe |
 | `/v21` | live v2.1 signals now — the board, /v21 BTC one market, /v21 recipe the rules; places nothing |
 | `/deepscan` | deep scan with chart + candle patterns |
+| `/chartpatterns` | chart-pattern signals as paper cards — /chartpatterns BTC, /chartpatterns alerts on; places nothing, off by default |
 | `/analyze` | deep-dive one coin — /analyze SOL |
 | `/quant` | statistical read — regime, volatility, Hurst, edge gate — /quant SOL 4h |
 | `/alpha` | daily alpha insight card |

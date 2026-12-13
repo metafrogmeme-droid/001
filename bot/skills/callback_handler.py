@@ -624,6 +624,13 @@ class CallbackHandler:
             await self._first_minute_alerts_tap(update)
             return
 
+        # ── Pattern signals: the card's "Alerts: on/off" button ──
+        # Gated above on `scan`, what /patterns asks; the branch applies the
+        # flag and the admin preview (`PatternCommands._pattern_alerts_tap`).
+        if data.startswith("patal:"):
+            await self._pattern_alerts_tap(update, data.split(":", 1)[1])
+            return
+
         # ── More, under /help: the whole reference ──
         if data == "help:more":
             await self._send_full_help(update)

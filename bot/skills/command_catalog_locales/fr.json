@@ -201,7 +201,8 @@
     "arbpair": "dimensionner une paire de funding delta-neutre sur tes plateformes liées — /arbpair BTC [usd] ; une proposition qui ne place rien",
     "postmortem": "autopsie d'un trade clôturé — /postmortem [SYMBOLE ou id du trade]",
     "incidentpack": "dossier d'incident en lecture seule pour une adresse et une fenêtre, réseau de test, réservé à l'administrateur",
-    "sigdecode": "décoder une demande de signature en signaux publics, pas un verdict"
+    "sigdecode": "décoder une demande de signature en signaux publics, pas un verdict",
+    "chartpatterns": "signaux de figures chartistes en cartes papier — /chartpatterns BTC, /chartpatterns alerts on ; ne place rien, désactivé par défaut"
   },
   "menu": {
     "start": "S'inscrire et voir où en sont les choses",
@@ -237,6 +238,7 @@
     "flags": "🚩 Flags de fonctionnalités et leur état",
     "gates": "🚦 Pourquoi les signaux sont filtrés",
     "users": "👥 Gérer les utilisateurs",
-    "health": "🩺 Santé du système"
+    "health": "🩺 Santé du système",
+    "chartpatterns": "🧩 Signaux de figures, papier uniquement"
   }
 }
