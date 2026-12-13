@@ -14,7 +14,8 @@ unmodified binary from the `google/fonts` repository (`main`, fetched
 13 Dec 2026): no subsetting, no conversion, no rename of the font itself.
 Orbitron carries the Reserved Font Name "Orbitron", which is one reason the
 file is shipped exactly as published. The same files are served to the
-website from `app/public/fonts/` so both surfaces draw the same glyphs.
+website from `app/public/fonts/patterns/` so both surfaces draw the same glyphs
+(`tests/test_pattern_card_parity.py` checks they are byte-identical).
 
 | file | family, version | upstream path | licence | sha256 |
 |---|---|---|---|---|

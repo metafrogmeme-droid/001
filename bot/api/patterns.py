@@ -1,11 +1,15 @@
 """The pattern feed for the website: two read-only routes on the bridge.
 
-    GET /patterns/feed        the open signals as card models, newest first
-    GET /patterns/scoreboard  the paper scoreboard, from results.json only
+    GET /chartpatterns/feed        the open signals as card models, newest first
+    GET /chartpatterns/scoreboard  the paper scoreboard, from results.json only
+
+Not ``/patterns/...``: ``GET /patterns/{symbol}`` on ``api_bridge.py`` is
+Deep Scan's live chart read for one symbol, and ``/patterns/feed`` would be
+that route's symbol ``FEED`` the day the registration order changed.
 
 Both read ``${RUNECLAW_STATE_DIR:-data}/patterns/`` through
 ``bot.patterns.feed`` (which validates it) and write nothing; there is no
-other method. The website reaches them through ``app/routes/patterns.js``,
+other method. The website reaches them through ``app/routes/chart_patterns.js``,
 which applies ``PATTERN_SIGNALS_ENABLED`` (the website's own copy of the
 flag) and the admin preview: the bridge is internal and decides neither.
 
@@ -45,7 +49,7 @@ def _unavailable(exc: Exception, extra: Dict[str, Any]) -> JSONResponse:
                         content={"state": "unavailable", "error": type(exc).__name__, **extra})
 
 
-@patterns_router.get("/patterns/feed")
+@patterns_router.get("/chartpatterns/feed")
 async def patterns_feed() -> Any:
     try:
         store = read_store()
@@ -81,7 +85,7 @@ async def patterns_feed() -> Any:
     return out
 
 
-@patterns_router.get("/patterns/scoreboard")
+@patterns_router.get("/chartpatterns/scoreboard")
 async def patterns_scoreboard() -> Any:
     try:
         store = read_store()

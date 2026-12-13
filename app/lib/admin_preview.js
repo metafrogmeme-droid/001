@@ -229,3 +229,9 @@ READERS.V21_RECEIPTS_ENABLED = function (env) {
   return require('./v21_receipts_flag').flagOn(env) === true;
 };
 // --- v2.1 receipts end ---
+// --- Pattern signals begin ---
+// Lazy: pattern_signals_flag does not require this module. Paper only.
+READERS.PATTERN_SIGNALS_ENABLED = function (env) {
+  return require('./pattern_signals_flag').flagOn(env) === true;
+};
+// --- Pattern signals end ---

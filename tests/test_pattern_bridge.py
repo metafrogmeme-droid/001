@@ -2,11 +2,11 @@
 
 What each test proves:
 
-* ``GET /patterns/feed`` serves the card models of the open signals, newest
+* ``GET /chartpatterns/feed`` serves the card models of the open signals, newest
   first, with the filter lists, and no coin price anywhere in the body;
 * an absent, stale or invalid feed is a state with a sentence and no cards,
   never an empty list that reads as "nothing happened";
-* ``GET /patterns/scoreboard`` is computed from results.json: "no results
+* ``GET /chartpatterns/scoreboard`` is computed from results.json: "no results
   yet" when there is none, counts and "too few trades to judge" under 30,
   a percentage and a mean with n beside them at 30, "Paper results · not
   yet validated" until the gate passes, and no dollar figure;
@@ -54,7 +54,7 @@ def _write(client, name, doc):
 
 def test_the_feed_serves_open_cards_newest_first_without_prices(client):
     _write(client, "signals.json", _doc())
-    r = client.get("/patterns/feed")
+    r = client.get("/chartpatterns/feed")
     assert r.status_code == 200
     body = r.json()
     assert body["state"] == "ok"
@@ -87,7 +87,7 @@ def test_a_feed_that_is_not_ok_has_a_state_and_no_cards(client, monkeypatch, sta
         doc = _doc()
         doc["signals"][0]["api_key"] = "x"
         _write(client, "signals.json", doc)
-    body = client.get("/patterns/feed").json()
+    body = client.get("/chartpatterns/feed").json()
     assert body["state"] == state
     assert needle in body["message"]
     assert body["cards"] == []
@@ -96,7 +96,7 @@ def test_a_feed_that_is_not_ok_has_a_state_and_no_cards(client, monkeypatch, sta
 
 def test_the_scoreboard_with_no_results_says_so(client):
     _write(client, "signals.json", _doc())
-    body = client.get("/patterns/scoreboard").json()
+    body = client.get("/chartpatterns/scoreboard").json()
     assert body["state"] == "absent"
     assert body["message"] == "no results yet"
     assert body["rows"] == []
@@ -105,7 +105,7 @@ def test_the_scoreboard_with_no_results_says_so(client):
 def test_the_scoreboard_under_thirty_shows_counts_not_a_rate(client):
     _write(client, "signals.json", _doc())
     _write(client, "results.json", _doc("results.valid.json"))
-    body = client.get("/patterns/scoreboard").json()
+    body = client.get("/chartpatterns/scoreboard").json()
     assert body["state"] == "ok"
     assert body["label"] == "Paper results · not yet validated"
     overall = body["rows"][0]
@@ -130,23 +130,23 @@ def test_the_scoreboard_at_thirty_prints_rate_mean_and_n_and_the_gate_label(clie
     doc = _doc()
     _write(client, "signals.json", doc)
     _write(client, "results.json", {"schema_version": 1, "trades": _trades(18, 12)})
-    body = client.get("/patterns/scoreboard").json()
+    body = client.get("/chartpatterns/scoreboard").json()
     row = body["rows"][0]
     assert (row["n"], row["hit_rate"], row["mean"]) == ("n=30", "60%", "+0.80R")
     assert body["label"] == "Paper results · not yet validated"
     doc["gate"] = {"status": "passed", "report_ref": "lab/reports/chart_ict/gate.md",
                    "checked_at": doc["generated_at"] - 1000}
     _write(client, "signals.json", doc)
-    body = client.get("/patterns/scoreboard").json()
+    body = client.get("/chartpatterns/scoreboard").json()
     assert body["label"] is None and body["validated"] is True
-    card = client.get("/patterns/feed").json()["cards"][0]
+    card = client.get("/chartpatterns/feed").json()["cards"][0]
     assert card["hit"]["text"] == "60% · n=30 paper trades"
 
 
 def test_nothing_writes(client):
     _write(client, "signals.json", _doc())
     before = {p.name: p.read_bytes() for p in client.store.iterdir()}
-    for path in ("/patterns/feed", "/patterns/scoreboard"):
+    for path in ("/chartpatterns/feed", "/chartpatterns/scoreboard"):
         assert client.post(path).status_code == 405
         assert client.put(path).status_code == 405
         assert client.delete(path).status_code == 405
@@ -162,7 +162,7 @@ def test_an_error_names_the_class_only(client, monkeypatch):
         raise RuntimeError("secret path /home/x")
 
     monkeypatch.setattr("bot.api.patterns.read_store", boom)
-    r = client.get("/patterns/feed")
+    r = client.get("/chartpatterns/feed")
     assert r.status_code == 503
     assert r.json() == {"state": "unavailable", "error": "RuntimeError", "cards": []}
     assert "secret" not in r.text

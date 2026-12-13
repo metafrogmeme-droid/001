@@ -390,8 +390,9 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 # single-job, subprocess-isolated — see bot/api/lab.py).
 app.include_router(lab_router, tags=["lab"])
 # Pattern signals: the strategy lab's paper feed, read and checked, for the
-# website's Patterns tab. Two GETs, nothing writes (bot/api/patterns.py); the
-# website applies PATTERN_SIGNALS_ENABLED and the admin preview.
+# website's Patterns tab. Two GETs under /chartpatterns/, nothing writes
+# (bot/api/patterns.py); the website applies PATTERN_SIGNALS_ENABLED and the
+# admin preview. /patterns/{symbol} below is Deep Scan's, a different thing.
 app.include_router(patterns_router, tags=["patterns"])
 
 # ── Auth dependency for state-changing endpoints ────────────────

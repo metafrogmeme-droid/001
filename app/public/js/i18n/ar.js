@@ -2557,6 +2557,7 @@
   ["nav.macro", "الاقتصاد الكلي"],
   ["nav.guardian", "Guardian"],
   ["nav.signals", "الإشارات"],
+  ["nav.patterns", "الأنماط"],
   ["nav.deepscan", "فحص عميق"],
   ["nav.feed", "البث المباشر"],
   ["nav.trade", "تداول"],

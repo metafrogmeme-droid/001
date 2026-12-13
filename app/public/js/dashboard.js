@@ -59,6 +59,7 @@
     { id: 'home',      label: 'Home',      icon: 'icon-home' },
     { id: 'chat',      label: 'AI Chat',   icon: 'icon-chat' },
     { id: 'signals',   label: 'Signals',   icon: 'icon-radar' },
+    { id: 'patterns',  label: 'Patterns',  icon: 'icon-radar' },
     { id: 'news',      label: 'News',      icon: 'icon-globe' },
     { id: 'trade',     label: 'Trade',     icon: 'icon-target' },
     { id: 'portfolio', label: 'Portfolio', icon: 'icon-chart' },
@@ -9108,6 +9109,54 @@
   }
 
   /* ═══════════════ Lab (Strategy Lab — frozen-snapshot backtests) ═══════ */
+  /* ═══════════════ Patterns (paper only) ═══════════════
+     The strategy lab's chart-pattern feed as PAPER signal cards. The card
+     model and every figure on it come from the bridge (GET
+     /api/chartpatterns/*); js/pattern-cards.js lays them out in the locked
+     design and decides nothing. There is no order, confirm, copy or follow
+     door here: the only controls are three filters. While
+     PATTERN_SIGNALS_ENABLED is off the route answers state 'off' with its
+     sentence, and an admin's answer carries the preview banner. */
+  async function renderPatterns() {
+    container.innerHTML = viewHead('Pattern signals · PAPER ONLY',
+      'Chart patterns from the strategy lab, shown as paper tests. Not a trade call.');
+    const PC = window.RCPatternCards;
+    if (!PC) {
+      container.insertAdjacentHTML('beforeend', `<section class="panel">${stateBlock({ icon: 'icon-offline', text: 'The pattern card script did not load. Reload the page to try again.' })}</section>`);
+      return;
+    }
+    container.insertAdjacentHTML('beforeend', `
+      <div class="stack">
+        <section class="panel" id="p-patfeed"><div id="c-patfeed"><div class="skel"></div><div class="skel"></div></div></section>
+        <section class="panel" id="p-patboard"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>Paper scoreboard</h2>
+          <div id="c-patboard"><div class="skel"></div></div></section>
+      </div>`);
+    const signal = renderAbort ? renderAbort.signal : undefined;
+    let feed = null;
+    await renderPanel(C('patfeed'), async () => {
+      const r = await fetchJSON('/api/chartpatterns/feed', { timeoutMs: 12000 });
+      // A named outage (the bridge down, slow, or answering garbage) is said
+      // with its class name; anything else unreadable throws to Retry.
+      if (PC.isUnavailable(r)) return PC.unavailableHtml(r.data, 'pattern feed');
+      mustRead(r);
+      feed = r.data;
+      return PC.feedHtml(feed, PC.layoutFor(window.innerWidth));
+    }, { timeoutMs: 14000 });
+    if (signal && signal.aborted) return;
+    PC.wire(C('patfeed'), feed, signal);
+    if (feed && feed.state === 'off') {
+      const board = document.getElementById('p-patboard');
+      if (board) board.hidden = true;
+      return;
+    }
+    await renderPanel(C('patboard'), async () => {
+      const r = await fetchJSON('/api/chartpatterns/scoreboard', { timeoutMs: 12000 });
+      if (PC.isUnavailable(r)) return PC.unavailableHtml(r.data, 'paper scoreboard');
+      mustRead(r);
+      return PC.scoreboardHtml(r.data);
+    }, { timeoutMs: 14000 });
+  }
+
   async function renderLab() {
     container.innerHTML = viewHead('Strategy Lab', 'Run the engine\'s honest backtester on frozen benchmark data');
     if (!LOGGED_IN) {
@@ -11165,7 +11214,7 @@
   /* ═══════════════ Boot ═══════════════ */
   const RENDER = { home: renderHome, chat: renderChat, hub: renderHub, markets: renderMarkets,
                    macro: renderMacro, guardian: renderGuardian,
-                   signals: renderSignals, deepscan: renderDeepScan, news: renderNews,
+                   signals: renderSignals, patterns: renderPatterns, deepscan: renderDeepScan, news: renderNews,
                    studio: renderContractStudio,
                    feed: renderFeed, trade: renderTrade, portfolio: renderPortfolio, tax: renderTax,
                    reputation: renderReputation, counterparty: renderCounterparty, worlds: renderWorlds, dapps: renderDapps,

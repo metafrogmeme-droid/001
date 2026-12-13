@@ -2,8 +2,9 @@
 
     python3 tests/fixtures/patterns/build_fixtures.py
 
-writes ``signals.valid.json`` and ``results.valid.json`` beside this file. The
-output is deterministic: the same bytes every run, so a diff in the fixtures
+writes ``signals.valid.json`` and ``results.valid.json`` beside this file, and
+``web_feed.json`` / ``web_scoreboard.json``: the bridge's answers for that store,
+which the website's Node tests read. The output is deterministic: the same bytes every run, so a diff in the fixtures
 is a diff in this builder.
 
 The files are in the shape the strategy-lab producer writes
@@ -238,9 +239,60 @@ def results_doc() -> dict:
     }
 
 
+#: The clock the web fixtures are read at: one minute after the feed was written.
+READ_AT = GENERATED_AT + 60_000
+
+
+def bridge_answers() -> Tuple[dict, dict]:
+    """What the bridge answers for this store at :data:`READ_AT`:
+    ``GET /chartpatterns/feed`` and ``GET /chartpatterns/scoreboard``.
+
+    Written to ``web_feed.json`` and ``web_scoreboard.json`` for the website's
+    tests, which cannot run the bridge; ``tests/test_pattern_card_parity.py``
+    asserts the committed files are still exactly these answers, so the two
+    cannot drift. The store is a temporary directory, never ``data/``."""
+    import asyncio
+    import os
+    import shutil
+    import sys
+    import tempfile
+
+    root = str(HERE.parents[2])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from bot.api import patterns as bridge
+    from bot.patterns import feed
+
+    tmp = tempfile.mkdtemp(prefix="pattern-fixtures-")
+    before = os.environ.get("RUNECLAW_STATE_DIR")
+    clock = feed._now_ms
+    try:
+        os.environ["RUNECLAW_STATE_DIR"] = tmp
+        store = Path(tmp) / "patterns"
+        store.mkdir()
+        (store / "signals.json").write_text(json.dumps(signals_doc()), encoding="utf-8")
+        (store / "results.json").write_text(json.dumps(results_doc()), encoding="utf-8")
+        feed._now_ms = lambda: READ_AT  # type: ignore[assignment]
+        return asyncio.run(bridge.patterns_feed()), asyncio.run(bridge.patterns_scoreboard())
+    finally:
+        feed._now_ms = clock  # type: ignore[assignment]
+        if before is None:
+            os.environ.pop("RUNECLAW_STATE_DIR", None)
+        else:
+            os.environ["RUNECLAW_STATE_DIR"] = before
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def dump(doc: dict) -> str:
+    return json.dumps(doc, indent=1, sort_keys=False, ensure_ascii=False) + "\n"
+
+
 def main() -> None:
     for name, doc in (("signals.valid.json", signals_doc()), ("results.valid.json", results_doc())):
         (HERE / name).write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n", encoding="utf-8")
+    web_feed, web_board = bridge_answers()
+    (HERE / "web_feed.json").write_text(dump(web_feed), encoding="utf-8")
+    (HERE / "web_scoreboard.json").write_text(dump(web_board), encoding="utf-8")
 
 
 if __name__ == "__main__":
