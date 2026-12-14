@@ -827,7 +827,7 @@ RULES: list[Rule] = [
     ),
     Rule(
         name="fastapi-route-auth",
-        files=["api_bridge.py", "bot/api/auth_routes.py", "bot/api/lab.py"],
+        files=["api_bridge.py", "bot/api/auth_routes.py", "bot/api/lab.py", "bot/api/patterns.py"],
         language="python",
         selector="fastapi-route",
         trigger=r".",
@@ -873,6 +873,13 @@ RULES: list[Rule] = [
             # balance 100..1e6, confidence 0..1). Reads no account.
             "lab.py:GET /lab/meta", "lab.py:POST /lab/run",
             "lab.py:GET /lab/status/{job_id}",
+            # bot/api/patterns.py — the strategy lab's PAPER chart-pattern feed
+            # and its paper scoreboard, read from data/patterns/. Levels in R, no
+            # account, no dollar amount, no caller input; GET only. The website
+            # relays them (app/routes/chart_patterns.js, optionalAuth and a rate
+            # limit) and applies PATTERN_SIGNALS_ENABLED and the admin preview
+            # there: the flag decides what the site shows, it guards no data.
+            "patterns.py:GET /chartpatterns/feed", "patterns.py:GET /chartpatterns/scoreboard",
         ],
         why=("A FastAPI route with no `require_dashboard_token` dependency. This app "
              "holds an engine over the bot's data and reads its account state, and "

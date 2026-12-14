@@ -74,6 +74,9 @@ ADMIN_EXTRA_MENU: List[Tuple[str, str]] = [
     ("gates", "🚦 Why signals are being gated"),
     ("users", "👥 Manage users"),
     ("health", "🩺 System health"),
+    # Here, in the operator's menu, while PATTERN_SIGNALS_ENABLED is off: the
+    # command answers everyone else "Pattern signals are not on yet".
+    ("chartpatterns", "🧩 Pattern signals, paper only"),
 ]
 
 
@@ -211,6 +214,7 @@ MENU_ZH: Dict[str, str] = {
     "parity": "📏 實盤與回測一致性報告",
     "sleeve": "📒 紙上策略袖：市場狀態、權重、相對 BTC 指數",
     "golive": "🔥 啟用實盤交易",
+    "chartpatterns": "🧩 圖形型態訊號，僅限紙上",
 }
 
 

@@ -451,6 +451,13 @@ app.use('/api/bot/sync', syncRouter);
 app.use('/api/market', marketRouter);
 app.use('/api/insight', insightRouter);
 app.use('/api/patterns', require('./routes/patterns'));
+// --- Pattern signals begin ---
+// The strategy lab's chart-pattern feed, PAPER ONLY: two GETs, no POST, no
+// order door. While PATTERN_SIGNALS_ENABLED is off everyone is told it is not
+// on yet and an admin sees a preview (routes/chart_patterns.js). Not
+// /api/patterns, which is Deep Scan's live read for one symbol (above).
+app.use('/api/chartpatterns', require('./routes/chart_patterns'));
+// --- Pattern signals end ---
 app.use('/api/macro', require('./routes/macro'));
 // Readiness composes several read-only signals; mount the specific path BEFORE
 // the /api/guardian prefix so it wins the match.

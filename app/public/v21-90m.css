@@ -1,12 +1,13 @@
 /* The v2.1 90m view (js/v21-90m-view.js): the board panel and the signal
-   card, in Marketing's locked RUNECLAW card look. The fonts are the bundle's
-   own OFL files, served from /fonts (licences beside them); nothing is
-   fetched from elsewhere. A browser loads a face only when text uses it, and
+   card, in Marketing's locked RUNECLAW card look. The fonts are the OFL files
+   the pattern card already serves from /fonts/patterns (licences beside
+   them, the same bytes the bot draws with); nothing is fetched from
+   elsewhere. A browser loads a face only when text uses it, and
    the panel stays hidden while the view is off. */
-@font-face{font-family:'Orbitron';src:url('/fonts/Orbitron-VariableFont_wght.ttf') format('truetype');font-weight:400 900;font-display:swap}
-@font-face{font-family:'Chakra Petch';src:url('/fonts/ChakraPetch-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
-@font-face{font-family:'Chakra Petch';src:url('/fonts/ChakraPetch-SemiBold.ttf') format('truetype');font-weight:600 700;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url('/fonts/JetBrainsMono-VariableFont_wght.ttf') format('truetype');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Orbitron';src:url('/fonts/patterns/Orbitron-VariableFont_wght.ttf') format('truetype');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url('/fonts/patterns/ChakraPetch-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url('/fonts/patterns/ChakraPetch-SemiBold.ttf') format('truetype');font-weight:600 700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('/fonts/patterns/JetBrainsMono-VariableFont_wght.ttf') format('truetype');font-weight:100 800;font-display:swap}
 
 #p-live90m{
   --rc-bg:#03070c; --rc-panel:#08141f;

@@ -1,4 +1,8 @@
 {
+  "css/pattern-card.css": {
+    "v": 1,
+    "sha": "437c9bb26ac03b00"
+  },
   "embed.css": {
     "v": 20,
     "sha": "21330e5cc15bf42d"
@@ -124,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 268,
-    "sha": "be8575d224e58e97"
+    "v": 269,
+    "sha": "7d63d0277f65bb0d"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -232,8 +236,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 222,
-    "sha": "dfe2eb6ea4b88974"
+    "v": 223,
+    "sha": "caf178f2d87dabe3"
   },
   "js/icons.js": {
     "v": 7,
@@ -290,6 +294,10 @@
   "js/panic.js": {
     "v": 2,
     "sha": "47fdece4720a8b2c"
+  },
+  "js/pattern-cards.js": {
+    "v": 3,
+    "sha": "6f551b6d7fcd4116"
   },
   "js/pi-arena.js": {
     "v": 10,
@@ -540,8 +548,8 @@
     "sha": "745ad42e35ab5d4a"
   },
   "v21-90m.css": {
-    "v": 1,
-    "sha": "2d130fbc87c742f0"
+    "v": 2,
+    "sha": "a2bfdd2baaffd755"
   },
   "vendor/lightweight-charts.standalone.production.js": {
     "v": 1,

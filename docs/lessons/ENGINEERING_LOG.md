@@ -1314,9 +1314,9 @@ that as help, but that tool is not available on this bot right now"* — and
 model's own history, so the NEXT turn was answered by a model that had been told
 the product has no help. Both statements are false about the product; the
 capability had no door on that surface. **Reusing the Telegram card would have
-replaced a false refusal with a mostly-false answer**: `_cmd_help` names 114 slash
+replaced a false refusal with a mostly-false answer**: `_cmd_help` names 115 slash
 commands for a non-admin and the web has no slash handling at all, so driven,
-typed as the card prints them, 105 of the 114 reach the tool-less chat model and 9
+typed as the card prints them, 106 of the 115 reach the tool-less chat model and 9
 reach a skill by incidental word matching — `/scan`, whose whole job is the
 universe sweep, lands on `analyze_asset`, a read of ONE asset. A card that names
 a command is claiming the command does something, at ninety times the `/vault`
@@ -3421,12 +3421,12 @@ wired into ONE path. The user turn is appended INSIDE `if skill:`, so every
 branch that answers above it returned without touching the store at all: a
 typed "deep scan" left no trace of the question OR the card, and "which of
 those is best?" then reached the model with a history in which the scan had
-never happened. Fifty-eight call sites across the two entry points today, one on
+never happened. Fifty-nine call sites across the two entry points today, one on
 every branch that answers — the stance card, the paywall refusal, the scan card,
 orders, the onboarding checklist, help, status, the close/cancel/modify door, a forwarded halt, the
 bare-verb door, the guarded dangerous commands, the role refusal, the firewall
 block, the clarifying QUESTION (the one reply the next turn is certainly an
-answer to), the quota refusal, the manual-trade hand-off, the unavailable
+answer to), the paper-only refusal of a pattern-signal trade, the quota refusal, the manual-trade hand-off, the unavailable
 fall-through, the news digest, and the five-return limit-price flow that
 CONFIRMS AND EXECUTES A TRADE. The web's news intercept was the same defect with a
 placeholder instead of silence: `"[news] radar digest"` says a digest happened
@@ -32171,6 +32171,75 @@ cookie is not a session this page can use.
 same commit. A test that only matches a page's text proves the text is there,
 not that the page runs. When a catch swallows an error, check what the page
 shows after it, because the error itself never reaches the console.
+
+## PATTERN SIGNALS: A PAPER FEED, TWO NAMES ALREADY TAKEN, AND A SCAN THAT NEVER SAW ITS STRINGS
+
+**THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF.**
+`bot/patterns/` reads the lab's `signals.json` and `results.json`
+(`docs/patterns-feed.md`). `/chartpatterns` shows them on Telegram and a
+Patterns tab shows them on the website. `PATTERN_SIGNALS_ENABLED` is off
+everywhere; while it is off, everyone is told "Pattern signals are not on yet"
+and an admin sees an admin preview. Strategy-lab test #77 found no pattern that
+beat random entries after fees, so every surface says "paper", and the
+hit-rate tile reads "Hit rate: pending paper replay" until the lab's gate
+passes.
+
+**Both obvious names were taken.** `/patterns` was already the operator's
+learning-store view, and `/api/patterns` was Deep Scan's live read for one
+symbol, whose next path segment is a symbol, so `/api/patterns/feed` would have
+read a coin called FEED. A second registration of a command name does not
+fail: the later one wins quietly. The feature is `/chartpatterns`,
+`/api/chartpatterns/*` and the bridge's `/chartpatterns/*`, and
+`tests/test_pattern_command.py` asserts `/patterns` is still the view it was.
+Before naming a door, grep the command table and the mounted routers for the
+name.
+
+**The refusal list named the words it refuses.** The order-path vocabulary
+scan (`tests/test_pattern_signals_never_reach_the_order_path.py`, built on the
+AudaceFi publisher's rules) forbids "secret" and "wallet" in the package's
+code, and found both in `feed._ORDER_WORDS`. That pattern is the validator's
+list of key words that refuse a whole feed. Spelling the words some other way
+would have passed the scan and told a reviewer nothing. The exemption is one
+named literal, found by AST (the `re.compile` assigned to `_ORDER_WORDS`), and
+it is two-way: it must match exactly one literal, the unexempted scan must fail
+on exactly those two words, a secret planted elsewhere in the same file is
+still caught, and a test drives the literal: a feed carrying a `wallet` or
+`api_secret` key is refused with `order_instruction`.
+
+**The wording scan passed the first time because it could not read the file.**
+`tests/test_pattern_signals_wording.py` reads every string literal the feature
+adds and everything it renders. Its first JavaScript walk treated the quote in
+`.replace(/"/g, '&quot;')` as the start of a string. From there it swallowed
+whole functions as one "literal" and never saw the copy inside them. A planted
+"Refused: try BTC at $64,000." in `pattern-cards.js` was caught by the
+rendered layer and missed by the source layer. The walk is now a small
+tokenizer that skips comments and regular-expression literals and reads
+`${…}` inside templates as code. A test pins it on that file: no "literal"
+may contain the word `function `. A scan that passes on its first run is a
+scan to mutate before trusting.
+
+**A slice bounded by the next function measures the wrong thing when the file
+moves.** `app/test/pattern_cards.test.js` cut `renderPatterns` from
+`dashboard.js` with `indexOf('async function renderLab()')`. It now uses
+`fnText` from `app/test/helpers/fn_slice.js`, which counts braces and refuses a
+name that is absent or declared twice.
+
+**The live-arming test measures reads instead of spellings.**
+`tests/test_pattern_signals_leave_live_arming_alone.py` replaces `os.environ`
+with a recording mapping and drives every door: the flag, each command
+argument flag off and on, admin and not, the alert button, the alert pass,
+and both bridge routes. It charges each read to the first calling file outside
+`os`, so Pillow's, pydantic's and asyncio's own reads are not the bot's. Bot
+code asked for five names: the flag, `RUNECLAW_STATE_DIR`, and the three
+spellings `bot/utils/site_url.py` reads. It wrote none. A read of
+`LIVE_ADMIN_ONLY` planted in `bot/patterns/view.py` failed this test, the name
+scan and the vocabulary scan, each for its own reason.
+
+**Two numbers in this log moved with it.** The free-text refusal of a
+pattern-signal trade is one more `_remember_routed` call (59 across the two
+entry points), and `/chartpatterns` is one more command a non-admin's help
+names (115). `tests/test_claude_md_accuracy.py` counts both from the code, and
+failed until the prose said so.
 
 ## THE 90M VIEW: A SHARED HELPER WAS A DOOR, AND A NEW NAME MOVED A RATCHET
 

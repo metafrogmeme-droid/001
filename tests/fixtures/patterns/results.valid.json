@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "trades": [
+  {
+   "signal_id": "pat-20261212T0000Z-eth-double",
+   "pattern": "double",
+   "direction": "long",
+   "symbol": "ETH/USDT",
+   "opened_ts": 1797120000000,
+   "closed_ts": 1797148800000,
+   "outcome": "tp2",
+   "net_r": 2.04
+  },
+  {
+   "signal_id": "pat-20261212T2000Z-btc-wedge",
+   "pattern": "wedge",
+   "direction": "short",
+   "symbol": "BTC/USDT",
+   "opened_ts": 1797120000000,
+   "closed_ts": 1797134400000,
+   "outcome": "stop",
+   "net_r": -1.06
+  },
+  {
+   "signal_id": "pat-20261212T1600Z-eth-range",
+   "pattern": "range",
+   "direction": "long",
+   "symbol": "ETH/USDT",
+   "opened_ts": 1797134400000,
+   "closed_ts": 1797148800000,
+   "outcome": "expired",
+   "net_r": 0.0
+  }
+ ]
+}
