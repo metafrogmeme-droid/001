@@ -32307,16 +32307,19 @@ bot", with no Retry: the error model had no row for the code, and it read
 any 503 code it did not know as the site's `isConfigured()` refusal. The
 same day the model stopped doing that for every code at once (the chapter
 "A 503 WITH A CODE WAS READ AS…" below), with arms on the model and on each
-door. `app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js`
-is the arm in the page: the coded 503 shows the panel in its own failure
+door. The arm in the page is a case beside the panel's other states in
+`app/test/dashboard_views_render.smoke.test.js`, through its
+`signalsWith90m` helper: the coded 503 shows the panel in its own failure
 state, with a Retry and without the unlinked sentence, and Retry asks the
 door again. Its control, a 503 with no code, draws the unlinked sentence,
-so that sentence's absence above is a reading and not a selector that
-never matches. Reverting the model's rule fails it for that reason. A row
-for the code was written first and dropped when that chapter's change
-merged: it had the generic row's key, action and icon, and `renderPanel`
-draws a panel's own text for `dd.err_panel`, so its sentence was never
-shown.
+so that sentence's absence in the first arm is a reading and not a selector
+that never matches. Reverting the model's rule fails it, and so does a
+Retry that does nothing, each for the reason it names. A row for the code
+was written first and dropped when that chapter's change merged: it had the
+generic row's key, action and icon, and `renderPanel` draws a panel's own
+text for `dd.err_panel`, so its sentence was never shown. The case was
+first a smoke file of its own, written before the helper landed, and moved
+there when it did.
 
 ## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL
 
@@ -32691,3 +32694,97 @@ rows deleted, the narrowing widened to 401, the narrowing applied without a
 code, and each of the three routes put back to prose. Each was killed by a
 test that names its reason (`app/test/panel_error_reasons.test.js` holds the
 model's two arms beside its older cases).
+
+## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200
+
+**A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER.**
+14 December 2026. `app/test/dashboard_views_render.smoke.test.js` failed on
+`main` from the 90m view's merge on, with `view signals: panel(s) in the
+generic error state (a loader threw): c-live90m`. CI did not see it: its web
+job installs no browser, so every `*.smoke.test.js` skips there. The 90m panel
+(`mountLive90m` in `app/public/js/dashboard.js`) is in the page hidden, and
+any answer that is not the off 404 shows it. The smoke's fixtures
+(`app/test/fixtures/dashboard_smoke_fixtures.js`) had no 90m door, so the
+catch-all answered the board with `{ ok: true, data: {}, rows: [], items: []
+}`, a 200. The panel showed, and the loader threw on a board it could not
+read. That is the page doing the right thing, so the fixture was the side to
+fix. The catch-all can only answer "200, nothing in it". A panel that decides
+by status needs its own fixture entry.
+
+**THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR.** The fixture
+now serves a member's board and record. `app/test/helpers/v21_90m_answers.js`
+builds them from the bot's contract reading, at that reading's own time. The
+view test used to build the same answers itself. It now uses the helper. Its
+tests that ask the real routes hold the helper's keys to theirs for the board,
+the card and the record, and its off answer to theirs exactly. So
+`app/test/v21_90m_view.test.js`, which CI does run, fails when the fixture
+stops having the doors' shape or stops serving the populated board. In the
+browser, the smoke drives three answers, each to its own rendering:
+- off keeps the panel hidden and asks for no record;
+- a board shows the panel, drawn from the answer;
+- the catch-all's body shows it in the error state.
+
+Ten mutants were run:
+- off shown;
+- a board left hidden;
+- an unreadable board hidden;
+- the model drawing nothing for a non-board;
+- the card asked for by path;
+- off asking for the record;
+- the panel never mounted;
+- the fixture without the doors;
+- a visitor's board in the fixture;
+- the helper keeping the record on the board.
+
+All ten were killed, each by the assertion that names it.
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO
+
+14 December 2026. #842's chapter ("FIVE SMOKE ASSERTIONS FAILED FOR UP TO
+SEVEN WEEKS BEHIND A GREEN CI…") fixed five smoke assertions and gave
+`findChromium` one reading. On the tree it left (d380d6fd), on a box whose
+browser sits in `chromium-<n>/chrome-linux64/`, one more file failed:
+`dashboard_views_render.smoke.test.js`, with "view signals: panel(s) in the
+generic error state (a loader threw): c-live90m".
+
+The v2.1 90m panel (#839) reads `/api/v21-90m/board` and `/api/v21-90m/stats`.
+`app/test/fixtures/dashboard_smoke_fixtures.js` had no body for either, so the
+generic stub answered 200 with no board and the panel's loader threw. It went
+red when #839 landed (eee59890, 12:51 +0100 on 14 Dec), and CI's web job, with
+no browser, reported it skipped. It is not among the five that chapter
+counts.
+
+The fixture now builds both bodies with the website's own reader:
+`readingOf` (`app/lib/v21_90m_board.js`) over
+`tests/fixtures/v21_90m/web_snapshot.json`, split the way
+`app/routes/v21_90m.js` splits them, with the board passed through
+`v21BoardFor(true, …)` as a member sees it. The panel's populated branch now
+renders in the smoke. That is the same move the 4h board's fixture makes. A
+fixture that restates a body by hand is a second reading of the route.
+
+#841 reached the same fixture on its own and landed first; its chapter is
+"THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE
+BOX". The two differ in one step. This one passes the board through
+`v21BoardFor(true, …)`, as `app/routes/v21_90m.js` does for a member.
+For a member that returns the board unchanged, so nothing on screen moves.
+The fixture now applies what the route applies, instead of skipping the step.
+
+**A fixture list is a list of the routes a page reads, kept by hand.** A new
+panel that reads a new route turns the smoke red without a matching fixture
+entry, and that red is visible only where a browser runs. Until CI runs these
+tests, the person adding a panel is the only one who can see it.
+
+This work ran in parallel with #842's and reached the same
+helper, the same token and coach fixes, and an app-bar fix of its own. When
+#842 merged first, this branch took main's side wherever the two overlapped.
+Before that, a wider app-bar test (5 engine verdicts × 4 mode chips, which
+include "LIVE — BALANCE UNAVAILABLE" and "MODE ?", × 13 widths from 360px to
+1280px) was run against #842's stylesheet. Every layout check passed in every
+combination: nothing past either edge, no chip overflowing, the language
+control reachable by a tap.
+
+**In a container that refuses 10.255.255.1 rather than dropping it**,
+`gateway_connect_timeout.test.js` and `gateway_deadline.test.js` fail their
+unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
+millisecond is not one. They fail the same way on main there. CI's web job,
+where the address is dropped, passed them.
