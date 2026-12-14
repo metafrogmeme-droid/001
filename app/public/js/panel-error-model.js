@@ -78,6 +78,13 @@
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'The v2.1 reading could not be read — try again in a moment.',
     },
+    // routes/signal_prefs.js answers 503 with this code when the website's own
+    // store did not answer. The same case as the two rows above: not the bot,
+    // and a retry can succeed.
+    signal_prefs_unreadable: {
+      key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
+      fallback: 'Your signal settings could not be read — try again in a moment.',
+    },
     admin_only: {
       key: 'dd.err_operator_only', action: 'none', icon: 'icon-lock',
       fallback: 'This panel is for the operator account only.',

@@ -70,6 +70,36 @@ function previews(base = PREVIEW_ORIGIN) {
   }
   out.push({ name: 'onboarding_verified', id: 'onboarding', vars: { unverified: false, unsubscribe_url } });
   out.push({ name: 'onboarding_unverified', id: 'onboarding', vars: { unverified: true, unsubscribe_url } });
+  // The signal mails are their own list: their unsubscribe link is the
+  // signal one (lib/email_prefs.js signalPreferencesUrl).
+  const signal_unsubscribe_url = `${base}/email-preferences?signal_token=preview-signal-unsubscribe-token`;
+  out.push({
+    name: 'signal_email_confirm',
+    id: 'signal_email_confirm',
+    vars: {
+      confirm_url: `${base}/email-preferences?signal_confirm=preview-signal-confirm-token`,
+      expires_in: '48 hours',
+      unsubscribe_url: signal_unsubscribe_url,
+    },
+  });
+  // Titles as the bot writes them (bot/core/proactive_monitor.py, bot/core/v21/cards.py).
+  const signal = { title: 'v2.1 flip: BTC, ETH', source_label: 'v2.1 flips', when, unsubscribe_url: signal_unsubscribe_url };
+  out.push({ name: 'signal', id: 'signal', vars: { ...signal, paper: false } });
+  out.push({ name: 'signal_paper', id: 'signal', vars: { ...signal, paper: true } });
+  out.push({
+    name: 'signal_digest',
+    id: 'signal_digest',
+    vars: {
+      count: '3',
+      lines: [
+        `${when} · v2.1 flips · v2.1 flip: BTC, ETH`,
+        `${when} · Engine signals · Signal: SOL/USDT`,
+        `${when} · Engine signals · Signal: XRP/USDT`,
+      ],
+      paper: false,
+      unsubscribe_url: signal_unsubscribe_url,
+    },
+  });
   return out.map((p) => ({ ...p, vars: { base, ...p.vars } }));
 }
 

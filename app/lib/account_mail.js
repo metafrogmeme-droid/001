@@ -22,7 +22,9 @@
  * asks about preferences. Any other kind needs the member's users row id,
  * carries an unsubscribe link and a one-click List-Unsubscribe header, and is
  * not sent when the member opted out, or when that cannot be read: a
- * preference nobody could read is not "opted in" (lib/email_prefs.js).
+ * preference nobody could read is not "opted in" (lib/email_prefs.js). A
+ * signal mail (its template's `list: 'signals'`) honours the same opt-out,
+ * and its unsubscribe link and header are the signal list's own.
  *
  * `deliverable` is the one reading of "can this address receive mail". The
  * app synthesises addresses for accounts that have no inbox (Telegram-, X-,
@@ -87,7 +89,9 @@ function compose(kind, at = new Date(), vars = {}) {
   }
   if (!security) {
     if (!_isUserId(vars.userId)) throw new Error(`${kind} needs the member's users row id`);
-    v.unsubscribe_url = emailPrefs.preferencesUrl(base, vars.userId);
+    v.unsubscribe_url = emailTemplates.listOf(kind) === 'signals'
+      ? emailPrefs.signalPreferencesUrl(base, vars.userId)
+      : emailPrefs.preferencesUrl(base, vars.userId);
   }
   return emailTemplates.render(kind, v);
 }
@@ -120,7 +124,9 @@ async function notify(kind, email, at = new Date(), vars = {}) {
         return { sent: false, reason: 'prefs_unreadable' };
       }
       if (out) return { sent: false, reason: 'opted_out' };
-      listUnsubscribe = emailPrefs.oneClickUrl(mailer.baseUrl(), v.userId);
+      listUnsubscribe = emailTemplates.listOf(kind) === 'signals'
+        ? emailPrefs.signalOneClickUrl(mailer.baseUrl(), v.userId)
+        : emailPrefs.oneClickUrl(mailer.baseUrl(), v.userId);
     }
     if (typeof v.loadFeatures === 'function') {
       v.features = await v.loadFeatures();

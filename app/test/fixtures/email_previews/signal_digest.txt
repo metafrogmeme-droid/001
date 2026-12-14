@@ -1,0 +1,21 @@
+Subject: RUNECLAW signals: 3 new
+Preheader: 3 signals in one email, so your inbox is not flooded. Nothing is placed for you.
+
+Hello,
+
+3 new signals, in one email so your inbox is not flooded:
+
+- 2026-11-23 15:32 UTC · v2.1 flips · v2.1 flip: BTC, ETH
+- 2026-11-23 15:32 UTC · Engine signals · Signal: SOL/USDT
+- 2026-11-23 15:32 UTC · Engine signals · Signal: XRP/USDT
+
+Nothing is placed for you. Open the signal board to read them in full; what you do with them is up to you.
+
+Open the signal board
+https://www.humanoid-traders.com/dashboard#signals
+
+You get this because you switched on signal emails. You can switch them off in your account, or with the link below.
+
+This is an automatic notice from RUNECLAW.
+HUMANOID-TRADERS · RUNECLAW
+If you would rather not get these emails, you can unsubscribe: https://www.humanoid-traders.com/email-preferences?signal_token=preview-signal-unsubscribe-token

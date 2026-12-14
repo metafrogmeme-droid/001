@@ -86,6 +86,14 @@ test('an unreadable v2.1 reading is not reported as a disconnected bot', () => {
   assert.strictEqual(v.action, 'retry');
 });
 
+test('unreadable signal settings are not reported as a disconnected bot', () => {
+  // routes/signal_prefs.js answers 503 with this code when the website's own
+  // store did not answer. The bot is not involved, and a retry can succeed.
+  const v = M.panelFailure({ status: 503, code: 'signal_prefs_unreadable' });
+  assert.strictEqual(v.key, 'dd.err_panel');
+  assert.strictEqual(v.action, 'retry');
+});
+
 test('a site not wired to the bot says so rather than blaming the panel', () => {
   // routes/news.js returns this when isConfigured() is false: the request never
   // reached the bot, so no amount of retrying changes it, and the person who
