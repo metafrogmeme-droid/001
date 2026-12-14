@@ -134,3 +134,45 @@ def test_no_bot_token_leaves_no_stale_key():
     out = mod.build_web_env(_bot_env(), {"TELEGRAM_LOGIN_KEY": "a" * 64})
     assert "TELEGRAM_LOGIN_KEY" not in out, (
         "a key for a token the bot no longer holds verifies a login the bot cannot back")
+
+
+# ── Log in with Telegram: the bot's public id ──────────────────────────────
+# The website opens Telegram's login popup with the bot's numeric id
+# (Telegram.Login.auth needs it; app/lib/telegram_login.js botId). That id is
+# the part of the token before the colon: it names the bot and is not enough
+# to act as it. The secret is the part after the colon, which never reaches
+# the web env.
+
+
+def test_the_bot_id_is_the_digits_before_the_colon():
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=_TOKEN), {})
+    assert out["TELEGRAM_BOT_ID"] == "4242"
+    assert "not-a-real-bot-token" not in "\n".join(out.values()), "the secret half reached the web env"
+
+
+def test_no_bot_token_leaves_no_stale_bot_id():
+    out = mod.build_web_env(_bot_env(), {"TELEGRAM_BOT_ID": "4242"})
+    assert "TELEGRAM_BOT_ID" not in out, "an id for a bot this deploy no longer names"
+
+
+@pytest.mark.parametrize("token", [
+    "not-a-token",            # no colon: the whole value is the secret
+    "12ab:not-a-real-bot-token",
+    ":not-a-real-bot-token",
+    "\u0664\u0662\u0664\u0662:not-a-real-bot-token",  # digits, but not ASCII ones
+])
+def test_a_token_with_no_numeric_id_writes_no_id(token):
+    out = mod.build_web_env(_bot_env(TELEGRAM_BOT_TOKEN=token), {"TELEGRAM_BOT_ID": "4242"})
+    assert "TELEGRAM_BOT_ID" not in out
+    assert token not in "\n".join(out.values())
+
+
+def test_the_build_prints_nothing_of_the_token(tmp_path, capsys):
+    source = tmp_path / "bot.env"
+    source.write_text("\n".join(f"{k}={v}" for k, v in
+                                _bot_env(TELEGRAM_BOT_TOKEN=_TOKEN).items()) + "\n", encoding="utf-8")
+    assert mod.main(["prepare_web_env.py", str(source), str(tmp_path / "web.env")]) == 0
+    printed = capsys.readouterr()
+    assert "not-a-real-bot-token" not in printed.out + printed.err
+    written = (tmp_path / "web.env").read_text(encoding="utf-8")
+    assert "TELEGRAM_BOT_ID=4242\n" in written

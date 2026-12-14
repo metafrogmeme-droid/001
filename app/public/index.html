@@ -1047,8 +1047,6 @@ async function socialLogin(path,body){
 function handleGoogleCredential(resp){
   if(resp&&resp.credential)socialLogin('/auth/google',{credential:resp.credential});
 }
-// Telegram Login Widget callback (global — the widget calls it by name).
-function onTelegramAuth(user){ if(user)socialLogin('/auth/telegram',user); }
 // Redirect-based providers (Discord, X, Pi): go straight to the start URL.
 // Linking one to a signed-in account is in the dashboard (account-security.js).
 const OAUTH_META={discord:{label:'Continue with Discord',bg:'#5865F2'},x:{label:'Continue with X',bg:'#000'},pi:{label:'Continue with Pi',bg:'#6B3FA0'}};
@@ -1153,7 +1151,7 @@ function renderFooterSocials(links){
   let cfg={};
   try{cfg=await fetch(API+'/auth/config').then(r=>r.json());}catch{return;}
   const hasOauth=(cfg.oauth_providers||[]).length>0;
-  if(!cfg.telegram_bot&&!hasOauth&&!cfg.wallet_login)return; // nothing configured
+  if(!cfg.telegram_bot_id&&!hasOauth&&!cfg.wallet_login)return; // nothing configured
   document.getElementById('social-auth').classList.remove('hidden');
   renderOauthButtons(cfg.oauth_providers);
   if(cfg.wallet_login)renderWalletButton();
@@ -1162,13 +1160,31 @@ function renderFooterSocials(links){
   // accounts.google.com, and the client (gsi/client) is rewritten in place
   // with no published digest and no CORS header a hash can be checked
   // against. The credential endpoint stays; the button cannot appear.
-  if(cfg.telegram_bot){
+  // Log in with Telegram, without Telegram's iframe widget. The widget's
+  // callback is the data-onauth attribute, which telegram-widget.js turns into
+  // a function with eval(); script-src has no 'unsafe-eval', so it would throw
+  // on the first login. Loaded with no data attributes, the same script only
+  // defines Telegram.Login. The button is ours, drawn once that exists (a
+  // button that cannot open the popup is worse than none), and the popup
+  // returns the same signed payload to POST /auth/telegram. The bot id comes
+  // from the server (lib/telegram_login.js), never from this page.
+  if(cfg.telegram_bot_id){
     const s=document.createElement('script');
     s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;
-    s.setAttribute('data-telegram-login',cfg.telegram_bot);
-    s.setAttribute('data-size','large');s.setAttribute('data-radius','20');
-    s.setAttribute('data-onauth','onTelegramAuth(user)');s.setAttribute('data-request-access','write');
-    document.getElementById('telegram-btn').appendChild(s);
+    s.addEventListener('load',()=>{
+      const box=document.getElementById('telegram-btn');
+      const L=window.Telegram&&window.Telegram.Login;
+      if(!box||!L||typeof L.auth!=='function')return;
+      const b=document.createElement('button');
+      b.type='button';b.className='btn btn-block';
+      b.style.background='#2AABEE';b.style.color='#fff';b.textContent='Continue with Telegram';
+      b.addEventListener('click',()=>{
+        setErr('social-err','');
+        L.auth({bot_id:cfg.telegram_bot_id,request_access:'write'},(user)=>{if(user)socialLogin('/auth/telegram',user);});
+      });
+      box.appendChild(b);
+    });
+    document.head.appendChild(s);
   }
 })();
 (async()=>{

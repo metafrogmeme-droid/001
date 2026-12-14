@@ -90,7 +90,10 @@ test('a fully-configured env produces no findings', () => {
 // Switched on, it either verifies or says why the button is not shown.
 
 const TG_KEY = 'a'.repeat(64);
-const tg = (f) => f.filter((x) => x.key.startsWith('TELEGRAM_'));
+// The page draws its button from the bot's public id (Telegram.Login.auth needs
+// it); with the login on and no id, logins verify and no button is drawn.
+const TG_ID = '123456789';
+const tg =(f) => f.filter((x) => x.key.startsWith('TELEGRAM_'));
 
 test('Telegram login left off is not a finding', () => {
   assert.deepStrictEqual(tg(run({})), []);
@@ -106,10 +109,22 @@ test('Telegram login switched on with no key warns, and is never fatal', () => {
 });
 
 test('Telegram login verified with the bot token itself warns that the web holds it', () => {
-  const f = run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_BOT_TOKEN: 'x:y' });
+  const f = run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_BOT_TOKEN: 'x:y', TELEGRAM_BOT_ID: TG_ID });
   assert.deepStrictEqual(tg(f).map((x) => [x.key, x.level]), [['TELEGRAM_BOT_TOKEN', 'warn']]);
 });
 
-test('Telegram login switched on with its key is clean', () => {
-  assert.deepStrictEqual(tg(run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: TG_KEY })), []);
+test('Telegram login switched on with its key and bot id is clean', () => {
+  assert.deepStrictEqual(tg(run({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: TG_KEY, TELEGRAM_BOT_ID: TG_ID })), []);
+});
+
+test('Telegram login switched on with no bot id warns that no button is drawn, and is never fatal', () => {
+  for (const id of [undefined, 'not-digits']) {
+    const env = { TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: TG_KEY, NODE_ENV: 'production' };
+    if (id !== undefined) env.TELEGRAM_BOT_ID = id;
+    const f = run(env);
+    assert.deepStrictEqual(tg(f).map((x) => [x.key, x.level]), [['TELEGRAM_BOT_ID', 'warn']], String(id));
+    assert.match(tg(f)[0].msg, /prepare_web_env/, 'the warning names the step that derives the id');
+  }
+  // Off, an id or its absence is nobody's concern.
+  assert.deepStrictEqual(tg(run({ TELEGRAM_LOGIN_KEY: TG_KEY })), []);
 });
