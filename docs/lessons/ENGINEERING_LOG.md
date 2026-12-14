@@ -32297,3 +32297,22 @@ card uses a bullet. Pillow also has no letter-spacing, and an RGBA fill drawn
 on an RGBA image replaces pixels instead of blending, so translucent panels
 came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
 and translucent layers are pasted with their own mask.
+
+**A NEW DOOR'S OWN 503 CODE NEEDS A ROW, OR THE PANEL BLAMES THE BOT.**
+14 December 2026. The 90m doors (`app/routes/v21_90m.js`) answer 503
+`{error: 'v21_90m_unavailable'}` when the website cannot read the reading it
+holds from the bot's push, or a door faults. The error model
+(`app/public/js/panel-error-model.js`) had no row for that code, so
+`panelFailure` fell to its bare-503 row, which is the site not configured for
+the bot: the Signals view's 90m panel said "This site is not connected to the
+trading bot", with no Retry, in headless Chromium. The 4h board's door had
+met the same case and has a row (`v21_unavailable`); the 90m view was built
+beside it a week later and did not get one. The code now has its row
+(`dd.err_panel`, Retry). `app/test/panel_error_reasons.test.js` asserts it
+and the bare-503 control, `app/test/v21_90m_web.test.js` feeds every door's
+real 503 through the model, and
+`app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js` drives
+the panel, with a control that shows the page can draw the unlinked sentence.
+Deleting the row fails all three. The row is a fallback for any 503 code the
+model does not know, so a door that sends its own 503 code needs its row in
+the same change.

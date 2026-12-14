@@ -78,6 +78,17 @@
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'The v2.1 reading could not be read — try again in a moment.',
     },
+    // The 90m view's doors (routes/v21_90m.js) answer 503 with this code when
+    // the reading the website holds (lib/v21_90m_board.js, from the bot's
+    // push) cannot be read, or a door faults. The same case as the row above:
+    // this website's own read failed, which is not a missing link to the bot,
+    // and a retry can succeed. On 14 December the Signals view's 90m panel
+    // fell to the 503 row below and said the site was not connected, with no
+    // Retry.
+    v21_90m_unavailable: {
+      key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
+      fallback: 'The v2.1 90m reading could not be read — try again in a moment.',
+    },
     admin_only: {
       key: 'dd.err_operator_only', action: 'none', icon: 'icon-lock',
       fallback: 'This panel is for the operator account only.',

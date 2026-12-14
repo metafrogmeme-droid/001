@@ -354,6 +354,26 @@ test('a block this build cannot read is a 503 at every door, never an empty boar
   }));
 });
 
+test('every door\'s 503 is one the dashboard\'s panel can say, with a way to try again', async () => {
+  // A 503 with no code the panels know is read as "this site is not connected
+  // to the trading bot", with no Retry. Here the website holds the reading the
+  // bot pushed and could not read it, which is another fault. Read from the
+  // door's own answer, so a renamed code fails here.
+  const PanelErrors = require('../public/js/panel-error-model.js');
+  await withFlag('1', () => withReading({ ...reading(), v: 2 }, async (port) => {
+    for (const door of DOORS) {
+      const r = await get(port, door, 'member');
+      assert.equal(r.status, 503, door);
+      const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.data) });
+      assert.equal(said.action, 'retry', door);
+      assert.notEqual(said.key, PanelErrors.BY_STATUS[503].key, door);
+    }
+  }));
+  // The control: the same status with no code is the other sentence.
+  assert.equal(PanelErrors.panelFailure({ status: 503 }).key, PanelErrors.BY_STATUS[503].key);
+  assert.equal(PanelErrors.panelFailure({ status: 503 }).action, 'none');
+});
+
 test('a fault inside a door is a 503 with the door\'s own code, and never the fault\'s words', async () => {
   const real = { current: Board.current, error: console.error };
   const logged = [];

@@ -86,6 +86,21 @@ test('an unreadable v2.1 reading is not reported as a disconnected bot', () => {
   assert.strictEqual(v.action, 'retry');
 });
 
+test('an unreadable v2.1 90m reading is not reported as a disconnected bot', () => {
+  // routes/v21_90m.js answers 503 with this code when the 90m reading the
+  // website holds from the bot's push cannot be read, or a door faults. On
+  // 14 Dec 2026 the Signals view's 90m panel fell to the 503 row and said
+  // the site was not connected to the bot, with no Retry.
+  const v = M.panelFailure({ status: 503, code: 'v21_90m_unavailable' });
+  assert.strictEqual(v.key, 'dd.err_panel');
+  assert.strictEqual(v.action, 'retry');
+  assert.notStrictEqual(v, M.BY_STATUS[503]);
+  // The control: the same status with no code is still the unlinked row.
+  const bare = M.panelFailure({ status: 503 });
+  assert.strictEqual(bare.key, 'dd.err_bot_unlinked');
+  assert.strictEqual(bare.action, 'none');
+});
+
 test('a site not wired to the bot says so rather than blaming the panel', () => {
   // routes/news.js returns this when isConfigured() is false: the request never
   // reached the bot, so no amount of retrying changes it, and the person who

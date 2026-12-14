@@ -850,3 +850,4 @@ about to change before changing it.
 - L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+- L32301: A NEW DOOR'S OWN 503 CODE NEEDS A ROW, OR THE PANEL BLAMES THE BOT — `app/test/panel_error_reasons.test.js`, `app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js`, `app/test/v21_90m_web.test.js`
