@@ -2762,7 +2762,7 @@
           : asked.map(l => ({ price: Number(l.price), title: l.title, axisLabelVisible: true }));
         for (const l of lines) {
           if (!(Number(l.price) > 0) || !mine()) continue;
-          tvSeries.createPriceLine({ price: l.price, color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible, title: l.title });
+          tvSeries.createPriceLine({ price: Number(l.price), color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible, title: l.title });
         }
       } catch (e) { /* level overlay is best-effort */ }
 
