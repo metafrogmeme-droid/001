@@ -29,16 +29,7 @@ const express = require('express');
 const PUBLIC = process.env.RC_SMOKE_PUBLIC || path.join(__dirname, '..', 'public');
 const BUNDLE_OVERRIDE = process.env.RC_SMOKE_DASHBOARD_JS || null;   // serve another dashboard.js (to prove the test bites)
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM, process.env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try {
-    for (const d of fs.readdirSync(root)) {
-      if (/^chromium-\d+$/.test(d)) cands.push(path.join(root, d, 'chrome-linux', 'chrome'));
-    }
-  } catch (e) { /* no browsers dir */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./helpers/find_chromium');
 
 let pw = null;
 try { pw = require('playwright-core'); } catch (e) { pw = null; }

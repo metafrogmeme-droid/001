@@ -859,7 +859,11 @@ about to change before changing it.
 - L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
 - L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
 
-## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200 (line 32367)
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32367)
 
-- L32369: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
-- L32383: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`
+- L32369: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
+
+## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200 (line 32470)
+
+- L32472: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
+- L32486: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`

@@ -10,19 +10,13 @@
  * answer the routes it is about before the shared fixtures do.
  */
 const assert = require('node:assert');
-const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try { for (const d of fs.readdirSync(root)) if (/^chromium-\d+$/.test(d)) cands.push(path.join(root, d, 'chrome-linux', 'chrome')); } catch (e) { /* none */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./find_chromium');
 let pw = null; try { pw = require('playwright-core'); } catch (e) { pw = null; }
 const CHROMIUM = findChromium();
 const SKIP = !pw ? 'playwright-core is not installed' : !CHROMIUM ? 'no Chromium binary found' : null;
