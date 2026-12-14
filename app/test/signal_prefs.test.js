@@ -339,9 +339,9 @@ test('turning email on sends ONE confirmation to the account address, and only i
     const mails = sent.slice(from);
     assert.equal(mails.length, 1);
     assert.equal(mails[0].to, a.email);
-    // A notice, not a security mail: it honours the account's opt-out and
-    // carries the one-click line to it.
-    assert.match(mails[0].listUnsubscribe, /^https:\/\/app\.test\/api\/email-preferences\/unsubscribe\?token=/);
+    // A notice on the signal list, not a security mail: it honours the
+    // account's opt-out, and its one-click switches signal email off.
+    assert.match(mails[0].listUnsubscribe, /^https:\/\/app\.test\/api\/email-preferences\/signals\/unsubscribe\?token=/);
     assert.match(mails[0].text, /48 hours/);
     const token = confirmLink(mails[0]);
     assert.ok(mails[0].text.includes(`https://app.test/email-preferences?signal_confirm=${token}`));

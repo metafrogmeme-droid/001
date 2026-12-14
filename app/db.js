@@ -520,6 +520,31 @@ class MemoryDB {
         this.signalEvents.push({ id, source, event_key: key, title, event_at: eventAt, created_at: createdAt });
         return [{ affectedRows: 1, insertId: id }, []];
       }
+      case 'SELECT ID, SOURCE, TITLE, EVENT_AT, CREATED_AT FROM SIGNAL_EVENTS WHERE CREATED_AT >= ? AND CREATED_AT <= ? ORDER BY ID': {
+        const [lo, hi] = params.map((x) => new Date(x).getTime());
+        return [this.signalEvents
+          .filter((e) => new Date(e.created_at).getTime() >= lo && new Date(e.created_at).getTime() <= hi)
+          .sort((a, b) => a.id - b.id)
+          .map((e) => pick(e, ['id', 'source', 'title', 'event_at', 'created_at'])), []];
+      }
+      case 'SELECT USER_ID, SOURCE, EMAIL_SINCE FROM SIGNAL_PREFS WHERE EMAIL = 1 ORDER BY USER_ID':
+        return [this.signalPrefs.filter((r) => Number(r.email) === 1)
+          .sort((a, b) => Number(a.user_id) - Number(b.user_id))
+          .map((r) => pick(r, ['user_id', 'source', 'email_since'])), []];
+      case 'SELECT EVENT_ID, KIND, SENT_AT FROM SIGNAL_EMAIL_DELIVERIES WHERE USER_ID = ? AND SENT_AT >= ?': {
+        const lo = new Date(params[1]).getTime();
+        return [this.signalDeliveries
+          .filter((d) => uidOf(d.user_id) === uidOf(params[0]) && new Date(d.sent_at).getTime() >= lo)
+          .map((d) => pick(d, ['event_id', 'kind', 'sent_at'])), []];
+      }
+      case 'INSERT IGNORE INTO SIGNAL_EMAIL_DELIVERIES (USER_ID, EVENT_ID, KIND, SENT_AT) VALUES (?, ?, ?, ?)': {
+        const [uid, eventId, kind, sentAt] = params;
+        if (this.signalDeliveries.some((d) => uidOf(d.user_id) === uidOf(uid) && Number(d.event_id) === Number(eventId))) {
+          return [{ affectedRows: 0 }, []];
+        }
+        this.signalDeliveries.push({ user_id: Number(uid), event_id: Number(eventId), kind, sent_at: sentAt });
+        return [{ affectedRows: 1 }, []];
+      }
       default: {
         const err = new Error(`MemoryDB has no handler for: ${describeSql(sql) || 'unrecognised statement'} (signal mail tables).`);
         err.code = 'ER_MEMORYDB_UNIMPLEMENTED';

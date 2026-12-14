@@ -16,4 +16,4 @@ If you didn’t ask for this, ignore this email. Nothing will be sent.
 
 This is an automatic notice from RUNECLAW.
 HUMANOID-TRADERS · RUNECLAW
-If you would rather not get these emails, you can unsubscribe: https://www.humanoid-traders.com/email-preferences?token=preview-unsubscribe-token
+If you would rather not get these emails, you can unsubscribe: https://www.humanoid-traders.com/email-preferences?signal_token=preview-signal-unsubscribe-token

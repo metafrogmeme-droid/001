@@ -248,6 +248,21 @@ async function confirmOptIn(token, now = new Date(), deps) {
   return { ok: true, uid: t.uid };
 }
 
+/**
+ * Switch email off for every source, and nothing else: the signal mails'
+ * unsubscribe. Telegram switches stay as they are. Resolves to how many
+ * sources were switched off; throws when unreadable.
+ */
+async function emailOffAll(userId, now = new Date(), deps) {
+  let off = 0;
+  for (const s of await read(userId, deps)) {
+    if (!s.email) continue;
+    await setPref(userId, s.id, { email: false }, now, deps);
+    off += 1;
+  }
+  return off;
+}
+
 /** Does any source have email switched on? */
 function anyEmailOn(sources) {
   return sources.some((s) => s.email === true);
@@ -256,5 +271,5 @@ function anyEmailOn(sources) {
 module.exports = {
   OPTIN_TTL_MS, SQL, UnknownSourceError, assertSource, parseChange,
   read, setPref, telegramOff, member, optInRow, optInState,
-  hashToken, requestOptIn, tokenState, confirmOptIn, anyEmailOn,
+  hashToken, requestOptIn, tokenState, confirmOptIn, anyEmailOn, emailOffAll,
 };

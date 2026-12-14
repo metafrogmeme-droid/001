@@ -25,6 +25,13 @@
  * compared in constant time. The id is the users row id, which is stable;
  * an email address is not the secret and is not in the link.
  *
+ * SIGNAL MAIL HAS ITS OWN LINK. The signal mails (lib/signal_mail.js) are
+ * a list of their own, and their unsubscribe switches signal email off for
+ * every source and nothing else. Their token is the same shape under a
+ * second purpose, `email-prefs:signals:v1:<user id>`, so neither kind of
+ * link verifies as the other: a forwarded signal mail cannot opt the
+ * account out of all mail, and a plan notice cannot switch signals off.
+ *
  * UNREADABLE IS NEVER ZERO. `optedOut` throws when the row or the column
  * cannot be read, and lib/account_mail.js then does not send: a preference
  * nobody could read is not "opted in". Security mail never asks.
@@ -55,17 +62,37 @@ function available(env) {
   return _key(env) !== null;
 }
 
-function _mac(key, id) {
-  return crypto.createHmac('sha256', key).update(`email-prefs:v1:${id}`).digest('base64url');
+const PURPOSE = 'email-prefs:v1';
+const SIGNAL_PURPOSE = 'email-prefs:signals:v1';
+
+function _mac(key, id, purpose = PURPOSE) {
+  return crypto.createHmac('sha256', key).update(`${purpose}:${id}`).digest('base64url');
 }
 
-/** The link token for a users row id. Throws without a key. */
-function tokenFor(userId, env) {
+function _sign(userId, env, purpose) {
   const key = _key(env);
   if (!key) throw new NoKeyError();
   const id = String(userId);
   if (!UID.test(id) || !Number.isSafeInteger(Number(id))) throw new Error('not a user id');
-  return `${id}.${_mac(key, id)}`;
+  return `${id}.${_mac(key, id, purpose)}`;
+}
+
+function _check(token, env, purpose) {
+  const key = _key(env);
+  if (!key) throw new NoKeyError();
+  const m = TOKEN.exec(String(token == null ? '' : token).trim());
+  if (!m) return null;
+  const id = Number(m[1]);
+  if (!Number.isSafeInteger(id)) return null;
+  const want = Buffer.from(_mac(key, m[1], purpose));
+  const got = Buffer.from(m[2]);
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+  return id;
+}
+
+/** The link token for a users row id. Throws without a key. */
+function tokenFor(userId, env) {
+  return _sign(userId, env, PURPOSE);
 }
 
 /**
@@ -74,16 +101,17 @@ function tokenFor(userId, env) {
  * which is a different answer from "this link is not valid".
  */
 function verify(token, env) {
-  const key = _key(env);
-  if (!key) throw new NoKeyError();
-  const m = TOKEN.exec(String(token == null ? '' : token).trim());
-  if (!m) return null;
-  const id = Number(m[1]);
-  if (!Number.isSafeInteger(id)) return null;
-  const want = Buffer.from(_mac(key, m[1]));
-  const got = Buffer.from(m[2]);
-  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
-  return id;
+  return _check(token, env, PURPOSE);
+}
+
+/** The signal mails' link token: the same shape, the signal purpose. */
+function signalTokenFor(userId, env) {
+  return _sign(userId, env, SIGNAL_PURPOSE);
+}
+
+/** The users row id a signal link names, or null; NoKeyError without a key. */
+function verifySignal(token, env) {
+  return _check(token, env, SIGNAL_PURPOSE);
 }
 
 /** The page a mail's unsubscribe line opens. */
@@ -94,6 +122,16 @@ function preferencesUrl(base, userId, env) {
 /** The RFC 8058 one-click endpoint the List-Unsubscribe header names. */
 function oneClickUrl(base, userId, env) {
   return `${String(base).replace(/\/+$/, '')}/api/email-preferences/unsubscribe?token=${tokenFor(userId, env)}`;
+}
+
+/** The page a signal mail's unsubscribe line opens. */
+function signalPreferencesUrl(base, userId, env) {
+  return `${String(base).replace(/\/+$/, '')}/email-preferences?signal_token=${signalTokenFor(userId, env)}`;
+}
+
+/** The one-click endpoint a signal mail's List-Unsubscribe header names. */
+function signalOneClickUrl(base, userId, env) {
+  return `${String(base).replace(/\/+$/, '')}/api/email-preferences/signals/unsubscribe?token=${signalTokenFor(userId, env)}`;
 }
 
 function _pool(deps) {
@@ -131,5 +169,6 @@ async function setOptOut(userId, out, now = new Date(), deps) {
 
 module.exports = {
   available, tokenFor, verify, preferencesUrl, oneClickUrl,
+  signalTokenFor, verifySignal, signalPreferencesUrl, signalOneClickUrl,
   readRow, optedOut, setOptOut, NoKeyError, KEY_PURPOSE,
 };
