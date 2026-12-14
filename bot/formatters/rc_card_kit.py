@@ -441,7 +441,7 @@ class Plot:
     are whatever unit the caller draws in (the 90m card draws R).
     """
 
-    box: tuple
+    box: tuple[float, float, float, float]
     low: float
     high: float
     count: int
@@ -555,7 +555,7 @@ def level_chips(d: KitDraw, plot: Plot, chips: Sequence[tuple], size: float) -> 
     font = brand_font("mono", size, 600)
     h = size + 7
     placed = sorted(((plot.y(v), text, colour) for v, text, colour in chips), key=lambda item: item[0])
-    centres = []
+    centres: list[float] = []
     for y, _, _ in placed:
         c = max(y, plot.top + h / 2)
         if centres and c - centres[-1] < h + 2:

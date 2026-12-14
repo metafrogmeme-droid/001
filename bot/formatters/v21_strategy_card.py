@@ -97,7 +97,8 @@ def card_data(snapshot: Mapping, symbol: str, now_ms: int) -> dict | None:
 
 
 def _fresh(data: Mapping) -> bool:
-    return data["state"] == STATE_FRESH
+    state: object = data["state"]
+    return state == STATE_FRESH
 
 
 def level_chips(data: Mapping) -> list[str]:
@@ -218,7 +219,8 @@ def _draw_chart(img, d, data: Mapping, box: tuple, caption_size: float, chip_siz
 # --- the shadow record ------------------------------------------------------------
 
 
-def _record_window(d, window: Mapping, x0: float, x1: float, top: float, sizes: tuple) -> float:
+def _record_window(d, window: Mapping, x0: float, x1: float, top: float,
+                   sizes: tuple[float, float, float]) -> float:
     label_size, figure_size, facts_size = sizes
     width = x1 - x0
     label_font = kit.brand_font("chakra", label_size, 600)

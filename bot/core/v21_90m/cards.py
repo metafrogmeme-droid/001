@@ -131,7 +131,7 @@ def unread_reason(row: Mapping) -> str:
 
 def trend_word(row: Mapping) -> str:
     """``up``, ``down`` or ``not read``."""
-    return _TREND_WORD.get(row.get("trend"), "not read")
+    return _TREND_WORD.get(str(row.get("trend")), "not read")
 
 
 def trend_text(row: Mapping) -> str:
@@ -191,7 +191,7 @@ def state_chip(row: Mapping, state: str | None, labels: Mapping) -> str:
 def state_sentence(row: Mapping, state: str | None, labels: Mapping) -> str:
     """One sentence on what the state means for an entry."""
     minutes = labels["entry_minutes"]
-    ut = SIDE_WORD.get(row.get("ut_side"), "?")
+    ut = SIDE_WORD.get(str(row.get("ut_side")), "?")
     if state == STATE_FRESH:
         return (f"Entry window open until {clock_text(row['fresh_until_ms'])} "
                 f"({minutes} minutes from the first 15m close of this side).")
@@ -203,7 +203,7 @@ def state_sentence(row: Mapping, state: str | None, labels: Mapping) -> str:
         return f"No entry: a flip older than {minutes} minutes is close-only.{seen}"
     if state == STATE_HELD:
         return (f"The UT Bot reads {ut}. The chop gate holds the flip, so the strategy "
-                f"stays {SIDE_WORD.get(row.get('side'), '?')}. It is tried again on the "
+                f"stays {SIDE_WORD.get(str(row.get('side')), '?')}. It is tried again on the "
                 "next 15m close.")
     if state == STATE_WAITS:
         return (f"The UT Bot reads {ut}. The strategy already flipped on this "
@@ -338,7 +338,7 @@ def _board_line(row: Mapping, now_ms: int, current: bool, labels: Mapping) -> st
     elif state == STATE_STALE:
         line += "close-only"
     elif state == STATE_HELD:
-        line += f"held by the chop gate (UT reads {SIDE_WORD.get(row.get('ut_side'), '?')})"
+        line += f"held by the chop gate (UT reads {SIDE_WORD.get(str(row.get('ut_side')), '?')})"
     elif state == STATE_WAITS:
         line += f"waits for the next {labels['bar']} bar"
     else:
