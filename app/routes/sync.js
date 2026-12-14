@@ -227,9 +227,12 @@ router.get('/scan', optionalAuth, async (req, res) => {
     const held = V21.scanWithBoard(latestScan, savedScanRead, Date.now());
     return res.json({ scan: scanCallsFor(signedIn(req), scanFor(operator, held)) });
   }
-  // A saved scan this process could not read is not "no scan yet".
+  // A saved scan this process could not read is not "no scan yet". It is
+  // answered with a code, not a sentence: the dashboard's panels read this door
+  // strictly, and a 503 that carries no code is the one the panel model reads
+  // as "this site is not connected to the trading bot" (js/panel-error-model.js).
   if (!savedScanRead) {
-    return res.status(503).json({ error: 'The saved scan could not be read right now.' });
+    return res.status(503).json({ error: 'saved_scan_unreadable' });
   }
   return res.json({ scan: null, message: 'No scan data yet. Run /scan in Telegram.' });
 });

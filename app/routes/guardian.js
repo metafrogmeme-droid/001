@@ -83,9 +83,11 @@ router.get('/flight', async (req, res) => {
       // opens to check whether the evidence is intact. 503 rather than a 200
       // with a softer note: this endpoint has one source, so the panel must
       // paint an error state (CLAUDE.md's "guard" strategy), not an empty one.
+      // A code, not a sentence, in `error`: a codeless 503 is what the panel
+      // model reads as "this site is not connected to the trading bot".
       if (getLatestFlight.lastReadFailed) {
         return res.status(503).json({
-          error: 'Flight record unavailable',
+          error: 'flight_record_unavailable',
           note: 'The decision record could not be read — this is not the same as '
             + 'an empty record. Nothing here is a statement about what the agent did.',
         });
@@ -164,7 +166,7 @@ router.get('/incidents', async (req, res) => {
     // reached only by a transport failure of this request itself.
     if (!flight && getLatestFlight.lastReadFailed) {
       return res.status(503).json({
-        error: 'Incident record unavailable',
+        error: 'incident_record_unavailable',
         note: 'The incident record could not be read — this is not the same as '
           + 'an empty record. Nothing here is a statement about what the controls did.',
       });

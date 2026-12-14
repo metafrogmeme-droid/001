@@ -30,6 +30,9 @@
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
 process.env.BOT_SYNC_SECRET = process.env.BOT_SYNC_SECRET || 's'.repeat(48);
+// The control below needs a site that is not configured for the bot. Read once,
+// when lib/gateway.js loads.
+delete process.env.WEB_GATEWAY_SECRET;
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -160,6 +163,37 @@ for (const c of CASES) {
       `the error payload still carries a "${c.lie}" figure to render`);
   });
 }
+
+// THE 503 IS HONEST, AND THE PANEL READ IT AS ANOTHER FAULT. Each code above
+// replaced a 200 that rendered as a measurement. Four of them had no row in
+// js/panel-error-model.js, which read any 503 it did not know as the site's
+// isConfigured() refusal: the mind-stream and the report panels said "This
+// site is not connected to the trading bot", with no Retry, about a database
+// read of the website's own. Driven from the route, so the code the model is
+// handed is the one a browser receives.
+const PanelErrors = require('../public/js/panel-error-model.js');
+
+for (const c of CASES) {
+  test(`${c.name}: the panel says a failed read with Retry, not "not connected to the trading bot"`, async () => {
+    const { status, body } = await get(c.mount, c.file, c.url);
+    assert.strictEqual(status, 503);
+    const said = PanelErrors.panelFailure({ status, code: PanelErrors.codeOf(body) });
+    assert.notStrictEqual(said.key, 'dd.err_bot_unlinked',
+      `${c.url}'s ${body.error} is read as a site that is not connected to the bot`);
+    assert.strictEqual(said.action, 'retry', `${c.url}: the read can succeed next time`);
+  });
+}
+
+test('the control: a site that is not configured for the bot still says so, with no Retry', async () => {
+  // routes/positions.js's isConfigured() refusal, a 503 with prose and no
+  // code. Same model, same status: the other sentence.
+  const { status, body } = await get('/api/positions', 'positions.js', '/api/positions');
+  assert.strictEqual(status, 503);
+  assert.strictEqual(PanelErrors.codeOf(body), '', 'the refusal now carries a code; re-derive this control');
+  const said = PanelErrors.panelFailure({ status, code: PanelErrors.codeOf(body) });
+  assert.strictEqual(said.key, 'dd.err_bot_unlinked');
+  assert.strictEqual(said.action, 'none');
+});
 
 test('every error code is coarse and leaks no driver detail', async () => {
   // Same rule /readyz follows: a fixed vocabulary, never the driver message.
