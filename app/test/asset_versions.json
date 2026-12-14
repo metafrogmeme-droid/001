@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 270,
-    "sha": "9a411c0156b30eaf"
+    "v": 274,
+    "sha": "f3a0a92772454503"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -496,8 +496,8 @@
     "sha": "231f9b61328696f9"
   },
   "js/tv-chart.js": {
-    "v": 1,
-    "sha": "35084df81d560864"
+    "v": 2,
+    "sha": "ef0175d84af5210b"
   },
   "js/txray-model.js": {
     "v": 3,
