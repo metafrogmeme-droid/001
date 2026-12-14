@@ -850,24 +850,33 @@ about to change before changing it.
 - L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
-- L32301: A NEW DOOR'S OWN 503 CODE NEEDS A ROW, OR THE PANEL BLAMES THE BOT — `app/test/panel_error_reasons.test.js`, `app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js`, `app/test/v21_90m_web.test.js`
+- L32301: THE 90M PANEL'S CODED 503, DRIVEN IN A BROWSER — `app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js`
 
-## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32320)
+## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32321)
 
-- L32322: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
-- L32333: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
-- L32349: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
-- L32368: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
-- L32379: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
+- L32323: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
+- L32334: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
+- L32350: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
+- L32369: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
+- L32380: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
 
-## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32386)
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32387)
 
-- L32388: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
+- L32389: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
 
-## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE (line 32489)
+## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE (line 32490)
 
-- L32491: A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY — `app/test/account_erasure.test.js`, `app/test/client_error_visibility.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/email_templates.test.js`, `app/test/helpers/find_chromium.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`, `app/test/the_signal_email_links_work.smoke.test.js`, `tests/test_signal_prefs_telegram.py`
+- L32492: A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY — `app/test/account_erasure.test.js`, `app/test/client_error_visibility.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/email_templates.test.js`, `app/test/helpers/find_chromium.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`, `app/test/the_signal_email_links_work.smoke.test.js`, `tests/test_signal_prefs_telegram.py`
 
-## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX (line 32573)
+## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX (line 32574)
 
-- L32575: THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
+- L32576: THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32610)
+
+- L32612: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
+- L32633: THE DEFAULT CHANGED, NOT ONE MORE ROW
+- L32645: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+- L32659: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
+- L32671: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
+- L32689: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`

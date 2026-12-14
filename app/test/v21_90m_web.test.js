@@ -354,24 +354,23 @@ test('a block this build cannot read is a 503 at every door, never an empty boar
   }));
 });
 
-test('every door\'s 503 is one the dashboard\'s panel can say, with a way to try again', async () => {
-  // A 503 with no code the panels know is read as "this site is not connected
-  // to the trading bot", with no Retry. Here the website holds the reading the
-  // bot pushed and could not read it, which is another fault. Read from the
-  // door's own answer, so a renamed code fails here.
+test('the board door\'s 503 is one the dashboard\'s panel says with Retry, not "not connected to the trading bot"', async () => {
+  // The 90m board and card read these doors with mustRead. No row in
+  // js/panel-error-model.js named this code, and the model read any 503 code
+  // it did not know as the site's isConfigured() refusal: a website that could
+  // not read its own held reading said the bot was not connected, with no Retry.
   const PanelErrors = require('../public/js/panel-error-model.js');
   await withFlag('1', () => withReading({ ...reading(), v: 2 }, async (port) => {
-    for (const door of DOORS) {
+    for (const door of ['/api/v21-90m/board', '/api/v21-90m/symbol?symbol=SOL']) {
       const r = await get(port, door, 'member');
       assert.equal(r.status, 503, door);
       const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.data) });
+      assert.notEqual(said.key, 'dd.err_bot_unlinked', door);
       assert.equal(said.action, 'retry', door);
-      assert.notEqual(said.key, PanelErrors.BY_STATUS[503].key, door);
     }
+    // The control: the same status with no code is the other sentence.
+    assert.equal(PanelErrors.panelFailure({ status: 503 }).action, 'none');
   }));
-  // The control: the same status with no code is the other sentence.
-  assert.equal(PanelErrors.panelFailure({ status: 503 }).key, PanelErrors.BY_STATUS[503].key);
-  assert.equal(PanelErrors.panelFailure({ status: 503 }).action, 'none');
 });
 
 test('a fault inside a door is a 503 with the door\'s own code, and never the fault\'s words', async () => {

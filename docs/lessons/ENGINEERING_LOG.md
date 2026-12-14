@@ -32298,24 +32298,25 @@ on an RGBA image replaces pixels instead of blending, so translucent panels
 came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
 and translucent layers are pasted with their own mask.
 
-**A NEW DOOR'S OWN 503 CODE NEEDS A ROW, OR THE PANEL BLAMES THE BOT.**
-14 December 2026. The 90m doors (`app/routes/v21_90m.js`) answer 503
-`{error: 'v21_90m_unavailable'}` when the website cannot read the reading it
-holds from the bot's push, or a door faults. The error model
-(`app/public/js/panel-error-model.js`) had no row for that code, so
-`panelFailure` fell to its bare-503 row, which is the site not configured for
-the bot: the Signals view's 90m panel said "This site is not connected to the
-trading bot", with no Retry, in headless Chromium. The 4h board's door had
-met the same case and has a row (`v21_unavailable`); the 90m view was built
-beside it a week later and did not get one. The code now has its row
-(`dd.err_panel`, Retry). `app/test/panel_error_reasons.test.js` asserts it
-and the bare-503 control, `app/test/v21_90m_web.test.js` feeds every door's
-real 503 through the model, and
-`app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js` drives
-the panel, with a control that shows the page can draw the unlinked sentence.
-Deleting the row fails all three. The row is a fallback for any 503 code the
-model does not know, so a door that sends its own 503 code needs its row in
-the same change.
+**THE 90M PANEL'S CODED 503, DRIVEN IN A BROWSER.** 14 December 2026. The
+90m doors (`app/routes/v21_90m.js`) answer 503 `{error:
+'v21_90m_unavailable'}` when the website cannot read the reading it holds
+from the bot's push, or a door faults. In headless Chromium the Signals
+view's 90m panel read that as "This site is not connected to the trading
+bot", with no Retry: the error model had no row for the code, and it read
+any 503 code it did not know as the site's `isConfigured()` refusal. The
+same day the model stopped doing that for every code at once (the chapter
+"A 503 WITH A CODE WAS READ AS…" below), with arms on the model and on each
+door. `app/test/the_v21_90m_panel_says_its_own_read_failed.smoke.test.js`
+is the arm in the page: the coded 503 shows the panel in its own failure
+state, with a Retry and without the unlinked sentence, and Retry asks the
+door again. Its control, a 503 with no code, draws the unlinked sentence,
+so that sentence's absence above is a reading and not a selector that
+never matches. Reverting the model's rule fails it for that reason. A row
+for the code was written first and dropped when that chapter's change
+merged: it had the generic row's key, action and icon, and `renderPanel`
+draws a panel's own text for `dd.err_panel`, so its sentence was never
+shown.
 
 ## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL
 
@@ -32605,3 +32606,88 @@ cases, compares a count (`$$eval(sel, (els) => els.length)`). About 45 older
 smoke assertions still compare a handle with `null`; a green run never shows
 it, only a regression does. When a fresh assertion fails, check the assertion
 before the page; and assert on a value the reporter can print.
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT"
+
+**AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT.** 14 December
+2026. `app/public/js/panel-error-model.js` read every 503 whose code it did not
+know as the website's own `isConfigured()` refusal: "This site is not
+connected to the trading bot — the operator needs to finish that setup", with
+no Retry. The report was the Signals view: `GET /api/signals/stats` and
+`GET /api/signals/analytics` answer a database failure with
+`signal_stats_unavailable` and `signal_analytics_unavailable`, and
+`#c-sstats` and `#c-sinsights` read them with `mustRead`. Mapping every 503
+code to the dashboard loaders that read it strictly found four more: the 90m
+board and card (`v21_90m_unavailable`, which the brief believed already had a
+row, and did not), the mind-stream (`feed_unavailable`), the report panels
+(`reports_unavailable`), and every signed-in panel whenever `authMiddleware`
+could not read the session epoch (`auth_unavailable`, in `app/auth.js`,
+outside the `routes/` and `lib/` the search began in). Most of these 503s
+were written by an earlier fix that turned a 200 full of zeros into an honest
+503 with a code (`app/test/outage_is_not_a_record.test.js`). The route was
+right, and the panel then said something nobody had measured. Each door now
+has an arm that drives the real route to its failure and hands the browser's
+status and code to the model (`app/test/signal_stats_absence.test.js`,
+`app/test/v21_90m_web.test.js`, `app/test/token_revocation.test.js`).
+
+**THE DEFAULT CHANGED, NOT ONE MORE ROW.** `starting`,
+`signal_stream_unavailable` and `v21_unavailable` had each been given a row
+after the fact, and the 90m view repeated the defect nine days after the last
+of them (5 and 14 December). So a 503 whose code the model does not know now goes to the generic
+sentence and Retry, which the module's header already promised for every
+unrecognised code. A 503 with no code keeps the unlinked sentence: most
+`isConfigured()` refusals are prose (`{error: 'Not configured'}`), which
+`codeOf` reads as no code. The three codes that send that refusal with a code
+(`gateway_unconfigured`, `bot_not_configured`, `gateway_not_configured`) have
+rows of their own. A 401 still asks the reader to sign in, whatever code it
+carries.
+
+**THE LIST IS A TEST.** `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+reads every literal 503 code in `app/server.js`, `app/auth.js`, `app/db.js`,
+`app/proxy.js`, `app/routes` and `app/lib`: 72 codes when this was written,
+and 73 once #841 (merged the same day) added `signal_prefs_unreadable`, with
+its own row. Each must have a row or be listed with the files that send it
+and a reason. A new
+code fails, a listed code no file sends fails, and a code sent from a file not
+listed fails: `not_configured` is Stripe in `billing.js`, and could mean the
+bot in a route that sends it next. The census cannot read a code held in a
+variable, a table, a template or a helper call (`pi_testnet_a2u`'s table,
+Memeclaw's `${what}_unavailable`, billing's `'bot_status_' + n`,
+`duel_chips`' `no(503, ...)`). Those land on the generic sentence, which names
+no cause, and no dashboard panel reads any of them.
+
+**A SENTENCE IN `error` IS A 503 WITH NO CODE.** Three doors the dashboard
+reads strictly answered their own failed read in prose: `GET
+/api/bot/sync/scan` (recorded as still open in the v2.1 chapter above),
+`/api/guardian/flight` and `/api/guardian/incidents`. They now answer
+`saved_scan_unreadable`, `flight_record_unavailable` and
+`incident_record_unavailable`; no reader used the prose, and the `note`
+fields are unchanged. Every other prose 503 that a dashboard panel reads
+strictly is an `isConfigured()` refusal. That was checked by reading the 503
+sites of each route file `dashboard.js` fetches, on this date.
+(`app/test/v21_routes.test.js`, `app/test/guardian_absent_is_not_a_pass.test.js`,
+`app/test/guardian_incidents_unread_is_not_empty.test.js`.)
+
+**A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL.** A first
+scan of the bot's 503 answers matched lazily from one `json_response(` to the
+next `status=503`, and listed `gateway_disabled` among them. The bot's
+`secret_middleware` answers it with 403, which `lib/gateway.js`'s relay passes
+through, and the model reads it by its code. The census test reads the bot's
+call from the code to its own closing `status=N)`, and failed on the first
+draft's 503.
+
+**Left as found, and older than this work.** Three cards read a bare 503 as a
+cause, without the model: the agent catalogue and the Strategy Lab form
+("needs the bot's analysis bridge") and the testnet signer card ("The web app
+is not linked to the bot yet — set WEB_GATEWAY_SECRET"), all in
+`app/public/js/dashboard.js`. The website's own `starting` 503 reaches all
+three, and `auth_unavailable` the two behind `authMiddleware` (the Lab and
+the signer). The bot's own coded 503s
+(`positions_unavailable` and the rest) mostly never reach a page:
+`lib/gateway.js`'s `relay` turns a bot 5xx into a 502 with prose.
+
+**NINE MUTANTS, ALL KILLED.** The narrowing removed, each of the three new
+rows deleted, the narrowing widened to 401, the narrowing applied without a
+code, and each of the three routes put back to prose. Each was killed by a
+test that names its reason (`app/test/panel_error_reasons.test.js` holds the
+model's two arms beside its older cases).

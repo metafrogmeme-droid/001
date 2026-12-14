@@ -49,6 +49,18 @@
   //   'none'   — nothing the reader does in this tab changes the answer, and a
   //              button that cannot work is worse than no button: it converts
   //              a clear refusal into a thing that looks intermittent.
+
+  // "This site is not connected to the trading bot." One row, because it is one
+  // claim: the website's `isConfigured()` refusal (a 503), or the bot's own
+  // gateway switched off (its 403 `gateway_disabled`). It is the codeless 503's
+  // sentence (BY_STATUS below) and the sentence of each code that names that
+  // cause and nothing else.
+  const BOT_UNLINKED = {
+    key: 'dd.err_bot_unlinked', action: 'none', icon: 'icon-offline',
+    fallback: 'This site is not connected to the trading bot — '
+      + 'the operator needs to finish that setup.',
+  };
+
   const BY_CODE = {
     not_allowlisted: {
       key: 'dd.err_not_approved', action: 'none', icon: 'icon-lock',
@@ -60,11 +72,18 @@
       fallback: 'Not registered on the trading bot yet. '
         + 'Send /start to it in Telegram to register.',
     },
-    gateway_disabled: {
-      key: 'dd.err_bot_unlinked', action: 'none', icon: 'icon-offline',
-      fallback: 'This site is not connected to the trading bot — '
-        + 'the operator needs to finish that setup.',
-    },
+    // The bot's gateway answering 403 that it is switched off (bot/web/
+    // user_gateway.py, secret_middleware), passed on by lib/gateway.js's relay.
+    gateway_disabled: BOT_UNLINKED,
+    // The website's own `isConfigured()` refusal, where a route sends it with a
+    // code rather than as prose: routes/admin.js and routes/controls.js
+    // (gateway_unconfigured), routes/billing.js (bot_not_configured) and
+    // routes/v21trade.js (gateway_not_configured). A 503 with an UNKNOWN code
+    // is no longer read as this (see panelFailure), so a code that does mean
+    // it needs its row here.
+    gateway_unconfigured: BOT_UNLINKED,
+    bot_not_configured: BOT_UNLINKED,
+    gateway_not_configured: BOT_UNLINKED,
     signal_stream_unavailable: {
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'The signal stream could not be read — try again in a moment.',
@@ -84,17 +103,6 @@
     signal_prefs_unreadable: {
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'Your signal settings could not be read — try again in a moment.',
-    },
-    // The 90m view's doors (routes/v21_90m.js) answer 503 with this code when
-    // the reading the website holds (lib/v21_90m_board.js, from the bot's
-    // push) cannot be read, or a door faults. The same case as v21_unavailable
-    // above: this website's own read failed, which is not a missing link to
-    // the bot, and a retry can succeed. On 14 December the Signals view's 90m panel
-    // fell to the 503 row below and said the site was not connected, with no
-    // Retry.
-    v21_90m_unavailable: {
-      key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
-      fallback: 'The v2.1 90m reading could not be read — try again in a moment.',
     },
     admin_only: {
       key: 'dd.err_operator_only', action: 'none', icon: 'icon-lock',
@@ -148,21 +156,36 @@
     },
   };
 
-  // Status-derived, for the causes that carry no code of their own. 503 is the
-  // website's own `isConfigured()` refusal: it never reached the bot, so no
-  // amount of retrying changes it and the operator is the one who can. (The
-  // not-ready gate's 503 carries `starting` and is answered above.)
+  // Status-derived, for the causes that carry no code of their own. A 503 with
+  // no code is the website's own `isConfigured()` refusal, which most routes
+  // send as prose (`{error: 'Not configured'}`, which codeOf reads as no
+  // code): it never reached the bot, so no amount of retrying changes it and
+  // the operator is the one who can.
+  //
+  // A 503 WITH A CODE IS SOMETHING ELSE, and this row used to answer it too.
+  // Most routes that send one are saying their own read failed:
+  // `signal_stats_unavailable` (the website's signals table),
+  // `v21_90m_unavailable` (its held 90m reading), `auth_unavailable`
+  // (authMiddleware's session check, in front of every signed-in panel). Each
+  // fell here and printed "not connected to the trading bot" with no Retry,
+  // a cause nobody had measured. Three such codes had been given rows one at a
+  // time (`starting`, `signal_stream_unavailable`, `v21_unavailable`) and the
+  // next route repeated the defect each time. So a 503 whose code is not in
+  // BY_CODE falls to GENERIC, as every other unrecognised code does, and a
+  // code that really means "not linked" has its row above.
+  // app/test/a_coded_503_is_not_the_bot_unlinked.test.js lists every 503 code
+  // the website sends and where each lands.
   const BY_STATUS = {
     401: {
       key: 'dd.session_expired', action: 'signin', icon: 'icon-offline',
       fallback: 'Your session expired — sign in again to see this.',
     },
-    503: {
-      key: 'dd.err_bot_unlinked', action: 'none', icon: 'icon-offline',
-      fallback: 'This site is not connected to the trading bot — '
-        + 'the operator needs to finish that setup.',
-    },
+    503: BOT_UNLINKED,
   };
+
+  // The status rows that answer only a failure carrying no code. A 401 is a
+  // session the reader must renew whatever code came with it.
+  const CODELESS_ONLY = { 503: true };
 
   const GENERIC = {
     key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
@@ -206,6 +229,9 @@
     if (Object.prototype.hasOwnProperty.call(BY_CODE, code)) return BY_CODE[code];
     const status = err && Number(err.status);
     if (status && Object.prototype.hasOwnProperty.call(BY_STATUS, status)) {
+      // A code this file does not know is not evidence for the status row's
+      // cause: it names some other one, which the generic sentence does not guess.
+      if (code && Object.prototype.hasOwnProperty.call(CODELESS_ONLY, status)) return GENERIC;
       return BY_STATUS[status];
     }
     return GENERIC;
@@ -233,6 +259,6 @@
 
   return {
     panelFailure, codeOf, reasonOf, autoRetryDelay,
-    BY_CODE, BY_STATUS, GENERIC, STARTING_AUTO, STARTING_RETRY_MS,
+    BY_CODE, BY_STATUS, CODELESS_ONLY, BOT_UNLINKED, GENERIC, STARTING_AUTO, STARTING_RETRY_MS,
   };
 }));

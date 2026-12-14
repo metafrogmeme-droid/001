@@ -86,27 +86,36 @@ test('an unreadable v2.1 reading is not reported as a disconnected bot', () => {
   assert.strictEqual(v.action, 'retry');
 });
 
+test('a 503 that names its own cause is not reported as a disconnected bot', () => {
+  // The Signals view's stats and insights panels, the 90m board and the
+  // mind-stream each read a door that answers its own failed read with a 503
+  // and a code. None had a row, and the 503 row named the bot. A code this
+  // model does not know now gets the generic sentence and Retry, as at every
+  // other status; app/test/a_coded_503_is_not_the_bot_unlinked.test.js lists
+  // every 503 code the website sends.
+  for (const code of ['signal_stats_unavailable', 'signal_analytics_unavailable',
+                      'v21_90m_unavailable', 'feed_unavailable', 'auth_unavailable']) {
+    const v = M.panelFailure({ status: 503, code });
+    assert.strictEqual(v.key, 'dd.err_panel', code);
+    assert.strictEqual(v.action, 'retry', code);
+  }
+});
+
+test('a code that does mean the site is not wired to the bot keeps that sentence', () => {
+  // The isConfigured() refusal, where a route sends it with a code.
+  for (const code of ['gateway_unconfigured', 'bot_not_configured', 'gateway_not_configured']) {
+    const v = M.panelFailure({ status: 503, code });
+    assert.strictEqual(v.key, 'dd.err_bot_unlinked', code);
+    assert.strictEqual(v.action, 'none', code);
+  }
+});
+
 test('unreadable signal settings are not reported as a disconnected bot', () => {
   // routes/signal_prefs.js answers 503 with this code when the website's own
   // store did not answer. The bot is not involved, and a retry can succeed.
   const v = M.panelFailure({ status: 503, code: 'signal_prefs_unreadable' });
   assert.strictEqual(v.key, 'dd.err_panel');
   assert.strictEqual(v.action, 'retry');
-});
-
-test('an unreadable v2.1 90m reading is not reported as a disconnected bot', () => {
-  // routes/v21_90m.js answers 503 with this code when the 90m reading the
-  // website holds from the bot's push cannot be read, or a door faults. On
-  // 14 Dec 2026 the Signals view's 90m panel fell to the 503 row and said
-  // the site was not connected to the bot, with no Retry.
-  const v = M.panelFailure({ status: 503, code: 'v21_90m_unavailable' });
-  assert.strictEqual(v.key, 'dd.err_panel');
-  assert.strictEqual(v.action, 'retry');
-  assert.notStrictEqual(v, M.BY_STATUS[503]);
-  // The control: the same status with no code is still the unlinked row.
-  const bare = M.panelFailure({ status: 503 });
-  assert.strictEqual(bare.key, 'dd.err_bot_unlinked');
-  assert.strictEqual(bare.action, 'none');
 });
 
 test('a site not wired to the bot says so rather than blaming the panel', () => {
