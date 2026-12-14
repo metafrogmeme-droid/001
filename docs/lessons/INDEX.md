@@ -851,7 +851,15 @@ about to change before changing it.
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
 
-## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200 (line 32301)
+## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32301)
 
-- L32303: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
-- L32317: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`
+- L32303: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
+- L32314: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
+- L32330: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
+- L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
+- L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
+
+## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200 (line 32367)
+
+- L32369: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
+- L32383: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`
