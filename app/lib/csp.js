@@ -138,10 +138,16 @@ function scriptSrc() {
  * Left out on purpose, because the pages do not connect there:
  *
  *   https://telegram.org and https://oauth.telegram.org
- *     The login widget is a script (script-src) that opens an iframe
- *     (frame-src `https://oauth.telegram.org`) and talks to it with
- *     postMessage. `Telegram.Login.getAuthData` would POST to
- *     oauth.telegram.org, and no page calls it.
+ *     The login script is a script (script-src). index.html loads it with no
+ *     data attributes and calls `Telegram.Login.auth`, which opens a popup on
+ *     oauth.telegram.org; the popup hands the signed login back by
+ *     postMessage (`auth_result`), which is not a connection. When the popup
+ *     closes, the script also POSTs to oauth.telegram.org/auth/get as a
+ *     fallback (`getAuthData`). This policy refuses that request on purpose:
+ *     it logs one violation, and the callback has already run with the
+ *     postMessage result, so it changes nothing. frame-src
+ *     `https://oauth.telegram.org` is left from the iframe widget the page no
+ *     longer draws (its data-onauth needed eval).
  *   Pi (https://socialchain.app, api.minepi.com, sdk.minepi.com)
  *     Only `/pi` loads the SDK, and that response replaces this header with
  *     its own `connect-src 'self' https://socialchain.app`. The Platform

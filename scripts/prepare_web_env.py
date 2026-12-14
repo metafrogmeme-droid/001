@@ -5,7 +5,8 @@ The bot and API bridge listen on loopback on the bot box.  The web container
 must reach both through the public tunnel, so both web URL variables are
 derived from PUBLIC_GATEWAY_URL.  Existing web-only keys are preserved,
 except a copy of the bot token: the website's Telegram login needs only the
-key derived from it (TELEGRAM_LOGIN_KEY), which this writes.
+key derived from it (TELEGRAM_LOGIN_KEY) and the bot's public id
+(TELEGRAM_BOT_ID), which this writes.
 """
 from __future__ import annotations
 
@@ -36,11 +37,28 @@ SHARED_KEYS = (
 # line in web.env: it is preserved like any web-only key and never set here.
 TELEGRAM_LOGIN_KEY = "TELEGRAM_LOGIN_KEY"
 BOT_TOKEN_KEYS = ("TELEGRAM_BOT_TOKEN", "BOT_TOKEN")
+# The page opens Telegram's login popup with the bot's numeric id
+# (Telegram.Login.auth). It is the part of the token before the colon: it names
+# the bot and cannot act as it. The part after the colon is the secret and is
+# never written. Whether the id has a valid length is the app's reading
+# (app/lib/telegram_login.js botId); this writes ASCII digits or nothing.
+TELEGRAM_BOT_ID = "TELEGRAM_BOT_ID"
 
 
 def telegram_login_key(bot_token: str) -> str:
     """SHA-256 of the bot token, hex: the key Telegram's login check uses."""
     return hashlib.sha256(bot_token.encode("utf-8")).hexdigest()
+
+
+def telegram_bot_id(bot_token: str) -> str | None:
+    """The digits before the token's colon, or None when there are none.
+
+    A value with no colon is all secret, so nothing of it is returned.
+    """
+    head, sep, _secret = bot_token.partition(":")
+    if not sep or not head.isascii() or not head.isdigit():
+        return None
+    return head
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -137,6 +155,14 @@ def build_web_env(
         # A key for a token the bot no longer holds would verify logins the
         # bot cannot back; with no token the login is off, as the app reads it.
         out.pop(TELEGRAM_LOGIN_KEY, None)
+    bot_id = telegram_bot_id(bot_token) if bot_token else None
+    if bot_id is not None:
+        out[TELEGRAM_BOT_ID] = bot_id
+    else:
+        # Rebuilt every deploy, like the key: an id typed by hand, or left by
+        # an older token, would open the popup for a bot this deploy does not
+        # name.
+        out.pop(TELEGRAM_BOT_ID, None)
     out.update({
         "NODE_ENV": "production",
         "PORT": "3000",

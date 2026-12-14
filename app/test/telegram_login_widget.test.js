@@ -29,8 +29,20 @@
 //   (lib/tg_webapp.js), applied to the main bot. Neither the key nor the
 //   token ever reaches the browser.
 //
-// These drive the real router; the page's own wiring is the one scan left,
-// because a browser test is the only other way to reach it.
+// And the button could never have completed a login (site check, 13 Dec
+// 2026). The page drew Telegram's iframe widget with data-onauth, and
+// telegram-widget.js turns that attribute into a function with eval()
+// (__parseFunction). The site's CSP has no 'unsafe-eval' and gets none, so
+// the callback would have thrown EvalError the moment the operator turned the
+// login on. The page now loads the same script with no data attributes, which
+// defines Telegram.Login.auth and evaluates nothing, draws its own button, and
+// on click opens Telegram's popup with the bot's public numeric id,
+// TELEGRAM_BOT_ID (scripts/prepare_web_env.py derives it from the token: the
+// digits before the colon). The popup returns the same signed payload, so
+// POST /auth/telegram and verifyLogin are unchanged.
+//
+// These drive the real router; the page's own wiring is scanned here and
+// driven in Chromium by the_telegram_login_needs_no_eval.smoke.test.js.
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
 delete process.env.DATABASE_URL;
@@ -44,12 +56,14 @@ const path = require('node:path');
 const express = require('express');
 
 const login = require('../lib/telegram_login');
+const { codeOnly } = require('./helpers/code_only');
+const { FAKE_TELEGRAM_BOT_ID: BOT_ID } = require('./fake_secrets');
 
 // Not a real token, and not the shape of one (bot/utils/secret_shapes.py).
 const TOKEN = '4242:not-a-real-bot-token';
 const KEY = crypto.createHash('sha256').update(TOKEN).digest('hex');
 const ENV_KEYS = ['TELEGRAM_LOGIN_ENABLED', 'TELEGRAM_LOGIN_KEY', 'TELEGRAM_BOT_TOKEN',
-  'BOT_TOKEN', 'TELEGRAM_BOT_USERNAME'];
+  'BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'TELEGRAM_BOT_ID'];
 
 function signed(fields, token = TOKEN) {
   const check = Object.keys(fields).sort().map((k) => `${k}=${fields[k]}`).join('\n');
@@ -138,6 +152,29 @@ test('the public bot username has a default, not a required env var', () => {
     'forks must still be able to override the default');
 });
 
+test('the bot id is the public digits the popup needs, and nothing else', () => {
+  assert.strictEqual(login.botId({ TELEGRAM_BOT_ID: BOT_ID }), BOT_ID);
+  assert.strictEqual(login.botId({ TELEGRAM_BOT_ID: ` ${BOT_ID} ` }), BOT_ID);
+  for (const bad of [undefined, '', '   ', 'abc', `${BOT_ID}:secret`, '12a45678', '-123456789', '1234']) {
+    assert.strictEqual(login.botId({ TELEGRAM_BOT_ID: bad }), null, `accepted ${JSON.stringify(bad)}`);
+  }
+  assert.strictEqual(login.botId({}), null);
+  // Never read out of the token: a token in the web's environment is a finding
+  // (config_audit), not a source of the id.
+  assert.strictEqual(login.botId({ TELEGRAM_BOT_TOKEN: `${BOT_ID}:not-a-real-bot-token` }), null);
+});
+
+test('the login reading carries the bot id only when the login is on', () => {
+  const on = { TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: KEY, TELEGRAM_BOT_ID: BOT_ID };
+  assert.strictEqual(login.telegramLogin(on).botId, BOT_ID);
+  assert.strictEqual(login.telegramLogin({ ...on, TELEGRAM_LOGIN_ENABLED: '0' }).botId, null);
+  assert.strictEqual(login.telegramLogin({ ...on, TELEGRAM_LOGIN_KEY: '' }).botId, null,
+    'a switch with nothing to verify is off, id or not');
+  const noId = login.telegramLogin({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: KEY });
+  assert.strictEqual(noId.enabled, true, 'the id is the button, not the verification: logins still verify');
+  assert.strictEqual(noId.botId, null);
+});
+
 test('verification: a payload signed with the bot token passes, anything else does not', () => {
   const key = login.telegramLogin({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: KEY }).key;
   const now = 1_800_000_000;
@@ -151,11 +188,33 @@ test('verification: a payload signed with the bot token passes, anything else do
 
 // ── The public config the page reads ────────────────────────────────────────
 
-test('/auth/config advertises no login while the switch is off', withEnv({ TELEGRAM_LOGIN_KEY: KEY }, async () => {
-  const r = await req('GET', '/api/auth/config');
-  assert.strictEqual(r.status, 200);
-  assert.strictEqual(r.body.telegram_bot, null);
-}));
+test('/auth/config advertises no login while the switch is off',
+  withEnv({ TELEGRAM_LOGIN_KEY: KEY, TELEGRAM_BOT_ID: BOT_ID }, async () => {
+    const r = await req('GET', '/api/auth/config');
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.body.telegram_bot, null);
+    assert.strictEqual(r.body.telegram_bot_id, null, 'the page would draw a button for a login that is off');
+  }));
+
+test('/auth/config sends the bot id when the switch is on and the key verifies',
+  withEnv({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: KEY, TELEGRAM_BOT_ID: BOT_ID }, async () => {
+    const r = await req('GET', '/api/auth/config');
+    assert.strictEqual(r.body.telegram_bot_id, BOT_ID);
+    assert.strictEqual(r.body.telegram_bot, 'HTRUNECLAW_bot', 'the username field is unchanged');
+  }));
+
+test('/auth/config sends no bot id it does not have, and the page then draws no button', async () => {
+  // A marker no other config field carries (the venue specs name a "secret").
+  for (const id of [undefined, 'not-digits', `${BOT_ID}:tokenhalf-zq7`]) {
+    const env = { TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_LOGIN_KEY: KEY };
+    if (id !== undefined) env.TELEGRAM_BOT_ID = id;
+    await withEnv(env, async () => {
+      const r = await req('GET', '/api/auth/config');
+      assert.strictEqual(r.body.telegram_bot_id, null, `sent ${JSON.stringify(id)}`);
+      assert.ok(!r.raw.includes('tokenhalf-zq7'), 'part of a token-shaped value reached the browser');
+    })();
+  }
+});
 
 test('/auth/config advertises no login it cannot verify', withEnv({ TELEGRAM_LOGIN_ENABLED: '1' }, async () => {
   const r = await req('GET', '/api/auth/config');
@@ -170,9 +229,10 @@ test('/auth/config names the bot when the switch is on and the key verifies',
   }));
 
 test('neither the key nor the bot token is ever sent to the browser',
-  withEnv({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_BOT_TOKEN: TOKEN }, async () => {
+  withEnv({ TELEGRAM_LOGIN_ENABLED: '1', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_BOT_ID: BOT_ID }, async () => {
     const r = await req('GET', '/api/auth/config');
     assert.strictEqual(r.body.telegram_bot, 'HTRUNECLAW_bot');
+    assert.strictEqual(r.body.telegram_bot_id, BOT_ID, 'only the public id goes out');
     assert.ok(!r.raw.includes(TOKEN), 'the token reached /auth/config');
     assert.ok(!r.raw.toLowerCase().includes(KEY), 'the key reached /auth/config');
   }));
@@ -200,13 +260,36 @@ test('with the switch on, a payload signed by the bot logs in and a forged one d
 
 // ── The page ────────────────────────────────────────────────────────────────
 
-test('the page injects the widget from the config field it is given', () => {
-  const indexSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(indexSrc, /cfg\.telegram_bot/);
-  assert.match(indexSrc, /data-telegram-login/);
-  // A hardcoded username in the page would drift from the one the server
-  // advertises, and only one of the two is the one BotFather knows.
-  const i = indexSrc.indexOf('data-telegram-login');
-  assert.match(indexSrc.slice(i, i + 120), /cfg\.telegram_bot/,
-    'the widget must use the server-advertised username, not its own copy');
+/** index.html's code: markup without its comments, inline scripts with theirs blanked. */
+function pageCode() {
+  return fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, open, body, close) => open + codeOnly(body) + close);
+}
+
+test('the page hands Telegram nothing to eval', () => {
+  // telegram-widget.js runs data-onauth / data-onunauth through eval(), which
+  // the CSP refuses; data-telegram-login is the iframe widget those belong to.
+  const code = pageCode();
+  for (const attr of ['data-onauth', 'data-onunauth', 'data-telegram-login']) {
+    assert.ok(!code.includes(attr), `index.html still sets ${attr}`);
+  }
+  assert.ok(!/function onTelegramAuth\b/.test(code), 'the eval-named global callback is back');
+});
+
+test('the page opens Telegram\'s popup with the id the server sends, and hard-codes none', () => {
+  const code = pageCode();
+  const at = code.indexOf('if(cfg.telegram_bot_id){');
+  assert.ok(at >= 0, 'the Telegram button is no longer gated on the config field');
+  const { braced } = require('./helpers/fn_slice');
+  const block = braced(code, code.indexOf('{', at));
+  assert.match(block, /\.src='https:\/\/telegram\.org\/js\/telegram-widget\.js\?22'/);
+  assert.ok(!/setAttribute\(\s*'data-/.test(block), 'the script is given data attributes again');
+  assert.match(block, /\.auth\(\{bot_id:cfg\.telegram_bot_id,request_access:'write'\}/,
+    'the popup must be opened with the server-advertised id');
+  assert.match(block, /socialLogin\('\/auth\/telegram',user\)/, 'the signed payload must reach POST /auth/telegram');
+  // A copy in the page drifts from the one the server advertises, and only one
+  // of the two is the bot BotFather knows.
+  assert.ok(!/HTRUNECLAW|\d{5,}/.test(block), 'a bot name or id is hard-coded in the login block');
+  assert.ok(!/eval\(|new Function/.test(block));
 });

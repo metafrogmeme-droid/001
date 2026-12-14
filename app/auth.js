@@ -1094,6 +1094,11 @@ router.get('/config', (_req, res) => {
     // (TELEGRAM_LOGIN_ENABLED) AND a key can verify it: advertising a button
     // that cannot complete is worse than hiding it (lib/telegram_login.js).
     telegram_bot: tgLogin.enabled ? tgLogin.username : null,
+    // The bot's numeric id (public: the digits before the token's colon),
+    // which the page's button opens Telegram's login popup with. Null while
+    // the login is off, and null when TELEGRAM_BOT_ID is unset or is not an
+    // id, in which case the page draws no button (lib/telegram_login.js).
+    telegram_bot_id: tgLogin.botId,
     // Redirect-based providers (Discord, X, and Pi's implicit flow) — advertised
     // only when configured.
     oauth_providers: [...oauth2.configuredProviders(), ...(piSignin.configured() ? ['pi'] : [])],
