@@ -32298,6 +32298,72 @@ on an RGBA image replaces pixels instead of blending, so translucent panels
 came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
 and translucent layers are pasted with their own mask.
 
+## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL
+
+**EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH
+THE PAGE.** `app/lib/signal_analytics.js` names every group row under `key`.
+`dashboard.js` asked `RCWinRate.buildRows` for `pattern` and `symbol`, which no
+row carries, so every label fell back to "(none)".
+`app/test/winrate_sample_floor.test.js` builds its rows by hand under the field
+the page asks for, so it agreed with the page and never with the API.
+`app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`
+feeds real `computeAnalytics` output to `buildRows` with the key it parses out
+of `dashboard.js`. A fixture written next to its reader proves only that the
+two agree with each other; feed the reader what the producer returns.
+
+**THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT
+WRITES THEM.** `app/test/csp_no_unsafe_inline.test.js` walks `*.html`. The
+three inline handlers the hash-based `script-src` refused (the verify link's
+`onclick`, and the `onerror` on the NFT image and the identity avatar) were in
+HTML strings that `js/dashboard.js` builds. The browser refused all three in
+the console only: a broken NFT image stayed a broken image instead of a card
+marked `nft-noimg`, and a broken avatar never became 🧑‍🚀. The refused
+`stopPropagation` cost nothing, because the delegated `[data-sym]` row handler
+already skips `a, button`. The images now carry `data-img-fallback`, read by one
+capture-phase `error` listener per panel (`error` does not bubble).
+`app/test/no_public_script_builds_an_inline_handler.test.js` scans every public
+script and page, comments stripped, for an `on*=` attribute in markup, and
+`app/test/the_dashboard_needs_no_inline_handler.smoke.test.js` serves the
+dashboard under the site's own `script-src` and drives both doors. A guard
+that reads where a thing is declared misses every place it is built.
+
+**TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES
+EVAL.** `telegram-widget.js?22` evaluates the `data-onauth` string to find the
+callback, so under a CSP without `'unsafe-eval'` the iframe button logged an
+`EvalError` and never logged anyone in. The page now loads the same script with
+no data attributes, draws its own "Continue with Telegram" button, and calls
+`Telegram.Login.auth({bot_id, request_access:'write'}, cb)`. The bot id comes
+from `/api/auth/config` as `telegram_bot_id`, only while the login is on. It is
+read from `TELEGRAM_BOT_ID`, which `scripts/prepare_web_env.py` derives from
+the digits before the colon of the bot token and drops when there is no token.
+The popup returns its answer by `postMessage`; when it closes, the widget also
+asks `oauth.telegram.org/auth/get`, which `connect-src` refuses on purpose (one
+console line, no effect). A login switched on with no id is a
+`TELEGRAM_BOT_ID` warning in the config audit, not an empty box. Guards:
+`app/test/telegram_login_widget.test.js`,
+`app/test/the_telegram_login_needs_no_eval.smoke.test.js`,
+`app/test/config_audit.test.js`, `tests/test_prepare_web_env.py`. The live
+popup was not driven: Telegram answers "Bot domain invalid" to any origin that
+BotFather `/setdomain` has not named.
+
+**THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST
+PRICE.** `RCTVChart.spreadLevels` in `app/public/js/tv-chart.js` keeps every
+line, gives an axis label to the first level of each cluster (the gap is 5% of
+the loaded candles' range, measured from the labelled level, so a chain does
+not creep), merges the cluster's titles into that label ("swing · poc"), and
+hides the label of a level within the gap of the last price. In Lightweight
+Charts 4.2.3 a hidden axis label hides the line's title as well, so the merged
+title is the only place the hidden levels are named.
+`app/test/the_markets_level_labels_do_not_pile_up.test.js` drives it and checks
+that `drawChart` passes its `axisLabelVisible` and `title` through.
+
+**A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS.** The
+smoke tests look for `chromium-*/chrome-linux/chrome`; a box that ships
+`chrome-linux64` skips every one of them unless `RC_SMOKE_CHROMIUM` names the
+binary, and CI's web-app job has no browser at all. The three smoke tests above
+were run red against the old code and green against the new with that variable
+set. Read the skipped count of a run before calling it green.
+
 ## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE
 
 **A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY

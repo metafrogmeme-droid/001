@@ -193,6 +193,14 @@ function auditConfig(opts = {}) {
     warn('TELEGRAM_BOT_TOKEN', 'the website verifies Telegram logins with the bot token itself; it needs '
       + 'only TELEGRAM_LOGIN_KEY (scripts/prepare_web_env.py derives it), so the token can leave web.env.');
   }
+  // The page opens Telegram's login popup with the bot's public id. On with
+  // no id, a login would verify and there is no button to start one: the
+  // silent empty box of 2026-07-31, said here with the step that fixes it.
+  if (tgLogin.enabled && tgLogin.botId === null) {
+    warn('TELEGRAM_BOT_ID', 'unset or not a numeric bot id while TELEGRAM_LOGIN_ENABLED is on — the Log in '
+      + 'with Telegram button is not drawn. Run scripts/prepare_web_env.py on the bot host to derive it '
+      + 'from the bot token (the digits before the colon).');
+  }
 
   // Bot analysis bridge — powers the market-insight panel. Silent localhost
   // default is fine in dev; worth a heads-up so a prod deploy is intentional.
