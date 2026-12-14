@@ -32364,6 +32364,109 @@ binary, and CI's web-app job has no browser at all. The three smoke tests above
 were run red against the old code and green against the new with that variable
 set. Read the skipped count of a run before calling it green.
 
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM
+
+**A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE.**
+On 13 December 2026, on `main` at `8f3ef24`, with `RC_SMOKE_CHROMIUM` set to a
+Playwright Chromium, five assertions in four `app/test/*.smoke.test.js` files
+failed. CI's "Web app (express)" job installs no Chromium, so each of them had
+reported itself as skipped ever since it broke. Before anything changed, each
+failure was checked to see whether the page or the test was wrong.
+
+- **The page was wrong: the dashboard bar pushed the language control and
+  Account off a phone's screen.** `a_language_can_be_chosen_on_every_page` (15 Oct)
+  measured the dashboard bar fitting in one 360px row. On 24 Oct (`25c04274`)
+  the engine chip gained its scan time, "● ENGINE LIVE · updated 07:42 UTC".
+  It grew from 112px to 253px, in a bar where every item was
+  `flex: 0 0 auto`. Measured in Chromium, the row then overflowed at every
+  width from 360px to about 780px for a signed-out reader. Beside a signed-in
+  reader's mode chip it overflowed up to 845px. The chips now yield
+  (`app/public/styles.css`, "the status chips yield"):
+  - the engine chip and the mode chip may shrink, and their words wrap;
+  - the actions cluster shrinks only to its content;
+  - nothing in the cluster but the mode chip shrinks;
+  - below 900px "Command Core" goes;
+  - below 640px the wordmark goes, and the gaps tighten;
+  - below the rail's 1024px breakpoint the bar grows taller rather than let
+    a chip spill over the page.
+
+  The chip's text is the same sentence it always was, and no script changed.
+
+  `the_dashboard_bar_keeps_its_controls_beside_any_chip.smoke.test.js` covers
+  three engine states: LIVE, OFFLINE and STATUS UNKNOWN. Each is checked
+  signed out and signed in, the signed-in reader on PAPER and on LIVE with
+  its balance unavailable. It runs every case at eight widths, and first
+  checks that the page says the state the case names.
+
+  A first fix that put the time in its own span and stacked it under the
+  verdict was mutation-tested and dropped. Mutating it back left every test
+  green: the wrap alone keeps the controls reachable. That round also showed
+  the original seven widths skipped the band where the wordmark matters. With
+  the wordmark kept above 420px, a signed-in bar overflowed from 421 to 465px.
+  430px is now one of the widths.
+
+  Two gaps remain, both older than this work, and both need a design choice
+  (a second row, or no mode chip in a phone's bar):
+  - at 320px a signed-in bar does not fit;
+  - CONNECTING beside "LIVE — BALANCE UNAVAILABLE" does not fit at 360–375px.
+- **The test was wrong: "a refused token became a session" read another
+  subtest's request.** In
+  `the_dashboard_asks_for_its_token_where_prompt_cannot`, every subtest shared
+  one request log, and the refused arm asserted on its last `/state` call.
+  Since `300c6e24` (30 Oct), a refused token is one POST to `/api/session`
+  followed by the form, with no API call. So "the last call" was the
+  blocked-prompt arm's, made in another browser context with the good cookie.
+  - Each subtest now reads only its own requests.
+  - The refused arm asserts that none of its requests carried a
+    `dashboard_auth` cookie.
+  - The positive arms assert that they made a call of their own. Before, they
+    could pass on a sibling's call.
+  - A failed arm left its page polling into the next arm's slice, so each
+    context now closes in its subtest's `after`.
+- **The tests were wrong: the coach payload gained `session_first`.** On
+  30 Oct, `d2d3f3d3` made `app/public/js/pi-coach.js` mark the session's first
+  question. The page sends that fact and the servers decide what to do with it:
+  - `app/routes/pi_coach.js` forwards the mark only when the AI disclosure is
+    on for the caller;
+  - the bot adds its first-reply line only when its own reader is on.
+
+  The two smoke tests (20 Oct) expected the older payloads. They now expect
+  the mark on the first question. The coach test's existing assertion on the
+  second question, `{ text }` alone, is the other arm. It had never run,
+  because the first assertion threw.
+- **There were 27 private copies of `findChromium`, and two were current.**
+  Every smoke file had its own lookup. Twenty-five looked only in
+  `chrome-linux/`, where Playwright 1.56 puts the binary. Newer builds use
+  `chrome-linux64/`, so on such a box those files skipped beside a working
+  browser (this log noted it on 11 December). `app/test/helpers/find_chromium.js`
+  is now the one lookup: it checks both layouts, newest revision first.
+  `app/test/find_chromium.test.js` refuses a private copy. Two more copies,
+  in the smoke tests the site check of 13 December added, came in with a
+  merge of main and now use the helper too. That chapter's "the smoke tests
+  look for `chromium-*/chrome-linux/chrome`" describes the code before this
+  one.
+  `RC_SMOKE_REQUIRE_CHROMIUM=1` turns "none found" into a failure that names
+  every path tried. It is off by default and nothing sets it yet. Running the
+  smoke tests in CI is a proposal in the PR, because a CI change needs the
+  owner's yes.
+
+**Mutants.** Each fix was mutated back and caught by the test that names it:
+
+| mutant | caught by |
+|---|---|
+| the stylesheet as `main` has it | `a_language_can_be_chosen_on_every_page` and the bar test |
+| each rule of the new block | the bar test |
+| a page that turns a refused token into its own cookie | the refused arm |
+| `session_first` never sent | the coach test and `the_pi_app_speaks_the_readers_language` |
+| `session_first` sent on every question | the coach test |
+| a private lookup copy, or a helper without `chrome-linux64` | `app/test/find_chromium.test.js` |
+| the require switch never throwing, or throwing on `0` | `app/test/find_chromium.test.js` |
+
+**What it teaches.** A gate that cannot run reports "skipped", and in a
+summary nobody opens, skipped reads as passed. When a fresh assertion fails,
+find the commit that moved it. Here one failure was the page's and two were
+the tests'. The dates said which before any code did.
+
 ## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT"
 
 **AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT.** 14 December

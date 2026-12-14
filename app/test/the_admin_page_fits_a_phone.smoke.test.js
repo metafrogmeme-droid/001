@@ -23,7 +23,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
@@ -33,16 +32,7 @@ const PHONE = { width: 412, height: 900 };            // the reporting phone's C
 const NARROW = { width: 360, height: 800 };           // the narrowest common phone
 const DESKTOP = { width: 1200, height: 900 };
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM, process.env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try {
-    for (const d of fs.readdirSync(root)) {
-      if (/^chromium-\d+$/.test(d)) cands.push(path.join(root, d, 'chrome-linux', 'chrome'));
-    }
-  } catch (e) { /* no browsers dir */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./helpers/find_chromium');
 
 let pw = null;
 try { pw = require('playwright-core'); } catch (e) { pw = null; }

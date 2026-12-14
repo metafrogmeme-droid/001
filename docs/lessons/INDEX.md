@@ -859,11 +859,15 @@ about to change before changing it.
 - L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
 - L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
 
-## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32367)
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32367)
 
-- L32369: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
-- L32390: THE DEFAULT CHANGED, NOT ONE MORE ROW
-- L32402: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
-- L32414: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
-- L32426: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
-- L32444: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`
+- L32369: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32470)
+
+- L32472: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
+- L32493: THE DEFAULT CHANGED, NOT ONE MORE ROW
+- L32505: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+- L32517: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
+- L32529: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
+- L32547: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`

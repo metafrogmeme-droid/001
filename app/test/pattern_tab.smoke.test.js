@@ -27,19 +27,7 @@ const FIX = path.join(__dirname, '..', '..', 'tests', 'fixtures', 'patterns');
 const FEED = JSON.parse(fs.readFileSync(path.join(FIX, 'web_feed.json'), 'utf8'));
 const BOARD = JSON.parse(fs.readFileSync(path.join(FIX, 'web_scoreboard.json'), 'utf8'));
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM, process.env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try {
-    for (const d of fs.readdirSync(root)) {
-      if (/^chromium-\d+$/.test(d)) {
-        cands.push(path.join(root, d, 'chrome-linux', 'chrome'));
-        cands.push(path.join(root, d, 'chrome-linux64', 'chrome'));
-      }
-    }
-  } catch (e) { /* no browsers dir */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./helpers/find_chromium');
 
 let pw = null;
 try { pw = require('playwright-core'); } catch (e) { pw = null; }
