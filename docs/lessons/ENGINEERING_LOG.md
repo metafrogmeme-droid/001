@@ -32671,3 +32671,46 @@ rows deleted, the narrowing widened to 401, the narrowing applied without a
 code, and each of the three routes put back to prose. Each was killed by a
 test that names its reason (`app/test/panel_error_reasons.test.js` holds the
 model's two arms beside its older cases).
+
+## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200
+
+**A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER.**
+14 December 2026. `app/test/dashboard_views_render.smoke.test.js` failed on
+`main` from the 90m view's merge on, with `view signals: panel(s) in the
+generic error state (a loader threw): c-live90m`. CI did not see it: its web
+job installs no browser, so every `*.smoke.test.js` skips there. The 90m panel
+(`mountLive90m` in `app/public/js/dashboard.js`) is in the page hidden, and
+any answer that is not the off 404 shows it. The smoke's fixtures
+(`app/test/fixtures/dashboard_smoke_fixtures.js`) had no 90m door, so the
+catch-all answered the board with `{ ok: true, data: {}, rows: [], items: []
+}`, a 200. The panel showed, and the loader threw on a board it could not
+read. That is the page doing the right thing, so the fixture was the side to
+fix. The catch-all can only answer "200, nothing in it". A panel that decides
+by status needs its own fixture entry.
+
+**THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR.** The fixture
+now serves a member's board and record. `app/test/helpers/v21_90m_answers.js`
+builds them from the bot's contract reading, at that reading's own time. The
+view test used to build the same answers itself. It now uses the helper. Its
+tests that ask the real routes hold the helper's keys to theirs for the board,
+the card and the record, and its off answer to theirs exactly. So
+`app/test/v21_90m_view.test.js`, which CI does run, fails when the fixture
+stops having the doors' shape or stops serving the populated board. In the
+browser, the smoke drives three answers, each to its own rendering:
+- off keeps the panel hidden and asks for no record;
+- a board shows the panel, drawn from the answer;
+- the catch-all's body shows it in the error state.
+
+Ten mutants were run:
+- off shown;
+- a board left hidden;
+- an unreadable board hidden;
+- the model drawing nothing for a non-board;
+- the card asked for by path;
+- off asking for the record;
+- the panel never mounted;
+- the fixture without the doors;
+- a visitor's board in the fixture;
+- the helper keeping the record on the board.
+
+All ten were killed, each by the assertion that names it.
