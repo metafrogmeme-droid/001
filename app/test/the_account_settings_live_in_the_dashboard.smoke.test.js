@@ -207,6 +207,82 @@ test('an unread account paints no settings form', SKIP ? { skip: SKIP } : {}, as
   }
 });
 
+test('the Signals panel draws the stored switches, sends a tap, and redraws from the store', SKIP ? { skip: SKIP } : {}, async () => {
+  // js/signal-prefs.js, mounted as #p-asig. The stub keeps the switches in
+  // `stored` and answers GET from it, so a redraw after the tap can only show
+  // the new state if the panel read it back.
+  const { server, base } = await serve();
+  const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+  try {
+    const stored = { v21: { telegram: true, email: false }, engine: { telegram: false, email: false } };
+    const prefs = (method, body) => {
+      if (method === 'PUT') {
+        Object.assign(stored[body.source], body.telegram === undefined ? {} : { telegram: body.telegram });
+        return { body: { source: { id: body.source, ...stored[body.source] } } };
+      }
+      return { body: {
+        sources: [
+          { id: 'v21', label: 'v2.1 flips', paper: false, ...stored.v21 },
+          { id: 'engine', label: 'Engine signals', paper: false, ...stored.engine },
+        ],
+        email: { state: 'none', available: false, reason: 'off' },
+        telegram_linked: true,
+        preview: false,
+      } };
+    };
+    const { ctx, page, seen } = await accountView(browser, base, {
+      '/api/auth/me': { body: { id: 7, email: 'member@example.com', plan: 'free', has_password: true, telegram_linked: true, email_verified: true } },
+      '/api/auth/config': { body: { oauth_providers: [] } },
+      '/api/auth/2fa/status': { body: { enabled: false } },
+      '/api/signal-prefs': prefs,
+    });
+    try {
+      const tg = '#c-asig [data-sp-source="v21"][data-sp-channel="telegram"]';
+      await page.waitForSelector(tg, { timeout: 10000 });
+      assert.strictEqual(await page.$eval(tg, (el) => el.getAttribute('aria-pressed')), 'true');
+      assert.strictEqual(await page.$('#c-asig [data-sp-channel="email"][data-sp-on="1"]'), null,
+        'email that is not on yet offers no On switch');
+      assert.match(await text(page, '#c-asig'), /Signal email is not on yet\./);
+      await page.click(tg);
+      await page.waitForFunction((sel) => {
+        const el = document.querySelector(sel);
+        return el && el.getAttribute('aria-pressed') === 'false';
+      }, tg);
+      const put = seen.find((r) => r.path === '/api/signal-prefs' && r.method === 'PUT');
+      assert.deepStrictEqual(put.body, { source: 'v21', telegram: false });
+      assert.strictEqual(await text(page, '#c-asig [data-sp-msg]'), 'Saved.');
+    } finally {
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('an unread Signals store is an error with Retry, never a row of switches', SKIP ? { skip: SKIP } : {}, async () => {
+  const { server, base } = await serve();
+  const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+  try {
+    const { ctx, page } = await accountView(browser, base, {
+      '/api/auth/me': { body: { id: 7, email: 'member@example.com', plan: 'free', has_password: true, telegram_linked: true } },
+      '/api/auth/config': { body: { oauth_providers: [] } },
+      '/api/auth/2fa/status': { body: { enabled: false } },
+      '/api/signal-prefs': { status: 503, body: { error: 'signal_prefs_unreadable' } },
+    });
+    try {
+      await page.waitForSelector('#c-asig .state-block', { timeout: 10000 });
+      assert.strictEqual(await page.$('#c-asig [data-sp-act]'), null, 'no switch drawn from a failed read');
+      assert.ok(await page.$('#c-asig .state-block button'), 'a Retry is offered');
+    } finally {
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('the homepage card links to the dashboard settings and carries none of the forms', () => {
   const home = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   assert.match(home, /<a [^>]*href="\/dashboard#account"[^>]*data-i18n="home\.acct_link"/, 'the card links to Account');

@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 268,
-    "sha": "3116edefb9ef906e"
+    "v": 269,
+    "sha": "2d3e412b0137a83d"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -236,8 +236,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 223,
-    "sha": "caf178f2d87dabe3"
+    "v": 224,
+    "sha": "cec61fc6fc8232ca"
   },
   "js/icons.js": {
     "v": 7,
@@ -288,8 +288,8 @@
     "sha": "0504d9344a95e6f0"
   },
   "js/panel-error-model.js": {
-    "v": 7,
-    "sha": "de2bb61cabff673a"
+    "v": 8,
+    "sha": "b15006c13194b207"
   },
   "js/panic.js": {
     "v": 2,
@@ -426,6 +426,10 @@
   "js/signal-page.js": {
     "v": 3,
     "sha": "6c279935a171077a"
+  },
+  "js/signal-prefs.js": {
+    "v": 1,
+    "sha": "e85801246f67cad2"
   },
   "js/signal-status-model.js": {
     "v": 4,
