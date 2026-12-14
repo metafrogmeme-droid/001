@@ -35,21 +35,37 @@ TELEGRAM_LOGIN_ENABLED=1
 ```
 
 Then run `./deploy.sh` and publish `app/` with `web.env`, as in every deploy.
-`deploy.sh` (`scripts/prepare_web_env.py`) writes `TELEGRAM_LOGIN_KEY` beside
-it: SHA-256 of the bot's `TELEGRAM_BOT_TOKEN`, which is what Telegram's login
-check uses, so the website verifies a login without ever holding the bot
-token. It also removes a bot token copied into `web.env` by hand. Do not type
-the key. Leave the switch unset, or set it to `0`, and the button is hidden
-and `POST /api/auth/telegram` answers 503.
+`deploy.sh` (`scripts/prepare_web_env.py`) writes two lines beside it, from
+the bot's `TELEGRAM_BOT_TOKEN`:
 
-Two things outside the repository must match: BotFather's `/setdomain` names
-the site's domain for the same bot (done for `www.humanoid-traders.com` on
-2026-07-31), and `TELEGRAM_BOT_USERNAME` in `web.env` names that bot if it is
+- `TELEGRAM_LOGIN_KEY`: SHA-256 of the token, which is what Telegram's login
+  check uses, so the website verifies a login without ever holding the token.
+- `TELEGRAM_BOT_ID`: the digits before the token's colon. It names the bot and
+  cannot act as it (the part after the colon is the secret, and is never
+  written). The page's "Continue with Telegram" button opens Telegram's login
+  popup with it.
+
+It also removes a bot token copied into `web.env` by hand. Do not type either
+line. Leave the switch unset, or set it to `0`, and the button is hidden and
+`POST /api/auth/telegram` answers 503.
+
+The page does not use Telegram's iframe widget: its `data-onauth` callback is
+run through `eval()`, which the site's CSP refuses. It loads Telegram's script
+bare and opens the popup from its own button. When the popup closes, the
+script also tries a request to `oauth.telegram.org` that `connect-src` refuses
+on purpose; one console violation after a login is expected and changes
+nothing.
+
+Two things outside the repository must match: BotFather's `/setdomain` must
+name `www.humanoid-traders.com` for the same bot whose token the bot's `.env`
+holds (done on 2026-07-31; Telegram's popup answers "Bot domain invalid"
+otherwise), and `TELEGRAM_BOT_USERNAME` in `web.env` names that bot if it is
 not `HTRUNECLAW_bot`. To check after the publish:
 `curl -s https://www.humanoid-traders.com/api/auth/config` shows
-`"telegram_bot":"HTRUNECLAW_bot"` when it is on and `null` when it is off. On
-with no key, the web log's boot audit says `TELEGRAM_LOGIN_KEY` and the
-button stays hidden.
+`"telegram_bot":"HTRUNECLAW_bot"` and `"telegram_bot_id":"<digits>"` when it
+is on, and `null` for both when it is off. On with no key, the web log's boot
+audit says `TELEGRAM_LOGIN_KEY`; on with no id, it says `TELEGRAM_BOT_ID`. In
+both cases the button stays hidden.
 
 1. Fast-forward from the repository URL:
    `git pull --ff-only https://github.com/metafrogmeme-droid/001 main`.

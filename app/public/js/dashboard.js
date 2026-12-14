@@ -2795,9 +2795,20 @@
         const ri = await fetchJSON(`/api/insight?symbol=${encodeURIComponent(base2 + '/USDT')}&timeframe=${tf2}&limit=200`, { auth: false, timeoutMs: 10000 });
         const lvls = (ri.data?.levels || []).slice()
           .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0)).slice(0, 3);
-        for (const l of lvls) {
+        // Every line is drawn; only the axis LABELS are spread. Levels a few
+        // ticks apart printed their labels on top of each other and on the
+        // last-price label; now a cluster prints one ("swing · poc") and a
+        // level beside the last price prints none (RCTVChart.spreadLevels),
+        // measured against the loaded candles' own range.
+        let low = Infinity, high = -Infinity;
+        for (const c of data) { if (c.low < low) low = c.low; if (c.high > high) high = c.high; }
+        const asked = lvls.map(l => ({ price: l.price, title: String(l.kind || 'lvl') }));
+        const lines = (TVC && typeof TVC.spreadLevels === 'function')
+          ? TVC.spreadLevels({ levels: asked, lastPrice: data[data.length - 1].close, low, high })
+          : asked.map(l => ({ price: Number(l.price), title: l.title, axisLabelVisible: true }));
+        for (const l of lines) {
           if (!(Number(l.price) > 0) || !mine()) continue;
-          tvSeries.createPriceLine({ price: Number(l.price), color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, title: String(l.kind || 'lvl') });
+          tvSeries.createPriceLine({ price: Number(l.price), color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible, title: l.title });
         }
       } catch (e) { /* level overlay is best-effort */ }
 
@@ -3356,14 +3367,16 @@
               : '';
             // Opens the thesis page. The cell itself still opens the symbol
             // chart: the click handler ignores anchors, and the <b> stays the
-            // chart control.
+            // chart control. The verify link below needs no stopPropagation
+            // for the same reason; an inline handler for it is refused by the
+            // site's script-src anyway (no_public_script_builds_an_inline_handler).
             const thesisLink = (self.SignalPage
               ? self.SignalPage.streamLink(s, esc, T('dd.dc_t_thesis', 'Thesis')) : '');
             return `<tr>
               <td data-label="Signal" class="td--stack" data-sym="${esc(dsBase(s.symbol))}"
                   data-geo='${esc(JSON.stringify({ e: s.entry_price, sl: s.stop_loss, tp: s.take_profit, d: s.direction }))}'
                   role="button" tabindex="0" title="Chart with this signal's levels"
-                  style="cursor:pointer">${dirChip(s.direction)} <b>${esc(s.symbol)}</b> <span class="muted small">📈</span><div class="muted small">${esc(s.pattern || '')}${thesisLink}${s.seal ? ` · <a href="/call/${encodeURIComponent(s.signal_key)}" title="Cryptographically sealed at decision time — verify in your browser" onclick="event.stopPropagation()">🔏 verify</a>` : ''}</div>
+                  style="cursor:pointer">${dirChip(s.direction)} <b>${esc(s.symbol)}</b> <span class="muted small">📈</span><div class="muted small">${esc(s.pattern || '')}${thesisLink}${s.seal ? ` · <a href="/call/${encodeURIComponent(s.signal_key)}" title="Cryptographically sealed at decision time — verify in your browser">🔏 verify</a>` : ''}</div>
                   <div class="sc-slot" data-sc-sym="${esc(dsContract(s.symbol))}" data-sc-label="${esc(dsBase(s.symbol))}"
                        data-sc-geo='${esc(JSON.stringify({ entry: s.entry_price, stop: s.stop_loss, target: s.take_profit, direction: s.direction }))}'
                        aria-busy="true"><div class="skel skel--sc"></div></div></td>
@@ -3403,10 +3416,13 @@
       const bars = (rows, key) => (WRB ? WRB.buildRows(rows, key) : '');
       const setupHtml = (WRB && typeof WRB.setupScoreboard === 'function')
         ? WRB.setupScoreboard(a.by_setup) : '';
+      // Every group row names itself under `key` (lib/signal_analytics.js
+      // _finalise). Asking for 'pattern'/'symbol' read a field no row has and
+      // printed "(none)" on every row.
       const patternHtml = Array.isArray(a.by_pattern) && a.by_pattern.length
-        ? bars(a.by_pattern, 'pattern') : '';
+        ? bars(a.by_pattern, 'key') : '';
       const symbolHtml = Array.isArray(a.by_symbol) && a.by_symbol.length
-        ? bars(a.by_symbol, 'symbol') : '';
+        ? bars(a.by_symbol, 'key') : '';
       // The curve ConfidenceCalibrator already saved. The chart words it
       // the way C3 does: provisional, a rung word or unmeasured, not a
       // probability. A script that did not load omits the chart. It does
@@ -7441,10 +7457,29 @@
         <section class="panel"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg>Your collectibles</h2><div id="c-w3gallery"><div class="skel"></div><div class="skel"></div></div></section>
       </div>`);
 
+    // A broken NFT image hides and marks its card; a broken avatar becomes the
+    // astronaut. This used to be inline onerror= on each <img>, which the
+    // site's script-src refuses (no hash form exists for an inline handler),
+    // so a broken image stayed broken. `error` does not bubble, so one
+    // capture-phase listener per panel catches it, bound here, before any
+    // fetch below can write an image into the panel.
+    const imgFallback = (host) => host && host.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== 'IMG') return;
+      const kind = img.getAttribute('data-img-fallback');
+      if (kind === 'nft') {
+        img.style.display = 'none';
+        if (img.parentElement) img.parentElement.classList.add('nft-noimg');
+      } else if (kind === 'avatar') {
+        img.replaceWith(document.createTextNode('🧑‍🚀'));
+      }
+    }, true);
+    ['w3id', 'w3worlds', 'w3gallery'].forEach((id) => imgFallback(C(id)));
+
     const KIND_ICON = { land: '🗺️', name: '🏷️', wearable: '👕' };
     const nftCard = (it) => {
       const img = it.image_url
-        ? `<img src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.parentElement.classList.add('nft-noimg')" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius,10px);background:rgba(128,128,128,.12)">`
+        ? `<img src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-img-fallback="nft" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius,10px);background:rgba(128,128,128,.12)">`
         : `<div style="width:100%;aspect-ratio:1;border-radius:var(--radius,10px);background:rgba(128,128,128,.12);display:flex;align-items:center;justify-content:center;font-size:26px">🖼️</div>`;
       const label = esc(it.name || it.collection || 'Untitled');
       return `<div class="nft-card" style="min-width:0">${img}<div class="small" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${label}">${label}</div></div>`;
@@ -7466,7 +7501,7 @@
         return;
       }
       const avatar = d.avatar
-        ? `<img src="${esc(d.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('🧑‍🚀'))" style="width:56px;height:56px;border-radius:50%;object-fit:cover;background:rgba(128,128,128,.15)">`
+        ? `<img src="${esc(d.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-img-fallback="avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;background:rgba(128,128,128,.15)">`
         : `<div style="width:56px;height:56px;border-radius:50%;background:var(--gold-dim,rgba(200,160,60,.2));display:flex;align-items:center;justify-content:center;font-size:26px">🧑‍🚀</div>`;
       const title = d.ens ? esc(d.ens) : esc(d.short || '');
       const sub = d.ens ? esc(d.short || '') : (d.resolved ? 'No ENS name set' : 'ENS lookup unavailable');

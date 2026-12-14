@@ -851,11 +851,19 @@ about to change before changing it.
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
 
-## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32301)
+## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32301)
 
-- L32303: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
-- L32324: THE DEFAULT CHANGED, NOT ONE MORE ROW
-- L32336: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
-- L32348: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
-- L32360: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
-- L32378: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`
+- L32303: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
+- L32314: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
+- L32330: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
+- L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
+- L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32367)
+
+- L32369: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
+- L32390: THE DEFAULT CHANGED, NOT ONE MORE ROW
+- L32402: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+- L32414: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
+- L32426: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
+- L32444: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`
