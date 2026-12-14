@@ -605,6 +605,37 @@
     "dp.aprof": { en: "Profile" },
     "dp.aplan": { en: "Membership" },
     "dp.atg": { en: "Telegram link" },
+    "dp.asig": { en: "Signals" },
+    "dd.asig_missing": { en: "The signal settings did not load. Reload to try again." },
+    "asig.intro": { en: "Choose which signals reach you, on Telegram and by email." },
+    "asig.nothing_placed": { en: "Signals are information. Nothing is placed for you." },
+    "asig.col_source": { en: "Signal" },
+    "asig.col_tg": { en: "Telegram" },
+    "asig.col_email": { en: "Email" },
+    "asig.on": { en: "On" },
+    "asig.off": { en: "Off" },
+    "asig.paper": { en: "Paper test" },
+    "asig.unlinked": { en: "Telegram is not linked, so no signal reaches you there yet." },
+    "asig.preview": { en: "Admin preview: signal email is not on for members yet. Only admins see the email switch." },
+    "asig.r_off": { en: "Signal email is not on yet." },
+    "asig.r_mail": { en: "This site cannot send signal email right now." },
+    "asig.r_undeliverable": { en: "Your account has no address we can mail. Add a real email address first." },
+    "asig.r_unverified": { en: "Verify your email address first." },
+    "asig.r_opted_out": { en: "You turned off email from us, so signal email cannot be switched on." },
+    "asig.r_other": { en: "Signal email is not available for your account." },
+    "asig.e_waiting": { en: "We sent you a link to confirm signal email. Nothing is mailed until you open it." },
+    "asig.e_expired": { en: "The confirmation link expired. Ask for a new one." },
+    "asig.e_none": { en: "Signal email waits for a confirmation link. Ask for one." },
+    "asig.e_confirmed": { en: "Signal email is confirmed for your address." },
+    "asig.resend": { en: "Send a new link" },
+    "asig.saved": { en: "Saved." },
+    "asig.sent": { en: "Saved. We sent you a link to confirm signal email." },
+    "asig.not_sent": { en: "Saved, but the confirmation email did not go out. Ask for a new link." },
+    "asig.link_sent": { en: "We sent you a new link." },
+    "asig.link_not_sent": { en: "The email did not go out. Try again later." },
+    "asig.too_many": { en: "Too many links asked for. Try again later." },
+    "asig.not_saved": { en: "Not saved. Nothing changed." },
+    "asig.unsure": { en: "We could not tell whether that worked. The panel shows what is stored now." },
     "dp.awallet": { en: "Wallet link" },
     "dp.apush": { en: "Push notifications" },
     "dp.ainvite": { en: "Invite friends" },
@@ -2738,7 +2769,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"0e63f259","zh":"ebfb1e71","pt":"4a2e2373","fr":"6f984465","de":"542aa4ca","nl":"9ac55cd5","ja":"0854e116","ko":"f9b71626","ru":"7fb13919","tr":"d1476efd","it":"ddb294b0","hi":"9e55a741","ar":"44205ccc"};
+  var CHUNKS = {"es":"3a2d0867","zh":"62abdc10","pt":"80e589b2","fr":"72e27ec3","de":"dd4e895b","nl":"ae6ed0e3","ja":"7f18377e","ko":"8c8f2bd8","ru":"8f6afc32","tr":"2b4eb195","it":"7d151ceb","hi":"439bab72","ar":"ed8aa27d"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

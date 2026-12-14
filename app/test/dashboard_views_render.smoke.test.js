@@ -215,33 +215,79 @@ test('the engine view renders the risk backstop panel with its four rows', SKIP 
   }
 });
 
-// The view sweep above fails only on the generic error state, which a hidden
-// or empty panel also avoids. The 90m panel is hidden until its door answers
-// something that is not "off", so this asks for the populated board: the
-// section shown and one table row per row in the door's answer. The count
-// comes from the fixture, which the website's reader made.
-test('the Signals view draws the 90m board its door answered, not a hidden or refused panel', SKIP ? { skip: SKIP } : {}, async () => {
-  const want = fixtureFor('/api/v21-90m/board').v21_90m.rows.length;
-  assert.ok(want > 0, 'the fixture holds rows to draw');
+// The v2.1 90m panel, driven in both arms. Off, every door answers 404
+// `v21_90m_off` and the panel stays hidden, so a smoke whose stub only ever
+// says "off" (or that the panel quietly refused) would pass the view sweep
+// above without the board being drawn once. On, the board door's answer is
+// the fixture's, and the rows expected are read from the bot's own contract
+// snapshot, not from that fixture: a fixture checked against itself agrees
+// with itself.
+test('the signals view draws the 90m board from the door\'s answer, and keeps the panel hidden while the view is off', SKIP ? { skip: SKIP } : {}, async () => {
+  const snapshot = require('../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
+  const { OFF_CODE, OFF_NOTE } = require('../lib/v21_90m_flag');
+  const readSymbols = snapshot.rows.filter((r) => r.state === 'read').map((r) => r.symbol).sort();
+  const unread = snapshot.rows.filter((r) => r.state === 'unread').length;
+  assert.ok(readSymbols.length > 0 && unread > 0, 'the snapshot holds read and unread rows');
+  // Counts, never element handles: a failed comparison of a handle has the
+  // reporter serialise Playwright's whole client graph, which ran this box
+  // out of memory instead of printing the assertion.
+  const count = (page, sel) => page.$$eval(sel, (els) => els.length);
   const { server, base } = await serve();
   const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
-  try {
+  const open = async (off) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
     await ctx.route('**/api/**', (route) => {
       const u = new URL(route.request().url());
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixtureFor(u.pathname)) });
     });
+    if (off) {
+      await ctx.route('**/api/v21-90m/**', (route) => route.fulfill({
+        status: 404, contentType: 'application/json', body: JSON.stringify({ code: OFF_CODE, note: OFF_NOTE }),
+      }));
+    }
     await ctx.route('**/api/stream*', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': ok\n\n' }));
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
     const page = await ctx.newPage();
+    const asked = [];
+    page.on('request', (rq) => { if (rq.url().includes('/api/v21-90m/')) asked.push(new URL(rq.url()).pathname); });
     await page.goto(`${base}/dashboard#signals`, { waitUntil: 'load' });
-    await page.waitForSelector('#c-live90m table.rc90-board', { timeout: 8000 });
-    assert.strictEqual(await page.$eval('#p-live90m', (s) => s.hidden), false, 'the 90m section is shown');
-    const rows = await page.$$eval('#c-live90m table.rc90-board tbody tr', (trs) => trs.length);
-    assert.strictEqual(rows, want, `one board row per row the door answered (${want}); saw ${rows}`);
-    assert.strictEqual(await page.$('#c-live90m .skel'), null, 'past its skeleton');
-    assert.strictEqual(await page.$('#c-live90m .state-block'), null, 'not in an error state');
+    return { ctx, page, asked };
+  };
+  try {
+    // On: the board, one row per pair, a Card button on every read row and
+    // none on the unread one, the record from its own door, no error state.
+    const on = await open(false);
+    await on.page.waitForSelector('#c-live90m table.rc90-board', { timeout: 8000 });
+    assert.strictEqual(await on.page.$eval('#p-live90m', (s) => s.hidden), false, 'the panel is shown');
+    assert.strictEqual(await count(on.page, '#c-live90m .state-block'), 0, 'the board is in no empty or error state');
+    assert.strictEqual(await count(on.page, '#c-live90m .skel'), 0, 'the board is past its skeleton');
+    assert.strictEqual(await count(on.page, '#c-live90m table.rc90-board tbody tr'), snapshot.rows.length, 'one row per pair');
+    assert.strictEqual(await count(on.page, '#c-live90m tr.rc90-unread'), unread, 'the unread pair says so');
+    const cards = (await on.page.$$eval('#c-live90m [data-rc90-symbol]', (bs) => bs.map((b) => b.getAttribute('data-rc90-symbol')))).sort();
+    assert.deepStrictEqual(cards, readSymbols, 'a Card button on every read pair, and only there');
+    // The record read from its own door: one column per window the bot's
+    // record shows, under that window's label. The heading alone is drawn for
+    // an unreadable record too, so it proves nothing.
+    const byId = new Map(snapshot.record.windows.map((w) => [w.id, w.label]));
+    const shownLabels = snapshot.record.shown.map((id) => byId.get(id));
+    assert.ok(shownLabels.length >= 2 && shownLabels.every((l) => typeof l === 'string'), 'the snapshot record shows labelled windows');
+    const drawn = await on.page.$$eval('#c-live90m .rc90-record .rc90-win .rc90-wl', (els) => els.map((e) => e.textContent));
+    assert.deepStrictEqual(drawn, shownLabels, 'the record\'s windows, as the bot shows them');
+    assert.ok(on.asked.includes('/api/v21-90m/stats'), `the record was asked of its own door; asked ${on.asked.join(', ')}`);
+    await on.ctx.close();
+
+    // Off: the same page, every door 404 `v21_90m_off`. The panel stays
+    // hidden and draws neither a board nor the generic error. (Its host holds
+    // renderPanel's empty state, inside the hidden section.)
+    const off = await open(true);
+    await off.page.waitForSelector('#p-live90m', { state: 'attached', timeout: 8000 });
+    await off.page.waitForTimeout(1200);
+    assert.ok(off.asked.includes('/api/v21-90m/board'), `the board door was asked; asked ${off.asked.join(', ')}`);
+    assert.strictEqual(await off.page.$eval('#p-live90m', (s) => s.hidden), true, 'off keeps the panel hidden');
+    assert.strictEqual(await count(off.page, '#c-live90m table.rc90-board'), 0, 'off draws no board');
+    assert.strictEqual(await count(off.page, '#c-live90m p[data-i18n="dd.err_panel"]'), 0, 'off is not an error');
+    await off.ctx.close();
   } finally {
     await browser.close();
     server.close();

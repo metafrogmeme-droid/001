@@ -89,6 +89,11 @@ const USER_SCOPED_TABLES = [
   'duel_picks',
   'learn_diary',
   'learn_progress',
+  // Signal preferences and signal email: the per-source switches, the
+  // confirmed address with its token hash, and which signal mails were sent.
+  'signal_prefs',
+  'signal_email_optin',
+  'signal_email_deliveries',
 ];
 
 /**

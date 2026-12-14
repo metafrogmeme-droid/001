@@ -6269,6 +6269,7 @@
         <section class="panel" id="p-asec"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span data-i18n="dp.asec">Sign-in and security</span> <span class="right muted small" data-i18n="dp.asec_sub">password, 2FA, deletion</span></h2><div id="c-asec"><div class="skel"></div></div></section>
         <section class="panel" id="p-aplan"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><span data-i18n="dp.aplan">Membership</span></h2><div id="c-aplan"><div class="skel"></div></div></section>
         <section class="panel" id="p-atg"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg><span data-i18n="dp.atg">Telegram link</span> <span class="right muted small">optional — trade alerts and chat</span></h2><div id="c-atg"><div class="skel"></div></div></section>
+        <section class="panel" id="p-asig"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-bolt"></use></svg><span data-i18n="dp.asig">Signals</span></h2><div id="c-asig"><div class="skel"></div></div></section>
         <section class="panel" id="p-awallet"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg><span data-i18n="dp.awallet">Wallet link</span> <span class="right muted small">read-only balance mirror</span></h2><div id="c-awallet"><div class="skel"></div></div></section>
         <section class="panel" id="p-apush"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-bolt"></use></svg><span data-i18n="dp.apush">Push notifications</span> <span class="right muted small">trades & alerts, straight to this device</span></h2><div id="c-apush"><div class="skel"></div></div></section>
         <section class="panel" id="p-ainvite"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><span data-i18n="dp.ainvite">Invite friends</span></h2><div id="c-ainvite"><div class="skel"></div></div></section>
@@ -6306,6 +6307,30 @@
           me: me.data || {}, T, oauthProviders: providers,
           authHeaders: RC.authHeaders,
         });
+      }
+    }
+
+    // Signals: which signal sources reach this member, on Telegram and by
+    // email (js/signal-prefs.js). GUARD: an unread store is an error with
+    // Retry, never a row of "off" switches; SignalPrefs.model throws on a
+    // reply it cannot read. After every tap the panel is redrawn from the
+    // store, so it shows what is stored rather than what was asked for.
+    {
+      const host = C('asig');
+      if (host && !self.SignalPrefs) {
+        host.innerHTML = `<p class="muted small">${esc(T('dd.asig_missing', 'The signal settings did not load. Reload to try again.'))}</p>`;
+      } else if (host) {
+        const drawSignals = () => renderPanel(host, async () => {
+          const r = await fetchJSON('/api/signal-prefs', { timeoutMs: 12000 });
+          mustRead(r);
+          return self.SignalPrefs.html(self.SignalPrefs.model(r.data), T);
+        }, { timeoutMs: 15000 });
+        // A redraw after a tap is a fresh read: renderPanel keeps last-known
+        // content through a failed refresh, and switches from before the tap
+        // under a "Saved." would show a state nobody stored.
+        const reread = () => { delete host.dataset.rcLoaded; return drawSignals(); };
+        self.SignalPrefs.mount(host, { T, authHeaders: RC.authHeaders, redraw: reread });
+        drawSignals();
       }
     }
 
