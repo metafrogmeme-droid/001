@@ -46,7 +46,11 @@ test('Ask the Claw answers in the app, from every door', SKIP ? { skip: SKIP } :
       assert.match(await page.textContent('.p-coach-left'), /20 of 20 questions left today/);
       await page.click('.p-coach-chip >> text=What is a stop-loss?');
       await page.waitForSelector('.p-coach-msg--claw b');
-      assert.deepStrictEqual(c.asked, [{ text: 'What is a stop-loss?' }]);
+      // The session's first question says so (pi-coach.js, since the AI
+      // disclosure's first-reply line): the route forwards the mark only when
+      // the disclosure is on for this caller, and the bot prefixes the reply
+      // only when its own reader is on too. The page sends the fact either way.
+      assert.deepStrictEqual(c.asked, [{ text: 'What is a stop-loss?', session_first: true }]);
       assert.strictEqual(await page.$('.p-coach-log a'), null, 'the reply drew a link');
       assert.match(await page.textContent('.p-coach-msg--claw'), /A stop-loss closes the trade/);
       assert.match(await page.textContent('.p-coach-left'), /19 of 20 questions left today/);
@@ -54,6 +58,7 @@ test('Ask the Claw answers in the app, from every door', SKIP ? { skip: SKIP } :
       await page.fill('.p-coach-in', 'What does leverage do?');
       await page.click('.p-coach-send');
       await page.waitForFunction(() => document.querySelectorAll('.p-coach-msg--claw').length === 2);
+      // The other arm: once the coach has answered, a question is not first.
       assert.deepStrictEqual(c.asked[1], { text: 'What does leverage do?' });
       assert.deepStrictEqual(errors, []);
       await ctx.close();
