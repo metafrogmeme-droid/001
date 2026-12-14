@@ -168,6 +168,28 @@ test('a failed flight-cache read is 503, not "No decisions recorded yet"', async
   }
 });
 
+test('the Guardian panel says a failed flight read with Retry, not "not connected to the trading bot"', async () => {
+  // #c-flight and the decision log read /flight with mustRead. The 503 carried
+  // a sentence in `error` and no code, and the panel model reads a codeless 503
+  // as the site's isConfigured() refusal: "This site is not connected to the
+  // trading bot", no Retry, about the website's own database.
+  const PanelErrors = require(path.join(ROOT, 'public', 'js', 'panel-error-model.js'));
+  const { pool } = require(path.join(ROOT, 'db'));
+  const guardian = require(path.join(ROOT, 'routes', 'guardian'));
+  const real = pool.execute;
+  pool.execute = async () => { throw new Error('pool exhausted'); };
+  try {
+    const r = await get(appWith(guardian), '/api/guardian/flight');
+    assert.strictEqual(r.status, 503);
+    assert.strictEqual(r.body.error, 'flight_record_unavailable');
+    const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.body) });
+    assert.notStrictEqual(said.key, 'dd.err_bot_unlinked');
+    assert.strictEqual(said.action, 'retry');
+  } finally {
+    pool.execute = real;
+  }
+});
+
 test('a genuinely empty flight cache still says so, with 200', async () => {
   const { pool } = require(path.join(ROOT, 'db'));
   const sync = require(path.join(ROOT, 'routes', 'sync'));

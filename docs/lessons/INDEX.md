@@ -850,3 +850,12 @@ about to change before changing it.
 - L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32301)
+
+- L32303: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
+- L32324: THE DEFAULT CHANGED, NOT ONE MORE ROW
+- L32336: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+- L32348: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
+- L32360: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
+- L32378: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`

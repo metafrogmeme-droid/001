@@ -267,6 +267,32 @@ test('revocation is per-user and monotonic', async () => {
     'the epoch did not advance — a second logout revoked nothing');
 });
 
+test('a session check that could not be read is a 503 a panel says with Retry, not a site with no bot', async () => {
+  // authMiddleware asks the database for the epoch on every signed-in read. A
+  // failed ask answers 503 `auth_unavailable`, which is right: it is not a
+  // revocation. The panel model read every 503 code it did not know as the
+  // site's isConfigured() refusal, so a database hiccup turned each signed-in
+  // dashboard panel into "This site is not connected to the trading bot", with
+  // no Retry.
+  const PanelErrors = require('../public/js/panel-error-model.js');
+  const u = await newUser();
+  const real = pool.execute;
+  pool.execute = async () => { throw new Error('ER_CON_COUNT_ERROR'); };
+  let r;
+  try {
+    r = await req('GET', '/api/protected', { token: u.token });
+  } finally {
+    pool.execute = real;
+  }
+  assert.equal(r.status, 503);
+  assert.deepEqual(r.data, { error: 'auth_unavailable' });
+  const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.data) });
+  assert.notEqual(said.key, 'dd.err_bot_unlinked');
+  assert.equal(said.action, 'retry');
+  // And once the database answers, the same token reads.
+  assert.equal((await req('GET', '/api/protected', { token: u.token })).status, 200);
+});
+
 test('the revocation helper is exported for other surfaces to use', () => {
   // So the next place that needs "end this user's sessions" reaches for the
   // one implementation instead of writing a second one.
