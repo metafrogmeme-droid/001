@@ -850,3 +850,10 @@ about to change before changing it.
 - L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+
+## THE BROWSER TESTS LOOKED FOR CHROMIUM IN ONE DIRECTORY, AND FIVE FILES WERE FAILING WHERE NOBODY LOOKED (line 32301)
+
+- L32303: A SKIP ON EVERY RUN READS LIKE A BOX WITH NO BROWSER — `app/test/every_browser_test_finds_chromium_in_one_place.test.js`, `app/test/helpers/find_chromium.js`, `app/test/helpers/pi_app_harness.js`
+- L32318: WHEN THEY RAN, FIVE FILES FAILED, FOR FOUR REASONS, AND ONLY ONE WAS THE CODE — `app/test/a_language_can_be_chosen_on_every_page.smoke.test.js`, `app/test/coach_ai_disclosure.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/the_app_bar_keeps_every_control_on_screen.smoke.test.js`, `app/test/the_dashboard_asks_for_its_token_where_prompt_cannot.smoke.test.js`, `app/test/the_pi_app_speaks_the_readers_language.smoke.test.js`, `app/test/the_pi_coach_answers_in_the_app.smoke.test.js`
+- L32363: WHAT IT TEACHES
+- L32369: NOT DONE HERE

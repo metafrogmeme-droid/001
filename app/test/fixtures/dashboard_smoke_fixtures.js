@@ -160,6 +160,23 @@ module.exports = [
     const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
     return { state: reading.state, v21: reading.board };
   })()],
+  // The v2.1 90m doors' answers to a member, with the view on: made BY the
+  // website's reader (`readingOf`) from the reading the bot's contract test
+  // wrote (tests/fixtures/v21_90m/web_snapshot.json), at that reading's own
+  // time, and split as routes/v21_90m.js splits it: the board carries no
+  // record, which has its own door. The rows hold every signal state and one
+  // market not read, so the Signals view draws the panel's populated branches.
+  // Without these the generic stub answered the board door 200 with no board,
+  // and the panel threw.
+  ...(() => {
+    const snapshot = require('../../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
+    const made = require('../../lib/v21_90m_board').readingOf(snapshot, snapshot.now_ms);
+    const { record, ...board } = made.board;
+    return [
+      ['/api/v21-90m/board', { state: made.board.state, v21_90m: require('../../lib/signal_access').v21BoardFor(true, board) }],
+      ['/api/v21-90m/stats', { state: made.board.state, as_of_ms: made.board.as_of_ms, record }],
+    ];
+  })(),
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },

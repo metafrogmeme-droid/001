@@ -509,8 +509,16 @@
   function updateConnChip() {
     const el = document.getElementById('connChip');
     if (!el) return;
-    const set = (text, cls, title) => {
+    // The time is a span of its own so a narrow app bar can leave it out
+    // (styles.css) and keep the verdict whole. The chip's text is unchanged.
+    const set = (text, when, cls, title) => {
       el.textContent = text;
+      if (when) {
+        const w = document.createElement('span');
+        w.className = 'chip-when';
+        w.textContent = when;
+        el.appendChild(w);
+      }
       el.className = `chip ${cls}`;
       el.title = title;
     };
@@ -525,17 +533,17 @@
     const v = (self.EngineStatusModel || {}).engineChipState;
     if (!v) return;
     const s = v(syncTime, cache.scanOk, Date.now());
-    let text = s.text;
+    let when = '';
     const shown = syncTime ? new Date(syncTime) : null;
     if (shown && !isNaN(shown.getTime())) {
       const hh = String(shown.getUTCHours()).padStart(2, '0');
       const mm = String(shown.getUTCMinutes()).padStart(2, '0');
-      text += ' · updated ' + hh + ':' + mm + ' UTC';
+      when = ' · updated ' + hh + ':' + mm + ' UTC';
     }
     const title = carried
       ? s.title + ' The time is the last scan this browser recorded.'
       : s.title;
-    set(text, s.cls, title);
+    set(s.text, when, s.cls, title);
   }
   // WHICH ACCOUNT THE READER IS LOOKING AT, or that nobody could tell us —
   // ONE reading, because three renderers answered it and only this one knew

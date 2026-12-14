@@ -1169,17 +1169,12 @@ body::after {
    is left without a way to change language. */
 .rc-lang-float { position: fixed; top: 10px; right: 10px; z-index: 60; }
 :root[dir="rtl"] .rc-lang-float { right: auto; left: 10px; }
-/* The narrowest phones (360-420px): the globe alone, the ☰ without its word,
-   and the dashboard's mark without its wordmark, so brand, status, language
-   and the account or sign-up button share one row with nothing pushed off. */
+/* The narrowest phones (360-420px): the globe alone and the ☰ without its
+   word, so brand, status, language and the account or sign-up button share
+   one row with nothing pushed off. */
 @media (max-width: 420px) {
   .rc-lang-face { font-size: 0; gap: 0; padding: 0; width: 36px; justify-content: center; }
   .topbar .nav-menu > summary > span { display: none; }
-  /* The wordmark is a bare text node beside a fixed-size mark: a zero font
-     size hides the word and keeps the mark, and the word stays in the
-     accessibility tree, so the link keeps its name. The app's bar only:
-     the landing bar has the room. */
-  .topbar--app .brand { font-size: 0; }
 }
 :root[dir="rtl"] .rc-lang-select { padding: 6px 10px 6px 26px; background-position: left 9px center; }
 
@@ -1511,6 +1506,44 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .topbar .nav-links a { white-space: nowrap; flex: 0 0 auto; }
 /* The brand and the primary action never shrink or clip. */
 .topbar .brand, .topbar .top-actions { flex: 0 0 auto; }
+
+/* The dashboard's app bar holds brand, engine chip, mode chip, pulse,
+   language and Account on one row at every width. Its two chips are what
+   give way: each wraps its words inside itself instead of pushing the
+   language control or Account off the screen, so the actions may shrink,
+   but only by their mode chip. Measured in Chromium on 14 Dec 2026, the
+   engine chip's verdict needs 105-182px, its "updated" time 140px more, and
+   the mode chip up to 200px ("LIVE — BALANCE UNAVAILABLE");
+   with the wordmark and both chips whole, the row pushed Account off
+   anywhere below about 930px. So the wordmark goes below 860px, and the time
+   shows only from 960px: the verdict is judged on that age either way, and
+   the chip's title gives it. a_language_can_be_chosen_on_every_page and
+   the_app_bar_keeps_every_control_on_screen drive this in a browser. */
+/* No `min-width: 0` on any of these, on purpose: a chip shrinks only to its
+   longest word, and the actions only to what their items need. With it, flex
+   shared the shrink by width and squeezed "PAPER" out of its own box. */
+.topbar.topbar--app .top-actions { flex: 0 1 auto; }
+.topbar--app #connChip, .topbar--app #modeChip {
+  flex: 0 1 auto; white-space: normal; line-height: 1.2; border-radius: 12px;
+}
+.topbar--app .pulse-dot { flex: none; }
+@media (max-width: 959px) {
+  .topbar--app #connChip .chip-when { display: none; }
+}
+@media (max-width: 859px) {
+  /* The wordmark is a bare text node beside a fixed-size mark: a zero font
+     size hides the word and keeps the mark, and the word stays in the
+     accessibility tree, so the link keeps its name. The app's bar only:
+     the landing bar has the room. */
+  .topbar--app .brand { font-size: 0; }
+}
+@media (max-width: 479px) {
+  /* "● ENGINE STATUS UNKNOWN" beside "LIVE — BALANCE UNAVAILABLE" needs
+     their longest words, at 11px, 15px more than a 360px row has, and at
+     421px the engine chip wrapped to four lines, taller than the bar. */
+  .topbar--app { gap: var(--s2); padding: 0 var(--s3); }
+  .topbar--app #connChip, .topbar--app #modeChip { font-size: 10px; letter-spacing: .02em; padding: 3px 7px; }
+}
 .topbar .top-actions .btn { white-space: nowrap; }
 
 /* The width-based link-hiding is GONE. It existed because nine equal links

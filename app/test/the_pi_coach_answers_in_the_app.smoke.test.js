@@ -46,7 +46,10 @@ test('Ask the Claw answers in the app, from every door', SKIP ? { skip: SKIP } :
       assert.match(await page.textContent('.p-coach-left'), /20 of 20 questions left today/);
       await page.click('.p-coach-chip >> text=What is a stop-loss?');
       await page.waitForSelector('.p-coach-msg--claw b');
-      assert.deepStrictEqual(c.asked, [{ text: 'What is a stop-loss?' }]);
+      // The session's first question says so (js/pi-coach.js); the route
+      // passes it on only while the AI disclosure is on for the caller
+      // (coach_ai_disclosure.test.js). A later question does not carry it.
+      assert.deepStrictEqual(c.asked, [{ text: 'What is a stop-loss?', session_first: true }]);
       assert.strictEqual(await page.$('.p-coach-log a'), null, 'the reply drew a link');
       assert.match(await page.textContent('.p-coach-msg--claw'), /A stop-loss closes the trade/);
       assert.match(await page.textContent('.p-coach-left'), /19 of 20 questions left today/);

@@ -14,7 +14,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
@@ -25,12 +24,7 @@ const PAGES = [
   { file: 'performance_chart.html', api: '/api/performance' },
 ];
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try { for (const d of fs.readdirSync(root)) if (/^chromium-\d+$/.test(d)) cands.push(path.join(root, d, 'chrome-linux', 'chrome')); } catch (e) { /* none */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./helpers/find_chromium');
 let pw = null; try { pw = require('playwright-core'); } catch (e) { pw = null; }
 const CHROMIUM = findChromium();
 const SKIP = !pw ? 'playwright-core is not installed' : !CHROMIUM ? 'no Chromium binary found' : null;
@@ -86,6 +80,11 @@ async function open(browser, base, file, { dialog, init, stored } = {}) {
 const formShown = (page) => page.evaluate(() => !!document.getElementById('tokenForm'));
 const lastApi = (seen, api) => [...seen].reverse().find((s) => s.path === api.replace('/api', ''));
 const sessionPosts = (seen) => seen.filter((s) => s.path === '/api/session');
+// The server's log is shared by every subtest, so each one reads only the
+// requests made since its own page opened. Read whole, a page that made no
+// call at all was judged by the call an earlier page made.
+const since = (seen, from) => seen.slice(from);
+const hasSession = async (ctx) => (await ctx.cookies()).some((c) => c.name === 'dashboard_auth');
 
 test('the dashboard pages take their token where prompt() cannot', SKIP ? { skip: SKIP } : {}, async (t) => {
   const { server, seen, base } = await serve();
@@ -93,11 +92,13 @@ test('the dashboard pages take their token where prompt() cannot', SKIP ? { skip
   try {
     for (const { file, api } of PAGES) {
       await t.test(`${file}: a token typed at the prompt is sent, and no form appears`, async () => {
+        const from = seen.length;
         const { ctx, page } = await open(browser, base, file, { dialog: GOOD });
+        const mine = since(seen, from);
         assert.strictEqual(await formShown(page), false);
-        assert.ok((lastApi(seen, api) || {}).cookie.includes(`dashboard_auth=${GOOD}`),
+        assert.ok(((lastApi(mine, api) || {}).cookie || '').includes(`dashboard_auth=${GOOD}`),
           'the API call did not carry the session cookie');
-        assert.strictEqual((lastApi(seen, api) || {}).auth, '',
+        assert.strictEqual((lastApi(mine, api) || {}).auth, '',
           'the token must not travel in a header a script assembled');
         assert.strictEqual(await page.evaluate(() => localStorage.getItem('dashboard_token')), null);
         await ctx.close();
@@ -108,6 +109,7 @@ test('the dashboard pages take their token where prompt() cannot', SKIP ? { skip
         ['blocked', { init: () => { window.prompt = () => { throw new Error('blocked by the host'); }; } }],
       ]) {
         await t.test(`${file}: prompt ${how}, the form appears and what is typed is sent`, async () => {
+          const from = seen.length;
           const { ctx, page } = await open(browser, base, file, opts);
           assert.strictEqual(await formShown(page), true, 'no way in was offered');
           await page.fill('#tokenInput', GOOD);
@@ -116,17 +118,21 @@ test('the dashboard pages take their token where prompt() cannot', SKIP ? { skip
           assert.strictEqual(await page.evaluate(() => localStorage.getItem('dashboard_token')), null,
             'the token was written where a script can read it');
           assert.strictEqual(await formShown(page), false);
-          assert.ok((lastApi(seen, api) || {}).cookie.includes(`dashboard_auth=${GOOD}`));
+          assert.ok(((lastApi(since(seen, from), api) || {}).cookie || '').includes(`dashboard_auth=${GOOD}`),
+            'what was typed did not become the session the API call carried');
           await ctx.close();
         });
       }
 
       await t.test(`${file}: a refused token is dropped and the form says so`, async () => {
+        const from = seen.length;
         const { ctx, page } = await open(browser, base, file, { stored: 'a-stale-token' });
-        assert.ok(sessionPosts(seen).some((s) => s.token === 'a-stale-token'),
+        const mine = since(seen, from);
+        assert.ok(sessionPosts(mine).some((s) => s.token === 'a-stale-token'),
           'the stale token was not offered to /session');
-        assert.ok(!(lastApi(seen, api) || {}).cookie || !(lastApi(seen, api).cookie.includes(`dashboard_auth=${GOOD}`)),
-          'a refused token became a session');
+        assert.strictEqual(await hasSession(ctx), false, 'a refused token became a session');
+        assert.ok(!mine.some((s) => (s.cookie || '').includes('dashboard_auth=')),
+          'an API call carried a session after the token was refused');
         assert.strictEqual(await formShown(page), true, 'a refused token left no way back in');
         assert.match(await page.textContent('#tokenNote'), /refused/);
         assert.strictEqual(await page.evaluate(() => localStorage.getItem('dashboard_token')), null);

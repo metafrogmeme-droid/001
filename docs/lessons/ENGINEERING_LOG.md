@@ -32297,3 +32297,78 @@ card uses a bullet. Pillow also has no letter-spacing, and an RGBA fill drawn
 on an RGBA image replaces pixels instead of blending, so translucent panels
 came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
 and translucent layers are pasted with their own mask.
+
+## THE BROWSER TESTS LOOKED FOR CHROMIUM IN ONE DIRECTORY, AND FIVE FILES WERE FAILING WHERE NOBODY LOOKED
+
+**A SKIP ON EVERY RUN READS LIKE A BOX WITH NO BROWSER.** 14 December 2026.
+Each browser test carried its own copy of `findChromium()`: twenty-six test
+files and `app/test/helpers/pi_app_harness.js`, which nine more Pi and Duel
+smoke tests read. All but two looked only at
+`chromium-<n>/chrome-linux/chrome`. Newer Playwright builds put the binary in
+`chrome-linux64/`, so on such a box those tests skipped with "no Chromium
+binary found" while the browser sat one directory over, unless
+`RC_SMOKE_CHROMIUM` named it. The chapter on `LIVE_ADMIN_ONLY` above recorded
+this and left it. Now there is one lookup, `app/test/helpers/find_chromium.js`
+(`RC_SMOKE_CHROMIUM`, then `PLAYWRIGHT_CHROMIUM`, then both layouts under the
+browsers root, newest revision first), and every copy asks it. Each test
+keeps its own skip message. `app/test/every_browser_test_finds_chromium_in_one_place.test.js`
+drives the lookup against real directory trees and refuses a test file that
+writes its own copy again.
+
+**WHEN THEY RAN, FIVE FILES FAILED, FOR FOUR REASONS, AND ONLY ONE WAS THE CODE.**
+On this box (Playwright's `chromium-1243/chrome-linux64`, no
+`RC_SMOKE_CHROMIUM`) the 35 browser files ran 169 tests: 159 passed, 9
+failed, and 1 skipped because the deep pass is opt-in.
+
+- `app/test/the_pi_coach_answers_in_the_app.smoke.test.js` and
+  `app/test/the_pi_app_speaks_the_readers_language.smoke.test.js` expected
+  the coach's first request body without `session_first`. The page has sent
+  it on a session's first question since 30 October (d2d3f3d3, the AI
+  disclosure), and the route passes it on only while the disclosure is on
+  (`app/test/coach_ai_disclosure.test.js`). The expectation was older than
+  the page. It now names the field, and the second question still asserts it
+  is absent.
+- `app/test/dashboard_views_render.smoke.test.js`: the v2.1 90m panel (#839)
+  reads `/api/v21-90m/board`, and the shared fixtures had no body for it, so
+  the generic stub answered 200 with no board and the loader threw. The
+  fixture's body for that door, and for `/stats`, is now made by the
+  website's own reader (`readingOf`) from the bot's contract snapshot, as the
+  4h board's is. A door a view reads strictly needs a body.
+- `app/test/the_dashboard_asks_for_its_token_where_prompt_cannot.smoke.test.js`
+  judged each subtest by the last request in a log every subtest shared.
+  Since the cookie session (300c6e24, 30 October), a page whose stored token
+  is refused shows the form and makes no `/api/state` call, so the assertion
+  read the previous subtest's call, which carried the good cookie, and said
+  "a refused token became a session". Each subtest now reads only the
+  requests made since its own page opened, and the refused arm asks the
+  browser whether it holds a session cookie. A log shared across subtests is
+  a state leak, and this one failed the same way on every run, so no flake
+  filter would have caught it either.
+- `app/test/a_language_can_be_chosen_on_every_page.smoke.test.js` found a
+  real defect. On 24 October (25c04274) the dashboard's engine chip gained
+  " · updated HH:MM UTC", and at 360px and 390px it pushed Account and the
+  language control off the screen. That test drives one chip state. Measured
+  across all of them, every engine verdict beside a mode chip pushed Account
+  off somewhere below about 930px, and "LIVE — BALANCE UNAVAILABLE" did it
+  alone: nothing in the row could give way. Now the two chips wrap their words
+  inside themselves, never shrinking below their longest word; the time shows
+  from 960px; the wordmark gives way below 860px; and the bar is tighter at
+  479px and below (`styles.css`, "The dashboard's app bar"). The time is its
+  own span (`chip-when`), so the chip's text is unchanged.
+  `app/test/the_app_bar_keeps_every_control_on_screen.smoke.test.js` drives
+  five engine verdicts and four mode chips through the real reads at thirteen
+  widths. Against main's stylesheet and bundle it reports 328 problems; with
+  only the span taken back, 30.
+
+**WHAT IT TEACHES.** A copy of a helper is a second reading, and the copies
+drift: two of twenty-seven had learned the new layout. A test no runner can
+run is documentation, and five of these had been red without anyone seeing
+it, one of them for seven weeks. CI still installs no Chromium, so these run
+where a box has the browser: preflight on such a box runs them for real.
+
+**NOT DONE HERE.** At 320px, below every width the site tests, a mode chip
+beside the engine chip still clips the engine chip's text. PR #841 changes
+`the_account_settings_live_in_the_dashboard.smoke.test.js`'s copy and adds
+`the_signal_email_links_work.smoke.test.js` with one of its own; whichever of
+the two lands second takes the helper, and the scan above fails until it
+does.
