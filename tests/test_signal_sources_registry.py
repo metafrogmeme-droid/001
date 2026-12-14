@@ -95,7 +95,7 @@ def test_an_unreadable_registry_names_no_source_and_says_why(tmp_path, monkeypat
     broken = tmp_path / "signal_sources.json"
     broken.write_text("{not json", encoding="utf-8")
     monkeypatch.setattr(ss, "registry_file", lambda: broken)
-    ss.reset_cache()
+    monkeypatch.setattr(ss, "_cache", None)
     try:
         with caplog.at_level(logging.WARNING, logger=ss.__name__):
             assert ss.source_for("V21_FLIP") is None
@@ -106,7 +106,7 @@ def test_an_unreadable_registry_names_no_source_and_says_why(tmp_path, monkeypat
         assert "{not json" not in warnings[0].getMessage()
     finally:
         monkeypatch.undo()
-        ss.reset_cache()
+        monkeypatch.setattr(ss, "_cache", None)
     # And the shipped file is read again once the path is back.
     assert ss.source_for("V21_FLIP") == "v21"
 

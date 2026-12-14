@@ -42,6 +42,8 @@ _LABEL_MAX = 60
 class RegistryError(ValueError):
     """The registry document is not one this build can read."""
 
+    pass
+
 
 @dataclass(frozen=True)
 class SignalSource:
@@ -90,11 +92,6 @@ def parse(doc: Any) -> tuple[SignalSource, ...]:
 
 
 _cache: Optional[tuple[SignalSource, ...]] = None
-
-
-def reset_cache() -> None:
-    global _cache
-    _cache = None
 
 
 def load() -> tuple[SignalSource, ...]:
