@@ -32549,3 +32549,20 @@ rows deleted, the narrowing widened to 401, the narrowing applied without a
 code, and each of the three routes put back to prose. Each was killed by a
 test that names its reason (`app/test/panel_error_reasons.test.js` holds the
 model's two arms beside its older cases).
+
+**THE 90M SMOKE STUB WAS A BODY NO DOOR SENDS.** Once #842 let the browser
+smoke tests find a `chrome-linux64` build, one failure was left on `main`:
+the dashboard view sweep found the Signals view's 90m board in the generic
+error state. The smoke had no 90m fixture, so the default `{ ok: true,
+data: {} }` reached the board, a 200 that no 90m door sends. The view
+refused it as unreadable, so the page was right and the fixture wrong. The
+board and record doors now have stubs made the way the 4h board's is: the
+bot's own reading (`tests/fixtures/v21_90m/web_snapshot.json`) read by the
+website's pure `readingOf` and split as `routes/v21_90m.js` splits it. The
+sweep fails only on the generic error state, which a hidden or empty panel
+also avoids, so a new test asks for the drawn board: the section shown, and
+one table row per row in the stub's answer
+(`app/test/dashboard_views_render.smoke.test.js`). Four mutants, all killed:
+the stubs deleted, the board answered with a body the view draws as one muted
+line, the board marked `absent` with its rows kept, and the loader hiding
+the section. The last two pass the sweep and fail only the new test.

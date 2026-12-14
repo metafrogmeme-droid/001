@@ -871,3 +871,4 @@ about to change before changing it.
 - L32517: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
 - L32529: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
 - L32547: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`
+- L32553: THE 90M SMOKE STUB WAS A BODY NO DOOR SENDS — `app/test/dashboard_views_render.smoke.test.js`

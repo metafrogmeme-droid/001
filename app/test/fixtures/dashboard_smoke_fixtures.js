@@ -160,6 +160,22 @@ module.exports = [
     const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
     return { state: reading.state, v21: reading.board };
   })()],
+  // The v2.1 90m board and record doors, made the same way: the bot's own
+  // reading (tests/fixtures/v21_90m/web_snapshot.json) read BY the website's
+  // reader (`readingOf`, pure, so no held state is left behind) at the
+  // reading's own time, split as routes/v21_90m.js splits it. Without these
+  // the default `{ ok: true, data: {} }` reached the board: a 200 no 90m door
+  // sends, which the view rightly refuses as unreadable, so the smoke saw
+  // the generic error state and the populated board was never drawn.
+  ...(() => {
+    const snapshot = require('../../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
+    const made = require('../../lib/v21_90m_board').readingOf(snapshot, snapshot.now_ms);
+    const { record, ...board } = made.board;
+    return [
+      ['/api/v21-90m/board', { state: made.board.state, v21_90m: board }],
+      ['/api/v21-90m/stats', { state: made.board.state, as_of_ms: board.as_of_ms, record }],
+    ];
+  })(),
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },

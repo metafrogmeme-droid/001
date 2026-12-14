@@ -215,6 +215,39 @@ test('the engine view renders the risk backstop panel with its four rows', SKIP 
   }
 });
 
+// The view sweep above fails only on the generic error state, which a hidden
+// or empty panel also avoids. The 90m panel is hidden until its door answers
+// something that is not "off", so this asks for the populated board: the
+// section shown and one table row per row in the door's answer. The count
+// comes from the fixture, which the website's reader made.
+test('the Signals view draws the 90m board its door answered, not a hidden or refused panel', SKIP ? { skip: SKIP } : {}, async () => {
+  const want = fixtureFor('/api/v21-90m/board').v21_90m.rows.length;
+  assert.ok(want > 0, 'the fixture holds rows to draw');
+  const { server, base } = await serve();
+  const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
+    await ctx.route('**/api/**', (route) => {
+      const u = new URL(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixtureFor(u.pathname)) });
+    });
+    await ctx.route('**/api/stream*', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': ok\n\n' }));
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+    const page = await ctx.newPage();
+    await page.goto(`${base}/dashboard#signals`, { waitUntil: 'load' });
+    await page.waitForSelector('#c-live90m table.rc90-board', { timeout: 8000 });
+    assert.strictEqual(await page.$eval('#p-live90m', (s) => s.hidden), false, 'the 90m section is shown');
+    const rows = await page.$$eval('#c-live90m table.rc90-board tbody tr', (trs) => trs.length);
+    assert.strictEqual(rows, want, `one board row per row the door answered (${want}); saw ${rows}`);
+    assert.strictEqual(await page.$('#c-live90m .skel'), null, 'past its skeleton');
+    assert.strictEqual(await page.$('#c-live90m .state-block'), null, 'not in an error state');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('the smoke reports itself as SKIPPED, never as passed, when it cannot run', () => {
   // A skip is visible in TAP as "# SKIP <reason>"; this test exists so the
   // reason is printed even when the run above is skipped.
