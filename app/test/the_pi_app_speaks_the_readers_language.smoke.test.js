@@ -124,7 +124,9 @@ test('the Pi app speaks the reader\'s language', SKIP ? { skip: SKIP } : {}, asy
       await showTab(page, 'coach');
       await page.click(`.p-coach-chip >> text=${es('What is a stop-loss?')}`);
       await page.waitForSelector('.p-coach-msg--claw b');
-      assert.deepStrictEqual(asked, [{ text: es('What is a stop-loss?'), lang: 'es' }]);
+      // `session_first`: the session's first question says so, whatever the
+      // language (the_pi_coach_answers_in_the_app asserts both arms).
+      assert.deepStrictEqual(asked, [{ text: es('What is a stop-loss?'), lang: 'es', session_first: true }]);
       assert.deepStrictEqual(errors, []);
       await ctx.close();
     });

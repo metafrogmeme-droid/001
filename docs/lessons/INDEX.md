@@ -842,3 +842,7 @@ about to change before changing it.
 ## PATTERN SIGNALS: A PAPER FEED, TWO NAMES ALREADY TAKEN, AND A SCAN THAT NEVER SAW ITS STRINGS (line 32175)
 
 - L32177: THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF — `app/test/helpers/fn_slice.js`, `app/test/pattern_cards.test.js`, `tests/test_claude_md_accuracy.py`, `tests/test_pattern_command.py`, `tests/test_pattern_signals_leave_live_arming_alone.py`, `tests/test_pattern_signals_never_reach_the_order_path.py`, `tests/test_pattern_signals_wording.py`
+
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32244)
+
+- L32246: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
