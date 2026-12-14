@@ -65,6 +65,27 @@ test('an unreadable flight cache answers /incidents with 503, not counts of zero
   }
 });
 
+test('the incidents panel says that failed read with Retry, not "not connected to the trading bot"', async () => {
+  // #c-incidents reads this door with mustRead. A sentence in `error` is no
+  // code, and a codeless 503 is what the panel model reads as the site's
+  // isConfigured() refusal. The answer carries a code now.
+  const PanelErrors = require(path.join(ROOT, 'public', 'js', 'panel-error-model.js'));
+  const { pool } = require(path.join(ROOT, 'db'));
+  const guardian = require(path.join(ROOT, 'routes', 'guardian'));
+  const real = pool.execute;
+  pool.execute = async () => { throw new Error('pool exhausted'); };
+  try {
+    const r = await get(appWith(guardian), '/api/guardian/incidents');
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error, 'incident_record_unavailable');
+    const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.body) });
+    assert.notEqual(said.key, 'dd.err_bot_unlinked');
+    assert.equal(said.action, 'retry');
+  } finally {
+    pool.execute = real;
+  }
+});
+
 test('a genuinely empty flight cache still answers /incidents with 200 and its own note', async () => {
   const { pool } = require(path.join(ROOT, 'db'));
   const guardian = require(path.join(ROOT, 'routes', 'guardian'));

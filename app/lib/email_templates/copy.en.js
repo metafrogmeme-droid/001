@@ -14,7 +14,9 @@
  * `security: true` is the one reading of "is this a security mail". A
  * security mail never carries an unsubscribe link and is never held back by
  * an opt-out; every other template carries the link and honours it
- * (lib/account_mail.js asks this table, not its own list).
+ * (lib/account_mail.js asks this table, not its own list). `list: 'signals'`
+ * puts a notice on the signal mails' own list: its unsubscribe link switches
+ * signal email off and leaves every other mail alone.
  *
  * Placeholders: `{{key}}` is required (the renderer throws when it is
  * missing, so a blank link can never ship), and `{{#key}}…{{/key}}` renders
@@ -33,6 +35,10 @@ const NOTICE_NOTE = 'This is an automatic notice from RUNECLAW.';
 const ADVICE = 'RUNECLAW is a trading tool, not financial advice.';
 const UNSUBSCRIBE = 'If you would rather not get these emails, you can unsubscribe: {{unsubscribe_url}}';
 const GREETING = 'Hello{{#name}} {{name}}{{/name}},';
+// Said by every signal mail from a source the registry marks paper
+// (config/signal_sources.json), and only by those.
+const PAPER_NOTE = 'Paper test · not financial advice';
+const NOTHING_PLACED = 'Nothing is placed for you.';
 
 // What a plan notice lists when the bot's plan ladder could not be read.
 // The sentence the tier notice already sent before this change.
@@ -239,9 +245,71 @@ const TEMPLATES = {
       { p: 'If you haven’t confirmed your email yet, you can resend the link from your account.', if: 'unverified' },
     ],
   },
+
+  // ── Signal mails: notices on their own list (lib/signal_mail.js). ───────
+
+  // Sent once when a member switches signal email on (routes/signal_prefs.js).
+  // A notice, not a security mail: it is about mail the member asked for,
+  // it honours the account's opt-out like every signal mail does, and its
+  // link opens the email-preferences page. Nothing else is mailed until the
+  // link is used (lib/signal_prefs.js).
+  signal_email_confirm: {
+    security: false,
+    list: 'signals',
+    note: NOTICE_NOTE,
+    subject: 'Confirm signal emails from RUNECLAW',
+    preheader: 'One click to start signal emails. Nothing is sent until you confirm.',
+    blocks: [
+      { greet: true },
+      { p: 'You asked for RUNECLAW signals by email. Confirm this address and they start. Until you do, nothing is sent.' },
+      { cta: { label: 'Confirm signal emails', url: '{{confirm_url}}', primary: true } },
+      { p: 'The link works once, for {{expires_in}}, and only for this address.' },
+      { p: 'A signal email names the signal, says when it came, and links to the signal board. Nothing is placed for you. You can switch the emails off from any of them, or from your account.' },
+      { note: 'If you didn’t ask for this, ignore this email. Nothing will be sent.' },
+    ],
+  },
+
+  // One signal. The words are the bot's alert TITLE and nothing of its body:
+  // the bodies carry prices and reference levels, and no mail does.
+  signal: {
+    security: false,
+    list: 'signals',
+    note: NOTICE_NOTE,
+    subject: '{{title}} · RUNECLAW',
+    preheader: '{{source_label}} · {{when}}. ' + NOTHING_PLACED,
+    blocks: [
+      { greet: true },
+      { p: 'A new signal from {{source_label}}:' },
+      { p: '{{title}}' },
+      { p: 'The bot sent it at {{when}}.' },
+      { p: PAPER_NOTE, if: 'paper' },
+      { p: NOTHING_PLACED + ' Open the signal board to read it in full; what you do with it is up to you.' },
+      { cta: { label: 'Open the signal board', url: '{{signals_url}}', primary: true } },
+      { note: 'You get this because you switched on signal emails for {{source_label}}. You can switch them off in your account, or with the link below.' },
+    ],
+  },
+
+  // More signals than the hourly allowance, or ones held back by it, in one
+  // mail (lib/signal_mail.js MAX_PER_HOUR).
+  signal_digest: {
+    security: false,
+    list: 'signals',
+    note: NOTICE_NOTE,
+    subject: 'RUNECLAW signals: {{count}} new',
+    preheader: '{{count}} signals in one email, so your inbox is not flooded. ' + NOTHING_PLACED,
+    blocks: [
+      { greet: true },
+      { p: '{{count}} new signals, in one email so your inbox is not flooded:' },
+      { lines: 'lines' },
+      { p: PAPER_NOTE, if: 'paper' },
+      { p: NOTHING_PLACED + ' Open the signal board to read them in full; what you do with them is up to you.' },
+      { cta: { label: 'Open the signal board', url: '{{signals_url}}', primary: true } },
+      { note: 'You get this because you switched on signal emails. You can switch them off in your account, or with the link below.' },
+    ],
+  },
 };
 
 module.exports = {
-  CREDIT, SECURITY_NOTE, NOTICE_NOTE, ADVICE, UNSUBSCRIBE, GREETING,
+  CREDIT, SECURITY_NOTE, NOTICE_NOTE, ADVICE, UNSUBSCRIBE, GREETING, PAPER_NOTE, NOTHING_PLACED,
   FEATURES_UNREADABLE, PREVIEW_FEATURES, TEMPLATES,
 };

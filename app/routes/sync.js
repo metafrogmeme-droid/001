@@ -227,9 +227,12 @@ router.get('/scan', optionalAuth, async (req, res) => {
     const held = V21.scanWithBoard(latestScan, savedScanRead, Date.now());
     return res.json({ scan: scanCallsFor(signedIn(req), scanFor(operator, held)) });
   }
-  // A saved scan this process could not read is not "no scan yet".
+  // A saved scan this process could not read is not "no scan yet". It is
+  // answered with a code, not a sentence: the dashboard's panels read this door
+  // strictly, and a 503 that carries no code is the one the panel model reads
+  // as "this site is not connected to the trading bot" (js/panel-error-model.js).
   if (!savedScanRead) {
-    return res.status(503).json({ error: 'The saved scan could not be read right now.' });
+    return res.status(503).json({ error: 'saved_scan_unreadable' });
   }
   return res.json({ scan: null, message: 'No scan data yet. Run /scan in Telegram.' });
 });
@@ -2379,6 +2382,90 @@ router.post('/duel/pick', async (req, res) => {
   } catch (err) {
     console.error('Sync duel pick error:', err.stack || err.message);
     res.status(500).json({ error: 'Could not record your call' });
+  }
+});
+
+// ── Signal preferences (lib/signal_prefs.js) ──────────────────────────────
+// The bot asks who switched a source off on Telegram (one bulk read, cached
+// there for a minute), reads and flips one LINKED member's Telegram switch
+// for `/signals settings`, and hands over each public signal it sent so the
+// signal email job can mail it (lib/signal_mail.js). The bot never switches
+// email: that needs the member's own session and the double opt-in. A store
+// that does not answer is 503 with nothing in it, never an empty map: an
+// empty map would read as "nobody switched anything off".
+
+const SIGNAL_TG = /^[1-9][0-9]{0,19}$/;
+
+function _signalStoreDown(res, where, err) {
+  console.error(`[sync] signal ${where}: ${err && err.name}`);
+  return res.status(503).json({ error: 'signal_prefs_unreadable' });
+}
+
+async function _linkedSignalMember(tg) {
+  const uid = await webUserFor(tg);
+  if (uid == null) return null;
+  const who = await require('../lib/signal_prefs').member(uid);
+  return who && who.plan !== 'deleted' ? who : null;
+}
+
+router.get('/signal-prefs', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const SP = require('../lib/signal_prefs');
+  const tg = req.query && req.query.tg;
+  if (tg !== undefined && (typeof tg !== 'string' || !SIGNAL_TG.test(tg))) {
+    return res.status(400).json({ error: 'tg is a Telegram user id' });
+  }
+  try {
+    if (tg === undefined) return res.json({ off: await SP.telegramOff() });
+    const who = await _linkedSignalMember(tg);
+    if (!who) return res.json({ linked: false });
+    const sources = await SP.read(who.id);
+    return res.json({
+      linked: true,
+      sources: sources.map((s) => ({ id: s.id, label: s.label, paper: s.paper, telegram: s.telegram, email: s.email })),
+      email: { state: SP.optInState(await SP.optInRow(who.id), who.email, new Date()) },
+    });
+  } catch (err) {
+    return _signalStoreDown(res, 'prefs read', err);
+  }
+});
+
+router.post('/signal-prefs', async (req, res) => {
+  const b = req.body;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'not_a_change' });
+  if (Object.prototype.hasOwnProperty.call(b, 'email')) {
+    return res.status(400).json({ error: 'email_is_switched_on_the_website' });
+  }
+  if (Object.keys(b).sort().join(',') !== 'source,telegram,tg'
+      || typeof b.tg !== 'string' || !SIGNAL_TG.test(b.tg) || typeof b.telegram !== 'boolean') {
+    return res.status(400).json({ error: 'not_a_change' });
+  }
+  if (typeof b.source !== 'string' || !require('../lib/signal_registry').has(b.source)) {
+    return res.status(400).json({ error: 'unknown_source' });
+  }
+  try {
+    const who = await _linkedSignalMember(b.tg);
+    if (!who) return res.status(404).json({ error: 'not_linked' });
+    const saved = await require('../lib/signal_prefs').setPref(who.id, b.source, { telegram: b.telegram });
+    return res.json({ source: { id: saved.id, telegram: saved.telegram, email: saved.email } });
+  } catch (err) {
+    return _signalStoreDown(res, 'prefs write', err);
+  }
+});
+
+router.post('/signal-event', async (req, res) => {
+  const mail = require('../lib/signal_mail');
+  const parsed = mail.parseEvent(req.body, new Date());
+  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+  // The public flag alone: an admin preview walks the switches and the
+  // confirmation, and the job that would mail this reads the same flag.
+  if (require('../lib/signal_email_flag').flagOn() !== true) {
+    return res.json({ stored: false, reason: 'signal_email_off' });
+  }
+  try {
+    return res.json(await mail.recordEvent(parsed.event, new Date()));
+  } catch (err) {
+    return _signalStoreDown(res, 'event write', err);
   }
 });
 

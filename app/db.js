@@ -310,6 +310,9 @@ class MemoryDB {
     learn_progress: { field: 'learnProgress' },
     pi_payments: { field: 'piPayments' },
     pi_coach_usage: { field: 'piCoachUsage' },
+    signal_prefs: { field: 'signalPrefs' },
+    signal_email_optin: { field: 'signalOptin', key: 'user_id' },
+    signal_email_deliveries: { field: 'signalDeliveries' },
   };
 
   // ── Transactions ────────────────────────────────────────────────────────
@@ -445,6 +448,12 @@ class MemoryDB {
     this._nextScanSealId = 1;
     this.v21Receipts = [];    // lib/v21_receipts.js: one row per sealed v2.1 flip or day without a call
     this._nextV21ReceiptId = 1;
+    // Signal preferences and signal email (lib/signal_prefs.js, lib/signal_mail.js).
+    this.signalPrefs = [];      // { user_id, source, telegram, email, email_since, updated_at }
+    this.signalOptin = {};      // user id -> { email, token_hash, requested_at, confirmed_at }
+    this.signalEvents = [];     // { id, source, event_key, title, event_at, created_at }
+    this._nextSignalEventId = 1;
+    this.signalDeliveries = []; // { user_id, event_id, kind, sent_at }
   }
 
   /**
@@ -453,6 +462,97 @@ class MemoryDB {
    * a shim that accepted a second seal for one flip would pass a test against
    * a duplicate production refuses.
    */
+  /**
+   * The statements lib/signal_prefs.js and lib/signal_mail.js send, matched
+   * exactly on the normalised text and answered as MySQL would: REPLACE
+   * replaces the whole row, a duplicate (source, event_key) or (user_id,
+   * event_id) is ER_DUP_ENTRY, and a SELECT returns only the columns it names.
+   * Any other statement naming these tables throws: their correctness is
+   * their SQL.
+   */
+  _signalMailStatement(flat, params, sql) {
+    const pick = (row, cols) => Object.fromEntries(cols.map((c) => [c, row[c]]));
+    const uidOf = (v) => String(Number(v));
+    switch (flat) {
+      case 'SELECT SOURCE, TELEGRAM, EMAIL, EMAIL_SINCE FROM SIGNAL_PREFS WHERE USER_ID = ?':
+        return [this.signalPrefs.filter((r) => uidOf(r.user_id) === uidOf(params[0]))
+          .map((r) => pick(r, ['source', 'telegram', 'email', 'email_since'])), []];
+      case 'REPLACE INTO SIGNAL_PREFS (USER_ID, SOURCE, TELEGRAM, EMAIL, EMAIL_SINCE, UPDATED_AT) VALUES (?, ?, ?, ?, ?, ?)': {
+        const [uid, source, telegram, email, since, at] = params;
+        const before = this.signalPrefs.length;
+        this.signalPrefs = this.signalPrefs.filter(
+          (r) => !(uidOf(r.user_id) === uidOf(uid) && r.source === source));
+        const replaced = before - this.signalPrefs.length;
+        this.signalPrefs.push({ user_id: Number(uid), source, telegram, email, email_since: since, updated_at: at });
+        return [{ affectedRows: 1 + replaced }, []];
+      }
+      case 'SELECT U.TELEGRAM_ID, P.SOURCE FROM SIGNAL_PREFS P JOIN USERS U ON U.ID = P.USER_ID '
+        + 'WHERE P.TELEGRAM = 0 AND U.TELEGRAM_LINKED = 1 AND U.TELEGRAM_ID IS NOT NULL': {
+        const out = [];
+        for (const p of this.signalPrefs) {
+          if (Number(p.telegram) !== 0) continue;
+          const u = this.users.find((x) => uidOf(x.id) === uidOf(p.user_id));
+          if (!u || !(u.telegram_linked === true || u.telegram_linked === 1) || u.telegram_id == null) continue;
+          out.push({ telegram_id: u.telegram_id, source: p.source });
+        }
+        return [out, []];
+      }
+      case 'SELECT EMAIL, TOKEN_HASH, REQUESTED_AT, CONFIRMED_AT FROM SIGNAL_EMAIL_OPTIN WHERE USER_ID = ?': {
+        const r = this.signalOptin[uidOf(params[0])];
+        return [r ? [pick(r, ['email', 'token_hash', 'requested_at', 'confirmed_at'])] : [], []];
+      }
+      case 'REPLACE INTO SIGNAL_EMAIL_OPTIN (USER_ID, EMAIL, TOKEN_HASH, REQUESTED_AT, CONFIRMED_AT) VALUES (?, ?, ?, ?, NULL)': {
+        const key = uidOf(params[0]);
+        const had = Object.prototype.hasOwnProperty.call(this.signalOptin, key);
+        this.signalOptin[key] = { email: params[1], token_hash: params[2], requested_at: params[3], confirmed_at: null };
+        return [{ affectedRows: had ? 2 : 1 }, []];
+      }
+      case 'UPDATE SIGNAL_EMAIL_OPTIN SET CONFIRMED_AT = ?, TOKEN_HASH = NULL WHERE USER_ID = ? AND TOKEN_HASH = ? AND CONFIRMED_AT IS NULL': {
+        const r = this.signalOptin[uidOf(params[1])];
+        if (!r || r.token_hash !== params[2] || r.confirmed_at != null) return [{ affectedRows: 0 }, []];
+        r.confirmed_at = params[0]; r.token_hash = null;
+        return [{ affectedRows: 1 }, []];
+      }
+      case 'INSERT IGNORE INTO SIGNAL_EVENTS (SOURCE, EVENT_KEY, TITLE, EVENT_AT, CREATED_AT) VALUES (?, ?, ?, ?, ?)': {
+        const [source, key, title, eventAt, createdAt] = params;
+        if (this.signalEvents.some((e) => e.source === source && e.event_key === key)) return [{ affectedRows: 0, insertId: 0 }, []];
+        const id = this._nextSignalEventId++;
+        this.signalEvents.push({ id, source, event_key: key, title, event_at: eventAt, created_at: createdAt });
+        return [{ affectedRows: 1, insertId: id }, []];
+      }
+      case 'SELECT ID, SOURCE, TITLE, EVENT_AT, CREATED_AT FROM SIGNAL_EVENTS WHERE CREATED_AT >= ? AND CREATED_AT <= ? ORDER BY ID': {
+        const [lo, hi] = params.map((x) => new Date(x).getTime());
+        return [this.signalEvents
+          .filter((e) => new Date(e.created_at).getTime() >= lo && new Date(e.created_at).getTime() <= hi)
+          .sort((a, b) => a.id - b.id)
+          .map((e) => pick(e, ['id', 'source', 'title', 'event_at', 'created_at'])), []];
+      }
+      case 'SELECT USER_ID, SOURCE, EMAIL_SINCE FROM SIGNAL_PREFS WHERE EMAIL = 1 ORDER BY USER_ID':
+        return [this.signalPrefs.filter((r) => Number(r.email) === 1)
+          .sort((a, b) => Number(a.user_id) - Number(b.user_id))
+          .map((r) => pick(r, ['user_id', 'source', 'email_since'])), []];
+      case 'SELECT EVENT_ID, KIND, SENT_AT FROM SIGNAL_EMAIL_DELIVERIES WHERE USER_ID = ? AND SENT_AT >= ?': {
+        const lo = new Date(params[1]).getTime();
+        return [this.signalDeliveries
+          .filter((d) => uidOf(d.user_id) === uidOf(params[0]) && new Date(d.sent_at).getTime() >= lo)
+          .map((d) => pick(d, ['event_id', 'kind', 'sent_at'])), []];
+      }
+      case 'INSERT IGNORE INTO SIGNAL_EMAIL_DELIVERIES (USER_ID, EVENT_ID, KIND, SENT_AT) VALUES (?, ?, ?, ?)': {
+        const [uid, eventId, kind, sentAt] = params;
+        if (this.signalDeliveries.some((d) => uidOf(d.user_id) === uidOf(uid) && Number(d.event_id) === Number(eventId))) {
+          return [{ affectedRows: 0 }, []];
+        }
+        this.signalDeliveries.push({ user_id: Number(uid), event_id: Number(eventId), kind, sent_at: sentAt });
+        return [{ affectedRows: 1 }, []];
+      }
+      default: {
+        const err = new Error(`MemoryDB has no handler for: ${describeSql(sql) || 'unrecognised statement'} (signal mail tables).`);
+        err.code = 'ER_MEMORYDB_UNIMPLEMENTED';
+        throw err;
+      }
+    }
+  }
+
   _v21ReceiptsStatement(flat, params, sql) {
     const R = this.v21Receipts;
     const COLS = 'RECEIPT_KEY, KIND, DAY, SYMBOL, BASE, TIER, BAR_TS, CLOSE_MS, SEAL, SEAL_PAYLOAD, SEALED_AT, '
@@ -755,6 +855,12 @@ class MemoryDB {
       // No entry in the map is NOT "nothing to delete" — it is an unmapped
       // table, and answering `affectedRows: 0` would report a successful
       // erasure of rows nobody looked for. Fall through to the throw.
+    }
+
+    // Signal preferences and signal email. Below the erasure branch, so its
+    // `DELETE FROM <t> WHERE user_id = ?` is answered there from the map.
+    if (/\bSIGNAL_(PREFS|EMAIL_OPTIN|EVENTS|EMAIL_DELIVERIES)\b/.test(cmd)) {
+      return this._signalMailStatement(cmd.replace(/\s+/g, ' '), params, sql);
     }
 
     // MySQL returns only the columns a SELECT names. The signals branches
@@ -3480,6 +3586,10 @@ const EXPECTED_TABLES = Object.freeze([
   'arena_trades',
   'arena_api_keys',
   'arena_envelopes',
+  'signal_prefs',
+  'signal_email_optin',
+  'signal_events',
+  'signal_email_deliveries',
   'agents',
   'scan_seals',
   'v21_receipts',
@@ -4700,6 +4810,65 @@ async function migrate() {
         UNIQUE KEY uniq_v21_flip (kind, symbol, bar_ts),
         KEY idx_v21_receipts_day (day),
         KEY idx_v21_receipts_sealed (sealed_at)
+      )
+    `);
+    // Per-source signal preferences (lib/signal_prefs.js). NO ROW IS TODAY'S
+    // BEHAVIOUR: Telegram on for a chat that watches, email off, so nobody
+    // changes at deploy. Sources are config/signal_sources.json's ids.
+    // `email_since` is when email was last switched on for the source: no
+    // event before it is mailed. DATETIME, not TIMESTAMP, for the reason the
+    // v21_receipts note gives.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS signal_prefs (
+        user_id INT NOT NULL,
+        source VARCHAR(32) NOT NULL,
+        telegram TINYINT NOT NULL DEFAULT 1,
+        email TINYINT NOT NULL DEFAULT 0,
+        email_since DATETIME NULL,
+        updated_at DATETIME NULL,
+        PRIMARY KEY (user_id, source),
+        KEY idx_signal_prefs_source (source, telegram)
+      )
+    `);
+    // The double opt-in for signal email: one row per member, the address it
+    // was asked for, and the SHA-256 of the confirmation token (never the
+    // token). Confirmed only while `email` is still the account's address.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS signal_email_optin (
+        user_id INT NOT NULL PRIMARY KEY,
+        email VARCHAR(255) NOT NULL,
+        token_hash CHAR(64) NULL,
+        requested_at DATETIME NULL,
+        confirmed_at DATETIME NULL
+      )
+    `);
+    // A signal the bot sent to every watching chat, kept for the signal email
+    // job (lib/signal_mail.js). One row per (source, event_key): a resent event
+    // is a duplicate, not a second mail. Stored only while SIGNAL_EMAIL_ENABLED
+    // is on. `event_at` is the bot's clock, shown in the mail; `created_at`
+    // is this website's, which the job compares with its own times.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS signal_events (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        source VARCHAR(32) NOT NULL,
+        event_key VARCHAR(191) NOT NULL,
+        title VARCHAR(200) NOT NULL,
+        event_at DATETIME NULL,
+        created_at DATETIME NOT NULL,
+        UNIQUE KEY uniq_signal_event (source, event_key),
+        KEY idx_signal_events_created (created_at)
+      )
+    `);
+    // One row per member per event mailed, written BEFORE the send: a rerun
+    // or a second job never mails the same event twice.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS signal_email_deliveries (
+        user_id INT NOT NULL,
+        event_id INT NOT NULL,
+        kind VARCHAR(8) NOT NULL,
+        sent_at DATETIME NOT NULL,
+        PRIMARY KEY (user_id, event_id),
+        KEY idx_signal_deliveries_user (user_id, sent_at)
       )
     `);
     // Agent identity — a slug that belongs to someone. `seal`/`sealed_at`

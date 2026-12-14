@@ -60,6 +60,8 @@ const PATHS = {
   learn_url: '/learn',
   duel_url: '/duel',
   dashboard_url: '/dashboard',
+  // The dashboard's signal board (public/js/dashboard.js, the #signals view).
+  signals_url: '/dashboard#signals',
   // The sign-in panel's "Forgot your password?" form, opened by the landing
   // page's #forgot door (public/index.html).
   forgot_url: '/#forgot',
@@ -132,6 +134,16 @@ function _features(vars) {
   return list.map(String);
 }
 
+// A list the caller builds (a digest's signals): plain-text lines, at least
+// one. An empty digest is never sent, so an empty list is a caller's bug.
+function _lines(vars, key) {
+  const list = vars[key];
+  if (!Array.isArray(list) || !list.length || list.some(_blank)) {
+    throw new Error(`email template needs a non-empty lines list (${key})`);
+  }
+  return list.map(String);
+}
+
 /** One block → { html, text }. `null` when an `if` block is switched off. */
 function _block(b, vars) {
   if (b.if && vars[b.if] !== true) return null;
@@ -147,8 +159,9 @@ function _block(b, vars) {
     const t = fill(b.note, vars);
     return { html: _para(t, NOTE_STYLE), text: t };
   }
-  if (b.ul || b.features) {
-    const items = b.features ? _features(vars) : b.ul.map((x) => fill(x, vars));
+  if (b.ul || b.features || b.lines) {
+    const items = b.features ? _features(vars)
+      : b.lines ? _lines(vars, b.lines) : b.ul.map((x) => fill(x, vars));
     return {
       html: `<ul style="${LIST_STYLE}">`
         + items.map((i) => `<li style="${LI_STYLE}">${_autolink(escapeHtml(i))}</li>`).join('')
@@ -294,6 +307,19 @@ function whenText(at) {
   return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
+/**
+ * Which unsubscribe list a notice belongs to: 'signals' for the signal
+ * mails (their own link, lib/email_prefs.js signalPreferencesUrl), otherwise
+ * 'account' (the account-wide opt-out). null for a security mail, which
+ * offers no opt-out. Throws on an unknown id.
+ */
+function listOf(id) {
+  const t = Object.prototype.hasOwnProperty.call(COPY.TEMPLATES, id) ? COPY.TEMPLATES[id] : null;
+  if (!t) throw new Error(`unknown email template: ${id}`);
+  if (t.security === true) return null;
+  return t.list === 'signals' ? 'signals' : 'account';
+}
+
 /** Is this template a security mail? Throws on an unknown id. */
 function isSecurity(id) {
   const t = Object.prototype.hasOwnProperty.call(COPY.TEMPLATES, id) ? COPY.TEMPLATES[id] : null;
@@ -304,5 +330,5 @@ function isSecurity(id) {
 const TEMPLATE_IDS = Object.freeze(Object.keys(COPY.TEMPLATES));
 
 module.exports = {
-  render, isSecurity, fill, escapeHtml, urlsFor, durationText, whenText, TEMPLATE_IDS, COPY,
+  render, isSecurity, listOf, fill, escapeHtml, urlsFor, durationText, whenText, TEMPLATE_IDS, COPY,
 };

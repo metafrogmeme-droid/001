@@ -26,6 +26,17 @@ module.exports = [
       { tier: 'elite', name: 'Elite', unlocks: [{ feature: 'run_backtest', commands: ['backtest'] }], chat_per_day: null, premium_analyze: false },
     ] },
   }],
+  // A member's signal switches, as routes/signal_prefs.js answers them. The
+  // Signals panel (js/signal-prefs.js) refuses a body with no sources.
+  ['/api/signal-prefs', {
+    sources: [
+      { id: 'v21', label: 'v2.1 flips', paper: false, telegram: true, email: false },
+      { id: 'engine', label: 'Engine signals', paper: false, telegram: false, email: false },
+    ],
+    email: { state: 'none', available: false, reason: 'off' },
+    telegram_linked: true,
+    preview: false,
+  }],
   // The engine's scan, as the sync route serves it to a signed-in reader:
   // every subject the home view's context row reads is READ here — a stamp
   // this site put on it at ingest, a BTC anchor beside the regime, a venue,
@@ -171,6 +182,7 @@ module.exports = [
   ...(() => {
     const snapshot = require('../../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
     const made = require('../../lib/v21_90m_board').readingOf(snapshot, snapshot.now_ms);
+    if (!made) throw new Error('the 90m contract snapshot is not one the website reads');
     const { record, ...board } = made.board;
     return [
       ['/api/v21-90m/board', { state: made.board.state, v21_90m: require('../../lib/signal_access').v21BoardFor(true, board) }],

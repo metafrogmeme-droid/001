@@ -206,6 +206,24 @@ test('the board door\'s 503 is one the dashboard\'s panel can say, with a way to
   });
 });
 
+test('the saved-scan door\'s 503 carries a code, so its panels say it with Retry', async () => {
+  // GET /api/bot/sync/scan reads the same saved scan. It answered with a
+  // sentence in `error` and no code, so every panel that reads it strictly
+  // (the home view, the engine view) said "This site is not connected to the
+  // trading bot" about a website that could not read its own saved scan.
+  const PanelErrors = require('../public/js/panel-error-model.js');
+  await withUnreadScan(async (port) => {
+    for (const who of ['member', 'visitor']) {
+      const r = await get(port, '/api/bot/sync/scan', who);
+      assert.equal(r.status, 503, who);
+      assert.deepEqual(r.data, { error: 'saved_scan_unreadable' }, who);
+      const said = PanelErrors.panelFailure({ status: r.status, code: PanelErrors.codeOf(r.data) });
+      assert.notEqual(said.key, 'dd.err_bot_unlinked', who);
+      assert.equal(said.action, 'retry', who);
+    }
+  });
+});
+
 test('a block this build cannot read is a 503 at every door', async () => {
   await withReading({ ...reading(), v: 2 }, async (port) => {
     for (const door of DOORS) {

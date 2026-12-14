@@ -645,6 +645,31 @@ class ProactiveMonitor:
         """
         self._record_fn = record_fn
 
+    def set_signal_prefs(self, prefs) -> None:
+        """Register the per-source Telegram switches (``bot/core/signal_prefs.py``).
+
+        Read by ``_recipients_for`` for a PUBLIC alert whose type a registered
+        signal source owns (``config/signal_sources.json``): a chat whose
+        linked account switched that source off is left out. Nothing else is
+        narrowed, and a cache with nothing readable narrows nothing.
+        """
+        self._signal_prefs = prefs
+
+    def set_signal_event_fn(self, event_fn) -> None:
+        """Register a callback(source, key, title, at_iso) that hands a public
+        signal to the website for signal email. Called once per dispatch of a
+        registered source's public alert, with its title and never its body;
+        a failure is logged by class and never stops the send."""
+        self._signal_event_fn = event_fn
+
+    def _signal_source(self, alert: Alert) -> Optional[str]:
+        """The registered source of a PUBLIC alert, or None (not a signal, or
+        not public: an admin alert or one person's own)."""
+        if alert.user_id or alert.audience == "admin":
+            return None
+        from bot.core.signal_registry import source_for
+        return source_for(alert.alert_type)
+
     def set_chart_fn(self, chart_fn) -> None:
         """Register an async callback(chat_id, idea) that pushes a setup chart
         for signal alerts. Optional — alerts work fine without it."""
@@ -4406,7 +4431,34 @@ class ProactiveMonitor:
             return []
         if alert.audience == "admin":
             return self._admin_recipients(alert)
-        return list(self._enabled_chats)
+        chats = list(self._enabled_chats)
+        # PER-SOURCE SWITCHES, for a public signal only: a linked member who
+        # switched this source off is left out. `getattr`, as for
+        # `_record_fn`: a monitor built with `__new__` has no cache, and no
+        # cache, or nothing readable in it, narrows nothing.
+        prefs = getattr(self, "_signal_prefs", None)
+        if prefs is None:
+            return chats
+        source = self._signal_source(alert)
+        off = prefs.off_for(source) if source is not None else None
+        if off is None:
+            return chats
+        return [c for c in chats if str(c) not in off]
+
+    def _hand_over_signal(self, alert: Alert) -> None:
+        """Give a registered source's public signal to the website for signal
+        email: its title, never its body. Best-effort, never on the send path."""
+        event_fn = getattr(self, "_signal_event_fn", None)
+        if event_fn is None or not alert.dedup_key:
+            return
+        source = self._signal_source(alert)
+        if source is None:
+            return
+        try:
+            at = alert.timestamp if alert.timestamp.tzinfo else alert.timestamp.replace(tzinfo=UTC)
+            event_fn(source, alert.dedup_key, alert.title, at.isoformat())
+        except Exception as exc:  # noqa: BLE001 - a hand-over is not the message
+            logger.warning("Signal hand-over for %s skipped: %s", alert.alert_type, type(exc).__name__)
 
     async def _dispatch(self, alert: Alert, send_fn) -> None:
         """Send alert to its audience \u2014 every watching chat, or admins only."""
@@ -4519,6 +4571,15 @@ class ProactiveMonitor:
                             "error": type(exc).__name__})
                 return False, None
 
+        # The switches are read off the alert path: a stale copy starts a
+        # refresh on its own thread and this send uses what is held now.
+        _prefs = getattr(self, "_signal_prefs", None)
+        if _prefs is not None:
+            try:
+                _prefs.refresh_if_stale()
+            except Exception as pexc:  # noqa: BLE001 - the held copy still answers
+                logger.warning("Signal preferences refresh not started: %s", type(pexc).__name__)
+        self._hand_over_signal(alert)
         recipients = self._recipients_for(alert)
         results = await asyncio.gather(*[_send_to_chat(cid) for cid in recipients])
         # A message that carries receipts says how it went: per chat, whether

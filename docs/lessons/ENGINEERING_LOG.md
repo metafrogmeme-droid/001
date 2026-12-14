@@ -32467,6 +32467,211 @@ summary nobody opens, skipped reads as passed. When a fresh assertion fails,
 find the commit that moved it. Here one failure was the page's and two were
 the tests'. The dates said which before any code did.
 
+## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE
+
+**A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY
+EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY.** The website's MySQL is the
+one store (`signal_prefs`, `signal_email_optin`, `signal_events`,
+`signal_email_deliveries`). `config/signal_sources.json` is the one registry,
+read by `bot/core/signal_registry.py` and `app/lib/signal_registry.js`. No
+row means Telegram as today and email off. Signal email is behind
+`SIGNAL_EMAIL_ENABLED`, off by default: while it is off the bot's events are
+not stored, email cannot be switched on except as an admin preview, and the
+job reads nothing. Telegram's `/signals settings` and the Account view's
+Signals panel write the same rows; email is switched on only on the website,
+and the bot's door refuses an email key.
+
+**Unreadable narrows nothing.** The bot reads the off-sets through a 60 s
+cache (`bot/core/signal_prefs.py`). A failed read keeps the last good answer;
+with nothing ever read, every watching chat gets every signal, as before the
+feature. One WARNING per failure streak names the class. The filter sits in
+`ProactiveMonitor._recipients_for`, which the picture hook also reads, and it
+only ever touches a public alert of a registered source: an admin alert and a
+person-scoped alert have no source (`_signal_source`), so they are neither
+filtered nor handed to the website for mail.
+`tests/test_signal_prefs_telegram.py` drives each arm.
+
+**The brief's mail body would have failed the mail tests.** Both alert
+bodies print prices and "take-profit", and `app/test/email_templates.test.js`
+forbids `$\d` and `\bprofit` in every template. A signal mail carries the
+bot's alert title, the time, the paper line for a paper source, "Nothing is
+placed for you." and a link to the signal board. `TITLE_REFUSED` in
+`app/lib/signal_mail.js` refuses a title naming an amount, a return, "safe"
+or "scam"; that also refuses a title naming the SAFE token, which then reaches
+Telegram only. A refused title is a missing mail, never a rewritten one.
+
+**A link a scanner opens must not act.** The confirmation link reads on GET
+and confirms on the member's POST; `app/test/the_signal_email_links_work.smoke.test.js`
+asserts opening the page sends one GET and nothing else. Confirmation is
+bound to the address it was sent to: `optInState` reads "none" once the
+account's address differs. Signal mails have their own unsubscribe purpose in
+`lib/email_prefs.js`, so a signal link cannot flip the plan-notice opt-out
+and the other way round. The confirmation is a notice on the signal list, not
+a security mail: a security mail may not carry an email-preferences link.
+
+**Held back means "arrived while that member's hour was full".** The first
+rule compared each signal with the member's latest send and let a signal kept
+during a full hour go out as an instant mail later. `planMail` now asks, per
+signal, how many mails went out in the hour before it arrived.
+
+**A new route's 503 code belongs in the panel error table.**
+`public/js/panel-error-model.js` reads a 503 whose code it does not know as
+"This site is not connected to the trading bot", with no Retry. The Signals
+panel's store failure (`signal_prefs_unreadable`) would have told a member
+their site was misconfigured, for good, about a read that can succeed in a
+second. Only the browser test saw it (`app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`);
+`app/test/panel_error_reasons.test.js` now pins the row. When a route answers
+503, add its code there.
+
+**A dashboard smoke answers what it was not told about with an empty body.**
+`app/test/dashboard_views_render.smoke.test.js` failed on the Account view
+because the panel, correctly, refused `{}` as a reading. The fix is a fixture
+with the route's real shape, not a panel that accepts `{}`. When this was
+written, most browser tests looked for Chromium only under `chrome-linux/`,
+and on a Playwright build that ships `chrome-linux64/` they SKIP; a skip is
+not a pass. This change's two smoke files carried their own lookup of both
+layouts until a merge of main brought `app/test/helpers/find_chromium.js`,
+the one lookup, which they now use.
+
+**The mutation round found what the first tests could not see.** 24 mutants
+over the opt-in, the address rule, the rate, the digest rule, the claim, the
+flag, the Telegram filter, the cache fallback, the panel and the button gate;
+20 were killed first time. A rerun is stopped by the deliveries read before
+it reaches the claim, so "a rerun sends nothing" never tested the claim: the
+claim is now tested with a blinded read, as an overlapping run sees it. A
+lone held-back signal could be recorded as a digest (the template follows the
+count, so only the stored kind differed). The resend limit had no test. The
+fourth survivor was an equivalent mutant: `tokenState` repeated the address
+rule `optInState` already holds, and the copy is gone.
+
+**Two migrations-shaped traps, both caught by existing tests.** A table in
+the DDL but not in `EXPECTED_TABLES` is never created on an existing database
+(the migration fast path); `app/test/account_erasure.test.js` caught it. A bare
+INSERT that supplies a whole unique key throws on the second run;
+`app/test/client_error_visibility.test.js` caught it, and `recordEvent` uses
+INSERT IGNORE and reads `affectedRows`.
+
+## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX
+
+**THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS.** 14 December
+2026. With Chromium present, `app/test/dashboard_views_render.smoke.test.js`
+failed on main after the v2.1 90m view landed: `c-live90m` sat in the generic
+error state on the Signals view. The smoke answers every `/api/*` from
+`app/test/fixtures/dashboard_smoke_fixtures.js`, whose default body is `{}`,
+and the panel's loader rightly refuses a board with no rows. CI's web-app job
+has no browser, so the smoke skipped there and nobody saw it. The fixture now
+holds the board and stats doors' answers, made by the website's own reader
+(`readingOf` in `app/lib/v21_90m_board.js`) from the bot's contract snapshot
+(`tests/fixtures/v21_90m/web_snapshot.json`), as the 4h board's fixture is. A
+new case drives the panel in both arms: on, it draws one row per pair, a Card
+button on every read pair and none on the unread one, and the record's shown
+windows under their labels, all read from the snapshot rather than from the
+fixture; off (every door 404 `v21_90m_off`), the panel stays hidden and draws
+no generic error. Six mutants (off shows the panel, no Card buttons, off not
+recognised, the stats body missing, the board body empty, a row dropped) each
+failed the case for the reason it names. The record assertion first checked
+only the heading, which an unreadable record draws too; the mutant that
+dropped the stats body survived that and was killed by asserting the windows.
+
+**A FAILED `strictEqual(await page.$(…), null)` DOES NOT PRINT, IT EATS MEMORY.**
+The first off-arm assertion was wrong: the hidden panel's host holds
+renderPanel's empty state ("Nothing here yet."), so "no `.state-block`" failed.
+`page.$` had returned an `ElementHandle`, and node:test's reporter serialised
+the error's `actual`, the handle with Playwright's whole client graph. The
+test process grew by about 650 MB a second until the kernel killed it at
+14 GB, and the run said only "test failed". The assertion now asks for the
+generic error (`p[data-i18n="dd.err_panel"]`), as the sweep does, and every
+element check in the new case, and the two in this branch's Signals panel
+cases, compares a count (`$$eval(sel, (els) => els.length)`). About 45 older
+smoke assertions still compare a handle with `null`; a green run never shows
+it, only a regression does. When a fresh assertion fails, check the assertion
+before the page; and assert on a value the reporter can print.
+
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT"
+
+**AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT.** 14 December
+2026. `app/public/js/panel-error-model.js` read every 503 whose code it did not
+know as the website's own `isConfigured()` refusal: "This site is not
+connected to the trading bot — the operator needs to finish that setup", with
+no Retry. The report was the Signals view: `GET /api/signals/stats` and
+`GET /api/signals/analytics` answer a database failure with
+`signal_stats_unavailable` and `signal_analytics_unavailable`, and
+`#c-sstats` and `#c-sinsights` read them with `mustRead`. Mapping every 503
+code to the dashboard loaders that read it strictly found four more: the 90m
+board and card (`v21_90m_unavailable`, which the brief believed already had a
+row, and did not), the mind-stream (`feed_unavailable`), the report panels
+(`reports_unavailable`), and every signed-in panel whenever `authMiddleware`
+could not read the session epoch (`auth_unavailable`, in `app/auth.js`,
+outside the `routes/` and `lib/` the search began in). Most of these 503s
+were written by an earlier fix that turned a 200 full of zeros into an honest
+503 with a code (`app/test/outage_is_not_a_record.test.js`). The route was
+right, and the panel then said something nobody had measured. Each door now
+has an arm that drives the real route to its failure and hands the browser's
+status and code to the model (`app/test/signal_stats_absence.test.js`,
+`app/test/v21_90m_web.test.js`, `app/test/token_revocation.test.js`).
+
+**THE DEFAULT CHANGED, NOT ONE MORE ROW.** `starting`,
+`signal_stream_unavailable` and `v21_unavailable` had each been given a row
+after the fact, and the 90m view repeated the defect nine days after the last
+of them (5 and 14 December). So a 503 whose code the model does not know now goes to the generic
+sentence and Retry, which the module's header already promised for every
+unrecognised code. A 503 with no code keeps the unlinked sentence: most
+`isConfigured()` refusals are prose (`{error: 'Not configured'}`), which
+`codeOf` reads as no code. The three codes that send that refusal with a code
+(`gateway_unconfigured`, `bot_not_configured`, `gateway_not_configured`) have
+rows of their own. A 401 still asks the reader to sign in, whatever code it
+carries.
+
+**THE LIST IS A TEST.** `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+reads every literal 503 code in `app/server.js`, `app/auth.js`, `app/db.js`,
+`app/proxy.js`, `app/routes` and `app/lib`: 72 codes when this was written,
+and 73 once #841 (merged the same day) added `signal_prefs_unreadable`, with
+its own row. Each must have a row or be listed with the files that send it
+and a reason. A new
+code fails, a listed code no file sends fails, and a code sent from a file not
+listed fails: `not_configured` is Stripe in `billing.js`, and could mean the
+bot in a route that sends it next. The census cannot read a code held in a
+variable, a table, a template or a helper call (`pi_testnet_a2u`'s table,
+Memeclaw's `${what}_unavailable`, billing's `'bot_status_' + n`,
+`duel_chips`' `no(503, ...)`). Those land on the generic sentence, which names
+no cause, and no dashboard panel reads any of them.
+
+**A SENTENCE IN `error` IS A 503 WITH NO CODE.** Three doors the dashboard
+reads strictly answered their own failed read in prose: `GET
+/api/bot/sync/scan` (recorded as still open in the v2.1 chapter above),
+`/api/guardian/flight` and `/api/guardian/incidents`. They now answer
+`saved_scan_unreadable`, `flight_record_unavailable` and
+`incident_record_unavailable`; no reader used the prose, and the `note`
+fields are unchanged. Every other prose 503 that a dashboard panel reads
+strictly is an `isConfigured()` refusal. That was checked by reading the 503
+sites of each route file `dashboard.js` fetches, on this date.
+(`app/test/v21_routes.test.js`, `app/test/guardian_absent_is_not_a_pass.test.js`,
+`app/test/guardian_incidents_unread_is_not_empty.test.js`.)
+
+**A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL.** A first
+scan of the bot's 503 answers matched lazily from one `json_response(` to the
+next `status=503`, and listed `gateway_disabled` among them. The bot's
+`secret_middleware` answers it with 403, which `lib/gateway.js`'s relay passes
+through, and the model reads it by its code. The census test reads the bot's
+call from the code to its own closing `status=N)`, and failed on the first
+draft's 503.
+
+**Left as found, and older than this work.** Three cards read a bare 503 as a
+cause, without the model: the agent catalogue and the Strategy Lab form
+("needs the bot's analysis bridge") and the testnet signer card ("The web app
+is not linked to the bot yet — set WEB_GATEWAY_SECRET"), all in
+`app/public/js/dashboard.js`. The website's own `starting` 503 reaches all
+three, and `auth_unavailable` the two behind `authMiddleware` (the Lab and
+the signer). The bot's own coded 503s
+(`positions_unavailable` and the rest) mostly never reach a page:
+`lib/gateway.js`'s `relay` turns a bot 5xx into a 502 with prose.
+
+**NINE MUTANTS, ALL KILLED.** The narrowing removed, each of the three new
+rows deleted, the narrowing widened to 401, the narrowing applied without a
+code, and each of the three routes put back to prose. Each was killed by a
+test that names its reason (`app/test/panel_error_reasons.test.js` holds the
+model's two arms beside its older cases).
+
 ## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO
 
 14 December 2026. The chapter above fixed five smoke assertions and gave
