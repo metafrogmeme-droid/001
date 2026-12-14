@@ -17,15 +17,17 @@ from pathlib import Path
 
 import pytest
 
+# Pillow is pinned in requirements.lock: a missing one is a broken
+# environment, so this import fails the file rather than skipping it
+# (tests/dep_policy.py).
+from PIL import Image
+
 from bot.core.v21_90m import cards
 from bot.core.v21_90m.signal import STATE_FRESH, STATE_HELD, STATE_STALE, STATE_WAITS
 from bot.core.v21_90m.stats import read_record
 from bot.formatters import rc_card_kit as kit
 from bot.formatters import v21_strategy_card as card
 from tests.png_text import drawn, strings
-
-PIL = pytest.importorskip("PIL")
-from PIL import Image  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURE = REPO / "tests" / "fixtures" / "v21_90m" / "web_snapshot.json"
