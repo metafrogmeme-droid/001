@@ -227,7 +227,9 @@ async function tokenState(token, now = new Date(), deps) {
   const row = await optInRow(uid, deps);
   if (!row || row.confirmed_at || !_sameHash(hashToken(m[0]), row.token_hash)) return { state: 'invalid' };
   const who = await member(uid, deps);
-  if (!who || who.plan === 'deleted' || who.email !== row.email) return { state: 'invalid' };
+  if (!who || who.plan === 'deleted') return { state: 'invalid' };
+  // optInState is the one reading of "the address it was sent to is still
+  // the account's": a changed address reads 'none', which is invalid here.
   const state = optInState(row, who.email, now);
   if (state !== 'waiting' && state !== 'expired') return { state: 'invalid' };
   return { state, uid };

@@ -438,6 +438,26 @@ test('resend replaces the waiting link, and is refused once confirmed', async ()
   });
 });
 
+test('a member may ask for five new links an hour, and the sixth is refused unsent', async () => {
+  await withFlag('1', async () => {
+    const a = await member();
+    await call('PUT', '/api/signal-prefs', { bearer: a.token, body: { source: 'v21', email: true } });
+    const f = sent.length;
+    for (let i = 0; i < 5; i += 1) {
+      const r = await call('POST', '/api/signal-prefs/email/resend', { bearer: a.token, body: {} });
+      assert.equal(r.status, 200, `resend ${i + 1}: ${JSON.stringify(r.json)}`);
+    }
+    assert.equal(sent.length, f + 5);
+    const sixth = await call('POST', '/api/signal-prefs/email/resend', { bearer: a.token, body: {} });
+    assert.equal(sixth.status, 429);
+    assert.equal(sent.length, f + 5, 'a refused resend sent a mail');
+    // The limit is the member's own: another member still gets a link.
+    const b = await member();
+    await call('PUT', '/api/signal-prefs', { bearer: b.token, body: { source: 'v21', email: true } });
+    assert.equal((await call('POST', '/api/signal-prefs/email/resend', { bearer: b.token, body: {} })).status, 200);
+  });
+});
+
 test('erasing an account takes its signal settings with it', async () => {
   const erasure = require('../lib/account_erasure');
   for (const t of ['signal_prefs', 'signal_email_optin', 'signal_email_deliveries']) {

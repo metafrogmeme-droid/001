@@ -272,6 +272,44 @@ test('within the allowance, nothing held back: one mail each, and a lone signal 
   assert.equal(mailsTo(a, from).length, 1);
 });
 
+test('a lone signal held back by a full hour still goes as one instant mail', () => {
+  // Driven on planMail: the run's template is chosen by how many signals a
+  // mail carries, so only the recorded kind tells a lone digest apart.
+  const now = new Date('2026-12-01T12:00:00Z');
+  const full = Array.from({ length: mail.MAX_PER_HOUR }, (_, i) => ({
+    event_id: 100 + i, kind: 'instant', sent_at: new Date(now.getTime() - (50 - i) * MIN),
+  }));
+  // Arrived while that hour was full, planned once it has emptied.
+  const held = (i) => ({ id: i, created_at: new Date(now.getTime() - (30 - i) * MIN) });
+  const later = new Date(now.getTime() + 15 * MIN);
+  const lone = mail.planMail([held(1)], full, later);
+  assert.equal(lone.kind, 'instant');
+  assert.equal(lone.mails.length, 1);
+  // Both arms: two held-back signals go together, as a digest.
+  const two = mail.planMail([held(1), held(2)], full, later);
+  assert.equal(two.kind, 'digest');
+  assert.deepEqual(two.mails.map((m) => m.length), [2]);
+});
+
+test('a signal another run claimed first is not mailed again', async () => {
+  // Two runs that overlap both read "nothing sent yet"; the claim decides.
+  // The read is blinded here, as the slower run's was, and the claim is
+  // what finds out.
+  const now = nextMoment();
+  const a = await member(new Date(now - 3 * HOUR), ['engine']);
+  const b = await member(new Date(now - 3 * HOUR), ['engine']);
+  const s = await signal('engine', new Date(now - HOUR));
+  await pool.execute(mail.SQL.claim, [a.id, s.id, 'instant', now]);
+  const blind = {
+    execute: (sql, args) => (sql === mail.SQL.deliveries ? Promise.resolve([[]]) : pool.execute(sql, args)),
+  };
+  const from = sent.length;
+  const r = await mail.runOnce({ pool: blind, now, env: ON });
+  assert.equal(mailsTo(a, from).length, 0, 'a signal claimed by another run was mailed');
+  assert.equal(r.counts.already_claimed, 1);
+  assert.equal(mailsTo(b, from).length, 1, 'a free claim was not mailed');
+});
+
 test('a digest mode sends at most one digest an hour', async () => {
   const now = nextMoment();
   const a = await member(new Date(now - 6 * HOUR), ['engine']);
