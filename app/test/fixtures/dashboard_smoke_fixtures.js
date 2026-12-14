@@ -26,6 +26,17 @@ module.exports = [
       { tier: 'elite', name: 'Elite', unlocks: [{ feature: 'run_backtest', commands: ['backtest'] }], chat_per_day: null, premium_analyze: false },
     ] },
   }],
+  // A member's signal switches, as routes/signal_prefs.js answers them. The
+  // Signals panel (js/signal-prefs.js) refuses a body with no sources.
+  ['/api/signal-prefs', {
+    sources: [
+      { id: 'v21', label: 'v2.1 flips', paper: false, telegram: true, email: false },
+      { id: 'engine', label: 'Engine signals', paper: false, telegram: false, email: false },
+    ],
+    email: { state: 'none', available: false, reason: 'off' },
+    telegram_linked: true,
+    preview: false,
+  }],
   // The engine's scan, as the sync route serves it to a signed-in reader:
   // every subject the home view's context row reads is READ here — a stamp
   // this site put on it at ingest, a BTC anchor beside the regime, a venue,
@@ -160,6 +171,22 @@ module.exports = [
     const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
     return { state: reading.state, v21: reading.board };
   })()],
+  // The v2.1 90m doors' answers to a member (routes/v21_90m.js), made BY the
+  // website's reader (`readingOf`) from the reading the bot's contract
+  // fixture holds, at that reading's own time, as the 4h board's above. The
+  // board door carries no record; the record has its own door. Off is a 404
+  // that keeps the panel hidden, so without these bodies the smoke never
+  // draws the panel, and with `{}` its loader rightly refuses the board.
+  ...(() => {
+    const snapshot = require('../../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
+    const made = require('../../lib/v21_90m_board').readingOf(snapshot, snapshot.now_ms);
+    if (!made) throw new Error('the 90m contract snapshot is not one the website reads');
+    const { record, ...board } = made.board;
+    return [
+      ['/api/v21-90m/board', { state: board.state, v21_90m: board }],
+      ['/api/v21-90m/stats', { state: board.state, as_of_ms: board.as_of_ms, record }],
+    ];
+  })(),
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },

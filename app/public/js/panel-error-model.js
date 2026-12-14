@@ -78,11 +78,18 @@
       key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
       fallback: 'The v2.1 reading could not be read — try again in a moment.',
     },
+    // routes/signal_prefs.js answers 503 with this code when the website's own
+    // store did not answer. The same case as the two rows above: not the bot,
+    // and a retry can succeed.
+    signal_prefs_unreadable: {
+      key: 'dd.err_panel', action: 'retry', icon: 'icon-offline',
+      fallback: 'Your signal settings could not be read — try again in a moment.',
+    },
     // The 90m view's doors (routes/v21_90m.js) answer 503 with this code when
     // the reading the website holds (lib/v21_90m_board.js, from the bot's
-    // push) cannot be read, or a door faults. The same case as the row above:
-    // this website's own read failed, which is not a missing link to the bot,
-    // and a retry can succeed. On 14 December the Signals view's 90m panel
+    // push) cannot be read, or a door faults. The same case as v21_unavailable
+    // above: this website's own read failed, which is not a missing link to
+    // the bot, and a retry can succeed. On 14 December the Signals view's 90m panel
     // fell to the 503 row below and said the site was not connected, with no
     // Retry.
     v21_90m_unavailable: {

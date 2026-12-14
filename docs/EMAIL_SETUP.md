@@ -83,6 +83,9 @@ file only. Each template says whether it is a security mail.
 | `account_deleted` | Your RUNECLAW account was deleted | security | `DELETE /api/auth/account` |
 | `tier_upgrade` / `tier_downgrade` | Your RUNECLAW plan is now {plan} | notice | `POST /api/bot/sync/tier-notice` |
 | `onboarding` | A few first steps on RUNECLAW | notice | `app/scripts/email_onboarding_job.js` (off by default) |
+| `signal_email_confirm` | Confirm signal emails from RUNECLAW | notice, signal list | `PUT /api/signal-prefs` (email switched on), `POST /api/signal-prefs/email/resend` |
+| `signal` | {signal title} · RUNECLAW | notice, signal list | `app/scripts/signal_email_job.js` (off by default) |
+| `signal_digest` | RUNECLAW signals: {n} new | notice, signal list | `app/scripts/signal_email_job.js` (off by default) |
 
 Render every one of them to `.html` and `.txt`, with a stand-in origin and
 placeholder tokens:
@@ -124,6 +127,42 @@ skips a member who has placed an Arena paper trade, opted out, or holds an
 address that cannot receive mail. Running it more often than daily is safe; a
 day with no run skips that day's sign-ups. Nothing in this repository
 schedules it.
+
+## Signal emails (off by default)
+
+A member chooses, per signal source, whether a signal reaches them on
+Telegram and by email (the Account panel, or `/signals settings` in Telegram
+for the Telegram switch). The sources are `config/signal_sources.json`.
+
+`SIGNAL_EMAIL_ENABLED` is off unless it is `1` or `true`. While it is off a
+member cannot switch email on (an admin can, as a preview), the website
+stores no signals to mail, and the job reads nothing and sends nothing. To
+turn it on, set it in the web environment (`~/runeclaw-persist/web.env`,
+never the bot's `.env`) and run the job where the website's settings are,
+about every 5 minutes:
+
+```
+SIGNAL_EMAIL_ENABLED=1 node app/scripts/signal_email_job.js
+```
+
+`--dry-run` counts who would be mailed and sends nothing. Exit codes are the
+onboarding job's. Nothing in this repository schedules it.
+
+Who is mailed: email switched on for that source, the address confirmed
+(double opt-in: one mail with a 48-hour, single-use link; changing the
+account's address undoes it), verified, deliverable and not opted out, and
+only signals that came after both, at most a day old, once each. At most six
+signal mails a member an hour; more than that, or what the hour held back,
+goes as one digest. A signal mail carries the bot's alert title, the time,
+the source, and a link to the signal board; never a price, and never the
+alert body. It says that nothing is placed for the member, and a paper
+source says "Paper test · not financial advice".
+
+The signal mails are their own list: their unsubscribe link
+(`/email-preferences?signal_token=…`) and one-click header switch signal
+email off for every source and leave Telegram and every other mail alone.
+That token signs a second purpose with the same key, so neither kind of link
+works as the other.
 
 ## Option B — your own domain, later
 
