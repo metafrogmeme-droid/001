@@ -32171,3 +32171,60 @@ cookie is not a session this page can use.
 same commit. A test that only matches a page's text proves the text is there,
 not that the page runs. When a catch swallows an error, check what the page
 shows after it, because the error itself never reaches the console.
+
+## THE 90M VIEW: A SHARED HELPER WAS A DOOR, AND A NEW NAME MOVED A RATCHET
+
+**A MODULE BOTH SIDES IMPORT JOINS THEM, WHATEVER IT WAS IMPORTED FOR.**
+14 December 2026. The v2.1 90m view (`docs/v21-90m.md`) is read only, and
+`tests/test_v21_90m_places_nothing.py` holds two directions of that: nothing
+the view imports reaches the order path, and nothing the live doors import
+(`/v21open`, `/v21trade`) reaches the view. The admin preview on Telegram was
+first built the obvious way, by registering the 90m flag in
+`bot/admin_preview.py` beside the other previews. The second direction failed
+at once: `bot/skills/v21_trade_commands.py` imports `bot/admin_preview.py`, so
+a flag registered there pulled the whole 90m package into the live door's
+import closure. The preview now asks the handler's own admin check
+(`_is_admin`), and the shared module is unchanged. A registry that every
+feature adds itself to is an import edge from every caller of the registry to
+every feature in it.
+
+**A NEW FUNCTION NAME LOWERED THE UNREACHABLE-METHODS COUNT FOR NO REACHABILITY REASON.**
+The ambiguity count in `tests/unreachable_methods_baseline.txt` dropped from
+53 to 52 when the card kit (`bot/formatters/rc_card_kit.py`) added a
+module-level function called `fit`. The count is of method names that are
+also defined elsewhere, which makes the call graph ambiguous. A new free
+function with a common name moved one name out of that set. Nothing became
+more or less reachable. The function is now `fit_font`, and the count is 53
+again. When a ratchet moves on a change that cannot have caused what it
+measures, find what it actually counts before re-recording it.
+
+**THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA.** The brief placed
+the 90m API in `bot/api/`, which runs inside `api_bridge.py`. That process
+builds a detached engine with no feed, so a router there would always have
+answered "no reading". The reading is made in the bot process, and it reaches
+the website the way the 4h board's does: the bot pushes it over the
+shared-secret sync channel (`bot/utils/website_sync.py`), and
+`app/lib/v21_90m_board.js` holds it. Ask which process holds a value before
+choosing where to serve it from.
+
+**ONE READING, TWO SURFACES, ONE FIXTURE.** The Telegram card and the website
+card show the same row, so they must say the same words. The website
+re-implements the wording in JavaScript. A generated fixture keeps the two in
+step: `tests/test_v21_90m_web_words.py` writes every string the bot's card
+shows for every pair of the contract snapshot, and the record in each of its
+states. `app/test/v21_90m_view.test.js` feeds the same snapshot through the
+website's own reader and asserts the same strings. A wording change on one
+side fails until both agree. Eleven mutants of the view's guards were run
+(wrong state, one-window record, side on an unread row, off without its code,
+a null trail drawn at zero, a card button for a visitor, a record failure
+drawn as empty, a record with no note, zones on a non-fresh card, an
+unescaped quote, a panel left showing when off). One survived: a record with
+no windows still printed no figure but lost the sentence saying why. The test
+now asserts the sentence.
+
+**A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE.** Orbitron, the card's display
+face, has no middle dot, so "UT BOT · 90M FLIP" drew a missing-glyph box. The
+card uses a bullet. Pillow also has no letter-spacing, and an RGBA fill drawn
+on an RGBA image replaces pixels instead of blending, so translucent panels
+came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
+and translucent layers are pasted with their own mask.
