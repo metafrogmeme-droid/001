@@ -2557,6 +2557,7 @@
   ["nav.macro", "Macro"],
   ["nav.guardian", "Guardian"],
   ["nav.signals", "Signaux"],
+  ["nav.patterns", "Figures"],
   ["nav.deepscan", "Analyse approfondie"],
   ["nav.feed", "Flux en direct"],
   ["nav.trade", "Trader"],

@@ -267,7 +267,7 @@ def test_the_recorded_call_sites_are_the_number_it_claims():
         48: "Forty-eight", 49: "Forty-nine", 50: "Fifty", 51: "Fifty-one",
         52: "Fifty-two", 53: "Fifty-three", 54: "Fifty-four",
         55: "Fifty-five", 56: "Fifty-six",
-        57: "Fifty-seven", 58: "Fifty-eight"}.items()}
+        57: "Fifty-seven", 58: "Fifty-eight", 59: "Fifty-nine"}.items()}
     assert n in words, f"{n} call sites; widen the spelling map"
     claim = f"{words[n]} call sites across the two entry points"
     assert claim in DOC, (

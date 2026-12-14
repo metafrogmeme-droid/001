@@ -369,6 +369,8 @@ class CallbackHandler:
 
         async def _first_minute_alerts_tap(self, update: Update) -> None: ...
 
+        async def _pattern_alerts_tap(self, update: Update, choice: str) -> None: ...
+
         async def _send_full_help(self, update: Update) -> None: ...
 
         async def _cmd_open_positions(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None: ...
@@ -622,6 +624,13 @@ class CallbackHandler:
             return
         if data == "onb:alerts":
             await self._first_minute_alerts_tap(update)
+            return
+
+        # ── Pattern signals: the card's "Alerts: on/off" button ──
+        # Gated above on `scan`, what /chartpatterns asks; the branch applies the
+        # flag and the admin preview (`PatternCommands._pattern_alerts_tap`).
+        if data.startswith("patal:"):
+            await self._pattern_alerts_tap(update, data.split(":", 1)[1])
             return
 
         # ── More, under /help: the whole reference ──

@@ -201,7 +201,8 @@
     "arbpair": "dimensionare una coppia di funding delta-neutrale sulle tue venue collegate — /arbpair BTC [usd]; una proposta che non piazza nulla",
     "postmortem": "autopsia di un'operazione chiusa — /postmortem [SIMBOLO o id dell'operazione]",
     "incidentpack": "pacchetto incidente in sola lettura per un indirizzo e una finestra, testnet, solo per l'amministratore",
-    "sigdecode": "decodificare una richiesta di firma in segnali pubblici, non un verdetto"
+    "sigdecode": "decodificare una richiesta di firma in segnali pubblici, non un verdetto",
+    "chartpatterns": "segnali di figure grafiche come schede su carta — /chartpatterns <symbol>, /chartpatterns alerts on; non piazza nulla, disattivato di default"
   },
   "menu": {
     "start": "Registrati e guarda come stanno le cose",
@@ -237,6 +238,7 @@
     "flags": "🚩 Flag delle funzionalità e il loro stato",
     "gates": "🚦 Perché i segnali vengono bloccati",
     "users": "👥 Gestisci gli utenti",
-    "health": "🩺 Salute del sistema"
+    "health": "🩺 Salute del sistema",
+    "chartpatterns": "🧩 Segnali di figure, solo su carta"
   }
 }

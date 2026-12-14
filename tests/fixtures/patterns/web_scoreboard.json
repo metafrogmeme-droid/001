@@ -1,0 +1,55 @@
+{
+ "state": "ok",
+ "reason": null,
+ "message": null,
+ "validated": false,
+ "label": "Paper results · not yet validated",
+ "min_trades": 30,
+ "too_few_text": "too few trades to judge",
+ "rows": [
+  {
+   "group": "All patterns",
+   "n": "n=2",
+   "hits": "1 of 2 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  },
+  {
+   "group": "Double Bottom / Double Top",
+   "n": "n=1",
+   "hits": "1 of 1 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  },
+  {
+   "group": "Falling Wedge / Rising Wedge",
+   "n": "n=1",
+   "hits": "0 of 1 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  },
+  {
+   "group": "Range / Rectangle",
+   "n": "n=0",
+   "hits": "0 of 0 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  },
+  {
+   "group": "LONG",
+   "n": "n=1",
+   "hits": "1 of 1 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  },
+  {
+   "group": "SHORT",
+   "n": "n=1",
+   "hits": "0 of 1 reached TP1",
+   "hit_rate": "too few trades to judge",
+   "mean": ""
+  }
+ ],
+ "expired": 1,
+ "summary": "Paper scoreboard: n=2 · 1 reached TP1 or better · too few trades to judge · 1 expired without a fill · Paper results · not yet validated"
+}

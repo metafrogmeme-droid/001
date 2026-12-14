@@ -78,6 +78,10 @@ GROUPS: List[Group] = [
         ("v21", "live v2.1 signals now — the board, /v21 BTC one market, /v21 recipe the rules; "
                 "places nothing"),
         ("deepscan", "deep scan with chart + candle patterns"),
+        # Paper cards from the strategy lab's pattern feed. Off unless
+        # PATTERN_SIGNALS_ENABLED is set; until then an admin preview.
+        ("chartpatterns", "chart-pattern signals as paper cards — /chartpatterns <symbol>, "
+                          "/chartpatterns alerts on; places nothing, off by default"),
         ("analyze", "deep-dive one coin — /analyze SOL"),
         ("quant", "statistical read — regime, volatility, Hurst, edge gate — /quant SOL 4h"),
         ("alpha", "daily alpha insight card"),
@@ -483,6 +487,8 @@ GROUP_TITLES_ZH: Dict[str, str] = {
 }
 
 DESC_ZH: Dict[str, str] = {
+    "chartpatterns": ("圖形型態訊號，以紙上卡片呈現 — /chartpatterns <symbol>、/chartpatterns alerts on；"
+                      "不下任何單，預設關閉"),
     "start": "註冊並查看目前狀態", "help": "本指令總覽", "dashboard": "開啟網頁儀表板",
     "link": "將此 Telegram 連結到你的網站帳戶 — /link <token>",
     "unlink": "解除此 Telegram 與網站帳戶的連結",

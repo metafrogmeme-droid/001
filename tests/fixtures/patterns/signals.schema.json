@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runeclaw/patterns/signals.schema.json",
+  "title": "RUNECLAW pattern-signal feed (signals.json), schema_version 1",
+  "description": "Written atomically by the strategy-lab chart_ict producer; only read by metafrogmeme-droid/001. The structural half of the contract. bot/patterns/feed.py adds the rules a schema cannot state: 4H boundaries, no candle that had not closed at generated_at, no future timestamp, stops and targets on the right side, targets_r agreeing with the prices, unique ids, a feed older than 9 hours is stale. See docs/patterns-feed.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "rules_sha256", "gate", "candle_close_ts", "signals"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "generated_at": {"type": "integer", "minimum": 1, "description": "UTC milliseconds when the producer wrote the file."},
+    "rules_sha256": {"type": "string", "pattern": "^3e55ae68[0-9a-f]{48}0becf748$", "description": "sha256 of pattern rulebook v3."},
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "report_ref", "checked_at"],
+      "properties": {
+        "status": {"enum": ["pending", "passed", "failed"]},
+        "report_ref": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_./:#-]{1,200}$"},
+        "checked_at": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
+    "candle_close_ts": {"type": "integer", "minimum": 1, "description": "UTC milliseconds of the close of the last closed 4H candle. On a 4H boundary."},
+    "signals": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pattern", "direction", "symbol", "timeframe", "decision_close_ts", "entry_kind",
+                     "entry", "stop", "targets", "targets_r", "volume_confirmed", "candles", "lines", "pivots", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,80}$"},
+          "pattern": {"enum": ["head_shoulders", "double", "triple", "ascending_triangle", "descending_triangle",
+                               "symmetrical_triangle", "flag", "pennant", "wedge", "cup_handle", "range", "ict_swing_stack"]},
+          "direction": {"enum": ["long", "short"]},
+          "symbol": {"type": "string", "pattern": "^[A-Z0-9]{2,20}/USDT$"},
+          "timeframe": {"enum": ["4h", "8h", "12h", "1d", "1w"]},
+          "decision_close_ts": {"type": "integer", "minimum": 1},
+          "entry_kind": {"enum": ["breakout", "entry_zone"]},
+          "entry": {"type": "number", "exclusiveMinimum": 0},
+          "stop": {"type": "number", "exclusiveMinimum": 0},
+          "targets": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+          "targets_r": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+          "volume_confirmed": {"type": "boolean"},
+          "candles": {
+            "type": "array", "minItems": 5, "maxItems": 40,
+            "description": "Closed OHLCV rows, oldest first: [open_ts_ms, open, high, low, close, volume]. The last row closes at decision_close_ts.",
+            "items": {"type": "array", "minItems": 6, "maxItems": 6,
+                      "prefixItems": [{"type": "integer"}, {"type": "number"}, {"type": "number"},
+                                      {"type": "number"}, {"type": "number"}, {"type": "number", "minimum": 0}]}
+          },
+          "lines": {
+            "type": "array", "maxItems": 12,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["points", "style", "tone"],
+              "properties": {
+                "points": {"type": "array", "minItems": 2, "maxItems": 2,
+                           "items": {"type": "array", "minItems": 2, "maxItems": 2,
+                                     "prefixItems": [{"type": "integer"}, {"type": "number", "exclusiveMinimum": 0}]}},
+                "style": {"enum": ["solid", "dash"]},
+                "tone": {"enum": ["cyan", "amber", "muted"]}
+              }
+            }
+          },
+          "pivots": {
+            "type": "array", "maxItems": 16,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["ts", "price", "label"],
+              "properties": {
+                "ts": {"type": "integer", "description": "open_ts of one of the signal's candles"},
+                "price": {"type": "number", "exclusiveMinimum": 0},
+                "label": {"enum": ["LS", "HEAD", "RS", "NECKLINE", "LOW 1", "LOW 2", "LOW 3", "HIGH 1", "HIGH 2", "HIGH 3",
+                                   "MIDDLE PEAK", "MIDDLE TROUGH", "FLAT TOP", "FLAT BOTTOM", "POLE", "CUP", "HANDLE",
+                                   "RIM", "MID-RANGE", "W/M KEY LEVEL", "LIQUIDITY GRAB", "H4 CISD", "SWING HIGH",
+                                   "SWING LOW", "H1 FVG · OTE"]}
+              }
+            }
+          },
+          "status": {"enum": ["open", "closed"]}
+        }
+      }
+    }
+  }
+}

@@ -2599,6 +2599,7 @@
     "nav.macro": { en: "Macro" },
     "nav.guardian": { en: "Guardian" },
     "nav.signals": { en: "Signals" },
+    "nav.patterns": { en: "Patterns" },
     "nav.deepscan": { en: "Deep Scan" },
     "nav.feed": { en: "Live Feed" },
     "nav.trade": { en: "Trade" },
@@ -2737,7 +2738,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"a66631e1","zh":"a09deaa0","pt":"9a68bf1b","fr":"75375ea1","de":"74b4f3a9","nl":"192fb857","ja":"5dc09e02","ko":"a46e6e7a","ru":"c91b1318","tr":"434ee37b","it":"60c397d5","hi":"55d8482e","ar":"24540b7d"};
+  var CHUNKS = {"es":"0e63f259","zh":"ebfb1e71","pt":"4a2e2373","fr":"6f984465","de":"542aa4ca","nl":"9ac55cd5","ja":"0854e116","ko":"f9b71626","ru":"7fb13919","tr":"d1476efd","it":"ddb294b0","hi":"9e55a741","ar":"44205ccc"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};
