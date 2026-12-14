@@ -182,12 +182,13 @@ bot/claw_guard/admin_calls.py:evaluate_admin_calls
 bot/claw_guard/erc8481.py:emit_report
 bot/claw_guard/erc8481.py:verify_report
 
-# The v2.1 90m view's snapshot doors, built ahead of their callers in a stack
-# of draft PRs: the 90m feed (bot/core/v21_90m/feed.py, the next draft) calls
-# assemble_snapshot and snapshot_row; the Telegram 90m view (the draft after
-# it) calls row_state_at and snapshot_current_at. Each line leaves in the
-# commit that wires it.
-bot/core/v21_90m/snapshot.py:assemble_snapshot
+# The v2.1 90m view's readers, built ahead of their caller in a stack of
+# draft PRs: the Telegram 90m view (the next draft) asks the feed whether it
+# has stopped reading (feed90_fault) and the snapshot whether it and its rows
+# are still current (snapshot_current_at, row_state_at). The website already
+# asks its own copies of the last two, held to these by
+# tests/test_v21_90m_website_contract.py. Each line leaves in the commit that
+# wires it.
+bot/core/v21_90m/feed.py:feed90_fault
 bot/core/v21_90m/snapshot.py:row_state_at
 bot/core/v21_90m/snapshot.py:snapshot_current_at
-bot/core/v21_90m/snapshot.py:snapshot_row
