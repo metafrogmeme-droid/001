@@ -47,8 +47,16 @@ REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / "bot" / "core" / "v21_90m"
 PACKAGE_NAME = "bot.core.v21_90m"
 
-#: Every module the view adds, the package's own and the ones outside it.
-VIEW_MODULES = ("bot.core.v21_90m",)
+#: Every module the view adds, the package's own and the ones outside it: the
+#: card kit and the card, and the Telegram reply. (The handler method that
+#: decides who sees the view lives in ``scan_commands`` and is checked by
+#: ``tests/test_v21_90m_telegram.py``.)
+VIEW_MODULES = (
+    "bot.core.v21_90m",
+    "bot.formatters.rc_card_kit",
+    "bot.formatters.v21_strategy_card",
+    "bot.skills.v21_90m_reply",
+)
 
 #: The only modules outside the package and the standard library it may import.
 ALLOWED_OUTSIDE = {

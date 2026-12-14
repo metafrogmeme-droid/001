@@ -160,7 +160,7 @@ def _draw_chart(img, d, data: Mapping, box: tuple, caption_size: float, chip_siz
     unit_font = kit.brand_font("chakra", caption_size * 0.9, 400)
     d.text((box[2] - 11, box[1] + 13), unit, fill=kit.DIM, font=unit_font, anchor="rm")
     room = (box[2] - box[0]) - 22 - d.width_of(unit, unit_font) - 10
-    cap_font = kit.fit(d, cap, "chakra", 500, caption_size, caption_size * 0.7, room)
+    cap_font = kit.fit_font(d, cap, "chakra", 500, caption_size, caption_size * 0.7, room)
     d.text((box[0] + 11, box[1] + 13), cap, fill=kit.MUTED, font=cap_font, anchor="lm")
     values = _chart_values(data.get("chart"))
     if values is None:
@@ -171,9 +171,9 @@ def _draw_chart(img, d, data: Mapping, box: tuple, caption_size: float, chip_siz
     bars, closed, trail = values
     side = data["side"]
     fresh = _fresh(data)
-    sign = 1.0 if side == "long" else -1.0
-    stop = -sign
-    target = sign * float(data["tp_r"])
+    upward = 1.0 if side == "long" else -1.0
+    stop = -upward
+    target = upward * float(data["tp_r"])
     span = [v for bar in bars for v in bar] + trail
     if fresh:
         span += [stop, target, 0.0]
@@ -211,10 +211,10 @@ def _record_window(d, window: Mapping, x0: float, x1: float, top: float, sizes: 
     d.text((x0, top + label_size / 2), kit.clip(d, window["label"], label_font, width), fill=kit.CYAN_SOFT,
            font=label_font, anchor="lm")
     y = top + label_size + 3
-    figure_font = kit.fit(d, window["figures"], "mono", 600, figure_size, figure_size * 0.65, width)
+    figure_font = kit.fit_font(d, window["figures"], "mono", 600, figure_size, figure_size * 0.65, width)
     d.text((x0, y + figure_size / 2), window["figures"], fill=kit.TEXT, font=figure_font, anchor="lm")
     y += figure_size + 3
-    facts_font = kit.fit(d, window["facts"], "chakra", 400, facts_size, facts_size * 0.7, width)
+    facts_font = kit.fit_font(d, window["facts"], "chakra", 400, facts_size, facts_size * 0.7, width)
     d.text((x0, y + facts_size / 2), window["facts"], fill=kit.MUTED, font=facts_font, anchor="lm")
     return y + facts_size
 
@@ -229,7 +229,7 @@ def _draw_record(img, d, record: Mapping, box: tuple, *, columns: bool, sizes: t
         head = kit.brand_font("mono", sizes[1] + 2, 600)
         mid = (y0 + y1) / 2 + k_size / 2
         d.text((x0 + 11, mid - 3), record["heading"], fill=kit.TEXT, font=head, anchor="lm")
-        note_font = kit.fit(d, record["note"], "chakra", 400, sizes[2], sizes[2] * 0.7, (x1 - x0) - 22)
+        note_font = kit.fit_font(d, record["note"], "chakra", 400, sizes[2], sizes[2] * 0.7, (x1 - x0) - 22)
         d.text((x0 + 11, mid + sizes[1] - 1), record["note"], fill=kit.MUTED, font=note_font, anchor="lm")
         return
     as_of = kit.brand_font("chakra", sizes[2], 400)
@@ -279,7 +279,7 @@ def _layout_a(data: Mapping) -> bytes:
 
     top = 91
     d.text((x0, top + 5), KICKER, fill=kit.MUTED, font=kit.brand_font("chakra", 10, 400), anchor="lm")
-    name = kit.fit(d, cards.SIGNAL_NAME, "orbitron", 700, 30, 16, 328)
+    name = kit.fit_font(d, cards.SIGNAL_NAME, "orbitron", 700, 30, 16, 328)
     d.text((x0, top + 38), cards.SIGNAL_NAME, fill=kit.BRIGHT, font=name, anchor="lm")
     left = x0 + kit.chip(d, x0, top + 68, "PAIR", data["pair"], 12) + 6
     left += kit.chip(d, left, top + 68, "TF", data["labels"]["bar"].upper(), 12) + 6
@@ -326,9 +326,9 @@ def _layout_b(data: Mapping) -> bytes:
     kicker = kit.brand_font("chakra", 8, 400)
     d.text((px0 + 10, 95), KICKER, fill=kit.MUTED, font=kicker, anchor="lm")
     d.text((x1 - 10, 95), data["labels"]["bar"].upper(), fill=kit.CYAN_SOFT, font=kicker, anchor="rm")
-    name = kit.fit(d, cards.SIGNAL_NAME, "orbitron", 700, 17, 10, x1 - px0 - 20)
+    name = kit.fit_font(d, cards.SIGNAL_NAME, "orbitron", 700, 17, 10, x1 - px0 - 20)
     d.text((px0 + 10, 118), cards.SIGNAL_NAME, fill=kit.BRIGHT, font=name, anchor="lm")
-    pair = kit.fit(d, data["pair"], "mono", 600, 10.5, 7, 428 - px0 - 18)
+    pair = kit.fit_font(d, data["pair"], "mono", 600, 10.5, 7, 428 - px0 - 18)
     d.text((px0 + 10, 150), data["pair"], fill=kit.TEXT, font=pair, anchor="lm")
     kit.direction_box(img, d, LAYOUT_B["direction_box"], data["side"], cards.SIDE_WORD[data["side"]], 12,
                       radius=6)
@@ -345,9 +345,9 @@ def _layout_b(data: Mapping) -> bytes:
     _tiles(img, d, data, boxes, label_size=10.5, value_size=11.5, stacked_exits=False)
     kit.tag(img, d, (px0, 382, x1, 410), data["state_chip"], _STATE_TONE.get(data["state"], "muted"), 10)
     kit.tag(img, d, (px0, 415, x1, 443), data["gate"], _gate_tone(data), 10)
-    trend = kit.fit(d, data["trend"], "chakra", 500, 8.5, 6, x1 - px0)
+    trend = kit.fit_font(d, data["trend"], "chakra", 500, 8.5, 6, x1 - px0)
     d.text((px0 + 2, 456), data["trend"], fill=kit.MUTED, font=trend, anchor="lm")
-    note = kit.fit(d, cards.NOT_A_TRADE, "chakra", 400, 8, 5.5, x1 - px0)
+    note = kit.fit_font(d, cards.NOT_A_TRADE, "chakra", 400, 8, 5.5, x1 - px0)
     d.text((px0 + 2, 474), cards.NOT_A_TRADE, fill=kit.DIM, font=note, anchor="lm")
     kit.footer(d, x0, x1, 500, footer_left(data), cards.SHADOW_FOOTER, 8.5)
     return kit.finish(img)

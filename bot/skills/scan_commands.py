@@ -88,8 +88,16 @@ def v21_answer(engine: object, arguments: "list[str]", *,
     unless the caller puts Open buttons under the board.
     """
     snapshot, now_ms = reading if reading is not None else v21_reading(engine)
-    return v21_reply(snapshot, arguments, now_ms, running=v21_feed.feed_started(engine),
+    text = v21_reply(snapshot, arguments, now_ms, running=v21_feed.feed_started(engine),
                      board_footer=board_footer)
+    if snapshot is not None and asks_for_board(arguments):
+        # With the 90m view on, the 4h board says it is the previous recipe.
+        # Off (the default), the answer is the 4h board exactly as before.
+        from bot.core.v21_90m.flag import flag_on as ninety_view_on
+        if ninety_view_on() is True:
+            from bot.core.v21_90m.cards import previous_recipe_line
+            return previous_recipe_line() + "\n" + text
+    return text
 
 
 def _shadow_note(seen: object) -> str:
@@ -1413,6 +1421,10 @@ class ScanCommands:
         nothing. Everyone else gets the board as it was.
         """
         args = ctx.args or []
+        if args and args[0].strip().lower() == "90m":
+            # The 90m view: its own reply, before any 4h reading is taken.
+            await self._v21_ninety_reply(update, list(args[1:]))
+            return
         # One read of the feed for the board and the buttons under it.
         reading = v21_reading(self.engine)
         footer, markup = PLACES_NOTHING, None
@@ -1421,6 +1433,31 @@ class ScanCommands:
             footer, markup = await self._v21_board_extras(update, snapshot, now_ms)
         await self._send(update, v21_answer(self.engine, args, reading=reading,
                                             board_footer=footer), reply_markup=markup)
+
+    async def _v21_ninety_reply(self, update: Update, words: "list[str]") -> None:
+        """``/v21 90m [SYMBOL|stats|recipe]``: the read-only 90m view.
+
+        While ``V21_90M_VIEW_ENABLED`` is off, everyone but an admin gets the
+        off note, and an admin gets the view under the preview banner. The
+        admin is ``_is_admin``: the user-store role or ``ADMIN_TELEGRAM_IDS``,
+        the rule ``bot/admin_preview.py`` also asks. The flag is not added to
+        that module, because the v2.1 trade desk imports it and the doors
+        must not reach the 90m package. No reply carries a keyboard: the view
+        has no control.
+        """
+        from bot.core.v21_90m.flag import OFF_NOTE as NINETY_OFF
+        from bot.core.v21_90m.flag import flag_on as ninety_view_on
+        from bot.skills.v21_90m_reply import v21_90m_reply
+
+        public = ninety_view_on() is True
+        if not public and not self._is_admin(update):
+            await self._send(update, NINETY_OFF)
+            return
+        preview = not public
+        answer = await v21_90m_reply(self.engine, words, preview=preview)
+        if answer.png and await self._send_photo(update, answer.png, answer.caption):
+            return
+        await self._send(update, answer.text)
 
     @guard("scan")
     async def _cmd_stockscan(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

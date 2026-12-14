@@ -27,8 +27,9 @@ import html
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
+from bot.core.v21 import recipe as v21_recipe
+
 from . import recipe
-from .flag import OFF_NOTE
 from .signal import STATE_FRESH, STATE_HELD, STATE_STALE, STATE_WAITS
 from .snapshot import (
     REASON_NOT_READ,
@@ -445,9 +446,12 @@ def no_reading_text(*, preview: bool = False) -> str:
     return "\n".join(lines)
 
 
-def off_text() -> str:
-    """The answer while the view is off for this caller."""
-    return OFF_NOTE
+def previous_recipe_line() -> str:
+    """The line above the 4h board while the 90m view is on."""
+    labels = recipe.describe_recipe()["labels"]
+    before = v21_recipe.describe_recipe()["labels"]["crypto_bar"]
+    return (f"<i>Previous recipe ({before}). The live strategy moved to {labels['bar']} on "
+            f"{labels['live_since']}. <code>/v21 90m</code> shows it.</i>")
 
 
 def words_of(arguments: Sequence[str]) -> list[str]:

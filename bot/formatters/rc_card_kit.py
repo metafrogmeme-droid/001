@@ -23,7 +23,7 @@ named after the template's own classes:
 ``footer``             the rule and the two footer strings
 ``Plot``               a chart box: candles, a step line, level lines, zones
                        and the level chips at its right edge
-``fit``                the largest font size at which a string fits a width
+``fit_font``           the largest font size at which a string fits a width
 =====================  ========================================================
 
 Layout is in logical pixels at :data:`S` times (540 logical = 1080 device),
@@ -160,7 +160,7 @@ def finish(img) -> bytes:
     return export(img.convert("RGB"))
 
 
-def fit(d: KitDraw, text: str, family: str, weight: int, largest: float, smallest: float,
+def fit_font(d: KitDraw, text: str, family: str, weight: int, largest: float, smallest: float,
         width: float):
     """The largest font from ``largest`` down to ``smallest`` (half-pixel steps) at which
     ``text`` fits ``width``; the smallest when none does."""
@@ -393,7 +393,7 @@ def level_tile(img, d: KitDraw, box: Sequence[float], dot: Sequence[int], label:
     d.rounded_rectangle([x0 + pad, ly - 3, x0 + pad + 6, ly + 3], radius=1, fill=tuple(dot))
     d.text((x0 + pad + 12, ly), label, fill=TEXT, font=lf, anchor="lm")
     room = (x1 - x0) - pad * 2 if stacked else (x1 - x0) - pad * 2 - 12 - d.width_of(label, lf) - 8
-    vf = fit(d, value, "mono", 600, value_size, value_size * 0.6, room)
+    vf = fit_font(d, value, "mono", 600, value_size, value_size * 0.6, room)
     if stacked:
         d.text((x0 + pad, vy), value, fill=tuple(value_colour), font=vf, anchor="lm")
     else:
@@ -415,7 +415,7 @@ def tag(img, d: KitDraw, box: Sequence[float], text: str, tone: str, size: float
     r = min(7.0, (y1 - y0) / 2 - 4)
     d.ellipse([x0 + 9, cy - r, x0 + 9 + r * 2, cy + r], fill=tuple(mark))
     room = (x1 - x0) - (9 + r * 2 + 8) - 9
-    font = fit(d, text, "chakra", 600, size, size * 0.6, room)
+    font = fit_font(d, text, "chakra", 600, size, size * 0.6, room)
     d.text((x0 + 9 + r * 2 + 8, cy), text, fill=tuple(ink), font=font, anchor="lm")
 
 
@@ -423,8 +423,8 @@ def footer(d: KitDraw, x0: float, x1: float, y: float, left: str, right: str, si
     """``.foot``: a hairline, the left string and the right string (the disclaimer)."""
     d.line([(x0, y), (x1, y)], fill=LINE, width=1)
     room = (x1 - x0) / 2 - 6
-    lf = fit(d, left, "chakra", 400, size, size * 0.7, room)
-    rf = fit(d, right, "chakra", 500, size, size * 0.7, room)
+    lf = fit_font(d, left, "chakra", 400, size, size * 0.7, room)
+    rf = fit_font(d, right, "chakra", 500, size, size * 0.7, room)
     cy = y + 7 + size / 2
     d.text((x0, cy), left, fill=MUTED, font=lf, anchor="lm")
     d.text((x1, cy), right, fill=MUTED, font=rf, anchor="rm")
@@ -573,11 +573,3 @@ def level_chips(d: KitDraw, plot: Plot, chips: Sequence[tuple], size: float) -> 
                             outline=rgba(colour, 0.7))
         d.text((x + w / 2, c), text, fill=tuple(colour), font=font, anchor="mm")
 
-
-__all__ = [
-    "S", "BG", "PANEL", "LINE", "LINE_STRONG", "CYAN", "CYAN_SOFT", "TEAL", "TEAL_TEXT", "TEXT",
-    "BRIGHT", "MUTED", "DIM", "LONG", "SHORT", "STOP", "AMBER", "SIDE_COLOUR", "BRAND_FONT_FILES",
-    "brand_font", "rgba", "KitDraw", "new_canvas", "finish", "fit", "clip", "ground", "frame", "owl",
-    "brand", "badge", "chip", "direction_box", "panel", "level_tile", "tag", "footer", "Plot",
-    "chart_box", "candles", "step_line", "level_line", "zone", "level_chips", "pillow_available",
-]
