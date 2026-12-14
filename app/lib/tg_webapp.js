@@ -36,6 +36,7 @@ const TELEGRAM_KEYS = Object.freeze({
 const MAX_AGE_S = 3600;
 /** A clock a little ahead of ours is a clock, not a forgery; this far ahead is neither. */
 const FUTURE_SLACK_S = 300;
+/** A Telegram bot's public id: the digits before the colon of its token. lib/telegram_login.js reads the same shape. */
 const BOT_ID_RE = /^\d{5,20}$/;
 const INIT_DATA_MAX = 4096;
 /** DER prefix of an Ed25519 SubjectPublicKeyInfo (RFC 8410): 32 raw key bytes follow. */
@@ -106,4 +107,4 @@ function verifyInitData(initData, { botId = botIdOf(), keyHex = keyOf(), now = D
   };
 }
 
-module.exports = { TELEGRAM_KEYS, MAX_AGE_S, botIdOf, keyOf, dataCheckString, verifyInitData };
+module.exports = { TELEGRAM_KEYS, MAX_AGE_S, BOT_ID_RE, botIdOf, keyOf, dataCheckString, verifyInitData };
