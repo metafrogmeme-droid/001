@@ -32240,3 +32240,85 @@ pattern-signal trade is one more `_remember_routed` call (59 across the two
 entry points), and `/chartpatterns` is one more command a non-admin's help
 names (115). `tests/test_claude_md_accuracy.py` counts both from the code, and
 failed until the prose said so.
+
+## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE
+
+**A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY
+EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY.** The website's MySQL is the
+one store (`signal_prefs`, `signal_email_optin`, `signal_events`,
+`signal_email_deliveries`). `config/signal_sources.json` is the one registry,
+read by `bot/core/signal_registry.py` and `app/lib/signal_registry.js`. No
+row means Telegram as today and email off. Signal email is behind
+`SIGNAL_EMAIL_ENABLED`, off by default: while it is off the bot's events are
+not stored, email cannot be switched on except as an admin preview, and the
+job reads nothing. Telegram's `/signals settings` and the Account view's
+Signals panel write the same rows; email is switched on only on the website,
+and the bot's door refuses an email key.
+
+**Unreadable narrows nothing.** The bot reads the off-sets through a 60 s
+cache (`bot/core/signal_prefs.py`). A failed read keeps the last good answer;
+with nothing ever read, every watching chat gets every signal, as before the
+feature. One WARNING per failure streak names the class. The filter sits in
+`ProactiveMonitor._recipients_for`, which the picture hook also reads, and it
+only ever touches a public alert of a registered source: an admin alert and a
+person-scoped alert have no source (`_signal_source`), so they are neither
+filtered nor handed to the website for mail.
+`tests/test_signal_prefs_telegram.py` drives each arm.
+
+**The brief's mail body would have failed the mail tests.** Both alert
+bodies print prices and "take-profit", and `app/test/email_templates.test.js`
+forbids `$\d` and `\bprofit` in every template. A signal mail carries the
+bot's alert title, the time, the paper line for a paper source, "Nothing is
+placed for you." and a link to the signal board. `TITLE_REFUSED` in
+`app/lib/signal_mail.js` refuses a title naming an amount, a return, "safe"
+or "scam"; that also refuses a title naming the SAFE token, which then reaches
+Telegram only. A refused title is a missing mail, never a rewritten one.
+
+**A link a scanner opens must not act.** The confirmation link reads on GET
+and confirms on the member's POST; `app/test/the_signal_email_links_work.smoke.test.js`
+asserts opening the page sends one GET and nothing else. Confirmation is
+bound to the address it was sent to: `optInState` reads "none" once the
+account's address differs. Signal mails have their own unsubscribe purpose in
+`lib/email_prefs.js`, so a signal link cannot flip the plan-notice opt-out
+and the other way round. The confirmation is a notice on the signal list, not
+a security mail: a security mail may not carry an email-preferences link.
+
+**Held back means "arrived while that member's hour was full".** The first
+rule compared each signal with the member's latest send and let a signal kept
+during a full hour go out as an instant mail later. `planMail` now asks, per
+signal, how many mails went out in the hour before it arrived.
+
+**A new route's 503 code belongs in the panel error table.**
+`public/js/panel-error-model.js` reads a 503 whose code it does not know as
+"This site is not connected to the trading bot", with no Retry. The Signals
+panel's store failure (`signal_prefs_unreadable`) would have told a member
+their site was misconfigured, for good, about a read that can succeed in a
+second. Only the browser test saw it (`app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`);
+`app/test/panel_error_reasons.test.js` now pins the row. When a route answers
+503, add its code there.
+
+**A dashboard smoke answers what it was not told about with an empty body.**
+`app/test/dashboard_views_render.smoke.test.js` failed on the Account view
+because the panel, correctly, refused `{}` as a reading. The fix is a fixture
+with the route's real shape, not a panel that accepts `{}`. These browser
+tests look for Chromium under `chrome-linux/`; on a Playwright build that
+ships `chrome-linux64/` they SKIP, and a skip is not a pass. The files this
+change touched look in both; most others still do not.
+
+**The mutation round found what the first tests could not see.** 24 mutants
+over the opt-in, the address rule, the rate, the digest rule, the claim, the
+flag, the Telegram filter, the cache fallback, the panel and the button gate;
+20 were killed first time. A rerun is stopped by the deliveries read before
+it reaches the claim, so "a rerun sends nothing" never tested the claim: the
+claim is now tested with a blinded read, as an overlapping run sees it. A
+lone held-back signal could be recorded as a digest (the template follows the
+count, so only the stored kind differed). The resend limit had no test. The
+fourth survivor was an equivalent mutant: `tokenState` repeated the address
+rule `optInState` already holds, and the copy is gone.
+
+**Two migrations-shaped traps, both caught by existing tests.** A table in
+the DDL but not in `EXPECTED_TABLES` is never created on an existing database
+(the migration fast path); `app/test/account_erasure.test.js` caught it. A bare
+INSERT that supplies a whole unique key throws on the second run;
+`app/test/client_error_visibility.test.js` caught it, and `recordEvent` uses
+INSERT IGNORE and reads `affectedRows`.
