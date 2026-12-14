@@ -1,0 +1,151 @@
+/* The v2.1 90m view (js/v21-90m-view.js): the board panel and the signal
+   card, in Marketing's locked RUNECLAW card look. The fonts are the bundle's
+   own OFL files, served from /fonts (licences beside them); nothing is
+   fetched from elsewhere. A browser loads a face only when text uses it, and
+   the panel stays hidden while the view is off. */
+@font-face{font-family:'Orbitron';src:url('/fonts/Orbitron-VariableFont_wght.ttf') format('truetype');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url('/fonts/ChakraPetch-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url('/fonts/ChakraPetch-SemiBold.ttf') format('truetype');font-weight:600 700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('/fonts/JetBrainsMono-VariableFont_wght.ttf') format('truetype');font-weight:100 800;font-display:swap}
+
+#p-live90m{
+  --rc-bg:#03070c; --rc-panel:#08141f;
+  --rc-line:rgba(56,214,232,.22); --rc-line-strong:rgba(56,214,232,.5);
+  --rc-cyan:#3fe0f2; --rc-cyan-soft:#8feefb; --rc-teal:#2dd4bf; --rc-teal-text:#7ff0df;
+  --rc-text:#e9f6fb; --rc-muted:#8aa6b6; --rc-dim:#5f7c8c;
+  --rc-long:#35e0a8; --rc-short:#ff6b81; --rc-stop:#ff5d73; --rc-amber:#f5c451;
+}
+#p-live90m[hidden]{display:none}
+
+/* ── the board ── */
+.rc90-banner{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.08em;color:var(--rc-amber);
+  border:1px solid rgba(245,196,81,.55);background:rgba(245,196,81,.08);border-radius:10px;padding:6px 10px;margin:0 0 10px}
+.rc90-lede{color:var(--rc-muted);margin:0 0 8px}
+.rc90-warn{color:var(--rc-amber);margin:0 0 8px}
+.rc90-muted{color:var(--rc-muted);font-size:.9em;margin:6px 0}
+.rc90-note{color:var(--rc-muted);font-size:.85em;margin:8px 0 0}
+.rc90-foot-note{font-family:'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;font-size:.75em}
+.rc90-scroll{overflow-x:auto}
+.rc90-board{width:100%;border-collapse:collapse;font-size:.92em}
+.rc90-board th{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--rc-muted);font-size:.75em;text-align:left;padding:6px 8px;border-bottom:1px solid var(--rc-line)}
+.rc90-board td{padding:7px 8px;border-bottom:1px solid rgba(56,214,232,.08);vertical-align:middle}
+.rc90-board tr.rc90-unread td,.rc90-board tr.rc90-locked td{color:var(--rc-dim)}
+.rc90-side{font-family:Orbitron,sans-serif;font-weight:700;letter-spacing:.08em}
+.rc90-side-long{color:var(--rc-long)}
+.rc90-side-short{color:var(--rc-short)}
+.rc90-tag{display:inline-block;font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.04em;
+  border:1px solid var(--rc-line-strong);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.rc90-tone-cyan{color:var(--rc-cyan-soft);border-color:rgba(63,224,242,.55);background:rgba(63,224,242,.08)}
+.rc90-tone-teal{color:var(--rc-teal-text);border-color:rgba(45,212,191,.55);background:rgba(45,212,191,.09)}
+.rc90-tone-amber{color:var(--rc-amber);border-color:rgba(245,196,81,.55);background:rgba(245,196,81,.08)}
+.rc90-tone-muted{color:var(--rc-muted);border-color:var(--rc-line);background:transparent}
+.rc90-view{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.08em;color:var(--rc-cyan-soft);
+  background:rgba(63,224,242,.07);border:1px solid var(--rc-line-strong);border-radius:8px;padding:3px 10px;cursor:pointer}
+.rc90-recipe{margin-top:10px;color:var(--rc-muted)}
+.rc90-recipe summary{cursor:pointer;color:var(--rc-text)}
+.rc90-recipe ul,.rc90-diff{margin:6px 0 0 18px}
+
+/* ── the shadow record ── */
+.rc90-record{border:1px solid rgba(63,224,242,.45);background:linear-gradient(90deg,rgba(63,224,242,.10),rgba(8,20,31,.9));
+  border-radius:12px;padding:10px 12px;margin-top:12px}
+.rc90-k{font-family:'Chakra Petch',sans-serif;letter-spacing:.2em;color:var(--rc-cyan);text-transform:uppercase;font-size:.75em}
+.rc90-asof{color:var(--rc-muted);letter-spacing:.06em;text-transform:none;margin-left:8px}
+.rc90-rhead{font-weight:600;margin-top:4px}
+.rc90-wins{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.rc90-wl{font-weight:600}
+.rc90-wf{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--rc-text)}
+.rc90-wx,.rc90-ws{color:var(--rc-muted);font-size:.85em}
+
+/* ── the card ── */
+#c-live90m-card:empty{display:none}
+#c-live90m-card{margin-top:14px}
+.rc90-card{position:relative;color:var(--rc-text);border:1px solid var(--rc-line);border-radius:22px;padding:18px;overflow:hidden;
+  background:radial-gradient(ellipse 700px 420px at 85% -5%,rgba(40,200,230,.18),transparent 65%),
+    radial-gradient(ellipse 520px 380px at -10% 105%,rgba(45,212,191,.11),transparent 65%),
+    linear-gradient(180deg,#050c14 0%,#03070c 60%,#020508 100%)}
+.rc90-card.rc90-short{
+  background:radial-gradient(ellipse 700px 420px at 85% -5%,rgba(40,200,230,.16),transparent 65%),
+    radial-gradient(ellipse 520px 380px at 105% 105%,rgba(255,107,129,.10),transparent 65%),
+    linear-gradient(180deg,#050c14 0%,#03070c 60%,#020508 100%)}
+.rc90-hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rc90-brand{display:flex;align-items:center;gap:12px}
+.rc90-owl{border-radius:50%;box-shadow:0 0 0 1.5px rgba(63,224,242,.55),0 0 22px rgba(63,224,242,.35)}
+.rc90-bname{font-family:Orbitron,sans-serif;font-weight:700;letter-spacing:.14em;color:#f2fbff}
+.rc90-bsub{font-family:'Chakra Petch',sans-serif;letter-spacing:.22em;color:var(--rc-cyan);text-transform:uppercase;font-size:.75em;margin-top:4px}
+.rc90-badge{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:.72em;
+  border:1px solid var(--rc-line-strong);border-radius:999px;padding:5px 12px}
+.rc90-paper{border-color:rgba(245,196,81,.55);color:var(--rc-amber);background:rgba(245,196,81,.08)}
+.rc90-main{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.rc90-chart{border:1px solid var(--rc-line);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(10,26,40,.9),rgba(5,12,20,.95))}
+.rc90-cap{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px 0;
+  font-family:'Chakra Petch',sans-serif;letter-spacing:.14em;color:var(--rc-muted);text-transform:uppercase;font-size:.7em}
+.rc90-unit{color:var(--rc-dim)}
+.rc90-svg{display:block;width:100%;height:auto}
+.rc90-nochart{padding:40px 12px;text-align:center;color:var(--rc-muted)}
+.rc90-up line,.rc90-up rect{stroke:var(--rc-long);fill:var(--rc-long)}
+.rc90-down line,.rc90-down rect{stroke:var(--rc-short);fill:var(--rc-short)}
+.rc90-forming{opacity:.45}
+.rc90-trail{fill:none;stroke:var(--rc-cyan);stroke-width:1.6;opacity:.8}
+.rc90-zone-tp{fill:rgba(53,224,168,.12)}
+.rc90-zone-stop{fill:rgba(255,93,115,.12)}
+.rc90-lv-tp{stroke:var(--rc-long);stroke-dasharray:5 4}
+.rc90-lv-stop{stroke:var(--rc-stop);stroke-dasharray:5 4}
+.rc90-eline{stroke:var(--rc-cyan);stroke-dasharray:2 4}
+.rc90-e-ring{fill:none;stroke:var(--rc-cyan);stroke-width:2}
+.rc90-e-dot{fill:var(--rc-cyan)}
+.rc90-chip rect{fill:var(--rc-panel);stroke:var(--rc-line-strong)}
+.rc90-chip text{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;fill:var(--rc-text)}
+.rc90-chip-tp text{fill:var(--rc-long)}
+.rc90-chip-stop text{fill:var(--rc-stop)}
+.rc90-chip-e text{fill:var(--rc-cyan-soft)}
+.rc90-panel{display:flex;flex-direction:column;gap:8px}
+.rc90-kicker{font-family:'Chakra Petch',sans-serif;letter-spacing:.24em;color:var(--rc-muted);text-transform:uppercase;font-size:.72em}
+.rc90-pname{font-family:Orbitron,sans-serif;font-weight:700;font-size:1.3em;letter-spacing:.02em;
+  background:linear-gradient(180deg,#ffffff 20%,#9ff0fb 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rc90-prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.rc90-pair{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.08em}
+.rc90-dir{display:flex;align-items:center;gap:8px;font-family:Orbitron,sans-serif;font-weight:700;letter-spacing:.1em;
+  border-radius:10px;padding:6px 12px}
+.rc90-long .rc90-dir{color:var(--rc-long);border:1.5px solid rgba(53,224,168,.7);
+  background:linear-gradient(135deg,rgba(53,224,168,.22),rgba(53,224,168,.06))}
+.rc90-short .rc90-dir{color:var(--rc-short);border:1.5px solid rgba(255,107,129,.75);
+  background:linear-gradient(135deg,rgba(255,107,129,.22),rgba(255,107,129,.06))}
+.rc90-arrow{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent}
+.rc90-long .rc90-arrow{border-bottom:11px solid var(--rc-long)}
+.rc90-short .rc90-arrow{border-top:11px solid var(--rc-short)}
+.rc90-sec{font-family:'Chakra Petch',sans-serif;letter-spacing:.2em;color:var(--rc-muted);text-transform:uppercase;font-size:.7em;margin-top:4px}
+.rc90-lv{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--rc-line);
+  background:var(--rc-panel);border-radius:10px;padding:7px 10px;color:var(--rc-dim)}
+.rc90-l{font-family:'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.rc90-l i{width:10px;height:10px;border-radius:3px;display:inline-block;background:var(--rc-dim)}
+.rc90-v{font-family:'JetBrains Mono',monospace;font-weight:600}
+.rc90-lv.rc90-on{color:var(--rc-text)}
+.rc90-lv-entry.rc90-on{border-color:rgba(63,224,242,.55);background:linear-gradient(90deg,rgba(63,224,242,.14),var(--rc-panel))}
+.rc90-lv-entry.rc90-on .rc90-v{color:var(--rc-cyan-soft)}
+.rc90-lv-entry.rc90-on i{background:var(--rc-cyan)}
+.rc90-lv-stop.rc90-on{border-color:rgba(255,93,115,.5);background:linear-gradient(90deg,rgba(255,93,115,.10),var(--rc-panel))}
+.rc90-lv-stop.rc90-on .rc90-v{color:var(--rc-stop)}
+.rc90-lv-stop.rc90-on i{background:var(--rc-stop)}
+.rc90-lv-tp.rc90-on .rc90-v,.rc90-lv-rest.rc90-on .rc90-v{color:var(--rc-long)}
+.rc90-lv-tp.rc90-on i,.rc90-lv-rest.rc90-on i{background:var(--rc-long)}
+.rc90-lv-size.rc90-on i{background:var(--rc-cyan)}
+.rc90-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rc-line);margin-top:14px;padding-top:10px;
+  font-family:'Chakra Petch',sans-serif;letter-spacing:.1em;color:var(--rc-muted);text-transform:uppercase;font-size:.7em}
+
+/* Layout B (wide): the chart and record on the left, the signal panel on the right. */
+@media (min-width:720px){
+  .rc90-main{grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr)}
+}
+@media (max-width:520px){
+  .rc90-wins{grid-template-columns:1fr}
+}
+/* A phone: each board row wraps as a block instead of squeezing six columns. */
+@media (max-width:560px){
+  .rc90-board thead{display:none}
+  .rc90-board,.rc90-board tbody{display:block}
+  .rc90-board tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 2px;
+    border-bottom:1px solid rgba(56,214,232,.08)}
+  .rc90-board td{display:block;padding:0;border:0}
+  .rc90-board td:empty{display:none}
+}

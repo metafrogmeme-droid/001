@@ -54,10 +54,10 @@ BADGE = "STRATEGY SIGNAL — not a trade call"
 SIGNAL_NAME = "UT BOT \u2022 90M FLIP"
 
 RULE_LINE = "─" * 16
-DOORS = ("\U0001f449 <code>/v21 90m</code> the board · <code>/v21 90m BTC</code> one card "
+DOORS = ("\U0001f449 <code>/v21 90m</code> the board · <code>/v21 90m &lt;pair&gt;</code> one card "
          "· <code>/v21 90m stats</code> the shadow record · "
          "<code>/v21 90m recipe</code> the rules")
-USAGE = ("Use <code>/v21 90m</code>, <code>/v21 90m BTC</code>, <code>/v21 90m stats</code> "
+USAGE = ("Use <code>/v21 90m</code>, <code>/v21 90m &lt;pair&gt;</code>, <code>/v21 90m stats</code> "
          "or <code>/v21 90m recipe</code>.")
 
 SIDE_WORD = {recipe.LONG: "LONG", recipe.SHORT: "SHORT"}

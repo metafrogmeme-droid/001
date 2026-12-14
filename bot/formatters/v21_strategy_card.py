@@ -44,7 +44,7 @@ from bot.core.v21_90m import cards
 from bot.core.v21_90m.signal import STATE_FRESH, STATE_HELD, STATE_STALE, STATE_WAITS
 from bot.core.v21_90m.snapshot import STATE_READ, snapshot_current_at
 from bot.formatters import rc_card_kit as kit
-from bot.formatters.rc_card_kit import pillow_available
+from bot.formatters.card_theme import pillow_available
 
 LAYOUTS = ("A", "B")
 SUB_LINE = "V2.1 STRATEGY VIEW"
@@ -60,7 +60,8 @@ _ENTRY_NONE = {
     STATE_HELD: "none · gate holds",
     STATE_WAITS: "none · next bar",
 }
-_STATE_TONE = {STATE_FRESH: "cyan", STATE_STALE: "muted", STATE_HELD: "amber", STATE_WAITS: "amber"}
+#: The state tag's tone, by state.
+STATE_TONE = {STATE_FRESH: "cyan", STATE_STALE: "muted", STATE_HELD: "amber", STATE_WAITS: "amber"}
 
 
 def card_data(snapshot: Mapping, symbol: str, now_ms: int) -> dict | None:
@@ -114,12 +115,25 @@ def entry_value(data: Mapping) -> str:
     return _ENTRY_NONE.get(data["state"], "none")
 
 
+def stop_value(data: Mapping) -> str:
+    """The stop tile's value: ``−1.0R · 3 ATR``."""
+    labels = data["labels"]
+    return f"{labels['stop_r']} \u00b7 {labels['stop_atr']} ATR"
+
+
+def tp_value(data: Mapping) -> str:
+    """The take-profit tile's value: ``+1.67R · 50%``."""
+    labels = data["labels"]
+    return f"{labels['tp1_r']} \u00b7 {labels['tp_percent']}%"
+
+
 def footer_left(data: Mapping) -> str:
     return (f"RUNECLAW · V2.1 {data['labels']['bar'].upper()} · 15M CLOSE "
             f"{cards.clock_text(data['as_of_ms'])}")
 
 
-def _gate_tone(data: Mapping) -> str:
+def gate_tone(data: Mapping) -> str:
+    """The gate tag's tone: teal when the gate passed, amber when it holds, muted unread."""
     if data["gate_pass"] is True:
         return "teal"
     return "amber" if data["gate_pass"] is False else "muted"
@@ -251,15 +265,14 @@ def _draw_record(img, d, record: Mapping, box: tuple, *, columns: bool, sizes: t
 
 def _tiles(img, d, data: Mapping, boxes: Mapping, *, label_size: float, value_size: float,
            stacked_exits: bool) -> None:
-    labels = data["labels"]
     fresh = _fresh(data)
     kit.level_tile(img, d, boxes["entry"], kit.CYAN, "ENTRY", entry_value(data),
                    kit.CYAN_SOFT if fresh else kit.MUTED, label_size=label_size, value_size=value_size,
                    tint=kit.CYAN if fresh else None)
-    kit.level_tile(img, d, boxes["stop"], kit.STOP, "STOP", f"{labels['stop_r']} · {labels['stop_atr']} ATR",
+    kit.level_tile(img, d, boxes["stop"], kit.STOP, "STOP", stop_value(data),
                    kit.STOP if fresh else kit.MUTED, label_size=label_size, value_size=value_size,
                    tint=kit.STOP if fresh else None)
-    kit.level_tile(img, d, boxes["tp"], kit.LONG, "TP", f"{labels['tp1_r']} · {labels['tp_percent']}%",
+    kit.level_tile(img, d, boxes["tp"], kit.LONG, "TP", tp_value(data),
                    kit.LONG if fresh else kit.MUTED, label_size=label_size, value_size=value_size,
                    stacked=stacked_exits)
     kit.level_tile(img, d, boxes["rest"], kit.CYAN_SOFT, "REST", "next flip", kit.TEXT if fresh else kit.MUTED,
@@ -299,8 +312,8 @@ def _layout_a(data: Mapping) -> bytes:
     }
     _tiles(img, d, data, boxes, label_size=11, value_size=13, stacked_exits=True)
 
-    kit.tag(img, d, (x0, 544, 250, 570), data["state_chip"], _STATE_TONE.get(data["state"], "muted"), 11)
-    kit.tag(img, d, (257, 544, x1, 570), data["gate"], _gate_tone(data), 11)
+    kit.tag(img, d, (x0, 544, 250, 570), data["state_chip"], STATE_TONE.get(data["state"], "muted"), 11)
+    kit.tag(img, d, (257, 544, x1, 570), data["gate"], gate_tone(data), 11)
     _draw_record(img, d, data["record"], (x0, 577, x1, 633), columns=True, sizes=(8.5, 9.5, 7.5))
     kit.footer(d, x0, x1, 641, footer_left(data), cards.SHADOW_FOOTER, 9)
     return kit.finish(img)
@@ -343,8 +356,8 @@ def _layout_b(data: Mapping) -> bytes:
     sec = kit.brand_font("chakra", 7.5, 400)
     d.text((px0 + 2, 258), "EXITS · R MULTIPLE", fill=kit.DIM, font=sec, anchor="lm")
     _tiles(img, d, data, boxes, label_size=10.5, value_size=11.5, stacked_exits=False)
-    kit.tag(img, d, (px0, 382, x1, 410), data["state_chip"], _STATE_TONE.get(data["state"], "muted"), 10)
-    kit.tag(img, d, (px0, 415, x1, 443), data["gate"], _gate_tone(data), 10)
+    kit.tag(img, d, (px0, 382, x1, 410), data["state_chip"], STATE_TONE.get(data["state"], "muted"), 10)
+    kit.tag(img, d, (px0, 415, x1, 443), data["gate"], gate_tone(data), 10)
     trend = kit.fit_font(d, data["trend"], "chakra", 500, 8.5, 6, x1 - px0)
     d.text((px0 + 2, 456), data["trend"], fill=kit.MUTED, font=trend, anchor="lm")
     note = kit.fit_font(d, cards.NOT_A_TRADE, "chakra", 400, 8, 5.5, x1 - px0)

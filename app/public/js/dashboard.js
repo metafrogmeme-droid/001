@@ -1156,6 +1156,52 @@
   }
   // ── the v2.1 board panel: end
 
+  // ── the v2.1 90m panel: start ───────────────────────────────
+  // The live strategy's 90m signal, read only (js/v21-90m-view.js). The panel
+  // is in the page hidden, and only an answer that is not "off" shows it: while
+  // V21_90M_VIEW_ENABLED is off every door answers 404 `v21_90m_off` to all but
+  // the operator, and the page shows nothing new. Its one control is a "Card"
+  // button per row, which draws that pair's card below the board.
+  function mountLive90m(section, el, cardEl) {
+    if (!section || !el) return;
+    async function loadBoard() {
+      const board = await fetchJSON('/api/v21-90m/board', { timeoutMs: 7000 });
+      const View = self.V2190mView;
+      // Off says so with a 404. Without the model nothing can tell an off view
+      // from a missing one, so a 404 keeps the panel hidden either way.
+      if ((View && View.isOff(board)) || (!View && board && board.status === 404)) {
+        section.hidden = true;
+        return null;
+      }
+      section.hidden = false;
+      // A missing model is a script that did not load, not a board with no rows.
+      if (!View) throw new Error('v21-90m-view.js did not load');
+      const data = mustRead(board);
+      // The record has its own door; a failed read of it is said on the board, never a blank record.
+      const stats = await fetchJSON('/api/v21-90m/stats', { timeoutMs: 7000 })
+        .catch(() => ({ ok: false, status: 0, data: null }));
+      return View.boardHtml(data, stats);
+    }
+    function drawBoard() { renderPanel(el, loadBoard); }
+    el.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-rc90-symbol]') : null;
+      if (!btn || !cardEl) return;
+      const symbol = btn.getAttribute('data-rc90-symbol') || '';
+      renderPanel(cardEl, async () => {
+        const View = self.V2190mView;
+        if (!View) throw new Error('v21-90m-view.js did not load');
+        // The pair travels as a query parameter: a slash does not survive a path segment.
+        const r = await fetchJSON(`/api/v21-90m/symbol?symbol=${encodeURIComponent(symbol)}`, { timeoutMs: 7000 });
+        if (View.isOff(r)) return null;
+        const data = mustRead(r);
+        return View.cardHtml(data === null ? r.data : data);
+      });
+    });
+    drawBoard();
+    every(30000, drawBoard);
+  }
+  // ── the v2.1 90m panel: end
+
   /* ═══════════════ HOME ═══════════════ */
   async function homeSignalsLoader() {
     const r = await fetchJSON('/api/signals?limit=3', { auth: false });
@@ -3210,6 +3256,8 @@
       <div class="stack">
         <section class="panel" id="p-v21"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span>Live v2.1 signals</span>
           <span class="right muted small">the strategy that runs live · signals only</span></h2><div id="c-v21"><div class="skel"></div><div class="skel"></div></div></section>
+        <section class="panel" id="p-live90m" hidden><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span>Live strategy · 90m</span>
+          <span class="right muted small">signals only · read-only</span></h2><div id="c-live90m"></div><div id="c-live90m-card"></div></section>
         <section class="panel" id="p-sstats"><div id="c-sstats"><div class="skel"></div></div></section>
         <section class="panel panel--primary" id="p-stream"><h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-radar"></use></svg><span data-i18n="dp.stream">Signal stream</span>
           <span class="right muted small">${esc(confluenceLabel())}</span></h2><div id="c-stream"><div class="skel"></div><div class="skel"></div></div></section>
@@ -3220,6 +3268,7 @@
       </div>`);
 
     mountV21Board(C('v21'));
+    mountLive90m(document.getElementById('p-live90m'), C('live90m'), C('live90m-card'));
 
     // Deep-scan pattern read for the symbols that currently have signals — the
     // detectors behind the setups. Falls back to the whole board when none of

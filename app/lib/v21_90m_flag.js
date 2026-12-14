@@ -32,4 +32,28 @@ function flagOn(env) {
   }
 }
 
-module.exports = { FLAG, OFF_CODE, OFF_NOTE, flagOn };
+// The 4h board's line while the 90m view is public, as /v21 says it on Telegram
+// (bot/core/v21_90m/cards.py previous_recipe_line).
+const PREVIOUS_RECIPE = 'Previous recipe (4h). The live strategy moved to 90m';
+
+/**
+ * The 4h board's answer (routes/signals.js GET /v21), with a `recipe_note`
+ * saying it is the previous recipe while this view is public. `liveSince` is
+ * asked only then, and names when the 90m recipe went live, from the 90m
+ * reading the bot pushed; with none held, or one that cannot be read, the
+ * note says no date. Off, the answer handed in is returned as it is, the
+ * same object: the 4h board's answer does not change while the view is off.
+ */
+function withPreviousRecipe(payload, liveSince, env) {
+  if (flagOn(env) !== true) return payload;
+  let since = null;
+  try {
+    since = liveSince();
+  } catch (e) {
+    since = null;
+  }
+  const when = typeof since === 'string' && since ? ` on ${since}` : '';
+  return { ...payload, recipe_note: `${PREVIOUS_RECIPE}${when}.` };
+}
+
+module.exports = { FLAG, OFF_CODE, OFF_NOTE, flagOn, withPreviousRecipe };

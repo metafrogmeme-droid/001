@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 from typing import Any, Sequence
 
 from bot.formatters import card_theme
-from bot.formatters.card_theme import S, export, pillow_available
+from bot.formatters.card_theme import S, export
 
 # --- tokens (lib/base.css :root) ----------------------------------------------------
 BG = (3, 7, 12)
