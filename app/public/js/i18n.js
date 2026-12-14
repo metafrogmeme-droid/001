@@ -2785,6 +2785,7 @@
     // same product a second thing on the same page.
     'nav.guardian': { en: 'Guardian', hi: 'Guardian', it: 'Guardian', es: 'Guardian', zh: 'Guardian', pt: 'Guardian', fr: 'Guardian', ar: 'Guardian', de: 'Guardian', nl: 'Guardian', ja: 'Guardian', ko: 'Guardian', ru: 'Guardian', tr: 'Guardian' },
     'nav.signals': { en: 'Signals', hi: 'सिग्नल', it: 'Segnali', es: 'Señales', zh: '信號', pt: 'Sinais', fr: 'Signaux', ar: 'الإشارات', de: 'Signale', nl: 'Signalen', ja: 'シグナル', ko: '신호', ru: 'Сигналы', tr: 'Sinyaller' },
+    'nav.patterns': { en: 'Patterns', hi: 'पैटर्न', it: 'Pattern', es: 'Patrones', zh: '型態', pt: 'Padrões', fr: 'Figures', ar: 'الأنماط', de: 'Muster', nl: 'Patronen', ja: 'パターン', ko: '패턴', ru: 'Паттерны', tr: 'Formasyonlar' },
     'nav.deepscan': { en: 'Deep Scan', hi: 'डीप स्कैन', it: 'Scansione profonda', es: 'Escaneo profundo', zh: '深度掃描', pt: 'Varredura profunda', fr: 'Analyse approfondie', ar: 'فحص عميق', de: 'Tiefenscan', nl: 'Diepe scan', ja: 'ディープスキャン', ko: '딥 스캔', ru: 'Глубокое сканирование', tr: 'Derin tarama' },
     'nav.feed': { en: 'Live Feed', hi: 'लाइव फ़ीड', it: 'Flusso live', es: 'Feed en vivo', zh: '即時動態', pt: 'Feed ao vivo', fr: 'Flux en direct', ar: 'البث المباشر', de: 'Live-Feed', nl: 'Live-feed', ja: 'ライブフィード', ko: '라이브 피드', ru: 'Живая лента', tr: 'Canlı akış' },
     'nav.trade': { en: 'Trade', hi: 'ट्रेड', it: 'Opera', es: 'Operar', zh: '交易', pt: 'Operar', fr: 'Trader', ar: 'تداول', de: 'Handel', nl: 'Handel', ja: '取引', ko: '거래', ru: 'Торговля', tr: 'İşlem' },

@@ -69,6 +69,8 @@ from bot.nlp.intent_router import casual_halt, halt_verb, symbol_mentioned
 from bot.nlp.web_card_args import replay_stake, venue_base, wallet_chain
 from bot.nlp.web_reads import WEB_READS, web_read_notice
 from bot.skills.manual_trade import looks_like_manual_trade
+from bot.patterns.intent import asks_to_trade_a_pattern
+from bot.patterns.view import TRADE_REFUSAL as PATTERN_TRADE_REFUSAL
 from bot.nlp.intent_router import place_target
 # The second slice: the Guardian command group is a mixin the handler class
 # inherits, and the user-facing exception scrubber it needs moved to a leaf
@@ -93,6 +95,7 @@ from bot.skills.incident_pack_commands import IncidentPackCommands
 # --- Incident pack end ---
 from bot.skills.llm_commands import LLMCommands
 from bot.skills.market_commands import MarketCommands
+from bot.skills.pattern_commands import PatternCommands
 from bot.skills.portfolio_commands import PortfolioCommands
 from bot.skills.quarantine_commands import QuarantineCommands
 from bot.skills.research_commands import ResearchCommands
@@ -1160,7 +1163,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                       PortfolioCommands, ScanCommands,
                       TradingCommands, StartCommands, AlertsMonitor, ClawHeuristicsCommands,
                       CallbackHandler, SigDecoderCommands, UpgradeCommands, V21TradeCommands,
-                      V21OpenCommands):
+                      V21OpenCommands, PatternCommands):
     #: The signal-card sender start_monitor installs on the instance once the
     #: bot is running; None until then, and /latest_signal checks before it
     #: calls. A class default so the trading mixin's contract can name it.
@@ -1290,6 +1293,10 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             ("rxb", self._cmd_rxb),
             # Signal stats
             ("signals", self._cmd_signals),
+            # Chart-pattern signals, paper only (bot/skills/pattern_commands.py).
+            # PATTERN_SIGNALS_ENABLED off: an admin preview, "not on yet" for
+            # everyone else. Not /patterns, which is the learning-store view.
+            ("chartpatterns", self._cmd_chartpatterns),
             # Admin commands
             ("approve", self._cmd_approve), ("revoke", self._cmd_revoke),
             ("users", self._cmd_users), ("accounts", self._cmd_accounts),
@@ -4435,6 +4442,16 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                     tg_id, text, "limit_price_input",
                     routed_answer_memory("limit_price_input", _bad))
                 return
+
+        # ── A pattern signal is paper only ─────────────────────────
+        # "copy the bull flag signal", "take this pattern signal": one
+        # answer, before the manual-trade grammar or the router can read the
+        # sentence as an order (`bot/patterns/intent.py`).
+        if asks_to_trade_a_pattern(text):
+            await self._send(update, PATTERN_TRADE_REFUSAL)
+            self._remember_routed(tg_id, text, "pattern_trade",
+                                  routed_answer_memory("pattern_trade", PATTERN_TRADE_REFUSAL))
+            return
 
         # ── Manual trade via natural language ──────────────────────
         # Intercept "buy SOL 71 sl 70 tp 76" or "trade short ETH 1721 sl 1748 tp 1610"

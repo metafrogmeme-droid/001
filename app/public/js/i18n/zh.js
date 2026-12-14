@@ -2557,6 +2557,7 @@
   ["nav.macro", "總經"],
   ["nav.guardian", "Guardian"],
   ["nav.signals", "信號"],
+  ["nav.patterns", "型態"],
   ["nav.deepscan", "深度掃描"],
   ["nav.feed", "即時動態"],
   ["nav.trade", "交易"],
