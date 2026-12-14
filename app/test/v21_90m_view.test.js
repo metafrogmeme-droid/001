@@ -15,9 +15,9 @@ const path = require('path');
 
 const View = require('../public/js/v21-90m-view');
 const Board = require('../lib/v21_90m_board');
-const { v21BoardFor } = require('../lib/signal_access');
 const { codeOnly } = require('./helpers/code_only');
 const Site = require('./helpers/v21_90m_site');
+const Answers = require('./helpers/v21_90m_answers');
 
 const REPO = path.join(__dirname, '..', '..');
 const FIX = path.join(REPO, 'tests', 'fixtures', 'v21_90m');
@@ -28,32 +28,15 @@ const CSS_SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'v21-90m.cs
 const DASH = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'dashboard.js'), 'utf8');
 const PAGE = fs.readFileSync(path.join(__dirname, '..', 'public', 'dashboard.html'), 'utf8');
 
-/** The /symbol answer a member gets at `at`, as routes/v21_90m.js builds it. */
-function symbolAnswer(symbol, at = WORDS.at_ms, block = SNAP) {
-  const { board, charts } = Board.readingOf(block, at);
-  return {
-    state: board.state,
-    symbol,
-    as_of_ms: board.as_of_ms,
-    fresh_until_ms: board.fresh_until_ms,
-    served_at_ms: board.served_at_ms,
-    row: board.rows.find((r) => r.symbol === symbol),
-    chart: Object.prototype.hasOwnProperty.call(charts, symbol) ? charts[symbol] : null,
-    record: board.record,
-    recipe: board.recipe,
-  };
-}
+// The doors' answers as routes/v21_90m.js builds them (helpers/v21_90m_answers.js,
+// held to the real doors by the last tests in this file), at the words' time.
+/** The /symbol answer a member gets at `at`. */
+const symbolAnswer = (symbol, at = WORDS.at_ms, block = SNAP) => Answers.symbolAnswer(symbol, at, block);
 /** The /board answer at `at` for a member (true) or a visitor (false). */
-function boardAnswer(member, at = WORDS.at_ms, block = SNAP) {
-  const { board } = Board.readingOf(block, at);
-  const { record, ...rest } = board;
-  return { state: board.state, v21_90m: v21BoardFor(member, rest) };
-}
+const boardAnswer = (member, at = WORDS.at_ms, block = SNAP) => Answers.boardAnswer(member, at, block);
 /** The fetch result of the /stats door, as fetchJSON hands it over. */
 function statsResult(at = WORDS.at_ms, block = SNAP) {
-  const { board } = Board.readingOf(block, at);
-  return { ok: true, status: 200, unreadable: false,
-    data: { state: board.state, as_of_ms: board.as_of_ms, record: board.record } };
+  return { ok: true, status: 200, unreadable: false, data: Answers.statsAnswer(at, block) };
 }
 
 const FIXTURE_FIGURES = (() => {
@@ -350,6 +333,33 @@ test('the panel shows only on an answer that is not off, guards its reads, and a
   assert.doesNotMatch(codeOnly(body), /method:\s*'(POST|PUT|DELETE|PATCH)'/);
 });
 
+// ── the dashboard smoke's fixture ──
+
+// The browser smokes run only where there is a Chromium, and CI's web job has
+// none, so this is the part of their fixture CI can see. Without the 90m
+// doors in it, the smoke's catch-all answered the board with a 200 that is
+// not a board: only a 404 hides the panel, so it showed, and the loader threw
+// (dashboard_views_render.smoke.test.js failed on c-live90m).
+test('the dashboard smoke serves a member\'s 90m board and record, so the browser draws the populated panel', () => {
+  const FX = require('./fixtures/dashboard_smoke_fixtures.js');
+  const served = (p) => {
+    const row = FX.find(([prefix]) => prefix === p);
+    assert.ok(row, `the smoke serves ${p}`);
+    return row[1];
+  };
+  const board = served('/api/v21-90m/board');
+  const stats = served('/api/v21-90m/stats');
+  assert.deepStrictEqual(board, boardAnswer(true), 'a member\'s board, at the reading\'s own time');
+  assert.deepStrictEqual(stats, statsResult().data, 'the record, at the same time');
+  assert.strictEqual(View.isOff({ ok: true, status: 200, data: board }), false, 'an answer that shows the panel');
+  const html = View.boardHtml(board, { ok: true, status: 200, unreadable: false, data: stats });
+  const read = SNAP.rows.filter((r) => r.state === 'read').length;
+  assert.ok(read > 0 && read < SNAP.rows.length, 'the reading has pairs read and a pair not read');
+  assert.strictEqual((html.match(/<tr\b/g) || []).length, SNAP.rows.length + 1, 'a row per pair, under the header');
+  assert.strictEqual((html.match(/data-rc90-symbol=/g) || []).length, read, 'a card button per read pair');
+  assert.strictEqual((html.match(/class="rc90-win"/g) || []).length, 2, 'the record\'s two windows');
+});
+
 // ── the real doors' answers are the shapes the tests above build ──
 
 test('the doors answer in the shapes these tests draw, and the model reads them', async () => {
@@ -360,6 +370,8 @@ test('the doors answer in the shapes these tests draw, and the model reads them'
     assert.deepStrictEqual(Object.keys(board.data).sort(), Object.keys(boardAnswer(true)).sort());
     assert.deepStrictEqual(Object.keys(board.data.v21_90m).sort(), Object.keys(boardAnswer(true).v21_90m).sort());
     assert.deepStrictEqual(Object.keys(symbol.data).sort(), Object.keys(symbolAnswer('SOLUSDT')).sort());
+    assert.deepStrictEqual(Object.keys(stats.data).sort(), Object.keys(statsResult().data).sort());
+    assert.deepStrictEqual(Object.keys(stats.data.record).sort(), Object.keys(statsResult().data.record).sort());
     const html = View.boardHtml(board.data, { ok: true, status: 200, unreadable: false, data: stats.data });
     assert.ok(html.includes(WORDS.records.read.shown[0].facts));
     const card = View.cardHtml(symbol.data);
@@ -371,7 +383,10 @@ test('off, a member\'s answer is the off answer and the operator\'s carries the 
   await Site.withFlag(undefined, () => Site.withReading(Site.reading(), async (port) => {
     const member = await Site.get(port, '/api/v21-90m/board', 'member');
     const visitor = await Site.get(port, '/api/v21-90m/board', 'visitor');
-    for (const r of [member, visitor]) assert.strictEqual(View.isOff({ ok: false, ...r }), true);
+    for (const r of [member, visitor]) {
+      assert.strictEqual(View.isOff({ ok: false, ...r }), true);
+      assert.deepStrictEqual([r.status, r.data], [404, Answers.offAnswer()], 'the off answer the smoke serves is the door\'s');
+    }
     const admin = await Site.get(port, '/api/v21-90m/board', 'admin');
     assert.strictEqual(View.isOff({ ok: true, ...admin }), false);
     assert.match(View.boardHtml(admin.data, { ok: false, status: 0, data: null }), /<p class="rc90-banner">Admin preview\. Not public\.<\/p>/);

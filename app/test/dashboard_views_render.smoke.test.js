@@ -40,9 +40,11 @@ const SKIP = !pw ? 'playwright-core is not installed' : !CHROMIUM ? 'no Chromium
 // empty branch -- the shipped defect this smoke exists for lived in the
 // yield panel's populated branch, which `{data:{}}` never reaches.
 const FIXTURES = require('./fixtures/dashboard_smoke_fixtures.js');
+// What every door the fixtures do not name answers: a 200 with no reading in it.
+const GENERIC_BODY = { ok: true, data: {}, rows: [], items: [] };
 function fixtureFor(pathname) {
   for (const [prefix, body] of FIXTURES) if (pathname === prefix || pathname.startsWith(prefix + '/') || pathname.startsWith(prefix + '?')) return body;
-  return { ok: true, data: {}, rows: [], items: [] };
+  return GENERIC_BODY;
 }
 
 function viewIds() {
@@ -213,6 +215,111 @@ test('the engine view renders the risk backstop panel with its four rows', SKIP 
     await browser.close();
     server.close();
   }
+});
+
+// THE 90M PANEL, IN EACH STATE ITS DOOR CAN ANSWER. The Signals view's 90m
+// panel is in the page hidden, and only an answer that is not the off 404
+// shows it (mountLive90m). The walk above draws one state, a member's board.
+// These drive three, each to its own rendering: off keeps the panel hidden
+// and asks for nothing more; a board shows it drawn from the answer; and a
+// 200 that is not a board shows it in the error state, never hidden and never
+// an empty board. That last body is GENERIC_BODY, which is what the walk was
+// sent, and failed on, before the fixtures had the 90m doors. The answers are
+// the doors' own (helpers/v21_90m_answers.js; v21_90m_view.test.js holds
+// them to the real routes).
+const Answers90m = require('./helpers/v21_90m_answers');
+
+/** The Signals view with the 90m board door answering `[status, body]`; `fn(page, asked, errors)` once the panel settled. */
+async function signalsWith90m([status, body], fn) {
+  const { server, base } = await serve();
+  const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+  const asked = [];
+  const errors = [];
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
+    await ctx.route('**/api/**', (route) => {
+      const u = new URL(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixtureFor(u.pathname)) });
+    });
+    await ctx.route('**/api/stream*', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': ok\n\n' }));
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+    // Registered last, so it wins: every 90m door, and what each was asked.
+    await ctx.route('**/api/v21-90m/**', (route) => {
+      const u = new URL(route.request().url());
+      asked.push(u.pathname + u.search);
+      const door = u.pathname.slice('/api/v21-90m/'.length);
+      const [st, b] = door === 'board' ? [status, body]
+        : door === 'stats' ? [200, Answers90m.statsAnswer()]
+          : door === 'symbol' ? [200, Answers90m.symbolAnswer(u.searchParams.get('symbol'))]
+            : [404, { error: 'not_found' }];
+      return route.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify(b) });
+    });
+    const page = await ctx.newPage();
+    // Page errors only: Chromium logs a 404 to the console, and off IS a 404.
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await page.goto(`${base}/dashboard#signals`, { waitUntil: 'load' });
+    // Settled: empty before the loader runs, skeletons while it does, then what it drew.
+    await page.waitForFunction(() => {
+      const el = document.getElementById('c-live90m');
+      return !!el && el.children.length > 0 && !el.querySelector('.skel');
+    }, null, { timeout: 8000 });
+    return await fn(page, asked, errors);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+const hidden90m = (page) => page.$eval('#p-live90m', (s) => s.hidden);
+
+test('the 90m panel: off, the door\'s 404 keeps it hidden, and nothing more is asked', SKIP ? { skip: SKIP } : {}, async () => {
+  await signalsWith90m([404, Answers90m.offAnswer()], async (page, asked, errors) => {
+    // The panel starts hidden, so "hidden" alone would pass on a loader that never ran.
+    assert.deepStrictEqual(asked, ['/api/v21-90m/board'], 'the board door was asked, and the record door was not');
+    assert.strictEqual(await hidden90m(page), true, 'the panel is hidden');
+    assert.strictEqual(await page.$('#c-live90m .rc90-board'), null, 'no board drawn');
+    assert.strictEqual(await page.$('#c-live90m [data-i18n="dd.err_panel"]'), null, 'not the error state');
+    assert.deepStrictEqual(errors, []);
+  });
+});
+
+test('the 90m panel: a member\'s board shows it, drawn from the answer, and a card is asked for by query', SKIP ? { skip: SKIP } : {}, async () => {
+  const answer = Answers90m.boardAnswer(true);
+  const rows = answer.v21_90m.rows;
+  const read = rows.filter((r) => r.state === 'read');
+  const fresh = read.find((r) => r.state_now === 'fresh');
+  assert.ok(read.length && read.length < rows.length && fresh, 'the reading has a fresh pair, pairs read and a pair not read');
+  await signalsWith90m([200, answer], async (page, asked, errors) => {
+    assert.strictEqual(await hidden90m(page), false, 'the panel is shown');
+    assert.strictEqual(await page.$('#c-live90m .state-block'), null, 'neither the error state nor the empty one');
+    assert.deepStrictEqual([...asked].sort(), ['/api/v21-90m/board', '/api/v21-90m/stats'], 'the board and its record');
+    const names = await page.$$eval('#c-live90m .rc90-board tbody tr', (trs) => trs.map((tr) => tr.querySelector('td').textContent.trim()));
+    assert.deepStrictEqual([...names].sort(), rows.map((r) => r.base).sort(), 'a row per pair the board holds');
+    const buttons = await page.$$eval('#c-live90m [data-rc90-symbol]', (bs) => bs.map((b) => b.getAttribute('data-rc90-symbol')));
+    assert.deepStrictEqual([...buttons].sort(), read.map((r) => r.symbol).sort(), 'a card button per read pair, none for a pair not read');
+    assert.strictEqual((await page.$$('#c-live90m .rc90-win')).length, 2, 'the record\'s two windows');
+    // The panel's one control: a pair's card, the pair sent as a query parameter.
+    await page.click(`#c-live90m [data-rc90-symbol="${fresh.symbol}"]`);
+    await page.waitForFunction(() => {
+      const el = document.getElementById('c-live90m-card');
+      return !!el && el.children.length > 0 && !el.querySelector('.skel');
+    }, null, { timeout: 8000 });
+    assert.ok(asked.includes(`/api/v21-90m/symbol?symbol=${fresh.symbol}`), `the card door, by query; asked ${JSON.stringify(asked)}`);
+    assert.ok(await page.$('#c-live90m-card .rc90-card'), 'the card is drawn');
+    assert.match(await page.$eval('#c-live90m-card .rc90-card', (c) => c.textContent), /FRESH until/);
+    assert.deepStrictEqual(errors, []);
+  });
+});
+
+test('the 90m panel: a 200 that is not a board shows it in the error state, never hidden and never an empty board', SKIP ? { skip: SKIP } : {}, async () => {
+  await signalsWith90m([200, GENERIC_BODY], async (page, asked, errors) => {
+    assert.ok(asked.includes('/api/v21-90m/board'), 'the board door was asked');
+    assert.strictEqual(await hidden90m(page), false, 'a failed read is shown, not hidden');
+    assert.ok(await page.$('#c-live90m .state-block p[data-i18n="dd.err_panel"]'), 'the error state');
+    assert.strictEqual(await page.$('#c-live90m .rc90-board'), null, 'no board drawn');
+    assert.deepStrictEqual(errors, []);
+  });
 });
 
 // The v2.1 90m panel, driven in both arms. Off, every door answers 404
