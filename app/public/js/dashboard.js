@@ -3354,10 +3354,13 @@
       const bars = (rows, key) => (WRB ? WRB.buildRows(rows, key) : '');
       const setupHtml = (WRB && typeof WRB.setupScoreboard === 'function')
         ? WRB.setupScoreboard(a.by_setup) : '';
+      // Every group row names itself under `key` (lib/signal_analytics.js
+      // _finalise). Asking for 'pattern'/'symbol' read a field no row has and
+      // printed "(none)" on every row.
       const patternHtml = Array.isArray(a.by_pattern) && a.by_pattern.length
-        ? bars(a.by_pattern, 'pattern') : '';
+        ? bars(a.by_pattern, 'key') : '';
       const symbolHtml = Array.isArray(a.by_symbol) && a.by_symbol.length
-        ? bars(a.by_symbol, 'symbol') : '';
+        ? bars(a.by_symbol, 'key') : '';
       // The curve ConfidenceCalibrator already saved. The chart words it
       // the way C3 does: provisional, a rung word or unmeasured, not a
       // probability. A script that did not load omits the chart. It does
