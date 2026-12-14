@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 268,
-    "sha": "3116edefb9ef906e"
+    "v": 269,
+    "sha": "7d63d0277f65bb0d"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -503,9 +503,13 @@
     "v": 3,
     "sha": "3e1511caf11b13ff"
   },
+  "js/v21-90m-view.js": {
+    "v": 1,
+    "sha": "d27099702a5a1499"
+  },
   "js/v21-board-model.js": {
-    "v": 4,
-    "sha": "aa576d0ca8811d29"
+    "v": 5,
+    "sha": "9aef6e724be15b91"
   },
   "js/v21-receipts-model.js": {
     "v": 2,
@@ -542,6 +546,10 @@
   "styles.css": {
     "v": 56,
     "sha": "356752d25fa83c14"
+  },
+  "v21-90m.css": {
+    "v": 2,
+    "sha": "a2bfdd2baaffd755"
   },
   "vendor/lightweight-charts.standalone.production.js": {
     "v": 1,

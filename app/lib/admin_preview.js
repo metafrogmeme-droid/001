@@ -235,3 +235,10 @@ READERS.PATTERN_SIGNALS_ENABLED = function (env) {
   return require('./pattern_signals_flag').flagOn(env) === true;
 };
 // --- Pattern signals end ---
+// --- v2.1 90m view begin ---
+// Lazy, like its neighbours. The website's own V21_90M_VIEW_ENABLED; the
+// bot's switch of the same name is separate (lib/v21_90m_flag.js).
+READERS.V21_90M_VIEW_ENABLED = function (env) {
+  return require('./v21_90m_flag').flagOn(env) === true;
+};
+// --- v2.1 90m view end ---

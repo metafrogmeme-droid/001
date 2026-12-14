@@ -28,3 +28,8 @@ website from `app/public/fonts/patterns/` so both surfaces draw the same glyphs
 The licence texts are the `OFL.txt` files from the same upstream folders.
 `tests/test_pattern_card_telegram.py` checks that every font file here has its
 licence text beside it.
+
+The v2.1 90m strategy card (`bot/formatters/v21_strategy_card.py`, drawn
+with `bot/formatters/rc_card_kit.py`) uses the same five files and ships no
+copy of its own; the website's 90m view loads them from
+`app/public/fonts/patterns/` too.

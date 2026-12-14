@@ -1,0 +1,89 @@
+{
+ "_doc": "Verified 90m_ib crypto recipe, as of 13 Dec 2026 09:10 CET. Source of truth: reference/rcbot_check.py (md5 e59666e5958f01f831f591cdf97fa081) for the signal; execution numbers (TP/SL) are NOT in that file and come from the live routine notes (v21-run-log.md 2 Dec 16:49Z rule change, 13 Dec 07:27Z and 08:02Z entries; cutover-handover-v21-routine-side.md line 104).",
+ "name": "v2.1 90m_ib",
+ "live_since": "2026-12-13T07:27Z (08:27 CET); Patrick decision 08:19 CET",
+ "symbols_crypto_18": [
+  "SOLUSDT",
+  "ETHUSDT",
+  "AVAXUSDT",
+  "BNBUSDT",
+  "NEARUSDT",
+  "BTCUSDT",
+  "SUIUSDT",
+  "ENAUSDT",
+  "HYPEUSDT",
+  "ZECUSDT",
+  "ONDOUSDT",
+  "ARBUSDT",
+  "ADAUSDT",
+  "APTUSDT",
+  "WIFUSDT",
+  "UNIUSDT",
+  "LINKUSDT",
+  "DOTUSDT"
+ ],
+ "non_crypto_8_close_only_paused": [
+  "XAGUSDT",
+  "XAUUSDT",
+  "COINUSDT",
+  "TSLAUSDT",
+  "AMDUSDT",
+  "NVDAUSDT",
+  "NATGASUSDT",
+  "QQQUSDT"
+ ],
+ "signal": {
+  "kind": "ut_bot_atr_trailing_reverse",
+  "kv": 1,
+  "atr_period": 14,
+  "atr": "Wilder; first ATR = SMA of first 14 true ranges; first TR = high-low",
+  "trailing_stop": "ratchet per rcbot_check.compute_ut_bot (see file); bias LONG if close > stop else SHORT",
+  "bars": "UTC-aligned 90m buckets (00:00, 01:30, 03:00 ...) built from closed 15m candles; the forming bucket is included (intrabar); evaluated on every 15m close",
+  "window": "last 400 closed 15m candles (ts+15m<=now), so the oldest 90m bucket may be partial and is kept",
+  "min_bars": 19
+ },
+ "trend_filter": {
+  "bars": "last 120 CLOSED 4H bars (ts+4h<=now)",
+  "fast_ema": 20,
+  "slow_ema": 50,
+  "ema_seed": "first close (not SMA)",
+  "bias": "LONG if EMA20>=EMA50 else SHORT",
+  "min_bars": 55,
+  "multiplier_with": 1,
+  "multiplier_against": 0.5
+ },
+ "chop_gate": {
+  "slope": "|EMA20[-1]-EMA20[-4]| / ATR14[-1] on CLOSED 90m bars (forming bar dropped)",
+  "ema_len": 20,
+  "lookback_bars": 3,
+  "threshold": 0.15,
+  "rule": "flip (including open from flat) is suppressed when slope < 0.15 (strict); state is unchanged and the next 15m check re-tests",
+  "env_override_in_runner": "RCBOT_SLOPE_GATE"
+ },
+ "one_flip_per_signal_bar": true,
+ "stale_rule_minutes": 30,
+ "execution_notes_not_in_rcbot_check": {
+  "take_profit": "50% of the position, post-only, 5 x ATR (90m ATR in 90m mode) from entry; only when the 50% slice is >= 5 USDT notional, else no TP",
+  "stop_loss": "3 x ATR mark-price trigger; full position when the partial TP is not placed",
+  "flip_close": "closes the old side maker-first, market fallback",
+  "R_units": "1R = 3 ATR (stop distance); TP1 = 5/3 = +1.67R on 50%; the other 50% rides until stop or the next flip"
+ },
+ "leverage": {
+  "crypto": 10,
+  "since": "2026-12-13 08:59 CET decision, file change 08:02Z; applies to NEW opens (SUI long and ZEC short stayed 5x)",
+  "shadow_sleeve": 5,
+  "show_on_public_view": false
+ },
+ "account_level_guards_not_part_of_strategy_view": [
+  "size_scale 0.386 small book",
+  "IM cap 18 USDT",
+  "free margin >= 20",
+  "net cap 1.0x equity",
+  "12h flip cooldown",
+  "5 USDT min notional",
+  "kill-switch lines",
+  "ENA/NEAR probation",
+  "non-crypto pause"
+ ],
+ "signal_checker_source_lines": "rcbot_check.py: KV l.76, SLOPE_GATE l.83, SLOPE_LOOKBACK l.89, resample_15m_to_90m l.212, compute_htf_bias l.296, compute_ut_bot l.305, compute_slope l.370, gate_holds l.394, check_symbol l.413 (crypto path), CRYPTO_LEVERAGE l.82"
+}
