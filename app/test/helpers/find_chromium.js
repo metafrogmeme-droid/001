@@ -1,56 +1,58 @@
 'use strict';
 /**
- * Where a browser test finds Chromium: the one reading every smoke test asks.
+ * The Chromium a smoke test drives, or null (the test then skips and says so).
  *
- * The first of these that is a file, in this order:
+ * ONE READING. There were 27 copies of this function under app/test and they
+ * had drifted: two looked in `chrome-linux64/`, where current Playwright
+ * releases put the Linux binary, and twenty-five looked only in
+ * `chrome-linux/`; some read PLAYWRIGHT_CHROMIUM and some did not. On a box
+ * whose Playwright ships `chrome-linux64/`, those twenty-five files reported
+ * themselves skipped beside a working browser, and five of their assertions
+ * had been failing unseen (the 13 December 2026 report).
+ * find_chromium.test.js refuses a new private copy.
  *
- *   1. `RC_SMOKE_CHROMIUM`
- *   2. `PLAYWRIGHT_CHROMIUM`
- *   3. under `PLAYWRIGHT_BROWSERS_PATH` (or `/opt/pw-browsers`), for each
- *      `chromium-<n>` directory, newest revision first:
- *        `chromium-<n>/chrome-linux/chrome`    (older Playwright builds)
- *        `chromium-<n>/chrome-linux64/chrome`  (newer ones)
+ * Looked for, in order: RC_SMOKE_CHROMIUM, PLAYWRIGHT_CHROMIUM, then each
+ * `chromium-<revision>` under PLAYWRIGHT_BROWSERS_PATH (default
+ * /opt/pw-browsers), newest revision first, in both layouts. A name that is
+ * not a file is passed over, so a stale variable falls through to the rest.
  *
- * Answers null when none is a file, and the caller SKIPS and says so: a skip
- * is not a pass. This lookup used to be copied into each test file, and most
- * copies knew only `chrome-linux`, so on a box with the newer layout those
- * tests skipped unless `RC_SMOKE_CHROMIUM` named the binary.
- *
- * `env` defaults to `process.env`; the helper's own test hands it one.
+ * RC_SMOKE_REQUIRE_CHROMIUM=1 turns "none found" from a skip into a throw
+ * that names every path tried. Off by default, so a box without a browser
+ * still runs the rest of the suite. It is for a job that installs Chromium on
+ * purpose, where a browser landing somewhere this lookup does not look would
+ * otherwise turn every smoke test back into a green skip.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DEFAULT_ROOT = '/opt/pw-browsers';
-// Both names Playwright has given the directory that holds the binary.
-const LAYOUTS = ['chrome-linux', 'chrome-linux64'];
+const LAYOUTS = [['chrome-linux', 'chrome'], ['chrome-linux64', 'chrome']];
 
 function isFile(p) {
   try { return fs.statSync(p).isFile(); } catch (e) { return false; }
 }
 
-function revisionDirs(root) {
-  let names;
-  try { names = fs.readdirSync(root); } catch (e) { return []; } // no browsers dir
-  return names
-    .map((d) => { const m = /^chromium-(\d+)$/.exec(d); return m ? { d, n: Number(m[1]) } : null; })
-    .filter(Boolean)
-    .sort((a, b) => b.n - a.n)
-    .map((x) => x.d);
-}
-
-/** Every path the lookup tries, in the order it tries them. */
+/** Every path findChromium would try, in the order it tries them. */
 function chromiumCandidates(env = process.env) {
-  const cands = [env.RC_SMOKE_CHROMIUM, env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
-  const root = env.PLAYWRIGHT_BROWSERS_PATH || DEFAULT_ROOT;
-  for (const d of revisionDirs(root)) {
-    for (const layout of LAYOUTS) cands.push(path.join(root, d, layout, 'chrome'));
-  }
-  return cands;
+  const out = [env.RC_SMOKE_CHROMIUM, env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
+  const root = env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
+  let dirs;
+  try { dirs = fs.readdirSync(root); } catch (e) { dirs = []; /* no browsers dir */ }
+  const revisions = dirs
+    .map((d) => /^chromium-(\d+)$/.exec(d))
+    .filter(Boolean)
+    .sort((a, b) => Number(b[1]) - Number(a[1]));
+  for (const m of revisions) for (const parts of LAYOUTS) out.push(path.join(root, m[0], ...parts));
+  return out;
 }
 
 function findChromium(env = process.env) {
-  return chromiumCandidates(env).find(isFile) || null;
+  const tried = chromiumCandidates(env);
+  const found = tried.find(isFile);
+  if (found) return found;
+  if (env.RC_SMOKE_REQUIRE_CHROMIUM === '1') {
+    throw new Error(`RC_SMOKE_REQUIRE_CHROMIUM=1 and no Chromium found; tried: ${tried.join(', ') || 'nothing (no browsers directory and no variable set)'}`);
+  }
+  return null;
 }
 
-module.exports = { findChromium, chromiumCandidates, LAYOUTS, DEFAULT_ROOT };
+module.exports = { findChromium, chromiumCandidates };

@@ -1169,12 +1169,14 @@ body::after {
    is left without a way to change language. */
 .rc-lang-float { position: fixed; top: 10px; right: 10px; z-index: 60; }
 :root[dir="rtl"] .rc-lang-float { right: auto; left: 10px; }
-/* The narrowest phones (360-420px): the globe alone and the ☰ without its
-   word, so brand, status, language and the account or sign-up button share
-   one row with nothing pushed off. */
+/* The narrowest phones (360-420px): the globe alone, the ☰ without its word,
+   and the dashboard's mark without its wordmark, so brand, status, language
+   and the account or sign-up button share one row with nothing pushed off. */
 @media (max-width: 420px) {
   .rc-lang-face { font-size: 0; gap: 0; padding: 0; width: 36px; justify-content: center; }
   .topbar .nav-menu > summary > span { display: none; }
+  /* The app bar's wordmark goes below 640px, not only here: see "the status
+     chips yield" below. The landing bar has the room. */
 }
 :root[dir="rtl"] .rc-lang-select { padding: 6px 10px 6px 26px; background-position: left 9px center; }
 
@@ -1506,44 +1508,6 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .topbar .nav-links a { white-space: nowrap; flex: 0 0 auto; }
 /* The brand and the primary action never shrink or clip. */
 .topbar .brand, .topbar .top-actions { flex: 0 0 auto; }
-
-/* The dashboard's app bar holds brand, engine chip, mode chip, pulse,
-   language and Account on one row at every width. Its two chips are what
-   give way: each wraps its words inside itself instead of pushing the
-   language control or Account off the screen, so the actions may shrink,
-   but only by their mode chip. Measured in Chromium on 14 Dec 2026, the
-   engine chip's verdict needs 105-182px, its "updated" time 140px more, and
-   the mode chip up to 200px ("LIVE — BALANCE UNAVAILABLE");
-   with the wordmark and both chips whole, the row pushed Account off
-   anywhere below about 930px. So the wordmark goes below 860px, and the time
-   shows only from 960px: the verdict is judged on that age either way, and
-   the chip's title gives it. a_language_can_be_chosen_on_every_page and
-   the_app_bar_keeps_every_control_on_screen drive this in a browser. */
-/* No `min-width: 0` on any of these, on purpose: a chip shrinks only to its
-   longest word, and the actions only to what their items need. With it, flex
-   shared the shrink by width and squeezed "PAPER" out of its own box. */
-.topbar.topbar--app .top-actions { flex: 0 1 auto; }
-.topbar--app #connChip, .topbar--app #modeChip {
-  flex: 0 1 auto; white-space: normal; line-height: 1.2; border-radius: 12px;
-}
-.topbar--app .pulse-dot { flex: none; }
-@media (max-width: 959px) {
-  .topbar--app #connChip .chip-when { display: none; }
-}
-@media (max-width: 859px) {
-  /* The wordmark is a bare text node beside a fixed-size mark: a zero font
-     size hides the word and keeps the mark, and the word stays in the
-     accessibility tree, so the link keeps its name. The app's bar only:
-     the landing bar has the room. */
-  .topbar--app .brand { font-size: 0; }
-}
-@media (max-width: 479px) {
-  /* "● ENGINE STATUS UNKNOWN" beside "LIVE — BALANCE UNAVAILABLE" needs
-     their longest words, at 11px, 15px more than a 360px row has, and at
-     421px the engine chip wrapped to four lines, taller than the bar. */
-  .topbar--app { gap: var(--s2); padding: 0 var(--s3); }
-  .topbar--app #connChip, .topbar--app #modeChip { font-size: 10px; letter-spacing: .02em; padding: 3px 7px; }
-}
 .topbar .top-actions .btn { white-space: nowrap; }
 
 /* The width-based link-hiding is GONE. It existed because nine equal links
@@ -1600,6 +1564,43 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
    language had no way to change it. It now SHRINKS instead (the .rc-lang
    face below: a globe and a two-letter code), so brand, menu, language and
    CTA all fit a 360px row. */
+
+/* THE STATUS CHIPS YIELD, NOT THE CONTROLS (the dashboard's app bar).
+   On 24 Oct the engine chip gained its scan time, "● ENGINE LIVE · updated
+   07:42 UTC", 253px on one line. Every item in this bar was `flex: 0 0 auto`,
+   so from 360px up to about 780px (845px beside a signed-in reader's mode
+   chip) the row overflowed and the language control and Account were pushed
+   off the screen: the failure the language fix of 15 Oct had just removed.
+   The chips are the part of the row that can give. They may shrink and their
+   words wrap, so a narrow bar makes a chip taller ("● ENGINE LIVE ·" over
+   "updated 07:42 UTC" at 360px) and never makes a control unreachable. The
+   actions cluster may shrink only to its content (its min-width stays auto),
+   and nothing in it but the mode chip shrinks at all: the language control,
+   Account and the stream dot (an empty 8px span, which would otherwise shrink
+   to nothing) keep their width whatever the chips say. */
+.topbar--app #connChip, .topbar--app #modeChip { flex: 0 1 auto; white-space: normal; line-height: 1.15; }
+.topbar--app .top-actions { flex: 0 1 auto; }
+.topbar--app .top-actions > :not(#modeChip) { flex: 0 0 auto; }
+/* Below the rail's breakpoint nothing hangs off the bar's height (the rail's
+   sticky offset exists at 1024px and up), so a chip squeezed onto a third
+   line makes the bar taller instead of spilling out over the page. */
+@media (max-width: 1023px) {
+  .topbar--app { height: auto; min-height: var(--topbar-h); padding-block: var(--s1); }
+}
+/* "Command Core" makes the brand 261px; below the bar's 900px breakpoint
+   that is room the status chips need more. */
+@media (max-width: 900px) {
+  .topbar--app .brand-sub { display: none; }
+}
+/* A phone: the mark without its wordmark (the link keeps its accessible
+   name: the word is a bare text node at a zero font size), and tighter gaps,
+   the spacer's two included. */
+@media (max-width: 639px) {
+  .topbar--app { gap: var(--s2); }
+  .topbar--app .spacer { display: none; }
+  .topbar--app .top-actions { margin-inline-start: auto; }
+  .topbar--app .brand { font-size: 0; }
+}
 
 
 /* ═══════════════════════════════════════════════════════════════════════

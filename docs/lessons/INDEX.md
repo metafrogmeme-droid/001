@@ -859,9 +859,8 @@ about to change before changing it.
 - L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
 - L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
 
-## THE BROWSER TESTS LOOKED FOR CHROMIUM IN ONE DIRECTORY, AND FIVE FILES WERE FAILING WHERE NOBODY LOOKED (line 32367)
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32367)
 
-- L32369: A SKIP ON EVERY RUN READS LIKE A BOX WITH NO BROWSER — `app/test/every_browser_test_finds_chromium_in_one_place.test.js`, `app/test/helpers/find_chromium.js`, `app/test/helpers/pi_app_harness.js`
-- L32384: WHEN THEY RAN, FIVE FILES FAILED, FOR FOUR REASONS, AND ONLY ONE WAS THE CODE — `app/test/a_language_can_be_chosen_on_every_page.smoke.test.js`, `app/test/coach_ai_disclosure.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/the_app_bar_keeps_every_control_on_screen.smoke.test.js`, `app/test/the_dashboard_asks_for_its_token_where_prompt_cannot.smoke.test.js`, `app/test/the_pi_app_speaks_the_readers_language.smoke.test.js`, `app/test/the_pi_coach_answers_in_the_app.smoke.test.js`
-- L32429: WHAT IT TEACHES
-- L32435: NOT DONE HERE
+- L32369: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO (line 32470)
