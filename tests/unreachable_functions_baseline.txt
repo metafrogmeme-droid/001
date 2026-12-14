@@ -181,3 +181,13 @@ bot/claw_guard/admin_calls.py:evaluate_admin_calls
 # docs/CLAW_GUARD_ERC8481.md.
 bot/claw_guard/erc8481.py:emit_report
 bot/claw_guard/erc8481.py:verify_report
+
+# The v2.1 90m view's snapshot doors, built ahead of their callers in a stack
+# of draft PRs: the 90m feed (bot/core/v21_90m/feed.py, the next draft) calls
+# assemble_snapshot and snapshot_row; the Telegram 90m view (the draft after
+# it) calls row_state_at and snapshot_current_at. Each line leaves in the
+# commit that wires it.
+bot/core/v21_90m/snapshot.py:assemble_snapshot
+bot/core/v21_90m/snapshot.py:row_state_at
+bot/core/v21_90m/snapshot.py:snapshot_current_at
+bot/core/v21_90m/snapshot.py:snapshot_row
