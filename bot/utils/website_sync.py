@@ -605,6 +605,31 @@ def sync_v21_in_background(snapshot: dict) -> None:
     threading.Thread(target=sync_v21, args=(snapshot,), name="v21-sync", daemon=True).start()
 
 
+def sync_v21_90m(snapshot: dict) -> bool:
+    """Push one 90m reading (``bot/core/v21_90m``) to the website.
+
+    Its own route, so the 4h board and the stored scan are untouched. The
+    block is the strategy's signal per pair, a chart in R units and the
+    shadow record as the bot read it: no price, no size, no order. Retried
+    through a cold start like the 4h push, which is sound for the same
+    reason: the ingest keeps the newest reading.
+    """
+    result = _post("/api/bot/sync/v21-90m", {"v21_90m": snapshot}, retries=3,
+                   backoff=_COLD_START_BACKOFF, timeout=_COLD_START_TIMEOUT)
+    if result and result.get("ok"):
+        return True
+    log.warning("v2.1 90m reading sync failed")
+    return False
+
+
+def sync_v21_90m_in_background(snapshot: dict) -> None:
+    """Non-blocking :func:`sync_v21_90m`. No secret or no website, no post."""
+    if not (os.getenv("BOT_SYNC_SECRET", "") or SYNC_SECRET) or not WEBSITE_URL:
+        return
+    threading.Thread(target=sync_v21_90m, args=(snapshot,), name="v21-90m-sync",
+                     daemon=True).start()
+
+
 def signal_expires_at(created, ttl_s=None) -> str:
     """When a published signal stops being live, as ISO-8601 UTC, or "".
 

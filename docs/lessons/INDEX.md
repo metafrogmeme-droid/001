@@ -843,10 +843,18 @@ about to change before changing it.
 
 - L32177: THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF — `app/test/helpers/fn_slice.js`, `app/test/pattern_cards.test.js`, `tests/test_claude_md_accuracy.py`, `tests/test_pattern_command.py`, `tests/test_pattern_signals_leave_live_arming_alone.py`, `tests/test_pattern_signals_never_reach_the_order_path.py`, `tests/test_pattern_signals_wording.py`
 
-## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32244)
+## THE 90M VIEW: A SHARED HELPER WAS A DOOR, AND A NEW NAME MOVED A RATCHET (line 32244)
 
-- L32246: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
-- L32257: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
-- L32273: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
-- L32292: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
-- L32303: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
+- L32246: A MODULE BOTH SIDES IMPORT JOINS THEM, WHATEVER IT WAS IMPORTED FOR — `tests/test_v21_90m_places_nothing.py`
+- L32260: A NEW FUNCTION NAME LOWERED THE UNREACHABLE-METHODS COUNT FOR NO REACHABILITY REASON
+- L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
+- L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
+- L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+
+## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL (line 32301)
+
+- L32303: EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH THE PAGE — `app/test/the_analytics_rows_are_labelled_by_the_key_the_api_sends.test.js`, `app/test/winrate_sample_floor.test.js`
+- L32314: THE CSP GUARD READ THE PAGES, AND THE HANDLERS LIVED IN THE SCRIPT THAT WRITES THEM — `app/test/csp_no_unsafe_inline.test.js`, `app/test/no_public_script_builds_an_inline_handler.test.js`, `app/test/the_dashboard_needs_no_inline_handler.smoke.test.js`
+- L32330: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
+- L32349: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
+- L32360: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
