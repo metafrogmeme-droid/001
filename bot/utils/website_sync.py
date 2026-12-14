@@ -773,6 +773,93 @@ def fetch_pending_signals(after_id: int = 0, limit: int = 500, older_than_s: int
     return parsed
 
 
+class SignalPrefsUnreadable(RuntimeError):
+    """The website gave no readable answer about signal preferences.
+
+    ``reading`` is the HTTP status or the exception class, never a body: a
+    caller says "could not be read" and never "nobody switched anything".
+    """
+
+    def __init__(self, reading: str) -> None:
+        super().__init__(reading)
+        self.reading = reading
+
+
+def _get_signal_prefs(query: str, *, timeout: float) -> dict:
+    """GET /api/bot/sync/signal-prefs[?query]; the JSON object, or SignalPrefsUnreadable."""
+    secret = os.getenv("BOT_SYNC_SECRET", "") or SYNC_SECRET
+    if not secret or not WEBSITE_URL:
+        raise SignalPrefsUnreadable("NotConfigured")
+    req = urllib.request.Request(
+        f"{WEBSITE_URL}/api/bot/sync/signal-prefs{query}",
+        headers={"Accept": "application/json", "User-Agent": "RUNECLAW-Bot/1.0",
+                 "X-Bot-Secret": secret},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            parsed = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        raise SignalPrefsUnreadable(f"HTTP {e.code}") from None
+    except Exception as exc:  # noqa: BLE001 - the class is the reading
+        raise SignalPrefsUnreadable(type(exc).__name__) from None
+    if not isinstance(parsed, dict):
+        raise SignalPrefsUnreadable("UnreadableAnswer")
+    return parsed
+
+
+def fetch_signal_telegram_off(*, timeout: float = 10) -> dict:
+    """Who switched each signal source off on Telegram (linked accounts only).
+
+    ``{source: [telegram id, ...]}``, every source the website knows present,
+    or :class:`SignalPrefsUnreadable`. Never an empty map for a failed read:
+    an empty map says "nobody switched anything off".
+    """
+    off = _get_signal_prefs("", timeout=timeout).get("off")
+    if not isinstance(off, dict):
+        raise SignalPrefsUnreadable("UnreadableAnswer")
+    return off
+
+
+def fetch_member_signal_prefs(tg_id: str, *, timeout: float = 10) -> dict:
+    """One Telegram user's switches: ``{"linked": False}`` for a chat with no
+    linked account, else ``{"linked": True, "sources": [...], "email":
+    {"state": ...}}``. :class:`SignalPrefsUnreadable` when not readable."""
+    body = _get_signal_prefs("?" + urllib.parse.urlencode({"tg": str(tg_id)}), timeout=timeout)
+    if body.get("linked") is False:
+        return {"linked": False}
+    if body.get("linked") is not True or not isinstance(body.get("sources"), list) \
+            or not isinstance(body.get("email"), dict):
+        raise SignalPrefsUnreadable("UnreadableAnswer")
+    return body
+
+
+def set_member_signal_pref(tg_id: str, source: str, telegram: bool) -> SyncAnswer:
+    """Switch one source on or off on Telegram for a LINKED member. Never email:
+    that needs the member's website session and the double opt-in. 404 is
+    "no linked account"; replaying it sets the same value, so no retry is
+    needed and none is made."""
+    return post_answer("/api/bot/sync/signal-prefs",
+                       {"tg": str(tg_id), "source": str(source), "telegram": bool(telegram)},
+                       timeout=10)
+
+
+def post_signal_event(source: str, key: str, title: str, at: str) -> SyncAnswer:
+    """Hand one public signal to the website for signal email: its source, the
+    alert's dedup key, its TITLE and when. Never the body. The website keeps
+    one row per (source, key), so the cold-start retry cannot double it, and
+    stores nothing while SIGNAL_EMAIL_ENABLED is off."""
+    return post_answer_through_cold_start("/api/bot/sync/signal-event",
+                                          {"source": source, "key": key, "title": title, "at": at})
+
+
+def post_signal_event_in_background(source: str, key: str, title: str, at: str) -> None:
+    """Non-blocking :func:`post_signal_event`: the alert never waits on it."""
+    t = threading.Thread(target=post_signal_event, args=(source, key, title, at),
+                         name="signal-event", daemon=True)
+    t.start()
+
+
 def sync_signals_in_background(signals: list[dict]) -> None:
     """Non-blocking signal-stream sync."""
     if not signals:
