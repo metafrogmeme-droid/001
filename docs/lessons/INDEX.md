@@ -850,3 +850,8 @@ about to change before changing it.
 - L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
 - L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
 - L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+
+## THE 90M PANEL MET THE SMOKE'S CATCH-ALL, AND THE CATCH-ALL IS A 200 (line 32301)
+
+- L32303: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
+- L32317: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`

@@ -160,6 +160,19 @@ module.exports = [
     const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
     return { state: reading.state, v21: reading.board };
   })()],
+  // The v2.1 90m doors' answers to a member, made BY the website's reader
+  // (lib/v21_90m_board.js) from the bot's contract reading, at its own time
+  // (helpers/v21_90m_answers.js, held to the real doors by
+  // v21_90m_view.test.js). Without them the generic body below answers the
+  // board door with a 200 that is not a board: only the off 404 hides the
+  // Signals view's 90m panel, so it showed, and its loader threw, as it must
+  // on a board it cannot read. With them the panel draws its populated
+  // branch: rows read, one not read, both record windows. The off and
+  // unreadable answers are driven in dashboard_views_render.smoke.test.js.
+  // The /symbol door is not here: its answer depends on the query, which a
+  // prefix cannot see.
+  ['/api/v21-90m/board', require('../helpers/v21_90m_answers').boardAnswer(true)],
+  ['/api/v21-90m/stats', require('../helpers/v21_90m_answers').statsAnswer()],
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },
