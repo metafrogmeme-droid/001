@@ -82,6 +82,7 @@ BUTTON_ACTIONS: tuple[str, ...] = (
     "scan_reject:",
     "setlimit:",
     "signal_watch_",
+    "sigp:",
     "stance_keep",
     "stg:",
     "strategy_mode",
@@ -222,6 +223,10 @@ CALLBACK_PERMISSION: dict[str, str] = {
     # its `@guard`. The branch applies PATTERN_SIGNALS_ENABLED and the admin
     # preview; the tap saves the chat's choice and places nothing.
     "patal:": "scan",
+    # `/signals settings`: one source's Telegram switch. `scan` is what
+    # `/signals` asks at its `@guard`. The tap flips the presser's own switch
+    # on the website (a linked account only) and places nothing.
+    "sigp:": "scan",
 }
 
 #: Every other row, with the reason it needs no gate HERE. A reason rather than

@@ -371,6 +371,8 @@ class CallbackHandler:
 
         async def _pattern_alerts_tap(self, update: Update, choice: str) -> None: ...
 
+        async def _signal_settings_tap(self, update: Update, data: str) -> None: ...
+
         async def _send_full_help(self, update: Update) -> None: ...
 
         async def _cmd_open_positions(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None: ...
@@ -631,6 +633,13 @@ class CallbackHandler:
         # flag and the admin preview (`PatternCommands._pattern_alerts_tap`).
         if data.startswith("patal:"):
             await self._pattern_alerts_tap(update, data.split(":", 1)[1])
+            return
+
+        # ── /signals settings: one source's Telegram switch ──
+        # Gated above on `scan`, what /signals asks; the branch flips the
+        # TAPPER's own switch on the website and never email.
+        if data.startswith("sigp:"):
+            await self._signal_settings_tap(update, data)
             return
 
         # ── More, under /help: the whole reference ──

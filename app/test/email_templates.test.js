@@ -63,7 +63,10 @@ test('an unsubscribe link is on every non-security mail and on no security mail'
       assert.ok(r.text.includes(T.COPY.SECURITY_NOTE), `${name}: no security footer`);
     } else {
       notices += 1;
-      const url = `${ORIGIN}/email-preferences?token=preview-unsubscribe-token`;
+      // A signal mail's line is its own list's link, never the account-wide one.
+      const url = T.listOf(id) === 'signals'
+        ? `${ORIGIN}/email-preferences?signal_token=preview-signal-unsubscribe-token`
+        : `${ORIGIN}/email-preferences?token=preview-unsubscribe-token`;
       assert.ok(r.text.includes(`you can unsubscribe: ${url}`), `${name}: text lacks the unsubscribe line`);
       assert.ok(r.html.includes(`href="${url}"`), `${name}: html lacks the unsubscribe link`);
       assert.ok(!r.text.includes(T.COPY.SECURITY_NOTE), `${name}: a notice calls itself a security notice`);
@@ -78,7 +81,10 @@ test('the security mails are exactly the ones the brief names', () => {
   assert.deepEqual(sec, ['account_deleted', 'password_changed', 'password_reset', 'password_reset_link',
     'password_set', 'totp_disabled', 'totp_enabled', 'verify', 'welcome_verify']);
   assert.deepEqual(T.TEMPLATE_IDS.filter((id) => !T.isSecurity(id)).sort(),
-    ['onboarding', 'tier_downgrade', 'tier_upgrade']);
+    ['onboarding', 'signal', 'signal_digest', 'signal_email_confirm', 'tier_downgrade', 'tier_upgrade']);
+  // The signal mails, and only they, are on the signal list.
+  assert.deepEqual(T.TEMPLATE_IDS.filter((id) => T.listOf(id) === 'signals').sort(),
+    ['signal', 'signal_digest', 'signal_email_confirm']);
 });
 
 test('the footer notes go where the copy says', () => {

@@ -8,6 +8,9 @@
  *   GET  /api/email-preferences[?token=]        → { subscribed, via }
  *   POST /api/email-preferences[?token=]        { subscribed: true|false }
  *   POST /api/email-preferences/unsubscribe?token=   RFC 8058 one-click
+ *   GET  /api/email-preferences/signals?confirm= | ?token=   (signal email, below)
+ *   POST /api/email-preferences/signals/confirm      { token }
+ *   POST /api/email-preferences/signals/unsubscribe?token=   one-click, signal list
  *
  * WHOSE ROW. The link's, when a token is sent: the token is the whole
  * credential (lib/email_prefs.js), and a token that does not verify is
@@ -49,7 +52,9 @@ function _limitKey(req) {
   const t = _token(req);
   if (t) {
     try {
-      const uid = prefs.verify(t);
+      // Either purpose names a member: the signal mails' one-click traffic
+      // is per member too, not one bucket per mail provider.
+      const uid = prefs.verify(t) || prefs.verifySignal(t);
       if (uid) return `email_prefs:u:${uid}`;
     } catch (e) { /* no key: counted by address below */ }
   }
@@ -142,6 +147,90 @@ router.post('/unsubscribe', async (req, res) => {
   } catch (err) {
     console.error('Email preferences one-click error:', err && err.stack);
     return res.status(500).json({ error: 'Email preferences could not be saved' });
+  }
+});
+
+// ── Signal email (lib/signal_prefs.js) ─────────────────────────────────────
+// Two links, two jobs, neither a login:
+//
+//  - The confirmation a member gets when they switch signal email on opens
+//    /email-preferences?signal_confirm=<token>. The page reads its state
+//    (GET /signals?confirm=) and confirms with a POST. That token is
+//    single-use and stored only as a hash.
+//  - Every signal mail's unsubscribe line opens
+//    /email-preferences?signal_token=<token>, and its List-Unsubscribe
+//    header names POST /signals/unsubscribe?token=. That token is the signed
+//    signal purpose (lib/email_prefs.js verifySignal): it switches signal
+//    email off for every source and leaves Telegram and every other mail
+//    alone. The account-wide link above does not verify here, and this one
+//    does not verify there.
+//
+// GET changes nothing: scanners and previewers open links.
+
+function _confirmToken(v) {
+  return typeof v === 'string' && v !== '' && v.length <= 128 ? v : null;
+}
+
+/** { uid } for a signal link, or { status, error }. */
+async function _signalWhose(req) {
+  const token = _token(req);
+  if (!token) return { status: 400, error: 'invalid_link' };
+  let uid;
+  try {
+    uid = prefs.verifySignal(token);
+  } catch (e) {
+    if (e && e.code === 'EMAIL_PREFS_NO_KEY') return { status: 503, error: 'email_preferences_unavailable' };
+    throw e;
+  }
+  if (!uid) return { status: 400, error: 'invalid_link' };
+  const row = await prefs.readRow(uid);
+  if (!row || row.plan === 'deleted') return { status: 400, error: 'invalid_link' };
+  return { uid };
+}
+
+router.get('/signals', async (req, res) => {
+  _private(res);
+  const SP = require('../lib/signal_prefs');
+  const confirm = _confirmToken(req.query && req.query.confirm);
+  try {
+    if (confirm) {
+      const t = await SP.tokenState(confirm, new Date());
+      if (t.state === 'invalid') return res.status(400).json({ error: 'invalid_link' });
+      return res.json({ state: t.state });
+    }
+    const w = await _signalWhose(req);
+    if (w.error) return res.status(w.status).json({ error: w.error });
+    return res.json({ email: SP.anyEmailOn(await SP.read(w.uid)), via: 'link' });
+  } catch (err) {
+    console.error(`[email_preferences] signal read: ${err && err.name}`);
+    return res.status(503).json({ error: 'signal_prefs_unreadable' });
+  }
+});
+
+router.post('/signals/unsubscribe', async (req, res) => {
+  _private(res);
+  try {
+    const w = await _signalWhose(req);
+    if (w.error) return res.status(w.status).json({ error: w.error });
+    await require('../lib/signal_prefs').emailOffAll(w.uid, new Date());
+    return res.json({ email: false, via: 'link' });
+  } catch (err) {
+    console.error(`[email_preferences] signal unsubscribe: ${err && err.name}`);
+    return res.status(503).json({ error: 'signal_prefs_unreadable' });
+  }
+});
+
+router.post('/signals/confirm', async (req, res) => {
+  _private(res);
+  const token = _confirmToken(req.body && req.body.token);
+  if (!token) return res.status(400).json({ error: 'invalid_link' });
+  try {
+    const r = await require('../lib/signal_prefs').confirmOptIn(token, new Date());
+    if (!r.ok) return res.status(400).json({ error: r.reason === 'expired' ? 'expired_link' : 'invalid_link' });
+    return res.json({ confirmed: true });
+  } catch (err) {
+    console.error(`[email_preferences] signal confirm: ${err && err.name}`);
+    return res.status(503).json({ error: 'signal_prefs_unreadable' });
   }
 });
 

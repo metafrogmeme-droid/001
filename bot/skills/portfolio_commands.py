@@ -1669,5 +1669,67 @@ class PortfolioCommands:
                                                  "full_scorecard")
         except Exception as exc:  # noqa: BLE001
             system_log.debug("scorecard tier check skipped: %s", type(exc).__name__)
+        args = list(getattr(ctx, "args", None) or [])
+        if args and str(args[0]).lower() == "settings":
+            await self._signal_settings(update)
+            return
+        from bot.skills.signal_settings import FOOTER
+
         summary = await asyncio.to_thread(ledger_summary)
-        await self._send(update, render(summary, per_pair=per_pair, note=note))
+        # The card as it was, and one line naming the settings: the only
+        # change a bare `/signals` shows.
+        await self._send(update, f"{render(summary, per_pair=per_pair, note=note)}\n\n{FOOTER}")
+
+    async def _signal_settings(self, update: Update, edit: bool = False) -> None:
+        """`/signals settings`: this chat's linked account's per-source
+        switches, read from the website. Unlinked and unreadable are said, and
+        neither offers a switch: an unreadable read is not the defaults."""
+        import asyncio
+
+        from bot.skills import signal_settings as ss
+        from bot.utils import website_sync
+
+        try:
+            answer = await asyncio.to_thread(website_sync.fetch_member_signal_prefs,
+                                             self._get_tg_id(update))
+        except website_sync.SignalPrefsUnreadable as exc:
+            system_log.warning("signal settings unreadable: %s", exc.reading)
+            await self._send(update, ss.UNREADABLE, edit=edit)
+            return
+        if answer.get("linked") is not True:
+            await self._send(update, ss.UNLINKED, edit=edit)
+            return
+        try:
+            text, markup = ss.card(answer), ss.keyboard(answer)
+        except (KeyError, TypeError) as exc:
+            system_log.warning("signal settings answer unreadable: %s", type(exc).__name__)
+            await self._send(update, ss.UNREADABLE, edit=edit)
+            return
+        await self._send(update, text, reply_markup=markup, edit=edit)
+
+    async def _signal_settings_tap(self, update: Update, data: str) -> None:
+        """A ``sigp:<source>:<0|1>`` tap: the TAPPER's own Telegram switch for
+        that source, on the website. Gated on ``scan`` before the dispatcher
+        branches, as ``/signals`` is. Email is never switched here."""
+        import asyncio
+
+        from bot.skills import signal_settings as ss
+        from bot.utils import website_sync
+
+        tap = ss.parse_tap(data)
+        if tap is None:
+            await self._send(update, ss.NOT_A_SWITCH)
+            return
+        source, on = tap
+        tg = self._get_tg_id(update)
+        answer = await asyncio.to_thread(website_sync.set_member_signal_pref, tg, source, on)
+        if answer.status == 404:
+            await self._send(update, ss.UNLINKED, edit=True)
+            return
+        if not answer.ok:
+            await self._send(update, ss.NOT_SAVED, edit=True)
+            return
+        prefs = getattr(self, "signal_prefs", None)
+        if prefs is not None:
+            prefs.note(tg, source, on)
+        await self._signal_settings(update, edit=True)

@@ -32467,45 +32467,146 @@ summary nobody opens, skipped reads as passed. When a fresh assertion fails,
 find the commit that moved it. Here one failure was the page's and two were
 the tests'. The dates said which before any code did.
 
-## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO
+## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE
 
-14 December 2026. The chapter above fixed five smoke assertions and gave
-`findChromium` one reading. On the tree it left (d380d6fd), on a box whose
-browser sits in `chromium-<n>/chrome-linux64/`, one more file failed:
-`dashboard_views_render.smoke.test.js`, with "view signals: panel(s) in the
-generic error state (a loader threw): c-live90m".
+**A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY
+EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY.** The website's MySQL is the
+one store (`signal_prefs`, `signal_email_optin`, `signal_events`,
+`signal_email_deliveries`). `config/signal_sources.json` is the one registry,
+read by `bot/core/signal_registry.py` and `app/lib/signal_registry.js`. No
+row means Telegram as today and email off. Signal email is behind
+`SIGNAL_EMAIL_ENABLED`, off by default: while it is off the bot's events are
+not stored, email cannot be switched on except as an admin preview, and the
+job reads nothing. Telegram's `/signals settings` and the Account view's
+Signals panel write the same rows; email is switched on only on the website,
+and the bot's door refuses an email key.
 
-The v2.1 90m panel (#839) reads `/api/v21-90m/board` and `/api/v21-90m/stats`.
-`app/test/fixtures/dashboard_smoke_fixtures.js` had no body for either, so the
-generic stub answered 200 with no board and the panel's loader threw. It went
-red when #839 landed (eee59890, 12:51 +0100 on 14 Dec), and CI's web job, with
-no browser, reported it skipped. It is not among the five the chapter above
-counts.
+**Unreadable narrows nothing.** The bot reads the off-sets through a 60 s
+cache (`bot/core/signal_prefs.py`). A failed read keeps the last good answer;
+with nothing ever read, every watching chat gets every signal, as before the
+feature. One WARNING per failure streak names the class. The filter sits in
+`ProactiveMonitor._recipients_for`, which the picture hook also reads, and it
+only ever touches a public alert of a registered source: an admin alert and a
+person-scoped alert have no source (`_signal_source`), so they are neither
+filtered nor handed to the website for mail.
+`tests/test_signal_prefs_telegram.py` drives each arm.
 
-The fixture now builds both bodies with the website's own reader:
-`readingOf` (`app/lib/v21_90m_board.js`) over
-`tests/fixtures/v21_90m/web_snapshot.json`, split the way
-`app/routes/v21_90m.js` splits them, with the board passed through
-`v21BoardFor(true, …)` as a member sees it. The panel's populated branch now
-renders in the smoke. That is the same move the 4h board's fixture makes. A
-fixture that restates a body by hand is a second reading of the route.
+**The brief's mail body would have failed the mail tests.** Both alert
+bodies print prices and "take-profit", and `app/test/email_templates.test.js`
+forbids `$\d` and `\bprofit` in every template. A signal mail carries the
+bot's alert title, the time, the paper line for a paper source, "Nothing is
+placed for you." and a link to the signal board. `TITLE_REFUSED` in
+`app/lib/signal_mail.js` refuses a title naming an amount, a return, "safe"
+or "scam"; that also refuses a title naming the SAFE token, which then reaches
+Telegram only. A refused title is a missing mail, never a rewritten one.
 
-**A fixture list is a list of the routes a page reads, kept by hand.** A new
-panel that reads a new route turns the smoke red without a matching fixture
-entry, and that red is visible only where a browser runs. Until CI runs these
-tests, the person adding a panel is the only one who can see it.
+**A link a scanner opens must not act.** The confirmation link reads on GET
+and confirms on the member's POST; `app/test/the_signal_email_links_work.smoke.test.js`
+asserts opening the page sends one GET and nothing else. Confirmation is
+bound to the address it was sent to: `optInState` reads "none" once the
+account's address differs. Signal mails have their own unsubscribe purpose in
+`lib/email_prefs.js`, so a signal link cannot flip the plan-notice opt-out
+and the other way round. The confirmation is a notice on the signal list, not
+a security mail: a security mail may not carry an email-preferences link.
 
-This work ran in parallel with the chapter above and reached the same
-helper, the same token and coach fixes, and an app-bar fix of its own. When
-#842 merged first, this branch took main's side wherever the two overlapped.
-Before that, a wider app-bar test (5 engine verdicts × 4 mode chips, which
-include "LIVE — BALANCE UNAVAILABLE" and "MODE ?", × 13 widths from 360px to
-1280px) was run against #842's stylesheet. Every layout check passed in every
-combination: nothing past either edge, no chip overflowing, the language
-control reachable by a tap.
+**Held back means "arrived while that member's hour was full".** The first
+rule compared each signal with the member's latest send and let a signal kept
+during a full hour go out as an instant mail later. `planMail` now asks, per
+signal, how many mails went out in the hour before it arrived.
 
-**In a container that refuses 10.255.255.1 rather than dropping it**,
-`gateway_connect_timeout.test.js` and `gateway_deadline.test.js` fail their
-unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
-millisecond is not one. They fail the same way on main there. CI's web job,
-where the address is dropped, passed them.
+**A new route's 503 code belongs in the panel error table.**
+`public/js/panel-error-model.js` reads a 503 whose code it does not know as
+"This site is not connected to the trading bot", with no Retry. The Signals
+panel's store failure (`signal_prefs_unreadable`) would have told a member
+their site was misconfigured, for good, about a read that can succeed in a
+second. Only the browser test saw it (`app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`);
+`app/test/panel_error_reasons.test.js` now pins the row. When a route answers
+503, add its code there.
+
+**A dashboard smoke answers what it was not told about with an empty body.**
+`app/test/dashboard_views_render.smoke.test.js` failed on the Account view
+because the panel, correctly, refused `{}` as a reading. The fix is a fixture
+with the route's real shape, not a panel that accepts `{}`. When this was
+written, most browser tests looked for Chromium only under `chrome-linux/`,
+and on a Playwright build that ships `chrome-linux64/` they SKIP; a skip is
+not a pass. This change's two smoke files carried their own lookup of both
+layouts until a merge of main brought `app/test/helpers/find_chromium.js`,
+the one lookup, which they now use.
+
+**The mutation round found what the first tests could not see.** 24 mutants
+over the opt-in, the address rule, the rate, the digest rule, the claim, the
+flag, the Telegram filter, the cache fallback, the panel and the button gate;
+20 were killed first time. A rerun is stopped by the deliveries read before
+it reaches the claim, so "a rerun sends nothing" never tested the claim: the
+claim is now tested with a blinded read, as an overlapping run sees it. A
+lone held-back signal could be recorded as a digest (the template follows the
+count, so only the stored kind differed). The resend limit had no test. The
+fourth survivor was an equivalent mutant: `tokenState` repeated the address
+rule `optInState` already holds, and the copy is gone.
+
+**Two migrations-shaped traps, both caught by existing tests.** A table in
+the DDL but not in `EXPECTED_TABLES` is never created on an existing database
+(the migration fast path); `app/test/account_erasure.test.js` caught it. A bare
+INSERT that supplies a whole unique key throws on the second run;
+`app/test/client_error_visibility.test.js` caught it, and `recordEvent` uses
+INSERT IGNORE and reads `affectedRows`.
+
+## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX
+
+**THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS.** 14 December
+2026. With Chromium present, `app/test/dashboard_views_render.smoke.test.js`
+failed on main after the v2.1 90m view landed: `c-live90m` sat in the generic
+error state on the Signals view. The smoke answers every `/api/*` from
+`app/test/fixtures/dashboard_smoke_fixtures.js`, whose default body is `{}`,
+and the panel's loader rightly refuses a board with no rows. CI's web-app job
+has no browser, so the smoke skipped there and nobody saw it. The fixture now
+holds the board and stats doors' answers, made by the website's own reader
+(`readingOf` in `app/lib/v21_90m_board.js`) from the bot's contract snapshot
+(`tests/fixtures/v21_90m/web_snapshot.json`), as the 4h board's fixture is. A
+new case drives the panel in both arms: on, it draws one row per pair, a Card
+button on every read pair and none on the unread one, and the record's shown
+windows under their labels, all read from the snapshot rather than from the
+fixture; off (every door 404 `v21_90m_off`), the panel stays hidden and draws
+no generic error. Six mutants (off shows the panel, no Card buttons, off not
+recognised, the stats body missing, the board body empty, a row dropped) each
+failed the case for the reason it names. The record assertion first checked
+only the heading, which an unreadable record draws too; the mutant that
+dropped the stats body survived that and was killed by asserting the windows.
+
+**A FAILED `strictEqual(await page.$(…), null)` DOES NOT PRINT, IT EATS MEMORY.**
+The first off-arm assertion was wrong: the hidden panel's host holds
+renderPanel's empty state ("Nothing here yet."), so "no `.state-block`" failed.
+`page.$` had returned an `ElementHandle`, and node:test's reporter serialised
+the error's `actual`, the handle with Playwright's whole client graph. The
+test process grew by about 650 MB a second until the kernel killed it at
+14 GB, and the run said only "test failed". The assertion now asks for the
+generic error (`p[data-i18n="dd.err_panel"]`), as the sweep does, and every
+element check in the new case, and the two in this branch's Signals panel
+cases, compares a count (`$$eval(sel, (els) => els.length)`). About 45 older
+smoke assertions still compare a handle with `null`; a green run never shows
+it, only a regression does. When a fresh assertion fails, check the assertion
+before the page; and assert on a value the reporter can print.
+
+## IN A CONTAINER THAT REFUSES 10.255.255.1, THE PREFLIGHT'S WEB GATE FAILS TWO TESTS THAT ARE RIGHT
+
+14 December 2026. In a container whose network answers a connect to
+`10.255.255.1` with ECONNREFUSED in about a millisecond, instead of dropping
+the SYN, `scripts/preflight.py` reports one failed gate: Web app (express) —
+Tests. Two tests fail in it: the unreachable-gateway arms of
+`app/test/gateway_connect_timeout.test.js` and
+`app/test/gateway_deadline.test.js`. Both need a connect that hangs, which is
+what a firewall DROP produces. A refusal is not one, so they cannot measure
+anything there. They fail the same way on main in such a container, and the
+change that met them touched neither them nor `app/lib/gateway.js`. CI's web
+job, where the address is dropped, passed them. Read the two names before you
+treat that gate as a regression. Any other failure in that gate still is one.
+
+The same work checked #842's app bar more widely than #842's own smoke does
+(three engine states, three readers, eight widths). It drove 5 engine verdicts
+(LIVE, STALE, OFFLINE, NO ENGINE DATA, STATUS UNKNOWN) × 4 mode chips (PAPER,
+LIVE, "LIVE — BALANCE UNAVAILABLE", "MODE ?") × 13 widths from 360px to
+1280px, through the real scan and portfolio reads. Every layout check passed
+in all 260 cases: nothing past either edge, no chip overflowing its box or the
+bar, and the language control reachable by a tap. That test is not in the
+tree, because #842's covers the property. This paragraph records that the
+wider states were looked at.
