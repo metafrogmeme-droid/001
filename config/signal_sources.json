@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "v21",
+      "label": "v2.1 flips",
+      "paper": false,
+      "alert_types": ["V21_FLIP"]
+    },
+    {
+      "id": "engine",
+      "label": "Engine signals",
+      "paper": false,
+      "alert_types": ["TRADE_SIGNAL"]
+    }
+  ]
+}

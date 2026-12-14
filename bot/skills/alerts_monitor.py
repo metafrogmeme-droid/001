@@ -284,6 +284,18 @@ class AlertsMonitor:
         # for both alert doors - this one and the hooks below.
         self.monitor.set_record_fn(self._note_unprompted)
 
+        # Per-source signal switches (bot/core/signal_prefs.py): who switched
+        # a registered source off on Telegram, read from the website and kept
+        # a minute, and the hand-over of each public signal's title for
+        # signal email. Injected because the monitor imports no website code.
+        # A refresh is started off the alert path, now and when stale.
+        from bot.core.signal_prefs import SignalPrefs
+        from bot.utils import website_sync as _ws
+        self.signal_prefs = SignalPrefs(_ws.fetch_signal_telegram_off)
+        self.monitor.set_signal_prefs(self.signal_prefs)
+        self.monitor.set_signal_event_fn(_ws.post_signal_event_in_background)
+        self.signal_prefs.refresh_if_stale()
+
         # The operator's anomaly dials, same injection shape and for the same
         # reason: the monitor imports neither telegram nor the user store, so
         # it asks rather than reads. The OPERATOR's row is the one that counts

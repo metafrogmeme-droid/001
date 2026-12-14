@@ -15,15 +15,27 @@
     <p id="status" class="muted" aria-live="polite">Reading your preferences…</p>
     <button id="pref-off" type="button" class="btn btn--primary btn-block mt-4" hidden>Stop these emails</button>
     <button id="pref-on" type="button" class="btn btn-block mt-4" hidden>Send these emails again</button>
-    <p class="muted small mt-4">This covers plan notices and the one-time first-steps email. Security emails (verification and password-reset links, and notices when your password, two-factor setting or account changes) are always sent.</p>
+    <button id="sig-confirm" type="button" class="btn btn--primary btn-block mt-4" hidden>Confirm signal emails</button>
+    <button id="sig-off" type="button" class="btn btn--primary btn-block mt-4" hidden>Stop signal emails</button>
+    <p id="note-signal" class="muted small mt-4" hidden>Signal emails are the signals you switched on under <a href="/dashboard#account/asig">Account → Signals</a>, where you choose which ones reach you. Telegram is not changed here. Signals are information: nothing is placed for you.</p>
+    <p id="note-general" class="muted small mt-4">This covers plan notices and the one-time first-steps email. Security emails (verification and password-reset links, and notices when your password, two-factor setting or account changes) are always sent.</p>
     <a href="/" class="btn btn-block mt-4">Continue to RUNECLAW →</a>
   </div>
 </main>
 <script src="/js/api-retry.js?v=3"></script>
 <script>
 (function(){
-  var token=new URLSearchParams(location.search).get('token')||'';
+  var query=new URLSearchParams(location.search);
+  var token=query.get('token')||'';
   var status=document.getElementById('status');
+  // SIGNAL EMAIL has its own two links: the one-time confirmation
+  // (?signal_confirm=) and the signal list's own unsubscribe
+  // (?signal_token=). Neither touches the plan-notice opt-out below, and
+  // opening a confirmation link only reads it: a mail scanner that follows
+  // links must not confirm anything, so the member's click is what confirms.
+  var sigConfirm=query.get('signal_confirm')||'';
+  var sigToken=query.get('signal_token')||'';
+  if(sigConfirm||sigToken){signals(sigConfirm,sigToken);return;}
   var off=document.getElementById('pref-off');
   var on=document.getElementById('pref-on');
   var url='/api/email-preferences'+(token?'?token='+encodeURIComponent(token):'');
@@ -59,6 +71,68 @@
   off.addEventListener('click',function(){call('POST',{subscribed:false});});
   on.addEventListener('click',function(){call('POST',{subscribed:true});});
   call('GET');
+
+  function signals(confirmToken,listToken){
+    var btnConfirm=document.getElementById('sig-confirm');
+    var btnOff=document.getElementById('sig-off');
+    document.getElementById('note-general').hidden=true;
+    document.getElementById('note-signal').hidden=false;
+    var base='/api/email-preferences/signals';
+    function say(text,isErr){status.className=isErr?'form-err':'muted';status.textContent=text;}
+    function ask(method,path,body){
+      var opts={method:method,credentials:'same-origin',headers:{}};
+      if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+      return fetch(base+path,opts).then(function(r){
+        return r.json().catch(function(){return null;}).then(function(res){return {ok:r.ok,res:res};});
+      }).catch(function(){return {ok:false,res:null};});
+    }
+    function linkFail(res){
+      var code=res&&res.error;
+      btnConfirm.hidden=true;
+      btnOff.hidden=true;
+      say(code==='invalid_link'
+        ?'This link is not valid any more. It may have been used already. Sign in and open Account → Signals to change your signal emails.'
+        :code==='expired_link'
+          ?'This confirmation link expired. Ask for a new one under Account → Signals.'
+          :'Your signal email settings could not be read just now. Nothing was changed. Try again in a minute.',true);
+    }
+    if(confirmToken){
+      ask('GET','?confirm='+encodeURIComponent(confirmToken)).then(function(a){
+        if(!a.ok||!a.res||(a.res.state!=='waiting'&&a.res.state!=='expired')){linkFail(a.res);return;}
+        if(a.res.state==='expired'){linkFail({error:'expired_link'});return;}
+        say('Confirm that you want signal emails at this address.');
+        btnConfirm.hidden=false;
+      });
+      btnConfirm.addEventListener('click',function(){
+        btnConfirm.disabled=true;
+        ask('POST','/confirm',{token:confirmToken}).then(function(a){
+          btnConfirm.disabled=false;
+          if(!a.ok||!a.res||a.res.confirmed!==true){linkFail(a.res);return;}
+          btnConfirm.hidden=true;
+          say('Signal emails are confirmed. Choose which signals reach you under Account → Signals.');
+        });
+      });
+      return;
+    }
+    var q='?token='+encodeURIComponent(listToken);
+    function showList(on){
+      say(on?'You get signal emails.':'You get no signal emails. To switch them on, sign in and open Account → Signals.');
+      btnOff.hidden=!on;
+    }
+    ask('GET',q).then(function(a){
+      if(!a.ok||!a.res||typeof a.res.email!=='boolean'){linkFail(a.res);return;}
+      showList(a.res.email);
+    });
+    btnOff.addEventListener('click',function(){
+      btnOff.disabled=true;
+      ask('POST','/unsubscribe'+q).then(function(a){
+        btnOff.disabled=false;
+        if(!a.ok||!a.res||a.res.email!==false){linkFail(a.res);return;}
+        btnOff.hidden=true;
+        say('You will not get signal emails. Telegram is not changed.');
+      });
+    });
+  }
 })();
 </script>
 </body>

@@ -1,0 +1,19 @@
+Subject: Confirm signal emails from RUNECLAW
+Preheader: One click to start signal emails. Nothing is sent until you confirm.
+
+Hello,
+
+You asked for RUNECLAW signals by email. Confirm this address and they start. Until you do, nothing is sent.
+
+Confirm signal emails
+https://www.humanoid-traders.com/email-preferences?signal_confirm=preview-signal-confirm-token
+
+The link works once, for 48 hours, and only for this address.
+
+A signal email names the signal, says when it came, and links to the signal board. Nothing is placed for you. You can switch the emails off from any of them, or from your account.
+
+If you didn’t ask for this, ignore this email. Nothing will be sent.
+
+This is an automatic notice from RUNECLAW.
+HUMANOID-TRADERS · RUNECLAW
+If you would rather not get these emails, you can unsubscribe: https://www.humanoid-traders.com/email-preferences?signal_token=preview-signal-unsubscribe-token
