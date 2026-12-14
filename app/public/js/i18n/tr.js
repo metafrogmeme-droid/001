@@ -2557,6 +2557,7 @@
   ["nav.macro", "Makro"],
   ["nav.guardian", "Guardian"],
   ["nav.signals", "Sinyaller"],
+  ["nav.patterns", "Formasyonlar"],
   ["nav.deepscan", "Derin tarama"],
   ["nav.feed", "Canlı akış"],
   ["nav.trade", "İşlem"],

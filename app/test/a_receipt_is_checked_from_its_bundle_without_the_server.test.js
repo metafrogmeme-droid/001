@@ -217,7 +217,12 @@ test('EAS and Dogecoin are each read as their method says: pass, fail, and unkno
   assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(200, { outputs: out(want), confirmations: 6 }))).status, 'pass');
   assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(200, { outputs: out(want), confirmations: 5 }))).status, 'unknown',
     'too shallow is not yet, never a pass');
-  assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(200, { outputs: out(want.replace(/.$/, '0')), confirmations: 9 }))).status, 'fail');
+  // The last hex digit changed to one it is not. A fixed '0' was no change on
+  // the days the root already ended in '0' (DAY moves with the clock), and the
+  // "wrong data" case then read pass.
+  const wrong = want.slice(0, -1) + (want.endsWith('0') ? '1' : '0');
+  assert.notStrictEqual(wrong, want, 'the wrong payload differs from the right one');
+  assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(200, { outputs: out(wrong), confirmations: 9 }))).status, 'fail');
   assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(404, {}))).status, 'fail');
   assert.strictEqual((await rcverify.checkAnchor({ chain: 'dogecoin', tx: TXID }, day, root, doge(503, {}))).status, 'unknown');
   assert.strictEqual((await rcverify.checkAnchor({ chain: 'polygon', tx: TX_BASE }, day, root, doge(200, {}))).status, 'unknown',

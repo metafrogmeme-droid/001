@@ -838,3 +838,7 @@ about to change before changing it.
 ## THE STUDY ROOM THREW ON EVERY VISIT, AND ITS TESTS READ ONLY ITS SOURCE (line 32132)
 
 - L32134: A DELETED DECLARATION LEAVES ITS READS BEHIND, AND A STRING SCAN CANNOT SEE THEM — `app/test/pages_render.smoke.test.js`, `app/test/the_study_room_runs_signed_in_and_signed_out.test.js`
+
+## PATTERN SIGNALS: A PAPER FEED, TWO NAMES ALREADY TAKEN, AND A SCAN THAT NEVER SAW ITS STRINGS (line 32175)
+
+- L32177: THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF — `app/test/helpers/fn_slice.js`, `app/test/pattern_cards.test.js`, `tests/test_claude_md_accuracy.py`, `tests/test_pattern_command.py`, `tests/test_pattern_signals_leave_live_arming_alone.py`, `tests/test_pattern_signals_never_reach_the_order_path.py`, `tests/test_pattern_signals_wording.py`
