@@ -438,6 +438,16 @@
    *
    * Throws when the answer is not one the door gives.
    */
+  /**
+   * The line the door adds while the 90m view is public: this board is the
+   * previous recipe. Nothing when the answer carries none.
+   */
+  function recipeNoteHtml(note) {
+    if (typeof note !== 'string' || !note) return '';
+    return '<p class="small mb-2" role="note"><span class="chip chip--warn">Previous recipe</span> '
+      + esc(note) + '</p>';
+  }
+
   function boardHtml(payload, opts) {
     const reading = readingOf(payload);
     if (reading.state === 'absent') return absentHtml();
@@ -459,7 +469,8 @@
       counted += ' Not read: ' + unread.map(function (r) { return r.base; }).join(', ') + '.';
     }
     const when = dayClockText(board.as_of_ms);
-    let html = '<p class="muted small">Reading of the 15m close on ' + esc(when) + '. '
+    let html = recipeNoteHtml(payload.recipe_note)
+      + '<p class="muted small">Reading of the 15m close on ' + esc(when) + '. '
       + esc(counted) + '</p>';
     if (refreshFailed) {
       html += '<p class="small mt-2" role="status"><span class="chip chip--warn">Not refreshed</span> '

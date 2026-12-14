@@ -27,6 +27,8 @@ const {
 } = require('../lib/signal_access');
 const V21 = require('../lib/v21_signals');
 const { withLiveExecution } = require('../lib/v21_live_note');
+const { withPreviousRecipe } = require('../lib/v21_90m_flag');
+const Board90 = require('../lib/v21_90m_board');
 
 // How far back a visitor's sample looks for live calls: the newest rows,
 // resolved ones included, so a run of resolved calls cannot hide the sample.
@@ -136,14 +138,23 @@ router.get('/v21', optionalAuth, async (req, res) => {
     if (reading.state === 'absent') return res.json({ state: 'absent', v21: null });
     // Beside the board, never inside the bot's recipe: what the website's own
     // settings say the live execution bot may do differently (lib/v21_live_note.js).
-    res.json(withLiveExecution({
+    // And, while the 90m view is public, one line saying this is the previous
+    // recipe (lib/v21_90m_flag.js). Off, the answer is the one it was.
+    res.json(withPreviousRecipe(withLiveExecution({
       state: reading.state, v21: v21BoardFor(signedIn(req), reading.board),
-    }));
+    }), liveSince90));
   } catch (err) {
     console.error('v2.1 board error:', err && err.name ? err.name : 'Error');
     res.status(503).json({ error: 'v21_unavailable' });
   }
 });
+
+/** When the 90m recipe went live, from the 90m reading the bot pushed; null with none. */
+function liveSince90() {
+  const reading = Board90.current(Date.now());
+  const labels = reading.board && reading.board.recipe && reading.board.recipe.labels;
+  return labels && typeof labels.live_since === 'string' ? labels.live_since : null;
+}
 
 /** The remembered smart-money line on each row that has one: ONE read for the whole page. */
 async function attachSmartMoneyLines(rows) {

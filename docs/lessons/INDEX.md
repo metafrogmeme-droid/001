@@ -842,3 +842,11 @@ about to change before changing it.
 ## PATTERN SIGNALS: A PAPER FEED, TWO NAMES ALREADY TAKEN, AND A SCAN THAT NEVER SAW ITS STRINGS (line 32175)
 
 - L32177: THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF — `app/test/helpers/fn_slice.js`, `app/test/pattern_cards.test.js`, `tests/test_claude_md_accuracy.py`, `tests/test_pattern_command.py`, `tests/test_pattern_signals_leave_live_arming_alone.py`, `tests/test_pattern_signals_never_reach_the_order_path.py`, `tests/test_pattern_signals_wording.py`
+
+## THE 90M VIEW: A SHARED HELPER WAS A DOOR, AND A NEW NAME MOVED A RATCHET (line 32244)
+
+- L32246: A MODULE BOTH SIDES IMPORT JOINS THEM, WHATEVER IT WAS IMPORTED FOR — `tests/test_v21_90m_places_nothing.py`
+- L32260: A NEW FUNCTION NAME LOWERED THE UNREACHABLE-METHODS COUNT FOR NO REACHABILITY REASON
+- L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
+- L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
+- L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
