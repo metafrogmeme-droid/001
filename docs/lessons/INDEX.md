@@ -862,3 +862,7 @@ about to change before changing it.
 ## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE (line 32367)
 
 - L32369: A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY — `app/test/account_erasure.test.js`, `app/test/client_error_visibility.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/email_templates.test.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`, `app/test/the_signal_email_links_work.smoke.test.js`, `tests/test_signal_prefs_telegram.py`
+
+## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX (line 32449)
+
+- L32451: THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`

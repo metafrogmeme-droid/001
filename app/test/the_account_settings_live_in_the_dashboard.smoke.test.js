@@ -241,7 +241,9 @@ test('the Signals panel draws the stored switches, sends a tap, and redraws from
       const tg = '#c-asig [data-sp-source="v21"][data-sp-channel="telegram"]';
       await page.waitForSelector(tg, { timeout: 10000 });
       assert.strictEqual(await page.$eval(tg, (el) => el.getAttribute('aria-pressed')), 'true');
-      assert.strictEqual(await page.$('#c-asig [data-sp-channel="email"][data-sp-on="1"]'), null,
+      // A count, not a handle: a failed comparison of a handle has the
+      // reporter serialise Playwright's client graph until memory runs out.
+      assert.strictEqual(await page.$$eval('#c-asig [data-sp-channel="email"][data-sp-on="1"]', (els) => els.length), 0,
         'email that is not on yet offers no On switch');
       assert.match(await text(page, '#c-asig'), /Signal email is not on yet\./);
       await page.click(tg);
@@ -273,7 +275,7 @@ test('an unread Signals store is an error with Retry, never a row of switches', 
     });
     try {
       await page.waitForSelector('#c-asig .state-block', { timeout: 10000 });
-      assert.strictEqual(await page.$('#c-asig [data-sp-act]'), null, 'no switch drawn from a failed read');
+      assert.strictEqual(await page.$$eval('#c-asig [data-sp-act]', (els) => els.length), 0, 'no switch drawn from a failed read');
       assert.ok(await page.$('#c-asig .state-block button'), 'a Retry is offered');
     } finally {
       await ctx.close();

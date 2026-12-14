@@ -32445,3 +32445,39 @@ the DDL but not in `EXPECTED_TABLES` is never created on an existing database
 INSERT that supplies a whole unique key throws on the second run;
 `app/test/client_error_visibility.test.js` caught it, and `recordEvent` uses
 INSERT IGNORE and reads `affectedRows`.
+
+## THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE BOX
+
+**THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS.** 14 December
+2026. With Chromium present, `app/test/dashboard_views_render.smoke.test.js`
+failed on main after the v2.1 90m view landed: `c-live90m` sat in the generic
+error state on the Signals view. The smoke answers every `/api/*` from
+`app/test/fixtures/dashboard_smoke_fixtures.js`, whose default body is `{}`,
+and the panel's loader rightly refuses a board with no rows. CI's web-app job
+has no browser, so the smoke skipped there and nobody saw it. The fixture now
+holds the board and stats doors' answers, made by the website's own reader
+(`readingOf` in `app/lib/v21_90m_board.js`) from the bot's contract snapshot
+(`tests/fixtures/v21_90m/web_snapshot.json`), as the 4h board's fixture is. A
+new case drives the panel in both arms: on, it draws one row per pair, a Card
+button on every read pair and none on the unread one, and the record's shown
+windows under their labels, all read from the snapshot rather than from the
+fixture; off (every door 404 `v21_90m_off`), the panel stays hidden and draws
+no generic error. Six mutants (off shows the panel, no Card buttons, off not
+recognised, the stats body missing, the board body empty, a row dropped) each
+failed the case for the reason it names. The record assertion first checked
+only the heading, which an unreadable record draws too; the mutant that
+dropped the stats body survived that and was killed by asserting the windows.
+
+**A FAILED `strictEqual(await page.$(…), null)` DOES NOT PRINT, IT EATS MEMORY.**
+The first off-arm assertion was wrong: the hidden panel's host holds
+renderPanel's empty state ("Nothing here yet."), so "no `.state-block`" failed.
+`page.$` had returned an `ElementHandle`, and node:test's reporter serialised
+the error's `actual`, the handle with Playwright's whole client graph. The
+test process grew by about 650 MB a second until the kernel killed it at
+14 GB, and the run said only "test failed". The assertion now asks for the
+generic error (`p[data-i18n="dd.err_panel"]`), as the sweep does, and every
+element check in the new case, and the two in this branch's Signals panel
+cases, compares a count (`$$eval(sel, (els) => els.length)`). About 45 older
+smoke assertions still compare a handle with `null`; a green run never shows
+it, only a regression does. When a fresh assertion fails, check the assertion
+before the page; and assert on a value the reporter can print.
