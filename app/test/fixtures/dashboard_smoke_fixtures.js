@@ -171,20 +171,22 @@ module.exports = [
     const reading = require('../../lib/v21_signals').readBoard({ v21: snapshot }, true, snapshot.now_ms);
     return { state: reading.state, v21: reading.board };
   })()],
-  // The v2.1 90m doors' answers to a member (routes/v21_90m.js), made BY the
-  // website's reader (`readingOf`) from the reading the bot's contract
-  // fixture holds, at that reading's own time, as the 4h board's above. The
-  // board door carries no record; the record has its own door. Off is a 404
-  // that keeps the panel hidden, so without these bodies the smoke never
-  // draws the panel, and with `{}` its loader rightly refuses the board.
+  // The v2.1 90m doors' answers to a member, with the view on: made BY the
+  // website's reader (`readingOf`) from the reading the bot's contract test
+  // wrote (tests/fixtures/v21_90m/web_snapshot.json), at that reading's own
+  // time, and split as routes/v21_90m.js splits it: the board carries no
+  // record, which has its own door. The rows hold every signal state and one
+  // market not read, so the Signals view draws the panel's populated branches.
+  // Without these the generic stub answered the board door 200 with no board,
+  // and the panel threw.
   ...(() => {
     const snapshot = require('../../../tests/fixtures/v21_90m/web_snapshot.json').snapshot;
     const made = require('../../lib/v21_90m_board').readingOf(snapshot, snapshot.now_ms);
     if (!made) throw new Error('the 90m contract snapshot is not one the website reads');
     const { record, ...board } = made.board;
     return [
-      ['/api/v21-90m/board', { state: board.state, v21_90m: board }],
-      ['/api/v21-90m/stats', { state: board.state, as_of_ms: board.as_of_ms, record }],
+      ['/api/v21-90m/board', { state: made.board.state, v21_90m: require('../../lib/signal_access').v21BoardFor(true, board) }],
+      ['/api/v21-90m/stats', { state: made.board.state, as_of_ms: made.board.as_of_ms, record }],
     ];
   })(),
   ['/api/reputation', { score: null, grade: null, unrated: true,

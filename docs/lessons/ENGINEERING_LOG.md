@@ -32714,3 +32714,54 @@ Ten mutants were run:
 - the helper keeping the record on the board.
 
 All ten were killed, each by the assertion that names it.
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO
+
+14 December 2026. #842's chapter ("FIVE SMOKE ASSERTIONS FAILED FOR UP TO
+SEVEN WEEKS BEHIND A GREEN CI…") fixed five smoke assertions and gave
+`findChromium` one reading. On the tree it left (d380d6fd), on a box whose
+browser sits in `chromium-<n>/chrome-linux64/`, one more file failed:
+`dashboard_views_render.smoke.test.js`, with "view signals: panel(s) in the
+generic error state (a loader threw): c-live90m".
+
+The v2.1 90m panel (#839) reads `/api/v21-90m/board` and `/api/v21-90m/stats`.
+`app/test/fixtures/dashboard_smoke_fixtures.js` had no body for either, so the
+generic stub answered 200 with no board and the panel's loader threw. It went
+red when #839 landed (eee59890, 12:51 +0100 on 14 Dec), and CI's web job, with
+no browser, reported it skipped. It is not among the five that chapter
+counts.
+
+The fixture now builds both bodies with the website's own reader:
+`readingOf` (`app/lib/v21_90m_board.js`) over
+`tests/fixtures/v21_90m/web_snapshot.json`, split the way
+`app/routes/v21_90m.js` splits them, with the board passed through
+`v21BoardFor(true, …)` as a member sees it. The panel's populated branch now
+renders in the smoke. That is the same move the 4h board's fixture makes. A
+fixture that restates a body by hand is a second reading of the route.
+
+#841 reached the same fixture on its own and landed first; its chapter is
+"THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE
+BOX". The two differ in one step. This one passes the board through
+`v21BoardFor(true, …)`, as `app/routes/v21_90m.js` does for a member.
+For a member that returns the board unchanged, so nothing on screen moves.
+The fixture now applies what the route applies, instead of skipping the step.
+
+**A fixture list is a list of the routes a page reads, kept by hand.** A new
+panel that reads a new route turns the smoke red without a matching fixture
+entry, and that red is visible only where a browser runs. Until CI runs these
+tests, the person adding a panel is the only one who can see it.
+
+This work ran in parallel with #842's and reached the same
+helper, the same token and coach fixes, and an app-bar fix of its own. When
+#842 merged first, this branch took main's side wherever the two overlapped.
+Before that, a wider app-bar test (5 engine verdicts × 4 mode chips, which
+include "LIVE — BALANCE UNAVAILABLE" and "MODE ?", × 13 widths from 360px to
+1280px) was run against #842's stylesheet. Every layout check passed in every
+combination: nothing past either edge, no chip overflowing, the language
+control reachable by a tap.
+
+**In a container that refuses 10.255.255.1 rather than dropping it**,
+`gateway_connect_timeout.test.js` and `gateway_deadline.test.js` fail their
+unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
+millisecond is not one. They fail the same way on main there. CI's web job,
+where the address is dropped, passed them.

@@ -884,3 +884,5 @@ about to change before changing it.
 
 - L32677: A PANEL THAT HIDES ON A 404 SHOWS ON THE SMOKE'S DEFAULT ANSWER — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
 - L32691: THE FIXTURE IS THE DOOR'S ANSWER, AND CI HOLDS IT TO THE DOOR — `app/test/helpers/v21_90m_answers.js`, `app/test/v21_90m_view.test.js`
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO (line 32718)
