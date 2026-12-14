@@ -32587,26 +32587,138 @@ smoke assertions still compare a handle with `null`; a green run never shows
 it, only a regression does. When a fresh assertion fails, check the assertion
 before the page; and assert on a value the reporter can print.
 
-## IN A CONTAINER THAT REFUSES 10.255.255.1, THE PREFLIGHT'S WEB GATE FAILS TWO TESTS THAT ARE RIGHT
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT"
 
-14 December 2026. In a container whose network answers a connect to
-`10.255.255.1` with ECONNREFUSED in about a millisecond, instead of dropping
-the SYN, `scripts/preflight.py` reports one failed gate: Web app (express) —
-Tests. Two tests fail in it: the unreachable-gateway arms of
-`app/test/gateway_connect_timeout.test.js` and
-`app/test/gateway_deadline.test.js`. Both need a connect that hangs, which is
-what a firewall DROP produces. A refusal is not one, so they cannot measure
-anything there. They fail the same way on main in such a container, and the
-change that met them touched neither them nor `app/lib/gateway.js`. CI's web
-job, where the address is dropped, passed them. Read the two names before you
-treat that gate as a regression. Any other failure in that gate still is one.
+**AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT.** 14 December
+2026. `app/public/js/panel-error-model.js` read every 503 whose code it did not
+know as the website's own `isConfigured()` refusal: "This site is not
+connected to the trading bot — the operator needs to finish that setup", with
+no Retry. The report was the Signals view: `GET /api/signals/stats` and
+`GET /api/signals/analytics` answer a database failure with
+`signal_stats_unavailable` and `signal_analytics_unavailable`, and
+`#c-sstats` and `#c-sinsights` read them with `mustRead`. Mapping every 503
+code to the dashboard loaders that read it strictly found four more: the 90m
+board and card (`v21_90m_unavailable`, which the brief believed already had a
+row, and did not), the mind-stream (`feed_unavailable`), the report panels
+(`reports_unavailable`), and every signed-in panel whenever `authMiddleware`
+could not read the session epoch (`auth_unavailable`, in `app/auth.js`,
+outside the `routes/` and `lib/` the search began in). Most of these 503s
+were written by an earlier fix that turned a 200 full of zeros into an honest
+503 with a code (`app/test/outage_is_not_a_record.test.js`). The route was
+right, and the panel then said something nobody had measured. Each door now
+has an arm that drives the real route to its failure and hands the browser's
+status and code to the model (`app/test/signal_stats_absence.test.js`,
+`app/test/v21_90m_web.test.js`, `app/test/token_revocation.test.js`).
 
-The same work checked #842's app bar more widely than #842's own smoke does
-(three engine states, three readers, eight widths). It drove 5 engine verdicts
-(LIVE, STALE, OFFLINE, NO ENGINE DATA, STATUS UNKNOWN) × 4 mode chips (PAPER,
-LIVE, "LIVE — BALANCE UNAVAILABLE", "MODE ?") × 13 widths from 360px to
-1280px, through the real scan and portfolio reads. Every layout check passed
-in all 260 cases: nothing past either edge, no chip overflowing its box or the
-bar, and the language control reachable by a tap. That test is not in the
-tree, because #842's covers the property. This paragraph records that the
-wider states were looked at.
+**THE DEFAULT CHANGED, NOT ONE MORE ROW.** `starting`,
+`signal_stream_unavailable` and `v21_unavailable` had each been given a row
+after the fact, and the 90m view repeated the defect nine days after the last
+of them (5 and 14 December). So a 503 whose code the model does not know now goes to the generic
+sentence and Retry, which the module's header already promised for every
+unrecognised code. A 503 with no code keeps the unlinked sentence: most
+`isConfigured()` refusals are prose (`{error: 'Not configured'}`), which
+`codeOf` reads as no code. The three codes that send that refusal with a code
+(`gateway_unconfigured`, `bot_not_configured`, `gateway_not_configured`) have
+rows of their own. A 401 still asks the reader to sign in, whatever code it
+carries.
+
+**THE LIST IS A TEST.** `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+reads every literal 503 code in `app/server.js`, `app/auth.js`, `app/db.js`,
+`app/proxy.js`, `app/routes` and `app/lib`: 72 codes when this was written,
+and 73 once #841 (merged the same day) added `signal_prefs_unreadable`, with
+its own row. Each must have a row or be listed with the files that send it
+and a reason. A new
+code fails, a listed code no file sends fails, and a code sent from a file not
+listed fails: `not_configured` is Stripe in `billing.js`, and could mean the
+bot in a route that sends it next. The census cannot read a code held in a
+variable, a table, a template or a helper call (`pi_testnet_a2u`'s table,
+Memeclaw's `${what}_unavailable`, billing's `'bot_status_' + n`,
+`duel_chips`' `no(503, ...)`). Those land on the generic sentence, which names
+no cause, and no dashboard panel reads any of them.
+
+**A SENTENCE IN `error` IS A 503 WITH NO CODE.** Three doors the dashboard
+reads strictly answered their own failed read in prose: `GET
+/api/bot/sync/scan` (recorded as still open in the v2.1 chapter above),
+`/api/guardian/flight` and `/api/guardian/incidents`. They now answer
+`saved_scan_unreadable`, `flight_record_unavailable` and
+`incident_record_unavailable`; no reader used the prose, and the `note`
+fields are unchanged. Every other prose 503 that a dashboard panel reads
+strictly is an `isConfigured()` refusal. That was checked by reading the 503
+sites of each route file `dashboard.js` fetches, on this date.
+(`app/test/v21_routes.test.js`, `app/test/guardian_absent_is_not_a_pass.test.js`,
+`app/test/guardian_incidents_unread_is_not_empty.test.js`.)
+
+**A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL.** A first
+scan of the bot's 503 answers matched lazily from one `json_response(` to the
+next `status=503`, and listed `gateway_disabled` among them. The bot's
+`secret_middleware` answers it with 403, which `lib/gateway.js`'s relay passes
+through, and the model reads it by its code. The census test reads the bot's
+call from the code to its own closing `status=N)`, and failed on the first
+draft's 503.
+
+**Left as found, and older than this work.** Three cards read a bare 503 as a
+cause, without the model: the agent catalogue and the Strategy Lab form
+("needs the bot's analysis bridge") and the testnet signer card ("The web app
+is not linked to the bot yet — set WEB_GATEWAY_SECRET"), all in
+`app/public/js/dashboard.js`. The website's own `starting` 503 reaches all
+three, and `auth_unavailable` the two behind `authMiddleware` (the Lab and
+the signer). The bot's own coded 503s
+(`positions_unavailable` and the rest) mostly never reach a page:
+`lib/gateway.js`'s `relay` turns a bot 5xx into a 502 with prose.
+
+**NINE MUTANTS, ALL KILLED.** The narrowing removed, each of the three new
+rows deleted, the narrowing widened to 401, the narrowing applied without a
+code, and each of the three routes put back to prose. Each was killed by a
+test that names its reason (`app/test/panel_error_reasons.test.js` holds the
+model's two arms beside its older cases).
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO
+
+14 December 2026. #842's chapter ("FIVE SMOKE ASSERTIONS FAILED FOR UP TO
+SEVEN WEEKS BEHIND A GREEN CI…") fixed five smoke assertions and gave
+`findChromium` one reading. On the tree it left (d380d6fd), on a box whose
+browser sits in `chromium-<n>/chrome-linux64/`, one more file failed:
+`dashboard_views_render.smoke.test.js`, with "view signals: panel(s) in the
+generic error state (a loader threw): c-live90m".
+
+The v2.1 90m panel (#839) reads `/api/v21-90m/board` and `/api/v21-90m/stats`.
+`app/test/fixtures/dashboard_smoke_fixtures.js` had no body for either, so the
+generic stub answered 200 with no board and the panel's loader threw. It went
+red when #839 landed (eee59890, 12:51 +0100 on 14 Dec), and CI's web job, with
+no browser, reported it skipped. It is not among the five that chapter
+counts.
+
+The fixture now builds both bodies with the website's own reader:
+`readingOf` (`app/lib/v21_90m_board.js`) over
+`tests/fixtures/v21_90m/web_snapshot.json`, split the way
+`app/routes/v21_90m.js` splits them, with the board passed through
+`v21BoardFor(true, …)` as a member sees it. The panel's populated branch now
+renders in the smoke. That is the same move the 4h board's fixture makes. A
+fixture that restates a body by hand is a second reading of the route.
+
+#841 reached the same fixture on its own and landed first; its chapter is
+"THE 90M PANEL HAD NO SMOKE FIXTURE, AND A FAILED HANDLE ASSERTION ATE THE
+BOX". The two differ in one step. This one passes the board through
+`v21BoardFor(true, …)`, as `app/routes/v21_90m.js` does for a member.
+For a member that returns the board unchanged, so nothing on screen moves.
+The fixture now applies what the route applies, instead of skipping the step.
+
+**A fixture list is a list of the routes a page reads, kept by hand.** A new
+panel that reads a new route turns the smoke red without a matching fixture
+entry, and that red is visible only where a browser runs. Until CI runs these
+tests, the person adding a panel is the only one who can see it.
+
+This work ran in parallel with #842's and reached the same
+helper, the same token and coach fixes, and an app-bar fix of its own. When
+#842 merged first, this branch took main's side wherever the two overlapped.
+Before that, a wider app-bar test (5 engine verdicts × 4 mode chips, which
+include "LIVE — BALANCE UNAVAILABLE" and "MODE ?", × 13 widths from 360px to
+1280px) was run against #842's stylesheet. Every layout check passed in every
+combination: nothing past either edge, no chip overflowing, the language
+control reachable by a tap.
+
+**In a container that refuses 10.255.255.1 rather than dropping it**,
+`gateway_connect_timeout.test.js` and `gateway_deadline.test.js` fail their
+unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
+millisecond is not one. They fail the same way on main there. CI's web job,
+where the address is dropped, passed them.

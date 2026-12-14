@@ -97,6 +97,20 @@ test('the error code is coarse and leaks no driver detail', async () => {
   assert.ok(!/ER_LOCK_WAIT|mysql|Error:/i.test(JSON.stringify(body)));
 });
 
+test('the Signals view says the failed read with Retry, not "not connected to the trading bot"', async () => {
+  // #c-sstats reads this door with mustRead. The model read every 503 code it
+  // did not know as the site's isConfigured() refusal, so a database failure
+  // here printed "This site is not connected to the trading bot — the operator
+  // needs to finish that setup", with no Retry, beside a bot that was running.
+  const PanelErrors = require('../public/js/panel-error-model.js');
+  const { status, body } = await stats([], { explode: true });
+  const said = PanelErrors.panelFailure({ status, code: PanelErrors.codeOf(body) });
+  assert.notStrictEqual(said.key, 'dd.err_bot_unlinked');
+  assert.strictEqual(said.action, 'retry');
+  // The control: the same status with no code is still the other sentence.
+  assert.strictEqual(PanelErrors.panelFailure({ status }).key, 'dd.err_bot_unlinked');
+});
+
 test('a break-even signal is not a loss', async () => {
   const { body } = await stats([sig(10), sig(-5), sig(0)]);
   assert.strictEqual(body.resolved, 3);

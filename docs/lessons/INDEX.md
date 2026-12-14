@@ -871,4 +871,13 @@ about to change before changing it.
 
 - L32556: THE VIEW SWEEP FAILED ON MAIN, AND ONLY WHERE A BROWSER WAS — `app/test/dashboard_views_render.smoke.test.js`, `app/test/fixtures/dashboard_smoke_fixtures.js`
 
-## IN A CONTAINER THAT REFUSES 10.255.255.1, THE PREFLIGHT'S WEB GATE FAILS TWO TESTS THAT ARE RIGHT (line 32590)
+## A 503 WITH A CODE WAS READ AS "NOT CONNECTED TO THE TRADING BOT" (line 32590)
+
+- L32592: AN HONEST 503 REACHED A READER THAT NAMED ANOTHER FAULT — `app/test/outage_is_not_a_record.test.js`, `app/test/signal_stats_absence.test.js`, `app/test/token_revocation.test.js`, `app/test/v21_90m_web.test.js`
+- L32613: THE DEFAULT CHANGED, NOT ONE MORE ROW
+- L32625: THE LIST IS A TEST — `app/test/a_coded_503_is_not_the_bot_unlinked.test.js`
+- L32639: A SENTENCE IN `error` IS A 503 WITH NO CODE — `app/test/guardian_absent_is_not_a_pass.test.js`, `app/test/guardian_incidents_unread_is_not_empty.test.js`, `app/test/v21_routes.test.js`
+- L32651: A REGEX THAT SPANS STATEMENTS PUTS A STATUS ON THE WRONG CALL
+- L32669: NINE MUTANTS, ALL KILLED — `app/test/panel_error_reasons.test.js`
+
+## THE SIXTH SMOKE FAILURE: THE 90M PANEL HAD NO FIXTURE, AND ONLY A BOX WITH CHROMIUM COULD SAY SO (line 32675)
