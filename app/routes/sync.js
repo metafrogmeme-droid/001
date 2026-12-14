@@ -19,6 +19,7 @@ const { scrub, DOLLAR_KEY } = require('../lib/flight');
 const { publicFeedEvent } = require('../lib/public_feed');
 const { signedIn, scanCallsFor, feedEventFor, viewerCacheControl } = require('../lib/signal_access');
 const V21 = require('../lib/v21_signals');
+const V21_90M = require('../lib/v21_90m_board');
 const { isOperator } = require('../lib/operator_view');
 const { readLiveMode, modeWord } = require('../lib/live_mode');
 const { winStats, realizedTotal, aggregateStats } = require('../public/js/trade-stats');
@@ -2463,6 +2464,27 @@ router.post('/signal-event', async (req, res) => {
   } catch (err) {
     return _signalStoreDown(res, 'event write', err);
   }
+});
+
+/**
+ * POST /api/bot/sync/v21-90m
+ * The bot's v2.1 90m reading, pushed after every 15m close while the bot's
+ * V21_90M_VIEW_ENABLED is on (bot/utils/website_sync.py, `sync_v21_90m`).
+ * Held in memory by lib/v21_90m_board.js, which keeps the newest and is the
+ * one reader. Accepted whatever the website's own flag says: that flag
+ * decides who may read the view, and the operator's preview reads it too.
+ * (authenticated — requires X-Bot-Secret)
+ */
+router.post('/v21-90m', (req, res) => {
+  const block = (req.body || {}).v21_90m;
+  if (block === null || typeof block !== 'object' || Array.isArray(block)) {
+    return res.status(400).json({ error: 'v21_90m_block_required' });
+  }
+  // A retry that lands after the next reading is answered ok (the bot must
+  // not send it again) and changes nothing. No live-stream event: one would
+  // reach every browser whether the view is on or not, and the page asks.
+  V21_90M.ingest(block, Date.now());
+  res.json({ ok: true, v21_90m: true });
 });
 
 module.exports = router;

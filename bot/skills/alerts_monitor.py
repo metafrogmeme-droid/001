@@ -8,7 +8,9 @@ restarts the loop if it dies. `stop_monitor` cancels it; `_notify_admins`
 is the operator broadcast every alert path ends in. `start_monitor` also
 starts the v2.1 signal feed (`bot/core/v21/feed.py`), which reads public
 candles and places nothing, and `stop_monitor` stops it
-(`tests/test_v21_alerts.py`). Their behaviour is
+(`tests/test_v21_alerts.py`). While the bot's V21_90M_VIEW_ENABLED is on it
+starts the v2.1 90m feed beside it, which pushes each reading to the website
+and announces nothing (`tests/test_v21_90m_feed_start.py`). Their behaviour is
 covered where it always was (`test_proactive_alert_staleness`,
 `test_monitor_one_broken_check_does_not_silence_the_rest`,
 `test_graceful_stop_is_armed`, `test_health_reports_monitor_checks_down`,
@@ -126,6 +128,9 @@ class AlertsMonitor:
     #: The v2.1 signal feed's task, started beside the monitor and cancelled
     #: with it. None when the feed could not be started.
     _v21_feed_task: Optional[asyncio.Task]
+    #: The v2.1 90m feed's task: started beside the monitor only while the
+    #: bot's V21_90M_VIEW_ENABLED is on, cancelled with it. None otherwise.
+    _v21_90m_feed_task: Optional[asyncio.Task]
     #: The signal-card sender `start_monitor` installs on the instance; the
     #: handler defaults it to None as a class attribute, and the trading
     #: group's contract names it under the same type.
@@ -833,6 +838,27 @@ class AlertsMonitor:
                 on_record=v21_receipts.on_record))
         except Exception as exc:
             system_log.warning("v2.1 signal feed did not start: %s", type(exc).__name__)
+        # The v2.1 90m feed (bot/core/v21_90m/feed.py): the live strategy's 90m
+        # signal, read from public candles, for the read-only 90m view. Only
+        # while the bot's V21_90M_VIEW_ENABLED is on; off, nothing of it is
+        # loaded. Its own task, like the 4h feed's. Each reading goes to the
+        # website; it announces nothing, seals nothing and places nothing.
+        self._v21_90m_feed_task = None
+        try:
+            from bot.core.v21_90m.flag import flag_on as v21_90m_view_on
+            if v21_90m_view_on():
+                from bot.core.v21_90m import feed as v21_90m_feed
+                from bot.utils import website_sync
+                get_quotes = self.engine.get_futures_exchange
+
+                async def _ninety_to_website(snapshot: dict) -> None:
+                    website_sync.sync_v21_90m_in_background(snapshot)
+
+                self._v21_90m_feed_task = asyncio.create_task(v21_90m_feed.run_feed90(
+                    v21_90m_feed.feed90_state(self.engine), get_quotes,
+                    on_reading=_ninety_to_website))
+        except Exception as exc:
+            system_log.warning("v2.1 90m feed did not start: %s", type(exc).__name__)
         # The keeper of the admin v2.1 trading path. With the path off (the
         # default) a pass reads the switch and returns; it asks no venue and
         # reads no key. With it on, it keeps the stops of positions the path
@@ -901,6 +927,13 @@ class AlertsMonitor:
             feed_task.cancel()
             try:
                 await feed_task
+            except asyncio.CancelledError:
+                pass
+        ninety_task = getattr(self, "_v21_90m_feed_task", None)
+        if ninety_task is not None:
+            ninety_task.cancel()
+            try:
+                await ninety_task
             except asyncio.CancelledError:
                 pass
         keeper_task = getattr(self, "_v21_keeper_task", None)

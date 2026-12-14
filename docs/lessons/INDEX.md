@@ -843,6 +843,14 @@ about to change before changing it.
 
 - L32177: THE STRATEGY LAB'S CHART PATTERNS ARE NOW PAPER CARDS, BEHIND A FLAG THAT IS OFF — `app/test/helpers/fn_slice.js`, `app/test/pattern_cards.test.js`, `tests/test_claude_md_accuracy.py`, `tests/test_pattern_command.py`, `tests/test_pattern_signals_leave_live_arming_alone.py`, `tests/test_pattern_signals_never_reach_the_order_path.py`, `tests/test_pattern_signals_wording.py`
 
-## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE (line 32244)
+## THE 90M VIEW: A SHARED HELPER WAS A DOOR, AND A NEW NAME MOVED A RATCHET (line 32244)
 
-- L32246: A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY — `app/test/account_erasure.test.js`, `app/test/client_error_visibility.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/email_templates.test.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`, `app/test/the_signal_email_links_work.smoke.test.js`, `tests/test_signal_prefs_telegram.py`
+- L32246: A MODULE BOTH SIDES IMPORT JOINS THEM, WHATEVER IT WAS IMPORTED FOR — `tests/test_v21_90m_places_nothing.py`
+- L32260: A NEW FUNCTION NAME LOWERED THE UNREACHABLE-METHODS COUNT FOR NO REACHABILITY REASON
+- L32270: THE DATA PATH THE BRIEF ASSUMED COULD NOT SEE THE DATA
+- L32279: ONE READING, TWO SURFACES, ONE FIXTURE — `app/test/v21_90m_view.test.js`, `tests/test_v21_90m_web_words.py`
+- L32294: A DISPLAY FACE IS A GLYPH TABLE, NOT A STYLE
+
+## SIGNAL PREFERENCES AND SIGNAL EMAIL: ONE STORE, TWO DOORS, AND A 503 THAT SAID THE BOT WAS GONE (line 32301)
+
+- L32303: A MEMBER NOW CHOOSES WHICH SIGNAL SOURCES REACH THEM, ON TELEGRAM AND BY EMAIL, AND NOTHING CHANGES FOR ANYONE AT DEPLOY — `app/test/account_erasure.test.js`, `app/test/client_error_visibility.test.js`, `app/test/dashboard_views_render.smoke.test.js`, `app/test/email_templates.test.js`, `app/test/panel_error_reasons.test.js`, `app/test/the_account_settings_live_in_the_dashboard.smoke.test.js`, `app/test/the_signal_email_links_work.smoke.test.js`, `tests/test_signal_prefs_telegram.py`
