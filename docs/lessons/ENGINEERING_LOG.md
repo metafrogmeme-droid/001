@@ -32372,3 +32372,16 @@ beside the engine chip still clips the engine chip's text. PR #841 changes
 `the_signal_email_links_work.smoke.test.js` with one of its own; whichever of
 the two lands second takes the helper, and the scan above fails until it
 does.
+
+The stylesheet went from `v=55` to `v=56`, and five page tests (`cgc`, `hrc`,
+`qch`, `rwa_precheck`, `v21_trade_door`) failed in the full app run that the
+targeted runs had missed: each pins the version by hand, a second reading of
+`app/test/asset_versions.json`. They now say `v=56`, the same assertion. A
+check that reads the version from that file instead is left for its own change.
+
+In a container that answers `10.255.255.1` with ECONNREFUSED in a millisecond
+rather than dropping the SYN, `gateway_connect_timeout.test.js` and
+`gateway_deadline.test.js` fail their unreachable-gateway arms: both need a
+connect that hangs, and a refusal is not one. They fail the same way on main
+there, and this change touches neither them nor `app/lib/gateway.js`. Where
+the address is dropped, as on a CI runner, they measure what they name.
