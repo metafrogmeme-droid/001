@@ -337,9 +337,75 @@
     };
   }
 
+  /**
+   * Axis labels for horizontal levels that do not pile up on one another or
+   * on the last-price label.
+   *
+   * The Markets chart draws the engine's top three S/R levels as price lines,
+   * and each carried its own axis label, so `swing`, `poc` and `pdl` a few
+   * ticks apart printed on top of each other and on the series' last price.
+   * Every LINE is still drawn; this decides which LABELS are:
+   *
+   *   - a level closer than `minGapFrac` of the window (high - low) to the
+   *     last price draws no label -- the last price's own label is there --
+   *     and does not start a cluster;
+   *   - otherwise the lowest level of a cluster carries the label, and each
+   *     level within the gap above THAT label hides its own and lends it its
+   *     title, once, joined with " · ". Measuring from the label, not from
+   *     the previous level, keeps two labels at least one gap apart.
+   *
+   * A window that cannot be read (no low or high, or high <= low) spreads
+   * only exact duplicates: no range is invented. A price that is not a
+   * positive finite number is not a level and is skipped.
+   *
+   * Lightweight Charts v4 draws a price line's title only with its axis
+   * label (`axisLabelVisible` gates both), so a hidden row keeps its own
+   * title and prints nothing.
+   *
+   * @param {{levels: {price, title}[], lastPrice?: number, low?: number,
+   *          high?: number, minGapFrac?: number}} o
+   * @returns {{price: number, title: string, axisLabelVisible: boolean}[]}
+   *          every level, by price ascending
+   */
+  function spreadLevels(o) {
+    var opts = o || {};
+    var frac = num(opts.minGapFrac);
+    if (frac === null || frac < 0) frac = 0.05;
+    var lo = num(opts.low), hi = num(opts.high);
+    var gap = (lo !== null && hi !== null && hi > lo) ? (hi - lo) * frac : 0;
+    var last = num(opts.lastPrice);
+    var src = Array.isArray(opts.levels) ? opts.levels : [];
+    var rows = [];
+    for (var i = 0; i < src.length; i++) {
+      var lv = src[i];
+      if (!lv) continue;
+      var p = num(lv.price);
+      if (p === null || !(p > 0)) continue;
+      var t = (lv.title === null || lv.title === undefined) ? '' : String(lv.title);
+      rows.push({ price: p, title: t, axisLabelVisible: false });
+    }
+    rows.sort(function (a, b) { return a.price - b.price; });
+    var head = null, titles = [];
+    for (var j = 0; j < rows.length; j++) {
+      var r = rows[j];
+      if (last !== null && (r.price === last || Math.abs(r.price - last) < gap)) continue;
+      if (head && (r.price === head.price || r.price - head.price < gap)) {
+        if (r.title && titles.indexOf(r.title) < 0) {
+          titles.push(r.title);
+          head.title = titles.join(' · ');
+        }
+        continue;
+      }
+      head = r;
+      r.axisLabelVisible = true;
+      titles = r.title ? [r.title] : [];
+    }
+    return rows;
+  }
+
   return {
     mount: mount, sweep: sweep, release: release, chartOptions: chartOptions, precisionFor: precisionFor,
-    toBars: toBars, miniSpec: miniSpec, bandPrimitive: bandPrimitive,
+    toBars: toBars, miniSpec: miniSpec, bandPrimitive: bandPrimitive, spreadLevels: spreadLevels,
     CANDLE: CANDLE, STYLE: STYLE, REASONS: REASONS,
     _live: function () { return LIVE.length; },
   };

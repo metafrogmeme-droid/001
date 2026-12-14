@@ -2749,9 +2749,20 @@
         const ri = await fetchJSON(`/api/insight?symbol=${encodeURIComponent(base2 + '/USDT')}&timeframe=${tf2}&limit=200`, { auth: false, timeoutMs: 10000 });
         const lvls = (ri.data?.levels || []).slice()
           .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0)).slice(0, 3);
-        for (const l of lvls) {
+        // Every line is drawn; only the axis LABELS are spread. Levels a few
+        // ticks apart printed their labels on top of each other and on the
+        // last-price label; now a cluster prints one ("swing · poc") and a
+        // level beside the last price prints none (RCTVChart.spreadLevels),
+        // measured against the loaded candles' own range.
+        let low = Infinity, high = -Infinity;
+        for (const c of data) { if (c.low < low) low = c.low; if (c.high > high) high = c.high; }
+        const asked = lvls.map(l => ({ price: l.price, title: String(l.kind || 'lvl') }));
+        const lines = (TVC && typeof TVC.spreadLevels === 'function')
+          ? TVC.spreadLevels({ levels: asked, lastPrice: data[data.length - 1].close, low, high })
+          : asked.map(l => ({ price: Number(l.price), title: l.title, axisLabelVisible: true }));
+        for (const l of lines) {
           if (!(Number(l.price) > 0) || !mine()) continue;
-          tvSeries.createPriceLine({ price: Number(l.price), color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, title: String(l.kind || 'lvl') });
+          tvSeries.createPriceLine({ price: l.price, color: 'rgba(120,150,220,.65)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible, title: l.title });
         }
       } catch (e) { /* level overlay is best-effort */ }
 
