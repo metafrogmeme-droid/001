@@ -28,7 +28,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
@@ -39,16 +38,7 @@ const { FAKE_TELEGRAM_BOT_ID: BOT_ID } = require('./fake_secrets');
 const PUBLIC = path.join(__dirname, '..', 'public');
 const WIDGET = 'https://telegram.org/js/telegram-widget.js?22';
 
-function findChromium() {
-  const cands = [process.env.RC_SMOKE_CHROMIUM, process.env.PLAYWRIGHT_CHROMIUM].filter(Boolean);
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  try {
-    for (const d of fs.readdirSync(root)) {
-      if (/^chromium-\d+$/.test(d)) cands.push(path.join(root, d, 'chrome-linux', 'chrome'));
-    }
-  } catch (e) { /* no browsers dir */ }
-  return cands.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
+const { findChromium } = require('./helpers/find_chromium');
 
 let pw = null;
 try { pw = require('playwright-core'); } catch (e) { pw = null; }

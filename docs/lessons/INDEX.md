@@ -859,3 +859,7 @@ about to change before changing it.
 - L32349: TELEGRAM'S LOGIN WIDGET TURNS `DATA-ONAUTH` INTO CODE, AND THE CSP REFUSES EVAL — `app/test/config_audit.test.js`, `app/test/telegram_login_widget.test.js`, `app/test/the_telegram_login_needs_no_eval.smoke.test.js`, `tests/test_prepare_web_env.py`
 - L32368: THE MARKETS CHART STACKED ITS LEVEL LABELS ON EACH OTHER AND ON THE LAST PRICE — `app/test/the_markets_level_labels_do_not_pile_up.test.js`
 - L32379: A SMOKE TEST THAT FINDS NO BROWSER SKIPS, AND A SKIP IS NOT A PASS
+
+## FIVE SMOKE ASSERTIONS FAILED FOR UP TO SEVEN WEEKS BEHIND A GREEN CI, BECAUSE NOTHING THERE COULD RUN THEM (line 32386)
+
+- L32388: A TEST THAT SKIPS WHERE IT RUNS IS DOCUMENTATION, AND THESE HAD GONE STALE — `app/test/find_chromium.test.js`, `app/test/helpers/find_chromium.js`
