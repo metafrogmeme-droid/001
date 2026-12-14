@@ -145,4 +145,43 @@ router.post('/unsubscribe', async (req, res) => {
   }
 });
 
+// ── Signal email (lib/signal_prefs.js) ─────────────────────────────────────
+// The confirmation link a member gets when they switch signal email on
+// opens /email-preferences?signal_confirm=<token>. The page reads the link's
+// state here (GET changes nothing: scanners open links) and confirms with a
+// POST. The confirmation token is single-use and stored only as a hash; it
+// is not the signed preferences token above and cannot stand in for it.
+
+function _confirmToken(v) {
+  return typeof v === 'string' && v !== '' && v.length <= 128 ? v : null;
+}
+
+router.get('/signals', async (req, res) => {
+  _private(res);
+  const confirm = _confirmToken(req.query && req.query.confirm);
+  if (!confirm) return res.status(400).json({ error: 'invalid_link' });
+  try {
+    const t = await require('../lib/signal_prefs').tokenState(confirm, new Date());
+    if (t.state === 'invalid') return res.status(400).json({ error: 'invalid_link' });
+    return res.json({ state: t.state });
+  } catch (err) {
+    console.error(`[email_preferences] signal confirm read: ${err && err.name}`);
+    return res.status(503).json({ error: 'signal_prefs_unreadable' });
+  }
+});
+
+router.post('/signals/confirm', async (req, res) => {
+  _private(res);
+  const token = _confirmToken(req.body && req.body.token);
+  if (!token) return res.status(400).json({ error: 'invalid_link' });
+  try {
+    const r = await require('../lib/signal_prefs').confirmOptIn(token, new Date());
+    if (!r.ok) return res.status(400).json({ error: r.reason === 'expired' ? 'expired_link' : 'invalid_link' });
+    return res.json({ confirmed: true });
+  } catch (err) {
+    console.error(`[email_preferences] signal confirm: ${err && err.name}`);
+    return res.status(503).json({ error: 'signal_prefs_unreadable' });
+  }
+});
+
 module.exports = router;

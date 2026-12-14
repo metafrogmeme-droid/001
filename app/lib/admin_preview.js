@@ -235,3 +235,8 @@ READERS.PATTERN_SIGNALS_ENABLED = function (env) {
   return require('./pattern_signals_flag').flagOn(env) === true;
 };
 // --- Pattern signals end ---
+// Signal email: an admin may switch email on and walk the confirmation while
+// the flag is off. The job reads the public flag alone, so it sends nothing.
+READERS.SIGNAL_EMAIL_ENABLED = function (env) {
+  return require('./signal_email_flag').flagOn(env) === true;
+};

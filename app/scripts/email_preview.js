@@ -70,6 +70,15 @@ function previews(base = PREVIEW_ORIGIN) {
   }
   out.push({ name: 'onboarding_verified', id: 'onboarding', vars: { unverified: false, unsubscribe_url } });
   out.push({ name: 'onboarding_unverified', id: 'onboarding', vars: { unverified: true, unsubscribe_url } });
+  out.push({
+    name: 'signal_email_confirm',
+    id: 'signal_email_confirm',
+    vars: {
+      confirm_url: `${base}/email-preferences?signal_confirm=preview-signal-confirm-token`,
+      expires_in: '48 hours',
+      unsubscribe_url,
+    },
+  });
   return out.map((p) => ({ ...p, vars: { base, ...p.vars } }));
 }
 

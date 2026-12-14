@@ -78,7 +78,7 @@ test('the security mails are exactly the ones the brief names', () => {
   assert.deepEqual(sec, ['account_deleted', 'password_changed', 'password_reset', 'password_reset_link',
     'password_set', 'totp_disabled', 'totp_enabled', 'verify', 'welcome_verify']);
   assert.deepEqual(T.TEMPLATE_IDS.filter((id) => !T.isSecurity(id)).sort(),
-    ['onboarding', 'tier_downgrade', 'tier_upgrade']);
+    ['onboarding', 'signal_email_confirm', 'tier_downgrade', 'tier_upgrade']);
 });
 
 test('the footer notes go where the copy says', () => {

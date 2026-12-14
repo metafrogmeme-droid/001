@@ -239,6 +239,26 @@ const TEMPLATES = {
       { p: 'If you haven’t confirmed your email yet, you can resend the link from your account.', if: 'unverified' },
     ],
   },
+
+  // Sent once when a member switches signal email on (routes/signal_prefs.js).
+  // A notice, not a security mail: it is about mail the member asked for,
+  // it honours the account's opt-out like every signal mail does, and its
+  // link opens the email-preferences page. Nothing else is mailed until the
+  // link is used (lib/signal_prefs.js).
+  signal_email_confirm: {
+    security: false,
+    note: NOTICE_NOTE,
+    subject: 'Confirm signal emails from RUNECLAW',
+    preheader: 'One click to start signal emails. Nothing is sent until you confirm.',
+    blocks: [
+      { greet: true },
+      { p: 'You asked for RUNECLAW signals by email. Confirm this address and they start. Until you do, nothing is sent.' },
+      { cta: { label: 'Confirm signal emails', url: '{{confirm_url}}', primary: true } },
+      { p: 'The link works once, for {{expires_in}}, and only for this address.' },
+      { p: 'A signal email names the signal, says when it came, and links to the signal board. Nothing is placed for you. You can switch the emails off from any of them, or from your account.' },
+      { note: 'If you didn’t ask for this, ignore this email. Nothing will be sent.' },
+    ],
+  },
 };
 
 module.exports = {

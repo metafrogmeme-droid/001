@@ -446,6 +446,9 @@ app.use(notReadyGate({ readiness, holdMs: holdMsFrom(process.env) }));
 // API routes
 app.use('/api/auth', authRouter);
 app.use('/api/email-preferences', require('./routes/email_preferences'));
+// A member's own per-source signal switches and the signal-email opt-in
+// (routes/signal_prefs.js; a session on every route).
+app.use('/api/signal-prefs', require('./routes/signal_prefs'));
 app.use('/api/trades', tradesRouter);
 app.use('/api/bot/sync', syncRouter);
 app.use('/api/market', marketRouter);
