@@ -170,9 +170,12 @@ test('a bridge that refuses the connection is 503 BridgeOffline, at every door',
 test('a bridge that does not answer in time is 504 BridgeTimeout', async () => {
   answer = () => { /* never answers */ };
   lab.setRelayForTests(lab.makeRelay({ baseUrl: bridgeUrl, timeoutMs: 80 }));
+  const started = Date.now();
   for (const [method, p, body] of DOORS) {
     assertFailure(await call(method, p, body), 504, 'BridgeTimeout', p);
   }
+  // The clock is the relay's own setting, not a constant behind it.
+  assert.ok(Date.now() - started < 5000, 'the relay waited longer than it was told to');
   // The same bridge, given the time, is read: the 504 above was the clock.
   answer = json(200, { datasets: {} });
   assert.equal((await call('GET', '/api/lab/meta')).status, 200);
