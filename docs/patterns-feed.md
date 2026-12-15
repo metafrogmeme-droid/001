@@ -79,6 +79,115 @@ answers in a shape the page does not read is a sentence naming a class
 - A paper trade was opened after the forward run began, so a backtest replay
   or a test #77 row cannot be counted as one.
 
+## Scheduling the producer
+
+**PROPOSAL, NOT INSTALLED.** Nothing in this repository installs, enables or
+starts the two files below, and no server was changed to write them.
+
+The producer is the strategy lab's `python -m lab.feed.pattern_feed --out DIR`
+(`metafrogmeme-droid/runeclaw-strategy-lab`, `lab/feed/pattern_feed.py`). It
+reads closed public candles, runs `chart_ict`, and writes `signals.json`,
+`results.json` and its own small state file into `DIR`. It needs no key and
+places no order. It runs from a checkout of the lab, with the lab's venv, on
+the box where the bridge runs, because the bridge reads the files from disk.
+
+| file | what it is |
+|---|---|
+| `scripts/systemd/runeclaw-pattern-feed.service` | one pass: `Type=oneshot`, `User=runeclaw`, `NoNewPrivileges=true`, `PrivateTmp=true`, no `Restart=`, no `EnvironmentFile=` |
+| `scripts/systemd/runeclaw-pattern-feed.timer` | `OnCalendar=*-*-* 00/4:02:00 UTC`: two minutes after each 4H close. `Persistent=true`, so a pass missed while the box was off runs once at the next boot |
+
+### The output directory
+
+The service passes `--out ${RUNECLAW_STATE_DIR}/patterns` and sets, as
+shipped:
+
+```text
+Environment=RUNECLAW_STATE_DIR=/home/runeclaw/runeclaw/data
+```
+
+That value must be the bot's state directory as an absolute path, because
+the bridge reads `${RUNECLAW_STATE_DIR:-data}/patterns`
+(`bot/patterns/feed.py`, `store_dir`): the value in the bot's `.env` where
+one is set, and otherwise `<bot checkout>/data`. A producer that writes
+anywhere else leaves the tab on "no signals yet". The directory must exist
+and be writable by the unit's user; the producer writes a temporary file
+there and renames it, so a reader never sees a partial file.
+
+### Installing
+
+Adjust `User=`, `WorkingDirectory=`, the `ExecStart` path and
+`RUNECLAW_STATE_DIR` in the service to match the box first. Then one pass by
+hand, before the timer exists:
+
+```bash
+sudo cp scripts/systemd/runeclaw-pattern-feed.service /etc/systemd/system/
+```
+
+```bash
+sudo systemctl daemon-reload
+```
+
+```bash
+sudo systemctl start runeclaw-pattern-feed.service
+```
+
+```bash
+journalctl -u runeclaw-pattern-feed -n 50
+```
+
+A pass exits non-zero, and leaves the last good files in place, when the
+document it built would be refused by the contract or the rulebook digest is
+not v3's. Check that the bridge reads what was written (run on the bot box;
+`state` should be `ok`, and `absent` means the two processes disagree about
+the directory):
+
+```bash
+curl -s http://127.0.0.1:8000/chartpatterns/feed | head -c 300
+```
+
+Only then the timer:
+
+```bash
+sudo cp scripts/systemd/runeclaw-pattern-feed.timer /etc/systemd/system/
+```
+
+```bash
+sudo systemctl daemon-reload
+```
+
+```bash
+sudo systemctl enable --now runeclaw-pattern-feed.timer
+```
+
+```bash
+systemctl list-timers runeclaw-pattern-feed.timer
+```
+
+Installing the timer turns nothing on for the public:
+`PATTERN_SIGNALS_ENABLED` stays off, and an admin sees the cards in the admin
+preview. The gate in `signals.json` stays `pending` until the lab's own gate
+report says otherwise, so every hit-rate tile reads "pending paper replay".
+
+### Rollback
+
+```bash
+sudo systemctl disable --now runeclaw-pattern-feed.timer
+```
+
+The files already written stay. With no new pass, the reader calls the feed
+stale nine hours after the last `generated_at` and shows no cards. To go back
+to "no signals yet" at once, move the two files out of the directory (the
+reader reads a missing file as absent); keep the producer's state file with
+them if the forward paper record is to continue later:
+
+```bash
+sudo rm /etc/systemd/system/runeclaw-pattern-feed.timer /etc/systemd/system/runeclaw-pattern-feed.service
+```
+
+```bash
+sudo systemctl daemon-reload
+```
+
 ## The card
 
 The locked RUNECLAW signal-card design: layout A is portrait 1080×1350, layout
@@ -188,3 +297,4 @@ caller input.
 | `app/test/pattern_signals.test.js` | the flag, the admin preview, GET only, class-name failures, no live switch |
 | `app/test/pattern_cards.test.js` | no door in the markup, the states, no result written into the page |
 | `app/test/pattern_tab.smoke.test.js` | the tab in Chromium at phone and desktop widths |
+| `tests/test_the_pattern_feed_units_are_a_proposal.py` | the producer's unit and timer: one paper pass, no key, the reader's directory, the 4H schedule, nothing installs them |

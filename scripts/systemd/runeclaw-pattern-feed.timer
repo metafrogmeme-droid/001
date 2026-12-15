@@ -1,0 +1,29 @@
+# systemd timer for the paper pattern-signal producer.
+#
+# PROPOSAL, NOT INSTALLED: see runeclaw-pattern-feed.service and
+# docs/patterns-feed.md ("Scheduling the producer").
+#
+# THE SCHEDULE IS SET HERE. A 4h candle closes at 00, 04, 08, 12, 16 and 20
+# UTC. A pass starts two minutes after each close, so the venue has published
+# the closed candle; the producer itself never reads a forming one. The zone
+# is written out: a calendar with no zone is the box's local time.
+#
+# Persistent=true: a pass that was due while the box was off is started once
+# at the next boot. The reader calls a feed stale after nine hours
+# (bot/patterns/feed.py, STALE_AFTER_MS), so one missed pass is not stale and
+# three in a row are.
+#
+# There is no OnBootSec= and no OnUnitActiveSec=: a pass between closes would
+# rewrite the same closed candle.
+
+[Unit]
+Description=RUNECLAW pattern feed producer, every 4h at two minutes past the close (UTC)
+
+[Timer]
+OnCalendar=*-*-* 00/4:02:00 UTC
+Persistent=true
+AccuracySec=30s
+Unit=runeclaw-pattern-feed.service
+
+[Install]
+WantedBy=timers.target
