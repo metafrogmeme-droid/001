@@ -176,9 +176,12 @@ sudo systemctl disable --now runeclaw-pattern-feed.timer
 
 The files already written stay. With no new pass, the reader calls the feed
 stale nine hours after the last `generated_at` and shows no cards. To go back
-to "no signals yet" at once, move the two files out of the directory (the
-reader reads a missing file as absent); keep the producer's state file with
-them if the forward paper record is to continue later:
+to "no signals yet" at once, move `signals.json` and `results.json` out of
+the directory (the reader reads a missing file as absent), and keep the
+producer's state file with them if the forward paper record is to continue
+later.
+
+To remove the two unit files as well:
 
 ```bash
 sudo rm /etc/systemd/system/runeclaw-pattern-feed.timer /etc/systemd/system/runeclaw-pattern-feed.service
