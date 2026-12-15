@@ -32841,9 +32841,9 @@ variable, or passed through a function.
 **WHAT IS NOT DONE.** `--present` checks that each shipped path exists under
 a publish root, not that its bytes are current. `scripts/verify_deploy.sh`
 compares hashes of `app/` and does not cover the files beside it. Whether the
-four files read behind flags that are off (`contracts/cgc/chains.json`, three
-under `bot/`) and the forward summary under `benchmark/` should be shipped is
-the owner's decision; each is one row to move. What the thirteen
+six data files read behind flags that are off (`contracts/cgc/chains.json`,
+four under `bot/`, and the forward summary under `benchmark/`) should be
+shipped is the owner's decision; each is one row to move. What the thirteen
 subprocess doors answer on the live host was not measured.
 
 Mutation: 31 mutants of the scanner, the manifest checks, the command and
