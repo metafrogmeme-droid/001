@@ -47,6 +47,8 @@
 #   WEB_URL       default https://humanoid-traders.com
 #   GATEWAY_URL   default http://127.0.0.1:8080
 #   BRIDGE_URL    default http://127.0.0.1:8000
+#   BOT_API_URL   no default: the web container's own (the public tunnel
+#                 origin in ~/runeclaw-persist/web.env); unset is UNKNOWN
 #   PROBE_TIMEOUT default 120 (seconds) — the units wait this long too
 
 set -uo pipefail
@@ -54,6 +56,7 @@ set -uo pipefail
 WEB_URL="${WEB_URL:-https://humanoid-traders.com}"
 GATEWAY_URL="${GATEWAY_URL:-http://127.0.0.1:8080}"
 BRIDGE_URL="${BRIDGE_URL:-http://127.0.0.1:8000}"
+BOT_API_URL="${BOT_API_URL:-}"
 # Matches scripts/systemd/runeclaw-bot.service's own ExecStartPost wait on
 # this endpoint. A post-deploy check runs when a cold start is EXPECTED, and
 # a refusal still fails instantly (curl exit 7) — only slowness costs the wait.
@@ -66,7 +69,7 @@ for arg in "$@"; do
   case "$arg" in
     --web-only) CHECK_BOX=0 ;;
     --box-only) CHECK_WEB=0 ;;
-    -h|--help)  sed -n '2,48p' "$0"; exit 0 ;;
+    -h|--help)  awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$0"; exit 0 ;;
     *) echo "verify_deploy: unknown argument '$arg'. Nothing was checked." >&2; exit 2 ;;
   esac
 done
@@ -278,6 +281,57 @@ slow, which is not the same as absent. Raise PROBE_TIMEOUT or look at the box." 
     000)  fail "bridge unreachable at $BRIDGE_URL — insight/patterns/lab will 502" ;;
     *)    fail "bridge returned HTTP $code at $BRIDGE_URL" ;;
   esac
+
+  # ── the pattern feed, asked the way the website asks it ───────────────────
+  #
+  # THE /health PROBE ABOVE CANNOT SEE THE TUNNEL. It asks BRIDGE_URL, the
+  # box's loopback, and /health has its own ingress rule. The website asks
+  # BOT_API_URL, the public tunnel origin, where the bridge's paths reach :8000
+  # only if the tunnel rule's path regex names them. It read
+  # ^/(insight|patterns|lab|health), so /chartpatterns/feed reached the
+  # tunnel's catch-all, http_status:404 with an empty body, and the Patterns
+  # tab read BadBridgeResponse while every check here passed.
+  #
+  # So ask the feed at BOT_API_URL. A 200 with a JSON content type is the only
+  # pass. Unset is UNKNOWN, never a silent pass: the one probe that would have
+  # caught that outage did not run. Pass the web container's value:
+  #   BOT_API_URL="$(sed -n 's/^BOT_API_URL=//p' ~/runeclaw-persist/web.env)"
+  feed_base="$(printf '%s' "$BOT_API_URL" | sed 's:/*$::')"
+  if [ -z "$feed_base" ]; then
+    unk "BOT_API_URL is not set, so /chartpatterns/feed was not asked through the tunnel."
+    note "Pass the web container's value (BOT_API_URL in ~/runeclaw-persist/web.env)."
+  else
+    feed_url="$feed_base/chartpatterns/feed"
+    feed_out="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' \
+                --max-time "$PROBE_TIMEOUT" "$feed_url" 2>/dev/null)"
+    feed_rc=$?
+    feed_code="${feed_out%% *}"
+    feed_type="${feed_out#* }"
+    [ "$feed_type" = "$feed_out" ] && feed_type=""
+    [ -n "$feed_code" ] || feed_code="000"
+    case "$feed_code" in
+      000)
+        case "$feed_rc" in
+          28) unk  "$feed_url did not answer within ${PROBE_TIMEOUT}s — slow, which is not the same as absent." ;;
+          *)  fail "$feed_url unreachable (curl $feed_rc) — the Patterns tab cannot load" ;;
+        esac ;;
+      200)
+        # application/json, with or without parameters. Nothing else is the feed.
+        if printf '%s' "$feed_type" | grep -Eiq '^application/json[[:space:]]*(;|$)'; then
+          ok "pattern feed answering at $feed_url (HTTP 200, $feed_type)"
+        else
+          fail "$feed_url answered HTTP 200 but not JSON (${feed_type:-no content type}) — not the bridge's feed"
+        fi ;;
+      404)
+        fail "$feed_url returned HTTP 404 — the Patterns tab reads BridgeRouteMissing"
+        note "When the bridge serves it on its own port, the tunnel rule does not route it."
+        note "The bridge rule's path, on every bridge hostname, must read"
+        note "  ^/(insight|patterns|lab|health|chartpatterns)"
+        note "(docs/DEPLOY_COMMANDS.md shows the rule)." ;;
+      *)
+        fail "$feed_url returned HTTP $feed_code — the Patterns tab cannot load" ;;
+    esac
+  fi
 
   # ── which code the box is actually RUNNING ────────────────────────────────
   #
