@@ -35,6 +35,7 @@ const FAILURE_DETAIL = Object.freeze({
   BridgeOffline: 'The Strategy Lab could not reach the bot analysis bridge (api_bridge.py on the bot host).',
   BridgeTimeout: 'The bot analysis bridge did not answer in time.',
   BadBridgeResponse: 'The bot analysis bridge answered in a shape the Strategy Lab does not read.',
+  BridgeRouteMissing: 'Nothing answered at the path the Strategy Lab asked the bot analysis bridge for: the bridge, or the tunnel in front of it, has no route for it.',
   BridgeError: 'The bot analysis bridge reported a failure.',
 });
 const RELAY_TIMEOUT_MS = 15000;
@@ -42,36 +43,53 @@ const RELAY_TIMEOUT_MS = 15000;
 // (bot/api/lab.py, HTTPException detail). Longer, or not one line, is not one.
 const REFUSAL_MAX = 300;
 
-function failure(status, name) {
-  return { status, data: { error: name, detail: FAILURE_DETAIL[name] || FAILURE_DETAIL.BridgeError } };
+// What the bridge's framework answers for a path it has no route for. It is
+// not a refusal of anything the caller asked.
+const NO_ROUTE_DETAIL = 'Not Found';
+
+function failure(status, name, bridgeStatus) {
+  const data = { error: name, detail: FAILURE_DETAIL[name] || FAILURE_DETAIL.BridgeError };
+  if (bridgeStatus !== undefined) data.bridge_status = bridgeStatus;
+  return { status, data };
 }
 
 /**
- * What the caller is sent for the bridge's answer `status` and parsed `body`.
+ * What the caller is sent for the bridge's answer `status` and parsed `body`
+ * (undefined when the body was not JSON). The status decides before the body
+ * does, as in routes/chart_patterns.js: a reply that is not 2xx is never
+ * BadBridgeResponse.
  *
- *   not a JSON object      502 BadBridgeResponse
- *   2xx                    the object, whole
- *   4xx                    the status and the bridge's one-sentence `detail`:
- *                          its refusal of this caller's request ("Unknown
- *                          dataset", "A backtest is already running"), which
- *                          the Lab's message line shows. Any other 4xx body
- *                          is BridgeRefused with nothing from it.
- *   5xx                    the status and the class the bridge named, or
- *                          BridgeError. Nothing else from the body.
- *   anything else          502 BridgeError
+ *   2xx, a JSON object     the object, whole
+ *   2xx, anything else     502 BadBridgeResponse
+ *   4xx, an object with    the status and that sentence: the bridge's refusal
+ *     a one-sentence       of this caller's request ("Unknown dataset",
+ *     `detail`             "Unknown job.", "A backtest is already running"),
+ *                          which the Lab's message line shows
+ *   404, anything else     502 BridgeRouteMissing, bridge_status 404: the
+ *                          tunnel's empty catch-all, or the framework's own
+ *                          "Not Found". The route is missing, not the job.
+ *   4xx, another object    the status and BridgeRefused, nothing from the body
+ *   any other reply        the class the bridge named in `error`, or
+ *                          BridgeError with bridge_status. The status is the
+ *                          bridge's 5xx where it sent one, else 502.
  */
 function answerFor(status, body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(502, 'BadBridgeResponse');
-  if (status >= 200 && status <= 299) return { status, data: body };
-  if (status >= 400 && status <= 499) {
-    const d = body.detail;
-    if (typeof d === 'string' && d.length > 0 && d.length <= REFUSAL_MAX && !/[\r\n]/.test(d)) {
-      return { status, data: { detail: d } };
-    }
-    return { status, data: { error: 'BridgeRefused' } };
+  const isObject = !!body && typeof body === 'object' && !Array.isArray(body);
+  if (status >= 200 && status <= 299) {
+    return isObject ? { status, data: body } : failure(502, 'BadBridgeResponse');
   }
-  const named = typeof body.error === 'string' && CLASS_NAME.test(body.error) ? body.error : 'BridgeError';
-  return failure(status >= 500 && status <= 599 ? status : 502, named);
+  if (isObject && status >= 400 && status <= 499) {
+    const d = body.detail;
+    const sentence = typeof d === 'string' && d.length > 0 && d.length <= REFUSAL_MAX && !/[\r\n]/.test(d);
+    const noRoute = status === 404 && (!sentence || d === NO_ROUTE_DETAIL);
+    if (!noRoute) return { status, data: sentence ? { detail: d } : { error: 'BridgeRefused' } };
+  }
+  if (status === 404) return failure(502, 'BridgeRouteMissing', 404);
+  const page = status >= 500 && status <= 599 ? status : 502;
+  // BadBridgeResponse belongs to a 2xx reply alone, whoever spells it.
+  const named = isObject && typeof body.error === 'string' && CLASS_NAME.test(body.error)
+    && body.error !== 'BadBridgeResponse';
+  return named ? failure(page, body.error) : failure(page, 'BridgeError', status);
 }
 
 // `base` is a plain first parameter, and the default relay is built by
@@ -93,8 +111,7 @@ function makeRelay(base, timeoutMs = RELAY_TIMEOUT_MS) {
         res.on('data', c => d += c);
         res.on('end', () => {
           let parsed;
-          try { parsed = JSON.parse(d); }
-          catch (e) { return resolve(failure(502, 'BadBridgeResponse')); }
+          try { parsed = JSON.parse(d); } catch (e) { parsed = undefined; }
           resolve(answerFor(res.statusCode, parsed));
         });
         // A bridge that goes away mid-answer never ends the response, and

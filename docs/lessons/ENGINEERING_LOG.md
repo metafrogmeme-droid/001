@@ -32915,7 +32915,7 @@ first and names a class when the bridge fails: `BadBridgeResponse` (502),
 body to the page.
 
 `lab.js` now answers the same three classes, keeps a bridge 5xx status with
-the class the bridge named or `BridgeError`, and sends one of its own four
+the class the bridge named or `BridgeError`, and sends one of its own
 sentences as `detail`. A 2xx object passes whole. The bridge's refusal of the
 caller's own request (400, 404, 409, 429) passes as its one-sentence `detail`
 and nothing else, because the Lab's message line shows it; any other 4xx body
@@ -32943,10 +32943,30 @@ after 4 seconds. `lab.js` now answers a response that closes before it is
 complete with 502 `BadBridgeResponse`. `chart_patterns.js` has the same
 shape and was not edited here.
 
-Mutation: 17 mutants of the mapping, the cut-off answer and the census row.
-16 were killed in the round they were written in. The survivor ignored the
-relay's timeout setting: the test still got its 504, from the default clock,
-45 seconds later. The test now bounds the time.
+**THE STATUS DECIDES BEFORE THE BODY, HERE TOO.** While this was in review
+`main` changed `chart_patterns.js` (the chapter above): a reply that is not
+2xx is never `BadBridgeResponse`, a 404 is `BridgeRouteMissing`, and any
+other failing status is the class the bridge named or `BridgeError` with
+`bridge_status`. `lab.js` as first written here called any body that was not
+a JSON object `BadBridgeResponse`, so the bridge's plain-text 500 and the
+tunnel's empty 404 would both have read as "the bridge sent garbage". It now
+has the same mapping, with one difference the Lab needs: a 404 whose `detail`
+is the bridge's own sentence ("Unknown job.") is a refusal and still passes.
+A 404 with no such sentence, or with the framework's own "Not Found", is 502
+`BridgeRouteMissing` with `bridge_status` 404, and a fifth sentence says so.
+
+**A MERGE WITH NO TEXT CONFLICT STILL BROKE A TEST.** `main`'s
+`the_tunnel_routes_every_bridge_path_the_site_asks.test.js` reads how each
+module turns `BOT_API_URL` into a request and fails on a shape it cannot
+read. This branch's `makeRelay({ baseUrl = BOT_API_URL })` was one. Git merged
+the two cleanly; only running the other side's new test on the merged tree
+said so. The relay takes its base as a plain first parameter now.
+
+Mutation: 17 mutants of the first mapping, the cut-off answer and the census
+row. 16 were killed in the round they were written in. The survivor ignored
+the relay's timeout setting: the test still got its 504, from the default
+clock, 45 seconds later. The test now bounds the time. After the status-first
+change, 24 mutants of the mapping as it stands, all killed.
 
 ## THE PATTERN FEED'S PRODUCER HAS A PROPOSED UNIT AND TIMER, AND NOTHING INSTALLS THEM
 
