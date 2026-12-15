@@ -27,31 +27,92 @@ router.use(authMiddleware);
 // runs, so allow bursts but stop hammering. Shared by every web instance.
 router.use(rateLimit({ name: 'lab', windowMs: 60000, max: 60, key: ipKey, message: 'Too many requests' }));
 
-function relay(method, path, body) {
-  return new Promise((resolve) => {
-    const url = `${BOT_API_URL}${path}`;
-    const mod = url.startsWith('https:') ? https : http;
-    const payload = body ? JSON.stringify(body) : null;
-    const req = mod.request(url, {
-      method,
-      timeout: 15000,
-      headers: payload ? { 'Content-Type': 'application/json' } : {},
-    }, (res) => {
-      let d = '';
-      res.on('data', c => d += c);
-      res.on('end', () => {
-        try { resolve({ status: res.statusCode, data: JSON.parse(d) }); }
-        catch (e) { resolve({ status: 502, data: { error: 'Bad bridge response' } }); }
+// What this route says when the bridge fails. A failure names a class, as
+// routes/chart_patterns.js does for the same bridge, and `detail` is one of
+// these sentences: never the bridge's own text, an errno or an address.
+const CLASS_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const FAILURE_DETAIL = Object.freeze({
+  BridgeOffline: 'The Strategy Lab could not reach the bot analysis bridge (api_bridge.py on the bot host).',
+  BridgeTimeout: 'The bot analysis bridge did not answer in time.',
+  BadBridgeResponse: 'The bot analysis bridge answered in a shape the Strategy Lab does not read.',
+  BridgeError: 'The bot analysis bridge reported a failure.',
+});
+const RELAY_TIMEOUT_MS = 15000;
+// The bridge's refusals of a caller's own request are one sentence each
+// (bot/api/lab.py, HTTPException detail). Longer, or not one line, is not one.
+const REFUSAL_MAX = 300;
+
+function failure(status, name) {
+  return { status, data: { error: name, detail: FAILURE_DETAIL[name] || FAILURE_DETAIL.BridgeError } };
+}
+
+/**
+ * What the caller is sent for the bridge's answer `status` and parsed `body`.
+ *
+ *   not a JSON object      502 BadBridgeResponse
+ *   2xx                    the object, whole
+ *   4xx                    the status and the bridge's one-sentence `detail`:
+ *                          its refusal of this caller's request ("Unknown
+ *                          dataset", "A backtest is already running"), which
+ *                          the Lab's message line shows. Any other 4xx body
+ *                          is BridgeRefused with nothing from it.
+ *   5xx                    the status and the class the bridge named, or
+ *                          BridgeError. Nothing else from the body.
+ *   anything else          502 BridgeError
+ */
+function answerFor(status, body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(502, 'BadBridgeResponse');
+  if (status >= 200 && status <= 299) return { status, data: body };
+  if (status >= 400 && status <= 499) {
+    const d = body.detail;
+    if (typeof d === 'string' && d.length > 0 && d.length <= REFUSAL_MAX && !/[\r\n]/.test(d)) {
+      return { status, data: { detail: d } };
+    }
+    return { status, data: { error: 'BridgeRefused' } };
+  }
+  const named = typeof body.error === 'string' && CLASS_NAME.test(body.error) ? body.error : 'BridgeError';
+  return failure(status >= 500 && status <= 599 ? status : 502, named);
+}
+
+function makeRelay({ baseUrl = BOT_API_URL, timeoutMs = RELAY_TIMEOUT_MS } = {}) {
+  return function (method, path, body) {
+    return new Promise((resolve) => {
+      const url = `${baseUrl}${path}`;
+      const mod = url.startsWith('https:') ? https : http;
+      const payload = body ? JSON.stringify(body) : null;
+      const req = mod.request(url, {
+        method,
+        timeout: timeoutMs,
+        headers: payload ? { 'Content-Type': 'application/json' } : {},
+      }, (res) => {
+        let d = '';
+        res.on('data', c => d += c);
+        res.on('end', () => {
+          let parsed;
+          try { parsed = JSON.parse(d); }
+          catch (e) { return resolve(failure(502, 'BadBridgeResponse')); }
+          resolve(answerFor(res.statusCode, parsed));
+        });
       });
+      // The first to resolve wins: destroying a timed-out request also emits
+      // 'error', which then resolves nothing.
+      req.on('timeout', () => { resolve(failure(504, 'BridgeTimeout')); req.destroy(); });
+      req.on('error', () => resolve(failure(503, 'BridgeOffline')));
+      if (payload) req.write(payload);
+      req.end();
     });
-    req.on('timeout', () => { req.destroy(); resolve({ status: 504, data: { error: 'Bridge timeout' } }); });
-    req.on('error', () => resolve({
-      status: 503,
-      data: { error: 'lab_bridge_offline', detail: 'The Strategy Lab needs the bot analysis bridge (api_bridge.py on the bot host).' },
-    }));
-    if (payload) req.write(payload);
-    req.end();
-  });
+  };
+}
+
+const defaultRelay = makeRelay();
+let activeRelay = defaultRelay;
+
+function relay(method, path, body) {
+  return activeRelay(method, path, body);
+}
+
+function setRelayForTests(fn) {
+  activeRelay = fn || defaultRelay;
 }
 
 router.get('/meta', async (req, res) => {
@@ -134,3 +195,7 @@ router.get('/status/:id', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.makeRelay = makeRelay;
+module.exports.setRelayForTests = setRelayForTests;
+module.exports.answerFor = answerFor;
+module.exports.FAILURE_DETAIL = FAILURE_DETAIL;

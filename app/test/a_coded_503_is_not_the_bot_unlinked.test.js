@@ -38,7 +38,11 @@
  * from a template (routes/memeclaw.js's `${what}_unavailable`, billing's
  * `'bot_status_' + n`), or passed to a helper (lib/duel_chips.js's
  * `no(503, ...)`). Those land on the generic sentence too, which names no
- * cause, and no dashboard panel reads any of them.
+ * cause, and no dashboard panel reads any of them. Nor does it read a class
+ * name: the two relays to the analysis bridge (routes/lab.js,
+ * routes/chart_patterns.js) send `BridgeOffline` with their 503, which
+ * `codeOf` does not read as a code. The Lab panel answers its 503 itself
+ * before mustRead, and the Patterns tab draws its own unavailable state.
  */
 
 const test = require('node:test');
@@ -146,8 +150,6 @@ const OWN_FAILURE = {
   identity_unreadable: [['app/routes/billing.js'], 'the caller\'s bot identity could not be read from the website\'s database'],
   incident_record_unavailable: [['app/routes/guardian.js'],
     'the website could not read the incident record; the incidents panel mustReads it'],
-  lab_bridge_offline: [['app/routes/lab.js'],
-    'the analysis bridge could not be reached; the Lab panel answers this 503 itself before mustRead'],
   lessons_unreadable: [['app/routes/learn.js'], 'the lessons shelf could not be read'],
   link_not_configured: [['app/auth.js'],
     'the bot-to-site link secret is unset; answered to the bot\'s own /validate-token call, which no page makes'],
@@ -224,7 +226,6 @@ test('the census finds the sites it must, in both forms, and not the ones it mus
     signal_stats_unavailable: 'app/routes/signals.js',        // status(503).json({ error
     starting: 'app/lib/not_ready_gate.js',
     auth_unavailable: 'app/auth.js',                          // outside routes/ and lib/
-    lab_bridge_offline: 'app/routes/lab.js',                  // { status: 503, data: { error
     email_preferences_unavailable: 'app/routes/email_preferences.js', // { status: 503, error
     gateway_unconfigured: 'app/routes/controls.js',
   };
@@ -232,6 +233,14 @@ test('the census finds the sites it must, in both forms, and not the ones it mus
     assert.ok(SENT.has(code), `the census did not find ${code}`);
     assert.ok(SENT.get(code).includes(file), `the census did not find ${code} in ${file}`);
   }
+  // The `data:` and `body:` forms have no site in the tree since routes/lab.js
+  // took the bridge's class names (BridgeOffline, which is not a code: see
+  // the_lab_relay_names_a_class.test.js). The census still reads them, and
+  // still reads only a lower-case code.
+  const read = (text) => FORMS.flatMap((re) => [...text.matchAll(re)].map((m) => m[2]));
+  assert.deepEqual(read("resolve({ status: 503, data: { error: 'some_code', detail: 'x' } })"), ['some_code']);
+  assert.deepEqual(read("return { status: 503, body: { error: 'other_code' } }"), ['other_code']);
+  assert.deepEqual(read("resolve({ status: 503, data: { error: 'BridgeOffline' } })"), []);
   // `'bot_status_' + n` is not a whole literal, and prose is not a code.
   assert.ok(!SENT.has('bot_status_'), 'a string prefix was read as a whole code');
   for (const code of SENT.keys()) assert.equal(M.codeOf({ error: code }), code, code);
