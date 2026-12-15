@@ -32882,10 +32882,19 @@ on written cases. A 503 carrying `BridgeOffline` reads as a 503 with no
 code. The Lab panel answers its 503 itself before `mustRead`, as before; it
 still shows the "run api_bridge.py" block for any 503, which was not changed.
 
-Mutation: 15 mutants of the mapping and the census row. 14 were killed on the
-first round. The survivor ignored the relay's timeout setting: the test still
-got its 504, from the default clock, 45 seconds later. The test now bounds
-the time.
+**A BRIDGE THAT WENT AWAY MID-ANSWER WAS WAITED ON FOR GOOD.** The relay
+resolved on the response's `end`, on the request's `timeout` and on its
+`error`. A bridge restarted after it sent its headers and half a body ends
+none of the three: Node raises the reset on the response, where nothing
+listened. Measured with a 1.5 second timeout set, the call was still pending
+after 4 seconds. `lab.js` now answers a response that closes before it is
+complete with 502 `BadBridgeResponse`. `chart_patterns.js` has the same
+shape and was not edited here.
+
+Mutation: 17 mutants of the mapping, the cut-off answer and the census row.
+16 were killed in the round they were written in. The survivor ignored the
+relay's timeout setting: the test still got its 504, from the default clock,
+45 seconds later. The test now bounds the time.
 
 ## THE PATTERN FEED'S PRODUCER HAS A PROPOSED UNIT AND TIMER, AND NOTHING INSTALLS THEM
 

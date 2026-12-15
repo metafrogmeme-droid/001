@@ -93,6 +93,9 @@ function makeRelay({ baseUrl = BOT_API_URL, timeoutMs = RELAY_TIMEOUT_MS } = {})
           catch (e) { return resolve(failure(502, 'BadBridgeResponse')); }
           resolve(answerFor(res.statusCode, parsed));
         });
+        // A bridge that goes away mid-answer never ends the response, and
+        // the caller would wait for good. A cut-off answer is not one.
+        res.on('close', () => { if (!res.complete) resolve(failure(502, 'BadBridgeResponse')); });
       });
       // The first to resolve wins: destroying a timed-out request also emits
       // 'error', which then resolves nothing.

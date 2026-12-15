@@ -203,6 +203,26 @@ test('an answer that is not a JSON object is 502 BadBridgeResponse, whatever its
   }
 });
 
+test('a bridge that goes away mid-answer is 502 BadBridgeResponse, not a request that never ends', async () => {
+  // Headers and half a body, then the socket closes: what a bridge restarted
+  // mid-answer looks like. The relay's own clock is set far beyond the test's,
+  // so an answer here did not come from the timeout.
+  answer = (req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': '4096' });
+    res.write(`{"datasets": {"note": "${LEAK}`);
+    setTimeout(() => req.socket.destroy(), 30);
+  };
+  lab.setRelayForTests(lab.makeRelay({ baseUrl: bridgeUrl, timeoutMs: 60000 }));
+  const started = Date.now();
+  const r = await Promise.race([
+    call('GET', '/api/lab/meta'),
+    new Promise((resolve) => { setTimeout(() => resolve(null), 5000).unref(); }),
+  ]);
+  assert.ok(r, 'the request was still waiting after five seconds');
+  assertFailure(r, 502, 'BadBridgeResponse', 'cut off');
+  assert.ok(Date.now() - started < 5000);
+});
+
 test('a bridge 5xx keeps its status and names a class; nothing else from its body is sent', async () => {
   const cases = [
     [500, { error: 'ValueError', detail: LEAK, trace: [LEAK] }, 500, 'ValueError'],
