@@ -302,9 +302,10 @@
   }
 
   // What each code says happened, so an admin knows where to look. A 404 is
-  // about the route, not the feed: the server that answered (the gateway,
-  // when the tunnel has no /chartpatterns rule) has no such path. The status
-  // is printed only when it is one; anything else is left out, not guessed.
+  // about the route, not the feed: whatever answered (the tunnel's catch-all,
+  // when its bridge rule does not name /chartpatterns) has no such path. The
+  // status is printed only when it is one; anything else is left out, not
+  // guessed.
   function whyUnavailable(name, status) {
     const http = Number.isInteger(status) && status >= 100 && status <= 599 ? ` (HTTP ${status})` : '';
     if (name === 'BridgeRouteMissing') {

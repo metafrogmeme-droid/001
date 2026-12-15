@@ -104,26 +104,33 @@ Never copy the bot box's `BOT_GATEWAY_URL` into the web container. On the box
 it correctly points to loopback `:8080`; in the web container that points back
 at the web container. Tunnel ingress sends `/gateway/*` to the gateway on
 `:8080`, and `/insight`, `/patterns`, `/lab`, `/health` and `/chartpatterns` to
-the separate API bridge on `:8000`. Rules match in order and the first match
-wins. A path no rule names falls through to the catch-all, the gateway, which
-answers a bridge path with a plain-text 404. So every bridge path needs its
-own rule above the catch-all:
+the separate API bridge on `:8000`. One rule per hostname carries the bridge's
+paths as one regex, on both `gw.humanoid-traders.com` and
+`api.humanoid-traders.com`. A request no rule matches reaches the catch-all,
+`http_status:404`: a 404 with an empty body, from the tunnel itself. Only the
+bridge rules and the catch-all are shown here; the gateway's rules do not
+change.
 
-```text
-# tunnel ingress, first match wins
-^/gateway/        ->  http://localhost:8080
-^/insight         ->  http://localhost:8000
-^/patterns        ->  http://localhost:8000
-^/lab             ->  http://localhost:8000
-^/health          ->  http://localhost:8000
-^/chartpatterns   ->  http://localhost:8000
-(catch-all)       ->  http://localhost:8080
+```yaml
+# cloudflared ingress: the bridge rules
+ingress:
+  - hostname: gw.humanoid-traders.com
+    path: ^/(insight|patterns|lab|health|chartpatterns)
+    service: http://localhost:8000
+  - hostname: api.humanoid-traders.com
+    path: ^/(insight|patterns|lab|health|chartpatterns)
+    service: http://localhost:8000
+  - service: http_status:404
 ```
 
-Without the `^/chartpatterns` rule the Patterns tab cannot load while the
-bridge serves the feed fine on `:8000`: the request reaches the gateway
-instead. The tab then names `BridgeRouteMissing`, and `scripts/verify_deploy.sh`
-fails on its `/chartpatterns/feed` probe.
+The regex was `^/(insight|patterns|lab|health)`, which does not match
+`/chartpatterns/feed`. The Patterns tab then could not load while the bridge
+served the feed fine on `:8000`: the tunnel's empty 404 answered instead. The
+fix extends the regex to `^/(insight|patterns|lab|health|chartpatterns)` on
+both hostnames. A new bridge path the website asks for needs its name added to
+this regex: `app/test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js`
+fails until it is, and `scripts/verify_deploy.sh` asks `/chartpatterns/feed`
+through the tunnel.
 
 The final verifier checks both content hashes and `/api/public/status`. A clean
 result requires `bot_gateway=reachable`, `api_bridge=reachable` and

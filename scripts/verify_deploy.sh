@@ -286,10 +286,11 @@ slow, which is not the same as absent. Raise PROBE_TIMEOUT or look at the box." 
   #
   # THE /health PROBE ABOVE CANNOT SEE THE TUNNEL. It asks BRIDGE_URL, the
   # box's loopback, and /health has its own ingress rule. The website asks
-  # BOT_API_URL, the public tunnel origin, where each bridge path needs its
-  # own rule above the catch-all. With no rule for /chartpatterns the request
-  # fell through to the gateway on :8080, which answered a plain-text 404, and
-  # the Patterns tab read BadBridgeResponse while every check here passed.
+  # BOT_API_URL, the public tunnel origin, where the bridge's paths reach :8000
+  # only if the tunnel rule's path regex names them. It read
+  # ^/(insight|patterns|lab|health), so /chartpatterns/feed reached the
+  # tunnel's catch-all, http_status:404 with an empty body, and the Patterns
+  # tab read BadBridgeResponse while every check here passed.
   #
   # So ask the feed at BOT_API_URL. A 200 with a JSON content type is the only
   # pass. Unset is UNKNOWN, never a silent pass: the one probe that would have
@@ -323,9 +324,10 @@ slow, which is not the same as absent. Raise PROBE_TIMEOUT or look at the box." 
         fi ;;
       404)
         fail "$feed_url returned HTTP 404 — the Patterns tab reads BridgeRouteMissing"
-        note "When the bridge serves it on its own port, the tunnel has no rule for it:"
-        note "add ^/chartpatterns -> http://localhost:8000 above the catch-all"
-        note "(docs/DEPLOY_COMMANDS.md lists the ingress rules in order)." ;;
+        note "When the bridge serves it on its own port, the tunnel rule does not route it."
+        note "The bridge rule's path, on every bridge hostname, must read"
+        note "  ^/(insight|patterns|lab|health|chartpatterns)"
+        note "(docs/DEPLOY_COMMANDS.md shows the rule)." ;;
       *)
         fail "$feed_url returned HTTP $feed_code — the Patterns tab cannot load" ;;
     esac

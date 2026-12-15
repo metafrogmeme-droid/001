@@ -71,11 +71,15 @@ an empty list. The reply's status decides the class before its body does:
 | any other non-2xx status | the class the bridge named, or else `BridgeError` | the status, when it is one |
 | a 2xx whose body is not a JSON object | `BadBridgeResponse` | the bridge answered, but not with a feed |
 
-A 404 is about the route, not the feed. When the tunnel has no `^/chartpatterns`
-rule, the request falls through to the gateway, whose plain-text 404 used to
-read as `BadBridgeResponse` while the bridge was serving the feed fine.
-`docs/DEPLOY_COMMANDS.md` lists the ingress rules, and `scripts/verify_deploy.sh`
-asks `${BOT_API_URL}/chartpatterns/feed` through the tunnel.
+A 404 is about the route, not the feed. The tunnel's bridge rule matched
+`^/(insight|patterns|lab|health)`, so `/chartpatterns` reached the tunnel's
+catch-all, `http_status:404` with an empty body, which used to read as
+`BadBridgeResponse` while the bridge was serving the feed fine.
+`docs/DEPLOY_COMMANDS.md` shows the rule with `chartpatterns` added,
+`app/test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js` fails when
+the website asks the bridge for a path that rule does not match, and
+`scripts/verify_deploy.sh` asks `${BOT_API_URL}/chartpatterns/feed` through
+the tunnel.
 
 ### What a schema cannot say, and the validator checks
 

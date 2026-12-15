@@ -30,10 +30,11 @@
  *     named in `error`        BridgeOffline / BridgeTimeout)
  *   other status, otherwise   BridgeError, bridge_status <the status>
  *
- * A 404 is about the ROUTE, not the feed. The Cloudflare tunnel had no rule
- * for /chartpatterns, so the request fell through to the gateway on :8080,
- * whose plain-text 404 used to read as BadBridgeResponse ("the bridge sent
- * garbage") while the bridge was serving the feed fine.
+ * A 404 is about the ROUTE, not the feed. The Cloudflare tunnel's bridge rule
+ * matched ^/(insight|patterns|lab|health), so /chartpatterns reached the
+ * tunnel's catch-all, http_status:404 with an empty body, and that read as
+ * BadBridgeResponse ("the bridge sent garbage") while the bridge was serving
+ * the feed fine.
  *
  * optionalAuth is lazy: loading app/auth.js at require time exits when
  * JWT_SECRET is absent, and the public-route scan loads this file without one.

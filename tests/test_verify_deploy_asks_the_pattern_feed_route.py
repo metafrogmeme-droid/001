@@ -3,11 +3,11 @@
 WHAT HAPPENED
 
 The Patterns tab showed BadBridgeResponse. The bridge served
-`/chartpatterns/feed` fine on `:8000`, but the Cloudflare tunnel had no
-ingress rule for `/chartpatterns`: the request fell through to the gateway on
-`:8080`, which answered a plain-text 404. Every check this script ran passed,
-because the only bridge probe was `$BRIDGE_URL/health` on the box's loopback,
-which never crosses the tunnel, and `/health` has its own rule there.
+`/chartpatterns/feed` fine on `:8000`, but the Cloudflare tunnel's bridge rule
+matched `^/(insight|patterns|lab|health)`: the request reached the tunnel's
+catch-all, `http_status:404`, an empty body. Every check this script ran
+passed, because the only bridge probe was `$BRIDGE_URL/health` on the box's
+loopback, which never crosses the tunnel, and `/health` is in the regex.
 
 So the script now also asks `${BOT_API_URL}/chartpatterns/feed`: the website's
 own bridge address, the public tunnel origin. It passes only on a 200 with a
@@ -20,7 +20,7 @@ THREE OUTCOMES, AS THE SCRIPT'S HEADER STATES
 
 An unset BOT_API_URL is 3, never a silent pass: the probe that would have caught
 the outage did not run, and a clean exit would say it had. A slow answer is 3
-for the same reason the gateway's is. A refusal, a 404, an error status or a
+for the same reason a slow gateway is. A refusal, a 404, an error status or a
 200 that is not JSON is 1.
 
 These drive the real script against a real socket.
@@ -36,6 +36,8 @@ import threading
 from pathlib import Path
 
 import pytest
+
+from tests.test_the_ingress_list_routes_the_pattern_feed_to_the_bridge import DOC, bridge_regex
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "verify_deploy.sh"
@@ -115,14 +117,18 @@ def test_a_json_200_through_bot_api_url_verifies_and_the_whole_box_is_clean(box)
     assert r.returncode == 0, r.stdout
 
 
-def test_the_tunnel_falling_through_to_the_gateway_is_a_failure_while_health_passes(box):
-    """The outage itself: /health answers, the feed is the gateway's plain 404."""
-    url = box((404, "text/plain; charset=utf-8", b"404: Not Found"))
+@pytest.mark.parametrize("ctype,body", [("", b""), ("text/plain; charset=utf-8", b"404 page not found")])
+def test_the_tunnels_404_is_a_failure_while_health_passes(box, ctype, body):
+    """The outage itself: /health answers, and the feed gets the tunnel
+    catch-all's empty 404 (or any other 404). The note quotes the rule's
+    regex as the deploy doc gives it."""
+    url = box((404, ctype, body))
     r = _run(url, url)
     assert "bridge answering at" in r.stdout, "the /health probe alone passes here"
     line = _line(r.stdout, "FAIL")
     assert "HTTP 404" in line, line
-    assert "^/chartpatterns" in r.stdout, "the note must name the ingress rule to add"
+    regex = bridge_regex(DOC.read_text(encoding="utf-8"))
+    assert regex in r.stdout, f"the note must quote the doc's rule {regex}:\n{r.stdout}"
     assert r.returncode == 1, r.stdout
 
 

@@ -242,16 +242,17 @@ test('a bridge that is down or answers garbage is a state with a class name, nev
 });
 
 // A reply that is not 2xx is an answer about the ROUTE, not about the feed's
-// body. The tunnel without a /chartpatterns rule fell through to the gateway,
-// whose plain-text 404 read as BadBridgeResponse: "the bridge sent garbage",
-// sending an admin to the bridge, which was serving the feed fine.
+// body. The tunnel's bridge rule did not name /chartpatterns, so the request
+// reached its catch-all, an empty 404, which read as BadBridgeResponse: "the
+// bridge sent garbage", sending an admin to the bridge, which was serving the
+// feed fine.
 test('a reply that is not 2xx is never BadBridgeResponse: 404 is BridgeRouteMissing, any other status BridgeError', async () => {
   process.env.PATTERN_SIGNALS_ENABLED = '1';
   const server = await listen(app());
   try {
     const cases = [
       // relay answer                                     → page status, error, bridge_status
-      [{ status: 404, data: undefined },                   502, 'BridgeRouteMissing', 404], // plain text: the gateway's 404
+      [{ status: 404, data: undefined },                   502, 'BridgeRouteMissing', 404], // empty: the tunnel's catch-all
       [{ status: 404, data: { detail: 'Not Found' } },     502, 'BridgeRouteMissing', 404], // a bridge without the router
       [{ status: 404, data: { error: 'KeyError' } },       502, 'BridgeRouteMissing', 404],
       [{ status: 500, data: undefined },                   500, 'BridgeError', 500],
@@ -310,12 +311,16 @@ test('BadBridgeResponse is kept for a 2xx reply whose body is not a feed, and a 
   }
 });
 
-test('the real relay keeps the status of a reply it cannot parse: the gateway\'s plain-text 404 is BridgeRouteMissing', async () => {
-  // A stand-in for what the tunnel reached: the gateway's plain-text 404 for
-  // /chartpatterns, an HTML 500, a 200 that is not JSON, and the real feed.
+test('the real relay keeps the status of a reply it cannot parse: the tunnel catch-all\'s empty 404 is BridgeRouteMissing', async () => {
+  // A stand-in for what the tunnel reached: its catch-all, http_status:404,
+  // an empty body with no content type, for /chartpatterns; an HTML 500; a
+  // 200 that is not JSON; and the real feed.
   const upstream = http.createServer((req, res) => {
-    const send = (status, type, body) => { res.writeHead(status, { 'Content-Type': type }); res.end(body); };
-    if (req.url === '/chartpatterns/feed') return send(404, 'text/plain; charset=utf-8', '404: Not Found');
+    const send = (status, type, body) => {
+      res.writeHead(status, type ? { 'Content-Type': type } : {});
+      res.end(body);
+    };
+    if (req.url === '/chartpatterns/feed') return send(404, null, '');
     if (req.url === '/chartpatterns/scoreboard') return send(500, 'text/html', '<h1>Internal Server Error</h1>');
     if (req.url === '/text/chartpatterns/feed') return send(200, 'text/plain', 'ok');
     if (req.url === '/ok/chartpatterns/feed') return send(200, 'application/json', JSON.stringify(FEED));

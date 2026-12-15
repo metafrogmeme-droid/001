@@ -1,54 +1,49 @@
-"""`docs/DEPLOY_COMMANDS.md` lists the tunnel's ingress rules, and every path
-the bridge's pattern router serves reaches the bridge through them.
+"""`docs/DEPLOY_COMMANDS.md` documents the tunnel's bridge rule, and every
+path the bridge's pattern router serves is one that rule routes.
 
-The tunnel had no rule for `/chartpatterns`, so `/chartpatterns/feed` fell
-through to the catch-all, the gateway on `:8080`, and the Patterns tab read a
-plain-text 404. The deploy doc named the bridge's paths in a sentence, and that
-sentence never had `/chartpatterns` in it.
+The tunnel sends the bridge's paths to `:8000` with one rule per hostname,
+`gw.humanoid-traders.com` and `api.humanoid-traders.com`, whose path regex was
+`^/(insight|patterns|lab|health)`. `/chartpatterns/feed` did not match it, so
+the tunnel's catch-all (`http_status:404`, an empty body) answered, and the
+Patterns tab could not load while the bridge served the feed fine. The fix
+extends the regex to `^/(insight|patterns|lab|health|chartpatterns)`.
 
-The paths are read from `bot/api/patterns.py` by AST, not typed here, so a new
-route on that router needs a rule before this passes. Rules match in order,
-first match wins, as cloudflared's do. The catch-all is last.
+This side reads the pattern router's paths from `bot/api/patterns.py` by AST.
+`app/test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js` holds
+the other side: every bridge path the website's code asks for.
 """
 from __future__ import annotations
 
 import ast
 import re
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List
+
+import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 DOC = REPO / "docs" / "DEPLOY_COMMANDS.md"
 ROUTER = REPO / "bot" / "api" / "patterns.py"
 BRIDGE = "http://localhost:8000"
-GATEWAY = "http://localhost:8080"
-CATCH_ALL = "(catch-all)"
-HEADER = "# tunnel ingress, first match wins"
-
-Rule = Tuple[str, str]
+HOSTS = ["api.humanoid-traders.com", "gw.humanoid-traders.com"]
+HEADER = "# cloudflared ingress: the bridge rules"
+BEFORE = "^/(insight|patterns|lab|health)"
 
 
-def ingress_rules(text: str) -> List[Rule]:
-    """The rules in the doc's ingress block, in order."""
-    blocks = re.findall(r"```text\n(.*?)```", text, re.S)
-    mine = [b for b in blocks if b.lstrip().startswith(HEADER)]
-    assert len(mine) == 1, f"one ingress block starting {HEADER!r}, found {len(mine)}"
-    rules = []
-    for line in mine[0].splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        m = re.fullmatch(r"(\S+)\s+->\s+(\S+)", line)
-        assert m, f"not a rule: {line!r}"
-        rules.append((m.group(1), m.group(2)))
+def ingress_rules(text: str) -> List[Dict[str, Any]]:
+    """The rules in the doc's one bridge-rules yaml block, in order."""
+    blocks = [b for b in re.findall(r"```yaml\n(.*?)```", text, re.S) if b.startswith(HEADER)]
+    assert len(blocks) == 1, f"one yaml block starting {HEADER!r}, found {len(blocks)}"
+    rules = yaml.safe_load(blocks[0])["ingress"]
+    assert isinstance(rules, list) and rules
     return rules
 
 
-def first_match(rules: List[Rule], path: str) -> Optional[str]:
-    for pattern, service in rules:
-        if pattern == CATCH_ALL or re.match(pattern, path):
-            return service
-    return None
+def bridge_regex(text: str) -> str:
+    """The one path regex every rule to the bridge carries."""
+    paths = {r.get("path") for r in ingress_rules(text) if r.get("service") == BRIDGE}
+    assert len(paths) == 1 and None not in paths, paths
+    return paths.pop()
 
 
 def router_paths() -> List[str]:
@@ -66,36 +61,33 @@ def router_paths() -> List[str]:
     return out
 
 
+def _doc() -> str:
+    return DOC.read_text(encoding="utf-8")
+
+
 def test_the_router_registers_the_paths_this_test_is_about():
     assert sorted(router_paths()) == ["/chartpatterns/feed", "/chartpatterns/scoreboard"]
 
 
-def test_the_catch_all_is_last_and_is_the_gateway():
-    rules = ingress_rules(DOC.read_text(encoding="utf-8"))
-    assert [p for p, _ in rules].count(CATCH_ALL) == 1
-    assert rules[-1] == (CATCH_ALL, GATEWAY)
+def test_the_bridge_rule_is_on_both_hostnames_and_the_catch_all_is_the_tunnels_404_last():
+    rules = ingress_rules(_doc())
+    assert sorted(r.get("hostname") for r in rules if r.get("service") == BRIDGE) == HOSTS
+    assert rules[-1] == {"service": "http_status:404"}
+    assert all("hostname" in r for r in rules[:-1]), "only the catch-all matches every host"
 
 
-def test_every_pattern_route_reaches_the_bridge_through_the_listed_rules():
-    rules = ingress_rules(DOC.read_text(encoding="utf-8"))
-    for path in router_paths():
-        assert first_match(rules, path) == BRIDGE, path
-    assert ("^/chartpatterns", BRIDGE) in rules
+def test_every_pattern_route_is_matched_by_the_documented_bridge_rule():
+    regex = re.compile(bridge_regex(_doc()))
+    assert [p for p in router_paths() if not regex.match(p)] == []
+    for older in ("/insight", "/patterns/BTCUSDT", "/lab/meta", "/health"):
+        assert regex.match(older), older
+    for not_bridge in ("/gateway/health", "/blackswan", "/api/chartpatterns/feed"):
+        assert not regex.match(not_bridge), not_bridge
 
 
-def test_the_list_without_the_rule_sends_the_feed_to_the_gateway():
-    """The plant: the outage's own shape is caught, and for its reason."""
-    rules = ingress_rules(DOC.read_text(encoding="utf-8"))
-    without = [r for r in rules if r[0] != "^/chartpatterns"]
-    assert len(without) == len(rules) - 1
-    assert first_match(without, "/chartpatterns/feed") == GATEWAY
-    # And a rule placed below the catch-all is never reached.
-    below = without + [("^/chartpatterns", BRIDGE)]
-    assert first_match(below, "/chartpatterns/feed") == GATEWAY
-
-
-def test_the_older_bridge_paths_the_doc_named_still_reach_the_bridge():
-    rules = ingress_rules(DOC.read_text(encoding="utf-8"))
-    for path in ("/insight/x", "/patterns/x", "/lab/meta", "/health"):
-        assert first_match(rules, path) == BRIDGE, path
-    assert first_match(rules, "/gateway/health") == GATEWAY
+def test_the_regex_before_the_fix_misses_every_pattern_route():
+    """The plant: the outage's own rule, and the fix is that one name."""
+    assert bridge_regex(_doc()) == BEFORE[:-1] + "|chartpatterns)"
+    before = re.compile(BEFORE)
+    assert [p for p in router_paths() if before.match(p)] == []
+    assert f"`{BEFORE}`" in _doc(), "the doc names the rule it replaces"
