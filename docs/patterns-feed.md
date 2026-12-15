@@ -87,8 +87,9 @@ starts the two files below, and no server was changed to write them.
 The producer is the strategy lab's `python -m lab.feed.pattern_feed --out DIR`
 (`metafrogmeme-droid/runeclaw-strategy-lab`, `lab/feed/pattern_feed.py`). It
 reads closed public candles, runs `chart_ict`, and writes `signals.json`,
-`results.json` and its own small state file into `DIR`. It needs no key and
-places no order. It runs from a checkout of the lab, with the lab's venv, on
+`results.json` and its own `producer_state.json` into `DIR`, beside an empty
+`.producer.lock` it holds while a pass writes. The reader opens the first two
+and nothing else in the directory. It needs no key and places no order. It runs from a checkout of the lab, with the lab's venv, on
 the box where the bridge runs, because the bridge reads the files from disk.
 
 | file | what it is |
@@ -113,6 +114,43 @@ anywhere else leaves the tab on "no signals yet". The directory must exist
 and be writable by the unit's user; the producer writes a temporary file
 there and renames it, so a reader never sees a partial file.
 
+### What the producer needs on the box
+
+Read from the lab's `main` at `3f0ae8e` (15 Dec 2026), where the producer
+landed as `metafrogmeme-droid/runeclaw-strategy-lab#78`. None of it was run
+on a host from here.
+
+- **The lab's venv.** `uv sync --locked` in the lab checkout (Python 3.13)
+  makes the `.venv` whose `python` the unit's `ExecStart` names.
+- **A candle cache it can write.** `data/lab/cache` under the unit's
+  `WorkingDirectory` unless `--cache-dir` says otherwise. With an empty
+  cache the first pass downloads each market's whole 1h history (the lab's
+  doc says a few hundred requests); later passes fetch one page per market.
+  Whether that first pass fits inside the unit's `TimeoutStartSec=600` was
+  not measured. If systemd stops it, run the same command once by hand as
+  the unit's user, then start the unit.
+- **Outbound HTTPS to the venue's public candle endpoint.** No key.
+- **Funding files, or no filled paper trade is ever booked.** The unit as
+  shipped passes neither `--funding-dir` nor `--funding-manifest`. Without
+  both, the producer writes a `results.json` row only for a plan that
+  expired unfilled; a signal whose trade filled and finished reads `closed`
+  and has no row. To book those, add the two arguments to `ExecStart`,
+  pointing at the lab's funding archive and its manifest on the box. Rows
+  then still trail by about a month, because the archive the lab's locked
+  rules name is published a month late. Which of these the box runs is the
+  owner's choice, and the unit does not make it.
+
+| producer exit | meaning | files |
+|---|---|---|
+| 0 | written | new |
+| 2 | bad command line | unchanged |
+| 3 | the venue could not be read | unchanged |
+| 4 | refused: rules not the locked ones, stale candles, a contract rule, a damaged state file, another pass still running | unchanged |
+
+Any exit but 0 leaves the unit `failed` in `systemctl status` until the next
+pass, and the last good files in place. A feed nobody rewrites goes stale
+nine hours after its `generated_at`.
+
 ### Installing
 
 Adjust `User=`, `WorkingDirectory=`, the `ExecStart` path and
@@ -135,9 +173,8 @@ sudo systemctl start runeclaw-pattern-feed.service
 journalctl -u runeclaw-pattern-feed -n 50
 ```
 
-A pass exits non-zero, and leaves the last good files in place, when the
-document it built would be refused by the contract or the rulebook digest is
-not v3's. Check that the bridge reads what was written (run on the bot box;
+A pass that wrote exits 0; the table above says what the other exits mean.
+Check that the bridge reads what was written (run on the bot box;
 `state` should be `ok`, and `absent` means the two processes disagree about
 the directory):
 
@@ -177,9 +214,11 @@ sudo systemctl disable --now runeclaw-pattern-feed.timer
 The files already written stay. With no new pass, the reader calls the feed
 stale nine hours after the last `generated_at` and shows no cards. To go back
 to "no signals yet" at once, move `signals.json` and `results.json` out of
-the directory (the reader reads a missing file as absent), and keep the
-producer's state file with them if the forward paper record is to continue
-later.
+the directory (the reader reads a missing file as absent). Move
+`producer_state.json` with them, and put all three back together if the
+forward paper record is to continue later: the producer refuses to run
+beside a `results.json` that holds trades when its state file is missing,
+so that it cannot rewrite a booked row.
 
 To remove the two unit files as well:
 
