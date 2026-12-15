@@ -1,0 +1,63 @@
+# systemd unit for the paper pattern-signal producer (python -m lab.feed.pattern_feed).
+#
+# PROPOSAL, NOT INSTALLED. Nothing in this repository installs, enables or
+# starts this unit, and runeclaw-status.sh does not list it. The install
+# steps, the output directory and the rollback are in docs/patterns-feed.md
+# ("Scheduling the producer").
+#
+# PAPER ONLY. One pass per start: the strategy lab's chart_ict producer reads
+# closed public candles, and writes signals.json and results.json (and its own
+# small state file) into the directory the Patterns tab reads. It places no
+# order and is handed no key: this unit loads no environment file, so the
+# bot's .env never reaches it.
+#
+# The producer is NOT in this repository. It is the strategy lab's
+# (metafrogmeme-droid/runeclaw-strategy-lab, lab/feed/pattern_feed.py), run
+# from a checkout of the lab with the lab's own venv. This repository only
+# reads what it writes (bot/patterns/feed.py), and refuses a file that breaks
+# the contract whole.
+#
+# WHERE IT WRITES. --out is ${RUNECLAW_STATE_DIR}/patterns. RUNECLAW_STATE_DIR
+# below must be the bot's state directory as an absolute path: the value in
+# the bot's .env where one is set, and otherwise <bot checkout>/data. The
+# bridge reads ${RUNECLAW_STATE_DIR:-data}/patterns; a producer writing
+# anywhere else leaves the tab on "no signals yet".
+#
+# Started by runeclaw-pattern-feed.timer, which is where the schedule is set.
+# It is a oneshot: there is no Restart= here, and the timer starts the next
+# pass. A pass the producer refuses to write (a document the contract would
+# refuse, a rulebook digest that is not v3's) exits non-zero and leaves the
+# last good files in place.
+#
+# Adjust User=, WorkingDirectory=, the ExecStart path and RUNECLAW_STATE_DIR
+# to match the box. ExecStart is <lab checkout>/.venv/bin/python.
+
+[Unit]
+Description=RUNECLAW pattern feed producer (paper only; one pass)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=runeclaw
+WorkingDirectory=/home/runeclaw/runeclaw-strategy-lab
+
+# The bot's state directory, absolute. No EnvironmentFile=: the producer
+# needs no secret, and the bot's .env is not its to read.
+Environment=RUNECLAW_STATE_DIR=/home/runeclaw/runeclaw/data
+
+# The lab's venv. No deploy.sh here: that script belongs to the bot's
+# checkout, and a pass must not rewrite anything there but the feed.
+ExecStart=/home/runeclaw/runeclaw-strategy-lab/.venv/bin/python -m lab.feed.pattern_feed --out ${RUNECLAW_STATE_DIR}/patterns
+
+# A pass is a few candle reads and two small writes. One that has not
+# finished in ten minutes is stuck, and the next timer tick starts a fresh one.
+TimeoutStartSec=600
+
+#   journalctl -u runeclaw-pattern-feed -n 50
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=runeclaw-pattern-feed
+
+NoNewPrivileges=true
+PrivateTmp=true

@@ -272,6 +272,10 @@ correct code to satisfy an analyser.
   `~/runeclaw-persist/web.env`, never the bot's `.env`. Check the second site
   with the steps in `docs/DEPLOY_COMMANDS.md`, not with `verify_deploy.sh`
   pointed at it.
+- A web publish ships what `app/publish_manifest.json` lists: `app/` and the
+  files it reads beside it. A new read outside `app/` goes in that file, as
+  shipped or with the reason it is not
+  (`node app/scripts/publish_manifest.js --check`).
 - Use `python3`, not `python`.
 - `scripts/launch_all.sh.template` is the launcher (copy it out of the repo
   before use) and `scripts/systemd/` holds the units; do not run both.
