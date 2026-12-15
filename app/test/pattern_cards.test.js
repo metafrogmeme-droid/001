@@ -155,6 +155,32 @@ test('an unavailable bridge is named by its class, and its message never reaches
   assert.equal(PC.isUnavailable({ ok: true, status: 200, data: FEED }), false);
 });
 
+test('a missing route, an error status and an unreadable 2xx each say which, so an admin knows where to look', () => {
+  const say = (payload, what) => texts(PC.unavailableHtml(Object.assign({ state: 'unavailable' }, payload), what || 'pattern feed'))[0];
+  const TAIL = ' Nothing is shown rather than an empty list.';
+
+  assert.equal(say({ error: 'BridgeRouteMissing', bridge_status: 404 }),
+    'The pattern feed is unavailable right now (BridgeRouteMissing). The server that answered has no /chartpatterns route (HTTP 404): either /chartpatterns is not routed to the bot\'s bridge, or the bridge is a build without it.' + TAIL);
+  assert.equal(say({ error: 'BridgeRouteMissing', bridge_status: 404 }, 'paper scoreboard'),
+    'The paper scoreboard is unavailable right now (BridgeRouteMissing). The server that answered has no /chartpatterns route (HTTP 404): either /chartpatterns is not routed to the bot\'s bridge, or the bridge is a build without it.' + TAIL);
+  assert.equal(say({ error: 'BridgeError', bridge_status: 500 }),
+    'The pattern feed is unavailable right now (BridgeError). The server that answered returned an error status (HTTP 500) instead of the feed.' + TAIL);
+  assert.equal(say({ error: 'BadBridgeResponse' }),
+    'The pattern feed is unavailable right now (BadBridgeResponse). The bridge answered, but not with a feed this page can read.' + TAIL);
+
+  // A status is printed only when it is one; anything else is left out, not guessed.
+  for (const odd of [undefined, null, '500', 99, 600, 404.5, '<b>500</b>']) {
+    const t = say({ error: 'BridgeError', bridge_status: odd });
+    assert.equal(t, 'The pattern feed is unavailable right now (BridgeError). The server that answered returned an error status instead of the feed.' + TAIL, String(odd));
+  }
+  assert.match(say({ error: 'BridgeRouteMissing' }), /has no \/chartpatterns route: either/);
+
+  // The codes that were already there keep their sentence.
+  for (const name of ['BridgeOffline', 'BridgeTimeout', 'OSError']) {
+    assert.equal(say({ error: name, bridge_status: 503 }), `The pattern feed is unavailable right now (${name}).` + TAIL, name);
+  }
+});
+
 test('the scoreboard prints the payload\'s figures, with n beside each, and labels itself unvalidated', () => {
   const html = PC.scoreboardHtml(BOARD);
   const t = texts(html);

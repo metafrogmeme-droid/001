@@ -158,7 +158,7 @@ test('each failure has its own sentence, and each sentence names the bridge', ()
 });
 
 test('a bridge that refuses the connection is 503 BridgeOffline, at every door', async () => {
-  lab.setRelayForTests(lab.makeRelay({ baseUrl: deadUrl }));
+  lab.setRelayForTests(lab.makeRelay(deadUrl));
   for (const [method, p, body] of DOORS) {
     const r = await call(method, p, body);
     assertFailure(r, 503, 'BridgeOffline', p);
@@ -169,7 +169,7 @@ test('a bridge that refuses the connection is 503 BridgeOffline, at every door',
 
 test('a bridge that does not answer in time is 504 BridgeTimeout', async () => {
   answer = () => { /* never answers */ };
-  lab.setRelayForTests(lab.makeRelay({ baseUrl: bridgeUrl, timeoutMs: 80 }));
+  lab.setRelayForTests(lab.makeRelay(bridgeUrl, 80));
   const started = Date.now();
   for (const [method, p, body] of DOORS) {
     assertFailure(await call(method, p, body), 504, 'BridgeTimeout', p);
@@ -212,7 +212,7 @@ test('a bridge that goes away mid-answer is 502 BadBridgeResponse, not a request
     res.write(`{"datasets": {"note": "${LEAK}`);
     setTimeout(() => req.socket.destroy(), 30);
   };
-  lab.setRelayForTests(lab.makeRelay({ baseUrl: bridgeUrl, timeoutMs: 60000 }));
+  lab.setRelayForTests(lab.makeRelay(bridgeUrl, 60000));
   const started = Date.now();
   const r = await Promise.race([
     call('GET', '/api/lab/meta'),

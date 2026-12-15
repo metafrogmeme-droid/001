@@ -61,8 +61,25 @@ what it was already sent.
 A refused file is refused **whole**: no signal and no trade from it is shown.
 A refusal names the rule (for example `forming_candle`, `wrong_side`,
 `order_instruction`) and never a value from the file. A bridge that is down or
-answers in a shape the page does not read is a sentence naming a class
-(`BridgeOffline`, `BridgeTimeout`, `BadBridgeResponse`), never an empty list.
+answers in a shape the page does not read is a sentence naming a class, never
+an empty list. The reply's status decides the class before its body does:
+
+| the website's request got | class | the page adds |
+|---|---|---|
+| no answer, or no answer in time | `BridgeOffline`, `BridgeTimeout` | nothing |
+| a 404, whatever the body | `BridgeRouteMissing` | the server that answered has no `/chartpatterns` route (HTTP 404) |
+| any other non-2xx status | the class the bridge named, or else `BridgeError` | the status, when it is one |
+| a 2xx whose body is not a JSON object | `BadBridgeResponse` | the bridge answered, but not with a feed |
+
+A 404 is about the route, not the feed. The tunnel's bridge rule matched
+`^/(insight|patterns|lab|health)`, so `/chartpatterns` reached the tunnel's
+catch-all, `http_status:404` with an empty body, which used to read as
+`BadBridgeResponse` while the bridge was serving the feed fine.
+`docs/DEPLOY_COMMANDS.md` shows the rule with `chartpatterns` added,
+`app/test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js` fails when
+the website asks the bridge for a path that rule does not match, and
+`scripts/verify_deploy.sh` asks `${BOT_API_URL}/chartpatterns/feed` through
+the tunnel.
 
 ### What a schema cannot say, and the validator checks
 

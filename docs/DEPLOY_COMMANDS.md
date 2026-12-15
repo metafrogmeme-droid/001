@@ -86,7 +86,11 @@ both cases the button stays hidden.
    `python3 -m pip install --require-hashes -r requirements.lock`.
    [Dependencies](#4-dependencies--on-python-311) has the two read-only
    commands that show what that install would change before it runs.
-6. Run `scripts/verify_deploy.sh` in a separate invocation.
+6. Run `scripts/verify_deploy.sh` in a separate invocation, with the web
+   container's `BOT_API_URL`, so it asks the pattern feed through the tunnel
+   the way the website does:
+   `BOT_API_URL="$(sed -n 's/^BOT_API_URL=//p' ~/runeclaw-persist/web.env)" scripts/verify_deploy.sh`.
+   Without it, that probe reports UNKNOWN and the run exits 3.
 7. Once Memeclaw has its own domain, run the Memeclaw checks in
    [Two websites, one web container](#two-websites-one-web-container), also
    as their own commands.
@@ -102,8 +106,34 @@ BOT_API_URL     = PUBLIC_GATEWAY_URL
 Never copy the bot box's `BOT_GATEWAY_URL` into the web container. On the box
 it correctly points to loopback `:8080`; in the web container that points back
 at the web container. Tunnel ingress sends `/gateway/*` to the gateway on
-`:8080`, and `/insight`, `/patterns`, `/lab`, and `/health` to the separate API
-bridge on `:8000`.
+`:8080`, and `/insight`, `/patterns`, `/lab`, `/health` and `/chartpatterns` to
+the separate API bridge on `:8000`. One rule per hostname carries the bridge's
+paths as one regex, on both `gw.humanoid-traders.com` and
+`api.humanoid-traders.com`. A request no rule matches reaches the catch-all,
+`http_status:404`: a 404 with an empty body, from the tunnel itself. Only the
+bridge rules and the catch-all are shown here; the gateway's rules do not
+change.
+
+```yaml
+# cloudflared ingress: the bridge rules
+ingress:
+  - hostname: gw.humanoid-traders.com
+    path: ^/(insight|patterns|lab|health|chartpatterns)
+    service: http://localhost:8000
+  - hostname: api.humanoid-traders.com
+    path: ^/(insight|patterns|lab|health|chartpatterns)
+    service: http://localhost:8000
+  - service: http_status:404
+```
+
+The regex was `^/(insight|patterns|lab|health)`, which does not match
+`/chartpatterns/feed`. The Patterns tab then could not load while the bridge
+served the feed fine on `:8000`: the tunnel's empty 404 answered instead. The
+fix extends the regex to `^/(insight|patterns|lab|health|chartpatterns)` on
+both hostnames. A new bridge path the website asks for needs its name added to
+this regex: `app/test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js`
+fails until it is, and `scripts/verify_deploy.sh` asks `/chartpatterns/feed`
+through the tunnel.
 
 The final verifier checks both content hashes and `/api/public/status`. A clean
 result requires `bot_gateway=reachable`, `api_bridge=reachable` and

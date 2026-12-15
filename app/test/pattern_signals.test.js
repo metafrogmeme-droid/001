@@ -23,6 +23,7 @@ delete process.env.PATTERN_SIGNALS_ENABLED;
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -77,13 +78,22 @@ function close(server) {
 }
 function app() {
   const server = express();
+  // req.ip from X-Forwarded-For when a test sends one: the route's own limit
+  // (60 a minute per IP) would otherwise refuse a table of cases from one IP.
+  server.set('trust proxy', true);
   server.use(express.json({ limit: '1mb' }));
   server.use('/api/chartpatterns', route);
   return server;
 }
-async function hit(server, p, { bearer, method } = {}) {
+let ipSeq = 0;
+function freshIp() {
+  ipSeq += 1;
+  return `10.77.${Math.floor(ipSeq / 250)}.${(ipSeq % 250) + 1}`;
+}
+async function hit(server, p, { bearer, method, ip } = {}) {
   const headers = {};
   if (bearer) headers.authorization = 'Bearer ' + bearer;
+  if (ip) headers['x-forwarded-for'] = ip;
   const res = await fetch(`http://127.0.0.1:${server.address().port}/api/chartpatterns${p}`, { method: method || 'GET', headers });
   const raw = await res.text();
   let body = raw;
@@ -228,6 +238,124 @@ test('a bridge that is down or answers garbage is a state with a class name, nev
     delete process.env.PATTERN_SIGNALS_ENABLED;
     route.setRelayForTests(null);
     await close(server);
+  }
+});
+
+// A reply that is not 2xx is an answer about the ROUTE, not about the feed's
+// body. The tunnel's bridge rule did not name /chartpatterns, so the request
+// reached its catch-all, an empty 404, which read as BadBridgeResponse: "the
+// bridge sent garbage", sending an admin to the bridge, which was serving the
+// feed fine.
+test('a reply that is not 2xx is never BadBridgeResponse: 404 is BridgeRouteMissing, any other status BridgeError', async () => {
+  process.env.PATTERN_SIGNALS_ENABLED = '1';
+  const server = await listen(app());
+  try {
+    const cases = [
+      // relay answer                                     → page status, error, bridge_status
+      [{ status: 404, data: undefined },                   502, 'BridgeRouteMissing', 404], // empty: the tunnel's catch-all
+      [{ status: 404, data: { detail: 'Not Found' } },     502, 'BridgeRouteMissing', 404], // a bridge without the router
+      [{ status: 404, data: { error: 'KeyError' } },       502, 'BridgeRouteMissing', 404],
+      [{ status: 500, data: undefined },                   500, 'BridgeError', 500],
+      [{ status: 403, data: undefined },                   502, 'BridgeError', 403],
+      [{ status: 502, data: { detail: 'Bad Gateway' } },   502, 'BridgeError', 502],
+      [{ status: 301, data: undefined },                   502, 'BridgeError', 301],
+      // BadBridgeResponse belongs to a 2xx reply alone, whoever spells it.
+      [{ status: 500, data: { error: 'BadBridgeResponse' } }, 500, 'BridgeError', 500],
+      // A class the bridge (or the relay) named is kept, and no status is claimed for it.
+      [{ status: 503, data: { state: 'unavailable', error: 'OSError' } }, 503, 'OSError', undefined],
+      [{ status: 504, data: { error: 'BridgeTimeout' } },  504, 'BridgeTimeout', undefined],
+      [{ data: undefined },                                502, 'BridgeError', undefined],
+    ];
+    for (const [answer, status, error, bridgeStatus] of cases) {
+      route.setRelayForTests(async () => answer);
+      const r = await hit(server, '/feed', { ip: freshIp() });
+      const seen = JSON.stringify(answer);
+      assert.equal(r.status, status, seen);
+      assert.equal(r.body.state, 'unavailable', seen);
+      assert.equal(r.body.error, error, seen);
+      assert.equal(r.body.bridge_status, bridgeStatus, seen);
+      assert.equal(r.body.cards, undefined, seen);
+    }
+  } finally {
+    delete process.env.PATTERN_SIGNALS_ENABLED;
+    route.setRelayForTests(null);
+    await close(server);
+  }
+});
+
+test('BadBridgeResponse is kept for a 2xx reply whose body is not a feed, and a 2xx feed is served', async () => {
+  process.env.PATTERN_SIGNALS_ENABLED = '1';
+  const server = await listen(app());
+  try {
+    for (const data of [undefined, null, 'not json', ['an', 'array'], 7]) {
+      for (const status of [200, 204]) {
+        route.setRelayForTests(async () => ({ status, data }));
+        const r = await hit(server, '/feed', { ip: freshIp() });
+        assert.equal(r.status, 502, `${status} ${JSON.stringify(data)}`);
+        assert.equal(r.body.error, 'BadBridgeResponse', `${status} ${JSON.stringify(data)}`);
+        assert.equal(r.body.bridge_status, undefined);
+      }
+    }
+    for (const status of [200, 203]) {
+      route.setRelayForTests(async () => ({ status, data: FEED }));
+      const r = await hit(server, '/feed', { ip: freshIp() });
+      assert.equal(r.status, 200, String(status));
+      assert.equal(r.body.state, 'ok');
+      assert.equal(r.body.error, undefined);
+      assert.equal(r.body.cards.length, FEED.cards.length);
+    }
+  } finally {
+    delete process.env.PATTERN_SIGNALS_ENABLED;
+    route.setRelayForTests(null);
+    await close(server);
+  }
+});
+
+test('the real relay keeps the status of a reply it cannot parse: the tunnel catch-all\'s empty 404 is BridgeRouteMissing', async () => {
+  // A stand-in for what the tunnel reached: its catch-all, http_status:404,
+  // an empty body with no content type, for /chartpatterns; an HTML 500; a
+  // 200 that is not JSON; and the real feed.
+  const upstream = http.createServer((req, res) => {
+    const send = (status, type, body) => {
+      res.writeHead(status, type ? { 'Content-Type': type } : {});
+      res.end(body);
+    };
+    if (req.url === '/chartpatterns/feed') return send(404, null, '');
+    if (req.url === '/chartpatterns/scoreboard') return send(500, 'text/html', '<h1>Internal Server Error</h1>');
+    if (req.url === '/text/chartpatterns/feed') return send(200, 'text/plain', 'ok');
+    if (req.url === '/ok/chartpatterns/feed') return send(200, 'application/json', JSON.stringify(FEED));
+    return send(418, 'text/plain', 'unexpected path ' + req.url);
+  });
+  await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${upstream.address().port}`;
+  process.env.PATTERN_SIGNALS_ENABLED = '1';
+  const server = await listen(app());
+  try {
+    route.setRelayForTests(route.relayTo(base));
+    const missing = await hit(server, '/feed', { ip: freshIp() });
+    assert.equal(missing.status, 502);
+    assert.equal(missing.body.error, 'BridgeRouteMissing');
+    assert.equal(missing.body.bridge_status, 404);
+    const failed = await hit(server, '/scoreboard', { ip: freshIp() });
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.error, 'BridgeError');
+    assert.equal(failed.body.bridge_status, 500);
+
+    route.setRelayForTests(route.relayTo(base + '/text'));
+    const text = await hit(server, '/feed', { ip: freshIp() });
+    assert.equal(text.status, 502);
+    assert.equal(text.body.error, 'BadBridgeResponse');
+
+    route.setRelayForTests(route.relayTo(base + '/ok'));
+    const ok = await hit(server, '/feed', { ip: freshIp() });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.state, 'ok');
+    assert.equal(ok.body.cards.length, FEED.cards.length);
+  } finally {
+    delete process.env.PATTERN_SIGNALS_ENABLED;
+    route.setRelayForTests(null);
+    await close(server);
+    await new Promise((resolve) => upstream.close(resolve));
   }
 });
 

@@ -382,6 +382,9 @@ def _web_pages() -> List[str]:
         {"state": "invalid", "message": "feed unreadable (no_prices)", "cards": []},
         {"state": "ok", "cards": []},
         {"state": "unavailable", "error": "BridgeOffline"},
+        {"state": "unavailable", "error": "BridgeRouteMissing", "bridge_status": 404},
+        {"state": "unavailable", "error": "BridgeError", "bridge_status": 500},
+        {"state": "unavailable", "error": "BadBridgeResponse"},
         {"nonsense": True},
     ]
     js = (

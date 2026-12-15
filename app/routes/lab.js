@@ -74,10 +74,14 @@ function answerFor(status, body) {
   return failure(status >= 500 && status <= 599 ? status : 502, named);
 }
 
-function makeRelay({ baseUrl = BOT_API_URL, timeoutMs = RELAY_TIMEOUT_MS } = {}) {
+// `base` is a plain first parameter, and the default relay is built by
+// makeRelay(BOT_API_URL): the shape
+// test/the_tunnel_routes_every_bridge_path_the_site_asks.test.js reads to
+// find the bridge paths this module asks for.
+function makeRelay(base, timeoutMs = RELAY_TIMEOUT_MS) {
   return function (method, path, body) {
     return new Promise((resolve) => {
-      const url = `${baseUrl}${path}`;
+      const url = `${base}${path}`;
       const mod = url.startsWith('https:') ? https : http;
       const payload = body ? JSON.stringify(body) : null;
       const req = mod.request(url, {
@@ -107,7 +111,7 @@ function makeRelay({ baseUrl = BOT_API_URL, timeoutMs = RELAY_TIMEOUT_MS } = {})
   };
 }
 
-const defaultRelay = makeRelay();
+const defaultRelay = makeRelay(BOT_API_URL);
 let activeRelay = defaultRelay;
 
 function relay(method, path, body) {

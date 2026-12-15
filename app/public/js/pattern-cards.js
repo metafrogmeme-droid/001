@@ -301,10 +301,26 @@
     return !!(r && !r.unreadable && r.data && typeof r.data === 'object' && r.data.state === 'unavailable');
   }
 
+  // What each code says happened, so an admin knows where to look. A 404 is
+  // about the route, not the feed: whatever answered (the tunnel's catch-all,
+  // when its bridge rule does not name /chartpatterns) has no such path. The
+  // status is printed only when it is one; anything else is left out, not
+  // guessed.
+  function whyUnavailable(name, status) {
+    const http = Number.isInteger(status) && status >= 100 && status <= 599 ? ` (HTTP ${status})` : '';
+    if (name === 'BridgeRouteMissing') {
+      return ` The server that answered has no /chartpatterns route${http}: either /chartpatterns is not routed to the bot's bridge, or the bridge is a build without it.`;
+    }
+    if (name === 'BridgeError') return ` The server that answered returned an error status${http} instead of the feed.`;
+    if (name === 'BadBridgeResponse') return ' The bridge answered, but not with a feed this page can read.';
+    return '';
+  }
+
   function unavailableHtml(payload, what) {
     const name = payload && typeof payload.error === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(payload.error)
       ? payload.error : 'Error';
-    return previewBanner(payload) + sentence(`The ${what} is unavailable right now (${name}). Nothing is shown rather than an empty list.`, 'icon-offline');
+    const why = whyUnavailable(name, payload && payload.bridge_status);
+    return previewBanner(payload) + sentence(`The ${what} is unavailable right now (${name}).${why} Nothing is shown rather than an empty list.`, 'icon-offline');
   }
 
   function filtersHtml(filters, total) {
