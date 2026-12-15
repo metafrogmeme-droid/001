@@ -32788,3 +32788,125 @@ control reachable by a tap.
 unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
 millisecond is not one. They fail the same way on main there. CI's web job,
 where the address is dropped, passed them.
+
+## THE WEB PUBLISH SHIPPED `app/`, AND THE WEBSITE READ BESIDE IT
+
+15 December 2026. `app/lib/signal_registry.js` (#841) reads
+`../../config/signal_sources.json`: one file for the bot and the website. The
+live web host holds `app/` and whatever a publish copies, and nothing copied
+`config/`. Every read of the registry was ENOENT there, logged as
+"[signal_prefs] read: Error", until the file was copied onto the host by
+hand.
+
+**THIS FINDING HAD BEEN FIXED BEFORE, ONE FILE AT A TIME, AND NOTHING SAID
+WHAT A PUBLISH CARRIES.** `app/scripts/sync_content.js` exists because the
+token record, the lessons and the policy pages were each read from outside
+`app/` and each answered 503 or an empty list on the live host. Each was
+fixed by copying that file into `app/content`. The rule itself ("the web
+deploy ships `app/` and nothing beside it") lived in that script's
+docstring, so the next reader that reached outside `app/` had nothing to
+fail.
+
+`app/publish_manifest.json` is now the one list. `ships` is what a publish
+copies: `app/`, then single files beside it. `not_shipped` is every other
+place a file under `app/` builds a path outside `app/`, with the reason: the
+bot's state directory, a subprocess that needs the bot's checkout, a page
+behind a flag that is off, a script run from a full checkout.
+`app/scripts/publish_manifest.js` scans for those paths and
+`app/test/the_publish_manifest_ships_what_the_website_reads.test.js` holds
+both lists to the code in both directions. Measured on this branch on
+15 December 2026: 38 file-and-path pairs in 34 files, 3 of them shipped and
+35 named with a reason, 13 of those a `python3 -m bot.…` child started in the
+repository root.
+
+**A TREE WITH `app/` ALONE DOES NOT START, AND ONLY DRIVING IT SAID SO.** The
+test copies what the manifest ships into an empty directory and loads every
+module under `lib/` and `routes/` there, in its own process (455 on this
+branch). With `app/` alone, `lib/cover_page.js` fails with MODULE_NOT_FOUND:
+it requires `../../contracts/cover/flags.cjs`, and `server.js` loads it for
+the page gate. The task named one file; the drive found the second. The live
+site is up, so that file is on the host by some route this repository does
+not describe. That was not checked from here: nobody looked at the host.
+
+**A SCAN THAT NAMES THE MODULE IT EXPECTS MISSES THE SAME CALL UNDER ANOTHER
+NAME.** The first scanner matched `path.join(__dirname, …)`. A mutation that
+added `require('path').join(__dirname, '..', '..', 'config', …)` to a route
+passed every test. It now reads any object's `.join` and `.resolve`, and a
+file that uses its own location in a shape the scan does not follow (a
+template, a concatenation, `__filename`, `import.meta`) is reported as a
+problem instead of being passed over. What it still cannot read is said in
+the script's docstring: a path joined onto `process.cwd()` or an environment
+variable, or passed through a function.
+
+**WHAT IS NOT DONE.** `--present` checks that each shipped path exists under
+a publish root, not that its bytes are current. `scripts/verify_deploy.sh`
+compares hashes of `app/` and does not cover the files beside it. Whether the
+four files read behind flags that are off (`contracts/cgc/chains.json`, three
+under `bot/`) and the forward summary under `benchmark/` should be shipped is
+the owner's decision; each is one row to move. What the thirteen
+subprocess doors answer on the live host was not measured.
+
+Mutation: 31 mutants of the scanner, the manifest checks, the command and
+the two documents, over three rounds. Two survived the round they were
+written in: the unnamed path module above, and `unreadShapes` returning
+nothing, which had no positive arm. Each got a test that drives it, and all
+31 are killed now.
+
+## THE STRATEGY LAB'S RELAY HAD ITS OWN WORDS FOR THE BRIDGE'S FAILURES
+
+15 December 2026. `app/routes/lab.js` and `app/routes/chart_patterns.js`
+relay to the same analysis bridge. The second was written in the shape of the
+first and names a class when the bridge fails: `BadBridgeResponse` (502),
+`BridgeTimeout` (504), `BridgeOffline` (503). The first still answered prose
+('Bad bridge response', 'Bridge timeout') and a code of its own
+(`lab_bridge_offline`), and passed whatever a failing bridge wrote in a 5xx
+body to the page.
+
+`lab.js` now answers the same three classes, keeps a bridge 5xx status with
+the class the bridge named or `BridgeError`, and sends one of its own four
+sentences as `detail`. A 2xx object passes whole. The bridge's refusal of the
+caller's own request (400, 404, 409, 429) passes as its one-sentence `detail`
+and nothing else, because the Lab's message line shows it; any other 4xx body
+is `BridgeRefused`. `app/test/the_lab_relay_names_a_class.test.js` drives the
+real route against real sockets, and drives `chart_patterns.js`'s own relay
+against the same dead and garbage bridges to hold the two together.
+`chart_patterns.js` was not edited: a separate branch was to change its
+relay, and one shared relay module for both routes is still to do.
+
+**A CLASS NAME IS NOT A CODE.** `panel-error-model.js`'s `codeOf` reads
+lower-case codes only, and
+`app/test/a_coded_503_is_not_the_bot_unlinked.test.js` lists every code sent
+with a 503. `lab_bridge_offline` left that list, and it was the only site of
+the `{ status: 503, data: { error` form, so the census now proves that form
+on written cases. A 503 carrying `BridgeOffline` reads as a 503 with no
+code. The Lab panel answers its 503 itself before `mustRead`, as before; it
+still shows the "run api_bridge.py" block for any 503, which was not changed.
+
+Mutation: 15 mutants of the mapping and the census row. 14 were killed on the
+first round. The survivor ignored the relay's timeout setting: the test still
+got its 504, from the default clock, 45 seconds later. The test now bounds
+the time.
+
+## THE PATTERN FEED'S PRODUCER HAS A PROPOSED UNIT AND TIMER, AND NOTHING INSTALLS THEM
+
+15 December 2026. The Patterns tab reads
+`${RUNECLAW_STATE_DIR:-data}/patterns` and nothing writes it. The producer
+is the strategy lab's (`python -m lab.feed.pattern_feed --out DIR`) and is
+not in this repository. `scripts/systemd/runeclaw-pattern-feed.service` and
+`.timer` are how it would be scheduled, in the shape of the position
+watchdog's: a oneshot as `runeclaw`, `NoNewPrivileges` and `PrivateTmp`, no
+restart, no deploy step, and no environment file, so the bot's `.env` never
+reaches a program that needs no key. The timer is
+`OnCalendar=*-*-* 00/4:02:00 UTC` with `Persistent=true`.
+`docs/patterns-feed.md` has the install steps, the output directory and the
+rollback. **PROPOSAL, NOT INSTALLED.**
+
+`tests/test_the_pattern_feed_units_are_a_proposal.py` asks the reader where
+it reads (`bot.patterns.feed.store_dir`) rather than writing the directory
+twice, and asks `systemd-analyze` about the calendar where it is installed.
+The paths in the unit (`/home/runeclaw/…`) are the task's and were not
+checked against a host; the other units in that directory say `mulerun`.
+
+Mutation: 19 mutants of the two files and the document. 18 were killed on
+the first round and one was refused because its anchor matched twice; with a
+unique anchor it is killed.
