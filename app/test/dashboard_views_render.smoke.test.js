@@ -322,6 +322,55 @@ test('the 90m panel: a 200 that is not a board shows it in the error state, neve
   });
 });
 
+/** The 90m panel's failure state, as values: a failed comparison of an element handle eats the box (see below). */
+const failure90m = (page) => page.$eval('#c-live90m', (el) => ({
+  generic: el.querySelectorAll('.state-block [data-i18n="dd.err_panel"]').length,
+  unlinked: el.querySelectorAll('.state-block [data-i18n="dd.err_bot_unlinked"]').length,
+  unlinkedWords: /not connected to the trading bot/.test(el.textContent),
+  retry: el.querySelectorAll('.state-block button').length,
+}));
+
+// routes/v21_90m.js answers 503 {error: 'v21_90m_unavailable'} when the website
+// cannot read the reading it holds from the bot's push, or a door faults. On 14
+// Dec 2026 the panel read that as "This site is not connected to the trading
+// bot", with no Retry: the error model took any 503 code it did not know for
+// the site's isConfigured() refusal. It no longer does (panel-error-model.js,
+// panelFailure), and this is that rule in the page. The control, a 503 with no
+// code, draws the unlinked sentence, so its absence in the first arm is a
+// reading and not a selector that never matches.
+test('the 90m panel: the board door\'s own 503 is its failed read, with a Retry, not a site with no bot', SKIP ? { skip: SKIP } : {}, async () => {
+  await signalsWith90m([503, { error: 'v21_90m_unavailable' }], async (page, asked, errors) => {
+    assert.strictEqual(await hidden90m(page), false, 'a failed read is shown, not hidden');
+    const s = await failure90m(page);
+    assert.strictEqual(s.unlinked, 0, 'the 90m door\'s 503 was read as a site not connected to the bot');
+    assert.strictEqual(s.unlinkedWords, false, 'the unlinked sentence is on the panel');
+    assert.strictEqual(s.generic, 1, 'the panel\'s own "could not load" state');
+    assert.strictEqual(s.retry, 1, 'with a Retry');
+    // The Retry is a working door: it asks the board again, and the panel says the same.
+    const boards = () => asked.filter((a) => a === '/api/v21-90m/board').length;
+    const before = boards();
+    await page.click('#c-live90m .state-block button');
+    const end = Date.now() + 8000;
+    while (boards() === before && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(boards() > before, `Retry did not ask the board door again; asked ${JSON.stringify(asked)}`);
+    await page.waitForFunction(() => {
+      const el = document.getElementById('c-live90m');
+      return !!el && !el.querySelector('.skel') && el.querySelectorAll('.state-block button').length === 1;
+    }, null, { timeout: 8000 });
+    assert.deepStrictEqual(await failure90m(page), s, 'after Retry, the same failed read');
+    assert.deepStrictEqual(errors, []);
+  });
+  await signalsWith90m([503, {}], async (page, asked, errors) => {
+    assert.strictEqual(await hidden90m(page), false);
+    const s = await failure90m(page);
+    assert.strictEqual(s.unlinked, 1, 'a 503 with no code is the unlinked sentence');
+    assert.strictEqual(s.unlinkedWords, true);
+    assert.strictEqual(s.retry, 0, 'and no Retry');
+    assert.strictEqual(s.generic, 0);
+    assert.deepStrictEqual(errors, []);
+  });
+});
+
 // The v2.1 90m panel, driven in both arms. Off, every door answers 404
 // `v21_90m_off` and the panel stays hidden, so a smoke whose stub only ever
 // says "off" (or that the panel quietly refused) would pass the view sweep

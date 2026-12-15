@@ -32298,6 +32298,29 @@ on an RGBA image replaces pixels instead of blending, so translucent panels
 came out solid. The canvas is RGB, drawn through `ImageDraw.Draw(img, "RGBA")`,
 and translucent layers are pasted with their own mask.
 
+**THE 90M PANEL'S CODED 503, DRIVEN IN A BROWSER.** 14 December 2026. The
+90m doors (`app/routes/v21_90m.js`) answer 503 `{error:
+'v21_90m_unavailable'}` when the website cannot read the reading it holds
+from the bot's push, or a door faults. In headless Chromium the Signals
+view's 90m panel read that as "This site is not connected to the trading
+bot", with no Retry: the error model had no row for the code, and it read
+any 503 code it did not know as the site's `isConfigured()` refusal. The
+same day the model stopped doing that for every code at once (the chapter
+"A 503 WITH A CODE WAS READ AS…" below), with arms on the model and on each
+door. The arm in the page is a case beside the panel's other states in
+`app/test/dashboard_views_render.smoke.test.js`, through its
+`signalsWith90m` helper: the coded 503 shows the panel in its own failure
+state, with a Retry and without the unlinked sentence, and Retry asks the
+door again. Its control, a 503 with no code, draws the unlinked sentence,
+so that sentence's absence in the first arm is a reading and not a selector
+that never matches. Reverting the model's rule fails it, and so does a
+Retry that does nothing, each for the reason it names. A row for the code
+was written first and dropped when that chapter's change merged: it had the
+generic row's key, action and icon, and `renderPanel` draws a panel's own
+text for `dd.err_panel`, so its sentence was never shown. The case was
+first a smoke file of its own, written before the helper landed, and moved
+there when it did.
+
 ## THE SITE CHECK OF 13 DEC 2026: A FIELD NO API SENT, HANDLERS THE CSP GUARD COULD NOT SEE, AND A LOGIN THAT NEEDED EVAL
 
 **EVERY BY PATTERN AND BY SYMBOL ROW READ "(NONE)", AND ITS TEST AGREED WITH
