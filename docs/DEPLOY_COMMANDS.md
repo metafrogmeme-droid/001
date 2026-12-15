@@ -83,7 +83,11 @@ both cases the button stays hidden.
    `python3 -m pip install --require-hashes -r requirements.lock`.
    [Dependencies](#4-dependencies--on-python-311) has the two read-only
    commands that show what that install would change before it runs.
-6. Run `scripts/verify_deploy.sh` in a separate invocation.
+6. Run `scripts/verify_deploy.sh` in a separate invocation, with the web
+   container's `BOT_API_URL`, so it asks the pattern feed through the tunnel
+   the way the website does:
+   `BOT_API_URL="$(sed -n 's/^BOT_API_URL=//p' ~/runeclaw-persist/web.env)" scripts/verify_deploy.sh`.
+   Without it, that probe reports UNKNOWN and the run exits 3.
 7. Once Memeclaw has its own domain, run the Memeclaw checks in
    [Two websites, one web container](#two-websites-one-web-container), also
    as their own commands.
@@ -99,8 +103,27 @@ BOT_API_URL     = PUBLIC_GATEWAY_URL
 Never copy the bot box's `BOT_GATEWAY_URL` into the web container. On the box
 it correctly points to loopback `:8080`; in the web container that points back
 at the web container. Tunnel ingress sends `/gateway/*` to the gateway on
-`:8080`, and `/insight`, `/patterns`, `/lab`, and `/health` to the separate API
-bridge on `:8000`.
+`:8080`, and `/insight`, `/patterns`, `/lab`, `/health` and `/chartpatterns` to
+the separate API bridge on `:8000`. Rules match in order and the first match
+wins. A path no rule names falls through to the catch-all, the gateway, which
+answers a bridge path with a plain-text 404. So every bridge path needs its
+own rule above the catch-all:
+
+```text
+# tunnel ingress, first match wins
+^/gateway/        ->  http://localhost:8080
+^/insight         ->  http://localhost:8000
+^/patterns        ->  http://localhost:8000
+^/lab             ->  http://localhost:8000
+^/health          ->  http://localhost:8000
+^/chartpatterns   ->  http://localhost:8000
+(catch-all)       ->  http://localhost:8080
+```
+
+Without the `^/chartpatterns` rule the Patterns tab cannot load while the
+bridge serves the feed fine on `:8000`: the request reaches the gateway
+instead. The tab then names `BridgeRouteMissing`, and `scripts/verify_deploy.sh`
+fails on its `/chartpatterns/feed` probe.
 
 The final verifier checks both content hashes and `/api/public/status`. A clean
 result requires `bot_gateway=reachable`, `api_bridge=reachable` and

@@ -78,13 +78,22 @@ function close(server) {
 }
 function app() {
   const server = express();
+  // req.ip from X-Forwarded-For when a test sends one: the route's own limit
+  // (60 a minute per IP) would otherwise refuse a table of cases from one IP.
+  server.set('trust proxy', true);
   server.use(express.json({ limit: '1mb' }));
   server.use('/api/chartpatterns', route);
   return server;
 }
-async function hit(server, p, { bearer, method } = {}) {
+let ipSeq = 0;
+function freshIp() {
+  ipSeq += 1;
+  return `10.77.${Math.floor(ipSeq / 250)}.${(ipSeq % 250) + 1}`;
+}
+async function hit(server, p, { bearer, method, ip } = {}) {
   const headers = {};
   if (bearer) headers.authorization = 'Bearer ' + bearer;
+  if (ip) headers['x-forwarded-for'] = ip;
   const res = await fetch(`http://127.0.0.1:${server.address().port}/api/chartpatterns${p}`, { method: method || 'GET', headers });
   const raw = await res.text();
   let body = raw;
@@ -258,7 +267,7 @@ test('a reply that is not 2xx is never BadBridgeResponse: 404 is BridgeRouteMiss
     ];
     for (const [answer, status, error, bridgeStatus] of cases) {
       route.setRelayForTests(async () => answer);
-      const r = await hit(server, '/feed');
+      const r = await hit(server, '/feed', { ip: freshIp() });
       const seen = JSON.stringify(answer);
       assert.equal(r.status, status, seen);
       assert.equal(r.body.state, 'unavailable', seen);
@@ -280,7 +289,7 @@ test('BadBridgeResponse is kept for a 2xx reply whose body is not a feed, and a 
     for (const data of [undefined, null, 'not json', ['an', 'array'], 7]) {
       for (const status of [200, 204]) {
         route.setRelayForTests(async () => ({ status, data }));
-        const r = await hit(server, '/feed');
+        const r = await hit(server, '/feed', { ip: freshIp() });
         assert.equal(r.status, 502, `${status} ${JSON.stringify(data)}`);
         assert.equal(r.body.error, 'BadBridgeResponse', `${status} ${JSON.stringify(data)}`);
         assert.equal(r.body.bridge_status, undefined);
@@ -288,7 +297,7 @@ test('BadBridgeResponse is kept for a 2xx reply whose body is not a feed, and a 
     }
     for (const status of [200, 203]) {
       route.setRelayForTests(async () => ({ status, data: FEED }));
-      const r = await hit(server, '/feed');
+      const r = await hit(server, '/feed', { ip: freshIp() });
       assert.equal(r.status, 200, String(status));
       assert.equal(r.body.state, 'ok');
       assert.equal(r.body.error, undefined);
@@ -318,22 +327,22 @@ test('the real relay keeps the status of a reply it cannot parse: the gateway\'s
   const server = await listen(app());
   try {
     route.setRelayForTests(route.relayTo(base));
-    const missing = await hit(server, '/feed');
+    const missing = await hit(server, '/feed', { ip: freshIp() });
     assert.equal(missing.status, 502);
     assert.equal(missing.body.error, 'BridgeRouteMissing');
     assert.equal(missing.body.bridge_status, 404);
-    const failed = await hit(server, '/scoreboard');
+    const failed = await hit(server, '/scoreboard', { ip: freshIp() });
     assert.equal(failed.status, 500);
     assert.equal(failed.body.error, 'BridgeError');
     assert.equal(failed.body.bridge_status, 500);
 
     route.setRelayForTests(route.relayTo(base + '/text'));
-    const text = await hit(server, '/feed');
+    const text = await hit(server, '/feed', { ip: freshIp() });
     assert.equal(text.status, 502);
     assert.equal(text.body.error, 'BadBridgeResponse');
 
     route.setRelayForTests(route.relayTo(base + '/ok'));
-    const ok = await hit(server, '/feed');
+    const ok = await hit(server, '/feed', { ip: freshIp() });
     assert.equal(ok.status, 200);
     assert.equal(ok.body.state, 'ok');
     assert.equal(ok.body.cards.length, FEED.cards.length);

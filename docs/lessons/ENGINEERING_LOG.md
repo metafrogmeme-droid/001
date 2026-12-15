@@ -32788,3 +32788,45 @@ control reachable by a tap.
 unreachable-gateway arms. Both need a connect that hangs, and a refusal in a
 millisecond is not one. They fail the same way on main there. CI's web job,
 where the address is dropped, passed them.
+
+## THE TUNNEL HAD NO RULE FOR /CHARTPATTERNS, AND ITS 404 READ AS A BAD BODY
+
+Reported on 15 Dec 2026: the Patterns tab showed `BadBridgeResponse`. The
+bridge was serving `/chartpatterns/feed` and `/chartpatterns/scoreboard` fine
+on `:8000`. The Cloudflare tunnel had no ingress rule for `/chartpatterns`, so
+the website's request fell through to the catch-all, the gateway on `:8080`,
+which answers a path it does not serve with a plain-text 404. The rule itself
+is fixed in Cloudflare, outside this repository.
+
+**The page named the wrong thing.** `app/routes/chart_patterns.js` parsed the
+body before it looked at the status. A body that failed `JSON.parse` became
+`{ status: 502, error: 'BadBridgeResponse' }`, and the 404 was thrown away.
+The name sent an admin to the bridge's output, which was fine. The status now
+decides first: a 404 is `BridgeRouteMissing`, any other non-2xx is the class
+the bridge named or else `BridgeError` (with `bridge_status`), and
+`BadBridgeResponse` is kept for a 2xx whose body is not a feed. The page says
+which, in one sentence per code. `app/test/pattern_signals.test.js` drives the
+real relay against a socket that answers as the gateway did, and
+`app/test/pattern_cards.test.js` holds the sentences.
+
+**The deploy verified clean.** `scripts/verify_deploy.sh` asked only
+`$BRIDGE_URL/health`, the box's loopback. That never crosses the tunnel, and
+`/health` has a rule of its own. It now also asks
+`${BOT_API_URL}/chartpatterns/feed`, the address the website uses, and passes
+only on a 200 with a JSON content type. An unset `BOT_API_URL` is UNKNOWN, not
+a pass: the one probe that would have caught this did not run
+(`tests/test_verify_deploy_asks_the_pattern_feed_route.py`).
+
+**The doc named the bridge's paths in a sentence**, and the sentence never
+gained `/chartpatterns`. `docs/DEPLOY_COMMANDS.md` now lists the ingress rules
+in order with the catch-all last, and
+`tests/test_the_ingress_list_routes_the_pattern_feed_to_the_bridge.py` reads
+the pattern router's paths from `bot/api/patterns.py` by AST and resolves each
+through the list.
+
+**A status is the first fact in a reply; a parse failure must not erase it.**
+`app/routes/lab.js`'s relay collapses a non-JSON reply into a 502 the same way.
+It is not changed here.
+
+**A probe on loopback says nothing about the path the website takes.** Ask the
+address the website asks.
