@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "about": "What a web publish ships, and every place a file under app/ builds a path outside app/. Read and checked by app/scripts/publish_manifest.js; app/test/the_publish_manifest_ships_what_the_website_reads.test.js holds both lists to the code. The steps are in docs/DEPLOY_COMMANDS.md, 'What a web publish ships'.",
+  "ships": [
+    {
+      "path": "app/",
+      "why": "The website: the server, its routes and pages, and the copies under app/content that app/scripts/sync_content.js writes."
+    },
+    {
+      "path": "config/signal_sources.json",
+      "why": "The signal-source registry. app/lib/signal_registry.js reads it for the Account panel, a preference, a bot-sync call and a signal event, and the bot reads the same file. Without it every one of those reads is ENOENT."
+    },
+    {
+      "path": "contracts/cover/flags.cjs",
+      "why": "The cover flags' one reader. app/lib/cover_page.js requires it when server.js loads the page gate, so a publish root without it does not start; app/lib/admin_preview.js reads the same two flags through it."
+    }
+  ],
+  "not_shipped": [
+    {
+      "file": "app/lib/boot_log.js",
+      "reads": "logs",
+      "why": "The web boot log goes to WEB_LOG_DIR, else to logs/ beside app/ only when that directory already exists. Absent, the line is on stdout alone. A log is state, never published."
+    },
+    {
+      "file": "app/lib/botcheck.js",
+      "reads": ".",
+      "why": "Anchors a relative BOTCHECK_QUEUE_PATH or DAILY_DUEL_STATE_DIR at the repository root. A directory name, not a file to read."
+    },
+    {
+      "file": "app/lib/botcheck.js",
+      "reads": "bot/botcheck/catalog.json",
+      "why": "The Bot Check catalogue, read behind BOTCHECK_ENABLED (unset is off). A file that cannot be read throws CatalogError; it is not an empty catalogue. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/lib/botcheck.js",
+      "reads": "data/botcheck/review.jsonl",
+      "why": "The review queue this process appends to; BOTCHECK_QUEUE_PATH or DAILY_DUEL_STATE_DIR move it. State a process writes while it runs, in the bot's state directory. It is never published; on a host without it the reader answers absent or unreadable, never zero."
+    },
+    {
+      "file": "app/lib/calibration_curve.js",
+      "reads": "data",
+      "why": "The bot's fitted calibration curve (RUNECLAW_STATE_DIR when set). State a process writes while it runs, in the bot's state directory. It is never published; on a host without it the reader answers absent or unreadable, never zero."
+    },
+    {
+      "file": "app/lib/cgc_reading.js",
+      "reads": "contracts/cgc/chains.json",
+      "why": "The conservation-brake status, read behind CGC_ENABLED (unset is off). A file that cannot be read is an unreadable status, not an empty chain list. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/lib/env_file.js",
+      "reads": ".",
+      "why": "REPO_ROOT, the directory a .env is looked for in, as this module exports it. A directory name, not a file to read."
+    },
+    {
+      "file": "app/lib/env_file.js",
+      "reads": ".env",
+      "why": "Fills process.env from a .env beside app/ for keys not already set; absent fills nothing, which is the ordinary case. A secrets file is never published: the website's settings come from web.env."
+    },
+    {
+      "file": "app/lib/qch_reading.js",
+      "reads": "bot/qch/fixtures/published.json",
+      "why": "The committed custody reading, admin-only behind QCH_ENABLED (unset is off). Absent reads as not_published, not as a zero score. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/lib/quarantine_book.js",
+      "reads": "data",
+      "why": "The quarantine book's default directory (RUNECLAW_STATE_DIR when set). State a process writes while it runs, in the bot's state directory. It is never published; on a host without it the reader answers absent or unreadable, never zero."
+    },
+    {
+      "file": "app/lib/rxb_read.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.rxb.cli` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/lib/scam_or_safe.js",
+      "reads": "data/scam-or-safe",
+      "why": "Scam-or-Safe's own state directory; SCAM_OR_SAFE_STATE_DIR moves it. State a process writes while it runs, in the bot's state directory. It is never published; on a host without it the reader answers absent or unreadable, never zero."
+    },
+    {
+      "file": "app/lib/secrets_vault.js",
+      "reads": "data",
+      "why": "The bot's secrets vault, looked for in its state directory. A secret store is never published; absent, nothing is restored and the settings come from web.env."
+    },
+    {
+      "file": "app/lib/state_dir.js",
+      "reads": ".",
+      "why": "Anchors a relative path setting at the repository root, as the bot does. A directory name, not a file to read. Here the setting is RUNECLAW_STATE_DIR."
+    },
+    {
+      "file": "app/lib/t2c_bridge.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.t2c` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/lib/version.js",
+      "reads": ".",
+      "why": "Asks git in the repository root for the commit, then reads .git plumbing. A publish carries no .git: the commit then comes from BUILD_SHA or build-info.json, or is reported as unknown, and the content fingerprints are hashed from app/ itself."
+    },
+    {
+      "file": "app/lib/version.js",
+      "reads": "build-info.json",
+      "why": "An optional file a build step may write beside app/ or inside it. Nothing in the repository writes it, so there is nothing to ship; absent, the next source of the commit is tried."
+    },
+    {
+      "file": "app/lib/xnav/config.js",
+      "reads": "bot/xnav/placeholders.json",
+      "why": "XNAV's placeholder constants, admin-only behind XNAV_ENABLED (unset is off). A missing file throws PlaceholdersUnreadable; it is not filled with zero. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/lib/xnav/index.js",
+      "reads": "bot/xnav/fixtures/snapshot_sample.json",
+      "why": "XNAV's default ranking snapshot (XNAV_SNAPSHOT_PATH moves it), admin-only behind XNAV_ENABLED (unset is off). Absent reads as not_published, not as an empty ranking. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/routes/claw_firewall.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.drain_firewall` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/claw_guard_orders.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.claw_guard.service` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/claw_watch_heuristics.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.claw_watch_heuristics` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/fvb.js",
+      "reads": "data/fvb_board.json",
+      "why": "The FVB board the bot writes (FVB_BOARD_PATH moves it), behind FVB_ENABLED (unset is off). Absent reads as not_published. State a process writes while it runs, in the bot's state directory. It is never published; on a host without it the reader answers absent or unreadable, never zero."
+    },
+    {
+      "file": "app/routes/grounded_reputation.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.grounded_reputation` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/hashkey_seal.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.hashkey_seal` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/incident_pack.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.incident_pack` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/limit_scanner_shadow.js",
+      "reads": "benchmark/prereg/limit_scanner_forward_summary.json",
+      "why": "The Limit Entry Scanner's forward summary (LIMIT_SCANNER_SHADOW_SUMMARY moves it), behind LIMIT_SCANNER_SHADOW (unset is off). Absent reads as summary_missing. Not shipped while the feature is off."
+    },
+    {
+      "file": "app/routes/panic.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.panic_button` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/quarantine.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.quarantine` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/sig_decoder.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.sigdecoder` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/silent_fee.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.silent_fee` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/routes/srb.js",
+      "reads": ".",
+      "why": "Starts `python3 -m bot.srb.report` with the repository root as its working directory. That needs the bot's checkout and Python environment beside app/, which a web publish does not carry: the manifest ships files the website reads, not a second program."
+    },
+    {
+      "file": "app/scripts/diagnose_boot.js",
+      "reads": "data",
+      "why": "A diagnostic an operator runs by hand: it probes the state-directory candidates the server would try. It reads no file a publish could carry."
+    },
+    {
+      "file": "app/scripts/render_agent_card_tools.js",
+      "reads": "agent_card.json",
+      "why": "A script run from a full checkout to rewrite the repository's agent card from the MCP route's tool list. The web process never runs it."
+    },
+    {
+      "file": "app/scripts/sync_content.js",
+      "reads": ".",
+      "why": "The script that copies repository files into app/content, run from a full checkout before a commit. The web process never runs it; what it copies is shipped as part of app/."
+    }
+  ]
+}

@@ -77,7 +77,10 @@ both cases the button stays hidden.
 4. Restart `runeclaw-bot.service` and `runeclaw-bridge.service` (and
    `runeclaw-duel.service` where installed), each as its own command. Do not
    chain a probe onto a restart; verify afterward.
-5. Publish `app/` using `~/runeclaw-persist/web.env`, not the bot `.env`.
+5. Publish what `app/publish_manifest.json` lists ([What a web publish
+   ships](#what-a-web-publish-ships)): `app/` and the files beside it, each at
+   the same path under the publish root. Use `~/runeclaw-persist/web.env`,
+   not the bot `.env`.
    There is no install step unless a dependency manifest changed. When it
    did, on Python 3.11:
    `python3 -m pip install --require-hashes -r requirements.lock`.
@@ -120,6 +123,68 @@ nothing asked.
 So: fast-forward from the **URL** (`git pull --ff-only <url> main`), then
 `scripts/verify_deploy_source.sh`. If the fast-forward fails, stop and ask.
 Do not reset, and do not move the checkout from a remote-tracking ref.
+
+---
+
+## What a web publish ships
+
+"Publish `app/`" anywhere in this file means: publish every path
+`app/publish_manifest.json` lists. The website reads a few files that sit
+beside `app/` in the repository, and a publish that copies `app/` alone
+leaves them behind. On the live host that was
+`config/signal_sources.json`: every read of the signal registry failed
+(`[signal_prefs] read: Error`) until the file was copied there by hand.
+`contracts/cover/flags.cjs` is required when the server loads, so a new
+publish root without it does not start.
+
+The manifest is the one list. Print it from the checkout being published:
+
+```bash
+node app/scripts/publish_manifest.js --list
+```
+
+As of this commit it prints:
+
+```text
+app/
+config/signal_sources.json
+contracts/cover/flags.cjs
+```
+
+Copy each to the **same relative path** under the publish root, the
+directory that holds `app/` on the web host. `config/signal_sources.json`
+goes to `<publish root>/config/signal_sources.json`, not into `app/`. The
+manifest ships single files beside `app/`, never a folder, a `.env`,
+`web.env`, `data/` or `logs/`; `web.env` is supplied to the publish as
+before and is not copied into the tree.
+
+After the publish, on the web host, from the publish root:
+
+```bash
+node app/scripts/publish_manifest.js --present
+```
+
+| exit | meaning |
+|---|---|
+| 0 | every listed path is there |
+| 1 | a listed path is missing; it is named. **Publish it before restarting.** |
+| 2 | usage error. **Nothing was checked.** |
+| 3 | the manifest or the root could not be read. **Nothing was checked.** |
+
+It checks that each path is present, not that its bytes are current.
+`scripts/verify_deploy.sh` compares the content of `app/`; it does not yet
+cover the files beside it.
+
+`app/publish_manifest.json` also names every other place the website builds
+a path outside `app/` and why that path is not shipped (the bot's state
+directory, a subprocess that needs the bot's checkout, a page behind a flag
+that is off). A new read outside `app/` fails
+`app/test/the_publish_manifest_ships_what_the_website_reads.test.js` until
+it is added to one list or the other:
+
+```bash
+node app/scripts/publish_manifest.js --check
+```
 
 ---
 
@@ -166,7 +231,8 @@ that.
    setting placed
    there survives each deploy. One placed in the bot's `.env` never reaches
    the website.
-4. **Publish `app/` with `web.env`**, exactly as in every deploy.
+4. **Publish `app/` with `web.env`**, exactly as in every deploy (every
+   path in [What a web publish ships](#what-a-web-publish-ships)).
 5. **Run the checks below.** Do not announce the domain until they pass.
 
 **Later, when the operator has deployed the factory** from their own wallet on
