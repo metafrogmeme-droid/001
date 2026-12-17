@@ -78,6 +78,31 @@ def _caller_dd_status(engine, user_id) -> dict:
     return (risk.drawdown_status() or {}) if risk is not None else {}
 
 
+async def _send_journal_debrief(handler: "PortfolioCommands", update: Update,
+                                user_id: str, *, own_account: bool) -> None:
+    """The day's journal debrief after `/daily_report` (`LLM_SUMMARY_HOOKS`,
+    off by default): three explain-only lines, sent to the caller alone.
+
+    WHOSE DAY follows the card above it: the journal's own book for an admin
+    whose card read the operator's (or the paper engine's), and for everyone
+    else the rows that carry their own id. Never the operator's book for a
+    member. The admin read here chooses a book; it is not a gate on the
+    command, which `@guard("journal")` already is, so it lives outside the
+    handler the gate record reads. Off, nothing is read, and a failure costs
+    the card nothing.
+    """
+    try:
+        from bot.core.summary_hooks import hooks_on, journal_debrief_text
+        if hooks_on():
+            debrief = await journal_debrief_text(
+                handler.engine, caller_id=str(user_id),
+                is_operator=handler._is_admin(update) and not own_account)
+            if debrief:
+                await handler._send(update, debrief)
+    except Exception as exc:
+        system_log.debug("journal debrief skipped: %s", type(exc).__name__)
+
+
 def leverage_in_use(rows) -> tuple[Optional[float], int]:
     """The highest leverage among these open positions, and how many could
     not be read. ``(None, 0)`` for no rows, and for a book nobody read.
@@ -1641,23 +1666,10 @@ class PortfolioCommands:
         except Exception:
             pass
 
-        # The day's journal debrief (`LLM_SUMMARY_HOOKS`, off by default):
-        # three explain-only lines, sent to the caller alone, after the public
-        # post so a slow model delays nothing. WHOSE DAY follows the card
-        # above: the journal's own book for an admin whose card read the
-        # operator's (or the paper engine's), and for everyone else the rows
-        # that carry their own id. Never the operator's book for a member.
-        try:
-            from bot.core.summary_hooks import hooks_on, journal_debrief_text
-            if hooks_on():
-                _own_account = _daily_ex is not None and not agent_book
-                _debrief = await journal_debrief_text(
-                    self.engine, caller_id=str(user_id),
-                    is_operator=self._is_admin(update) and not _own_account)
-                if _debrief:
-                    await self._send(update, _debrief)
-        except Exception as exc:
-            system_log.debug("journal debrief skipped: %s", type(exc).__name__)
+        # After the public post, so a slow model delays nothing.
+        await _send_journal_debrief(
+            self, update, user_id,
+            own_account=_daily_ex is not None and not agent_book)
 
     @guard("scan")
     async def _cmd_signals(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

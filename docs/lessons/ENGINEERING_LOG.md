@@ -33062,12 +33062,21 @@ respect, so this adds both: `GET /lab/meta` carries the notice and
 request from the fields it names and would have dropped that one. The
 dashboard does not show the notice or the debrief yet.
 
+**AN IDENTITY READ IN A COMMAND BODY IS RECORDED AS A GATE.** The journal
+debrief first asked `self._is_admin(update)` inside `_cmd_daily_report` to
+choose whose book to read. `tests/command_gates.py` reads that call as an
+`is_admin` gate, and the income map derives who may run a command from it,
+so the record would have said `/daily_report` is admin-gated. None of the
+slice's own suites ran that test; the full gate did. The read now lives in
+`_send_journal_debrief`, outside the handler, and the command's row is
+unchanged. The baseline was not edited.
+
 **THE TYPE RATCHET WAS NOT RE-RUN BEFORE A COMMIT.** The live-context commit
 grew mypy by eight (an integer check that was not a `TypeGuard`); the next
 `rerecord.py --check` said so and the following commit fixed it. Run the
 ratchets after the last edit of each commit, not once per branch.
 
-Mutation: 65 mutants across the four switches. 63 were killed by a test in
+Mutation: 68 mutants across the four switches. 66 were killed by a test in
 the round they were written in. Two survived and each named a missing test:
 with the exemption off, nothing checked that the analyzer still refuses
 before it chooses a provider, and nothing checked that a Lab job that
