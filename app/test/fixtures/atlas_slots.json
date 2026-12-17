@@ -1,0 +1,440 @@
+{
+  "page": "RUNECLAW x ATLAS special web section",
+  "status": "DRAFT for Patrick's review only; not published, not deployed",
+  "suggested_route": "/atlas",
+  "indexing_while_preview": "noindex, nofollow",
+  "design_system": {
+    "site_styles_css": {
+      "bg": "#080a10",
+      "surface": "#10131c",
+      "surface_2": "#171b26",
+      "line": "#2a3142",
+      "accent_rune_blue": "#3fb6ff",
+      "accent_bright": "#8fd9ff",
+      "warn": "#f5a524",
+      "text": "#f3f5f8",
+      "text_2": "#b7c0d0",
+      "text_3": "#96a0b3",
+      "radius": "12px",
+      "radius_lg": "16px",
+      "fonts": "InterVar (UI/headings), ui-monospace (data/eyebrows), Cinzel (wordmark only)"
+    },
+    "visual_assets_base_css": {
+      "bg": "#03070c",
+      "panel": "#08141f",
+      "cyan": "#3fe0f2",
+      "cyan_soft": "#8feefb",
+      "teal": "#2dd4bf",
+      "amber_preview": "#f5c451",
+      "text": "#e9f6fb",
+      "muted": "#8aa6b6",
+      "fonts": "Orbitron (display), Chakra Petch (labels), JetBrains Mono (data), Inter (body)"
+    },
+    "note": "Visuals use the locked dark futuristic signal-card language (cyan). On the site, map cyan accents to the site accent --gold (#3fb6ff) and the amber preview badge to --warn (#f5a524) so the section matches styles.css."
+  },
+  "meta": {
+    "title": {
+      "text": "RUNECLAW × ATLAS: Integration Preview | RUNECLAW",
+      "chars": 48
+    },
+    "description": {
+      "text": "Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 USDT paper sleeve for new traders. Preview only, pending onboarding.",
+      "chars": 149
+    }
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "order": 1,
+      "slots": {
+        "eyebrow_badge": {
+          "text": "INTEGRATION PREVIEW · PENDING ONBOARDING",
+          "chars": 40
+        },
+        "kicker": {
+          "text": "Building for ATLAS · Perps & Spot",
+          "chars": 33
+        },
+        "headline": {
+          "text": "Agents with rules. Traders with practice.",
+          "chars": 41
+        },
+        "subhead": {
+          "text": "ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 USDT virtual balance to learn on first.",
+          "chars": 333
+        },
+        "primary_cta": {
+          "label": "See how it works",
+          "chars": 14,
+          "href": "#architecture"
+        },
+        "secondary_cta": {
+          "label": "Preview status",
+          "chars": 14,
+          "href": "#status"
+        },
+        "micro_note": {
+          "text": "Preview only. ATLAS onboarding, API access and program terms are still pending.",
+          "chars": 79
+        },
+        "hero_visual": {
+          "file": "assets/atlas-hero-banner.png",
+          "source": "src/atlas-hero-banner.html",
+          "width": 1600,
+          "height": 900,
+          "aspect_ratio": "16:9",
+          "alt": "RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 USDT paper sleeve, both pointing to taker volume on ATLAS perps and spot."
+        }
+      }
+    },
+    {
+      "id": "pillars",
+      "order": 2,
+      "eyebrow": {
+        "text": "What we are building",
+        "chars": 20
+      },
+      "headline": {
+        "text": "Two pillars, one goal: more informed taker flow on ATLAS",
+        "chars": 56
+      },
+      "intro": {
+        "text": "One pillar keeps agent orders inside the owner's rules before they reach the venue. The other gives new traders a paper book to learn on before they trade live.",
+        "chars": 160
+      },
+      "layout": "2-column grid on desktop, stacked on mobile",
+      "pillars": [
+        {
+          "id": "pillar_claw_guard",
+          "slots": {
+            "badge": {
+              "text": "PILLAR 01 · AGENTS",
+              "chars": 18
+            },
+            "title": {
+              "text": "Claw Guard: a pre-trade risk gate for agents",
+              "chars": 44
+            },
+            "body": {
+              "text": "Claw Guard sits between an agent and the venue. It checks every order the agent proposes against the owner's rules and answers before anything goes further. The checks are deterministic: the same order and the same rules always give the same answer.",
+              "chars": 249
+            },
+            "bullets": [
+              {
+                "label": "Daily loss caps",
+                "text": "orders that would push past the owner's daily loss limit are blocked.",
+                "chars": 86
+              },
+              {
+                "label": "Leverage and size limits",
+                "text": "caps on leverage, order size and notional, set by the owner.",
+                "chars": 86
+              },
+              {
+                "label": "Fee checks",
+                "text": "an order whose fees would eat the planned edge is flagged before it goes out.",
+                "chars": 89
+              },
+              {
+                "label": "Kill switch",
+                "text": "the owner can stop new orders at any time.",
+                "chars": 55
+              },
+              {
+                "label": "Prompt-injection refusal",
+                "text": "attempts to talk the agent past its rules are refused.",
+                "chars": 80
+              }
+            ],
+            "answer_chips": [
+              "Allowed: within your limits",
+              "Blocked by your rule: …",
+              "Needs your OK: …"
+            ],
+            "keys_line": {
+              "text": "It only answers; it never places orders or holds your exchange or wallet keys.",
+              "chars": 78
+            },
+            "status_line": {
+              "text": "Prototype, testnet. The ATLAS adapter is in planning; there is no ATLAS adapter in production.",
+              "chars": 94
+            }
+          }
+        },
+        {
+          "id": "pillar_paper_sleeve",
+          "slots": {
+            "badge": {
+              "text": "PILLAR 02 · NEW TRADERS",
+              "chars": 23
+            },
+            "title": {
+              "text": "A 10,000 USDT paper sleeve for every new trader",
+              "chars": 47
+            },
+            "body": {
+              "text": "New traders start on the RUNECLAW bot with a 10,000 USDT virtual balance. They learn how perps and spot orders work, test strategies and tune parameters on a paper book, and decide for themselves when they are ready for live venues.",
+              "chars": 232
+            },
+            "bullets": [
+              {
+                "label": "10,000 USDT virtual balance per user",
+                "text": "a paper book, with no real funds involved.",
+                "chars": 80
+              },
+              {
+                "label": "Practice perps and spot workflows",
+                "text": "place, manage and close paper positions before any live venue execution.",
+                "chars": 107
+              },
+              {
+                "label": "Test and tune",
+                "text": "try strategies and adjust parameters, and see how the rules behave.",
+                "chars": 82
+              },
+              {
+                "label": "Graduate on your own terms",
+                "text": "traders who choose to move on can bring that practice to live venues.",
+                "chars": 97
+              }
+            ],
+            "keys_line": {
+              "text": "You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.",
+              "chars": 93
+            },
+            "paper_sleeve_card": {
+              "file": "assets/atlas-paper-sleeve-card.png",
+              "source": "src/atlas-paper-sleeve-card.html",
+              "width": 1200,
+              "height": 900,
+              "aspect_ratio": "4:3",
+              "alt": "Paper-sleeve onboarding card: 10,000 USDT virtual balance per user, four steps from opening the paper sleeve to choosing live venues, and a list of what the trader never hands over."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "order": 3,
+      "slots": {
+        "eyebrow": {
+          "text": "How it fits together",
+          "chars": 20
+        },
+        "headline": {
+          "text": "Two paths to ATLAS taker volume",
+          "chars": 31
+        },
+        "track_agents": {
+          "label": {
+            "text": "Agent proposes → Claw Guard checks → Venue executes",
+            "chars": 51
+          },
+          "steps": [
+            {
+              "text": "An autonomous agent prepares an order within the owner's rules.",
+              "chars": 63
+            },
+            {
+              "text": "The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, fee check, kill switch, and prompt-injection refusal. It answers Allowed, Blocked by your rule, or Needs your OK.",
+              "chars": 210
+            },
+            {
+              "text": "Only orders that pass move on to ATLAS perps and spot. (Preview: this step depends on ATLAS onboarding and is not live.)",
+              "chars": 120
+            }
+          ]
+        },
+        "track_traders": {
+          "label": {
+            "text": "New trader → RUNECLAW paper sleeve → Graduated taker volume",
+            "chars": 59
+          },
+          "steps": [
+            {
+              "text": "Starts on the RUNECLAW bot with a virtual book.",
+              "chars": 47
+            },
+            {
+              "text": "A 10,000 USDT virtual balance per user to learn the flow, test strategies and tune parameters.",
+              "chars": 94
+            },
+            {
+              "text": "Traders who choose to move on to live venues do so with practice behind them.",
+              "chars": 77
+            }
+          ]
+        },
+        "callout": {
+          "text": "Non-custodial. It only answers; it never places orders or holds your exchange or wallet keys. You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.",
+          "chars": 187
+        },
+        "architecture_diagram": {
+          "file": "assets/atlas-architecture-flow.png",
+          "source": "src/atlas-architecture-flow.html",
+          "width": 1600,
+          "height": 900,
+          "aspect_ratio": "16:9",
+          "alt": "Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, fee check, kill switch) to ATLAS perps and spot. Bottom: new trader to RUNECLAW paper sleeve with a 10,000 USDT virtual book to graduated taker volume. Non-custodial callout below."
+        }
+      }
+    },
+    {
+      "id": "taker_volume",
+      "order": 4,
+      "slots": {
+        "eyebrow": {
+          "text": "Why ATLAS",
+          "chars": 9
+        },
+        "headline": {
+          "text": "Built around what ATLAS needs most: taker volume",
+          "chars": 48
+        },
+        "body": {
+          "text": "ATLAS's top priority is taker volume: more traders, more venues and more agents trading on the venue. RUNECLAW's two pillars aim at both sides of that.",
+          "chars": 151
+        },
+        "points": [
+          {
+            "title": "Agents that stay inside their rules",
+            "text": "A pre-trade risk gate gives agent builders and venues a clear, deterministic check on every proposed order, with a plain reason when an order is blocked. That makes it easier for agent operators to let agents trade within limits the owner sets.",
+            "chars": 279
+          },
+          {
+            "title": "New traders who arrive with practice",
+            "text": "A 10,000 USDT paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn the workflows first, then choose whether to trade live.",
+            "chars": 218
+          },
+          {
+            "title": "Non-custodial by design",
+            "text": "Neither pillar takes custody. Claw Guard only answers, and the paper sleeve uses a virtual balance. RUNECLAW does not hold exchange or wallet keys for users.",
+            "chars": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "status",
+      "order": 5,
+      "slots": {
+        "eyebrow": {
+          "text": "Integration status",
+          "chars": 18
+        },
+        "headline": {
+          "text": "Integration Preview · Pending Onboarding",
+          "chars": 40
+        },
+        "intro": {
+          "text": "Here is where things stand. We will update this list only when ATLAS confirms the next steps.",
+          "chars": 93
+        },
+        "checklist": [
+          {
+            "item": "Claw Guard deterministic pre-trade checks (Allowed / Blocked by your rule / Needs your OK)",
+            "side": "RUNECLAW",
+            "status": "Ready (prototype, testnet)"
+          },
+          {
+            "item": "Claw Guard kill switch and signed receipts",
+            "side": "RUNECLAW",
+            "status": "Ready (prototype, testnet)"
+          },
+          {
+            "item": "ATLAS perps order-field map for Claw Guard checks",
+            "side": "RUNECLAW",
+            "status": "Documented (mapping only, no adapter code yet)"
+          },
+          {
+            "item": "Paper sleeve with a 10,000 USDT virtual balance per user",
+            "side": "RUNECLAW",
+            "status": "Ready on the RUNECLAW bot (paper book)"
+          },
+          {
+            "item": "ATLAS API key",
+            "side": "ATLAS",
+            "status": "Pending"
+          },
+          {
+            "item": "IP allowlist",
+            "side": "ATLAS",
+            "status": "Pending"
+          },
+          {
+            "item": "ATLAS integration docs / technical contact",
+            "side": "ATLAS",
+            "status": "Pending"
+          },
+          {
+            "item": "Onboarding and program terms",
+            "side": "ATLAS",
+            "status": "Pending"
+          }
+        ],
+        "caption": {
+          "text": "Building for ATLAS. Nothing on this page is a live integration.",
+          "chars": 63
+        }
+      }
+    },
+    {
+      "id": "closing_cta",
+      "order": 6,
+      "optional": true,
+      "slots": {
+        "headline": {
+          "text": "Want to follow the ATLAS preview?",
+          "chars": 33
+        },
+        "body": {
+          "text": "Questions about Claw Guard or the paper sleeve? Write to us.",
+          "chars": 60
+        },
+        "cta": {
+          "label": "Contact the team",
+          "chars": 16,
+          "href": "mailto:info@humanoid-traders.com"
+        }
+      }
+    },
+    {
+      "id": "footer_disclaimer",
+      "order": 7,
+      "slots": {
+        "disclaimer": {
+          "text": "Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. RUNECLAW is non-custodial: Claw Guard only answers and never places orders or holds your exchange or wallet keys, and the RUNECLAW bot trades on a paper book only and never asks for or holds your exchange keys or wallet. Virtual balances are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.",
+          "chars": 606
+        }
+      }
+    }
+  ],
+  "visual_assets": {
+    "hero_visual": {
+      "file": "assets/atlas-hero-banner.png",
+      "width": 1600,
+      "height": 900,
+      "aspect_ratio": "16:9"
+    },
+    "architecture_diagram": {
+      "file": "assets/atlas-architecture-flow.png",
+      "width": 1600,
+      "height": 900,
+      "aspect_ratio": "16:9"
+    },
+    "paper_sleeve_card": {
+      "file": "assets/atlas-paper-sleeve-card.png",
+      "width": 1200,
+      "height": 900,
+      "aspect_ratio": "4:3"
+    },
+    "mascot": "assets/img/runeclaw_owl_round.webp (copy of app/public/mascot/runeclaw_owl_round.webp)"
+  },
+  "constraints_for_implementation": [
+    "Keep the INTEGRATION PREVIEW · PENDING ONBOARDING badge visible in the hero.",
+    "Do not add dates, timelines, volume figures, partner logos implying endorsement, or any claim of a live ATLAS integration.",
+    "Keep both approved keys lines verbatim.",
+    "Keep the page out of site navigation until Patrick approves."
+  ]
+}

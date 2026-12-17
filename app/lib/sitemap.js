@@ -54,8 +54,10 @@ const STATIC_PATHS = [
   { path: '/roots', changefreq: 'daily', priority: '0.5' },
 ];
 
-// Private / account / API surfaces crawlers should never index.
-const DISALLOW = ['/api/', '/dashboard', '/admin', '/reset', '/verify', '/email-preferences', '/wallet-link', '/t2c', '/rxb', '/tools'];
+// Private / account / API surfaces crawlers should never index. '/atlas' is
+// the ATLAS integration preview: disallowed, and absent from STATIC_PATHS,
+// until the owner approves the page (test/atlas_page.test.js).
+const DISALLOW = ['/api/', '/dashboard', '/admin', '/reset', '/verify', '/email-preferences', '/wallet-link', '/t2c', '/rxb', '/tools', '/atlas'];
 
 function xmlEscape(s) {
   return String(s == null ? '' : s)
