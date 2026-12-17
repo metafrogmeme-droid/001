@@ -9,6 +9,11 @@ a shell. This router exposes it to the web app in a tightly-bounded way:
     POST /lab/run         start ONE backtest job  -> {job_id}
     GET  /lab/status/{id} poll                    -> running | done | error
 
+While `LLM_SUMMARY_HOOKS` is on, a finished run also gets a three-line
+plain-English debrief (`bot.core.summary_hooks`), stored beside its result
+and never written into it. `/lab/meta` then carries the notice of what is
+sent to the model, and a run that sends `"debrief": false` gets none.
+
 Bounded on purpose:
   - one job at a time, process-wide (a backtest saturates a core; a queue of
     them would starve the live engine sharing the host);
@@ -134,6 +139,10 @@ class LabRunRequest(BaseModel):
     # The 4h trend filter a card's run applied (its gate block's `trend_4h`).
     # Strict: a 1 or a "true" is not the switch (lax parsing reads both as on).
     trend_4h: Optional[StrictBool] = None
+    # The run's debrief (`LLM_SUMMARY_HOOKS`). False leaves it out: nothing of
+    # this run is sent to a model. Unset or true is the install's setting.
+    # Strict: an opt-out that is not a boolean is refused, never guessed.
+    debrief: Optional[StrictBool] = None
 
 
 def _datasets() -> dict[str, dict]:
@@ -162,13 +171,23 @@ def _datasets() -> dict[str, dict]:
     return out
 
 
+def _debrief_on() -> bool:
+    """Whether `LLM_SUMMARY_HOOKS` is on, read when asked."""
+    from bot.llm.flags import SUMMARY_HOOKS, flag_on
+    return flag_on(SUMMARY_HOOKS)
+
+
 @lab_router.get("/lab/meta")
 async def lab_meta():
-    return {"datasets": _datasets(),
-            "limits": {"max_symbols": _MAX_SYMBOLS,
-                       "max_scanner_symbols": _MAX_SCANNER_SYMBOLS,
-                       "last_bars": [200, 6000],
-                       "timeout_sec": _TIMEOUT_SEC}}
+    out: dict = {"datasets": _datasets(),
+                 "limits": {"max_symbols": _MAX_SYMBOLS,
+                            "max_scanner_symbols": _MAX_SCANNER_SYMBOLS,
+                            "last_bars": [200, 6000],
+                            "timeout_sec": _TIMEOUT_SEC}}
+    if _debrief_on():
+        from bot.core.summary_hooks import LAB_NOTICE
+        out["debrief"] = {"notice": LAB_NOTICE, "opt_out": {"debrief": False}}
+    return out
 
 
 def _exit_args(req: LabRunRequest) -> tuple[list[str], dict]:
@@ -406,6 +425,9 @@ async def lab_run(req: LabRunRequest):
                    "last_bars": last_bars, "confidence_threshold": confidence,
                    "balance": balance, **gate_params},
     }
+    if req.debrief is False:
+        # Beside the params, not in them: the params are echoed to the caller.
+        _jobs[job_id]["debrief_opt_out"] = True
     _prune_jobs()
     _running_id = job_id
     _last_submit = now
@@ -451,6 +473,31 @@ async def _run_job(job_id: str, cmd: list[str], out_file: Path) -> None:
             pass
         if _running_id == job_id:
             _running_id = None
+    # After the slot is released: a slow model must not hold the Lab's one
+    # job slot, and the result is already there for the poller.
+    await _attach_debrief(job)
+
+
+async def _attach_debrief(job: dict) -> None:
+    """Store a debrief beside a finished run's result (`LLM_SUMMARY_HOOKS`).
+
+    Only for a run that ended ``done`` and did not opt out. The result is
+    read and never written; whatever the model or this hook does, the job
+    stays ``done`` with the result it had.
+    """
+    if job.get("status") != "done" or job.get("debrief_opt_out") or not _debrief_on():
+        return
+    blank = {"lines": [], "model": "", "reason": ""}
+    try:
+        from bot.core import summary_hooks
+        notice = summary_hooks.LAB_NOTICE
+        job["debrief"] = {**blank, "state": summary_hooks.PENDING, "notice": notice}
+        got = await summary_hooks.lab_debrief(job.get("params"), job.get("result"))
+        job["debrief"] = {**got, "notice": notice}
+    except Exception as exc:
+        # CLASS NAME ONLY, as for a crashed job above.
+        job["debrief"] = {**blank, "state": "failed",
+                          "reason": f"the debrief crashed ({type(exc).__name__})"}
 
 
 @lab_router.get("/lab/status/{job_id}")
@@ -463,6 +510,8 @@ async def lab_status(job_id: str):
            "elapsed_sec": round(time.time() - job["started_at"], 1)}
     if job["status"] == "done":
         out["result"] = job.get("result")
+        if "debrief" in job:
+            out["debrief"] = job["debrief"]
     elif job["status"] == "error":
         out["error"] = job.get("error")
         if job.get("log_tail"):

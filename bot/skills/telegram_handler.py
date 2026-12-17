@@ -37,9 +37,9 @@ from bot.core.live_executor import entry_is_estimated, position_size_basis
 from bot.core.signal_confidence import SCORE_MEANING, displayed_confidence
 from bot.core.venues import venue_lineup_sentence
 from bot.core.cost import (
-    CHAT_OWN_BOUND, CHAT_SHARE_BOUND, PUBLIC_SHARE_BOUND, USER_SHARE_BOUND,
-    chat_budget_bound, chat_cap_usd, chat_spend_usd, public_chat_budget_bound,
-    user_chat_budget_bound,
+    CHAT_OWN_BOUND, CHAT_SHARE_BOUND, PUBLIC_SHARE_BOUND, SCOPE_CHAT,
+    SCOPE_PUBLIC, SCOPE_USER, USER_SHARE_BOUND, budget_bound_for, chat_cap_usd,
+    chat_spend_usd,
 )
 from bot.core.limit_input import (consume_pending, limit_expired_text,
                                   read_pending, typed_limit_outside_levels)
@@ -956,8 +956,8 @@ from bot.nlp.skill_memory import (button_reply_memory, button_turn_text,
                                   skill_failure_memory, skill_result_memory,
                                   skill_unavailable_memory)
 from bot.llm.provider import (BYOK, LLMConfig, LLMProvider, LLMTier, PROVIDER_CATALOG,
-                              create_llm_client, fallback_chain, llm_complete,
-                              llm_complete_with_tools, resolve_tier_config)
+                              chat_haiku_fallback, create_llm_client, fallback_chain,
+                              llm_complete, llm_complete_with_tools, resolve_tier_config)
 
 from bot.skills.skill_registry import SkillRegistry, build_default_registry
 from bot.skills.user_middleware import cmd_link as _cmd_link, cmd_unlink as _cmd_unlink, cmd_me as _cmd_me, cmd_sync as _cmd_sync
@@ -2881,8 +2881,15 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                         reply_mode: str = "",
                         on_event=None,
                         ask_text: str = "",
-                        coach_context: str = ""):
+                        coach_context: str = "",
+                        guard_receipt=None):
         """Send a free-text question to the LLM with multi-turn context.
+
+        ``guard_receipt`` — optional — is the CALLER'S OWN Claw Guard receipt
+        (a mapping with kind, verdict, codes, seq, hash), handed in by a
+        surface that holds it. It is read only while `LLM_CHAT_LIVE_CONTEXT`
+        is on, never for a public turn, and only its allowlisted fields reach
+        the prompt (`bot/skills/chat_live_context.py`).
 
         ``on_event(dict)`` — optional, sync or async — receives the turn as it
         happens: ``{"type": "attempt", "n", "provider", "model"}`` before each
@@ -3063,6 +3070,24 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 "search or reproduce paywalled or credential-gated content. If "
                 "the question doesn't need fresh data, just answer directly.")
 
+        # LIVE CONTEXT (`LLM_CHAT_LIVE_CONTEXT`, off by default, and then this
+        # appends nothing): a bounded read-only snapshot of the v2.1 board, so
+        # the model describes the board it is shown instead of one it
+        # imagines. The public preview gets the market rows alone; the
+        # operator's ROE ladder and the caller's own Claw Guard receipt are
+        # never read for it. A builder that raises appends nothing: the turn
+        # answers without the block rather than not at all.
+        if not _coach:
+            try:
+                from bot.skills.chat_live_context import live_context_block
+                system_prompt += live_context_block(
+                    self.engine, now_ms=int(time.time() * 1000), public=public,
+                    operator=is_admin and not public,
+                    guard_receipt=None if public else guard_receipt)
+            except Exception as _lc_exc:
+                system_log.warning("chat live context skipped: %s",
+                                   type(_lc_exc).__name__)
+
         # i18n: instruct the model to answer in the user's language. The UI
         # dictionary carries the fourteen web languages; the LLM localizes
         # freeform replies into any of thirty-four named ones — so a Swahili
@@ -3134,6 +3159,18 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         chat_cfg = resolve_tier_config(LLMTier.CHAT, active_cfg, is_admin=is_admin)
         if chat_cfg.is_configured():
             configs_to_try.append(("chat_tier", chat_cfg))
+
+        # 1b. `LLM_CHAT_FALLBACK_HAIKU` (off by default): a chat tier that is
+        # not Anthropic falls back FIRST to Claude Haiku 5.5, the model
+        # members chat on by default, ahead of the chain below. None with the
+        # switch off, and for a caller `anthropic_route_allowed` would refuse
+        # (`chat_haiku_fallback`). It is an ordinary candidate from here on:
+        # the breaker and the dollar gates below treat it like any paid step,
+        # and the chain's own Anthropic step is skipped as already present.
+        _haiku_cfg = chat_haiku_fallback(chat_cfg, active_cfg, is_admin=is_admin)
+        if _haiku_cfg is not None and not any(
+                c.provider == LLMProvider.ANTHROPIC for _, c in configs_to_try):
+            configs_to_try.append(("fallback", _haiku_cfg))
 
         # 2. Fallback providers from env (Gemini, Alibaba, and — admin only —
         # Anthropic). The chain itself lives beside the model catalogue in
@@ -3232,6 +3269,15 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # who are not signed in can never spend the part signed-in chat
         # answers from. Its refusal names the preview's limit, because that
         # is the bound reached: the bot's budget is not what ran out.
+        #
+        # WHICH PROVIDER ANSWERS DECIDES WHICH BOUNDS APPLY, so each candidate
+        # is asked (`budget_bound_for`, the reading the analyzer and the fold
+        # use). With `LLM_BUDGET_EXEMPT_SELF_HOSTED` off every candidate gets
+        # the same word and the turn is refused here, as it always was. With
+        # it on, a self-hosted candidate is not held to the dollar bounds: the
+        # turn is refused only when the bound stops EVERY candidate, and the
+        # loop below skips the ones it does stop.
+        _cand_bounds = [""] * len(configs_to_try)
         if hasattr(self.engine, 'cost'):
             snap = self.engine.cost.snapshot()
             _chat_cap = chat_cap_usd(CONFIG.llm)
@@ -3240,9 +3286,12 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             # user's slice of chat (`user_chat_budget_bound`), so one person
             # asking all day cannot spend the share everyone else answers from.
             _held = bool(user_id) and not is_admin and not public
-            _bound = (public_chat_budget_bound(snap, CONFIG.llm) if public
-                      else user_chat_budget_bound(snap, CONFIG.llm, str(user_id))
-                      if _held else chat_budget_bound(snap, CONFIG.llm))
+            _scope = SCOPE_PUBLIC if public else SCOPE_USER if _held else SCOPE_CHAT
+            _cand_bounds = [
+                budget_bound_for(snap, CONFIG.llm, c.provider, scope=_scope,
+                                 user=str(user_id))
+                for _, c in configs_to_try]
+            _bound = _cand_bounds[0] if all(_cand_bounds) else ""
             if _bound:
                 audit(system_log,
                       f"Chat LLM budget exhausted: {_bound} (calls={snap.llm_calls}, "
@@ -3340,8 +3389,17 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # with paused endpoints skipped, "fewer tried than listed" no longer
         # means the time ran out.
         _stopped_early = False
+        # Candidates a dollar bound refuses while another is not held to it
+        # (the self-hosted model under `LLM_BUDGET_EXEMPT_SELF_HOSTED`). They
+        # are not asked: the day has no dollars left for them.
+        _over_budget = 0
+        _over_bound = ""
         last_error = ""
-        for source, cfg in configs_to_try:
+        for (source, cfg), _cand_bound in zip(configs_to_try, _cand_bounds):
+            if _cand_bound:
+                _over_budget += 1
+                _over_bound = _cand_bound
+                continue
             _left = _deadline - time.monotonic()
             if _left < CHAT_MIN_ATTEMPT_SEC:
                 _stopped_early = True
@@ -3610,7 +3668,18 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 "timeout on my side, not an answer, and nothing was analyzed. "
                 "Try again in a moment.") + _what_works,
                 None, return_meta)
-        if not _tried and _paused:
+        if _over_budget:
+            # The operator's record of why no paid candidate stood in. The
+            # reply below stays the outage's: the model that may answer is
+            # the one that just failed or is paused, and it may be back in a
+            # minute, which "try again tomorrow" would deny.
+            audit(system_log,
+                  f"Chat skipped {_over_budget} candidate"
+                  f"{'s' if _over_budget != 1 else ''} the budget refuses: "
+                  f"{_over_bound} reached",
+                  action="chat_llm_budget", result="PAID_SKIPPED",
+                  data={"skipped": _over_budget, "bound": _over_bound})
+        if not _tried and _paused and not _over_budget:
             # NOBODY WAS ASKED, and not for want of time: every candidate
             # failed recently and is paused. "Temporarily unavailable, try
             # again in a minute" would be a guess; the pause says when the
@@ -3938,7 +4007,6 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         if not pending:
             return False
         from bot.llm.endpoint_health import LLM_HEALTH
-        _gate = None
         try:
             env_config = LLMConfig(
                 provider=LLMProvider(CONFIG.llm.provider) if CONFIG.llm.provider
@@ -3948,94 +4016,119 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 base_url=CONFIG.llm.base_url,
                 timeout_seconds=CONFIG.llm.timeout_seconds,
             )
-            cfg = resolve_tier_config(LLMTier.CHAT, BYOK.get_active_config(env_config),
-                                      is_admin=is_admin)
-            # The reply's own tier, so the reply's breaker: a paused tier is
-            # not asked from here either, and the turns wait on the queue.
-            _gate = LLM_HEALTH.gate_for(cfg) if cfg.is_configured() else None
-            client = (create_llm_client(cfg)
-                      if _gate is not None and _gate.allowed else None)
-            if _gate is None or client is None:
-                store.push_back_pending(user_id, pending)
-                return False
-            # The same bound the reply reads. A fold is a chat call, so a day
-            # whose chat share is spent folds nothing; the turns go back on the
-            # bounded queue for tomorrow rather than being spent past the cap.
-            # It is this user's conversation, booked to them, so a user whose
-            # own slice is spent folds nothing either.
+            _active = BYOK.get_active_config(env_config)
+            cfg = resolve_tier_config(LLMTier.CHAT, _active, is_admin=is_admin)
+            # The reply's own order, so the reply's breaker and bounds: the
+            # chat tier, then (`LLM_CHAT_FALLBACK_HAIKU`, off by default) the
+            # Haiku fallback the reply would take. With the switch off this
+            # is the tier alone, as it was.
+            _candidates = [cfg] if cfg.is_configured() else []
+            _haiku_cfg = chat_haiku_fallback(cfg, _active, is_admin=is_admin)
+            if _haiku_cfg is not None:
+                _candidates.append(_haiku_cfg)
             _cost = getattr(getattr(self, "engine", None), "cost", None)
-            if _cost is not None:
-                _snap = _cost.snapshot()
-                _bound = (chat_budget_bound(_snap, CONFIG.llm) if is_admin
-                          else user_chat_budget_bound(_snap, CONFIG.llm, str(user_id)))
-                if _bound:
-                    store.push_back_pending(user_id, pending)
-                    audit(system_log,
-                          f"Conversation summary deferred: {_bound} reached",
-                          action="chat_summary", result="BUDGET")
-                    return False
-            ctx = store.get_context(user_id)
-            prior = (getattr(ctx, "summary", "") or "").strip()
-            # Each turn with the date it was said (`to_summary_turn`), so the
-            # note can date a fact instead of asserting it forever.
-            turns = "\n".join(
-                f"{m.get('role', '?')} ({m.get('at') or 'time not on record'}): "
-                f"{_sanitize_chat_input(str(m.get('content', '')))[:400]}"
-                for m in pending if m.get("content"))
-            user_prompt = ((f"Existing note:\n{prior}\n\n" if prior else
-                            "Existing note: (none)\n\n")
-                           + f"Older turns to fold in:\n{turns}")
-            _usage: dict = {}
-            note = await llm_complete(client, cfg, self._SUMMARY_SYSTEM_PROMPT,
-                                      user_prompt, usage_out=_usage)
-            _gate.answered()
-            # Booked as chat, the way the reply is: the measured pair when the
-            # response carried one, an estimate labelled by the same rule when
-            # not. A fold that was never booked let chat spend past its share
-            # unseen by /costs and by the bound above.
-            # Each half the response did not report is estimated on its own
-            # (~4 chars/token), never booked as zero.
-            if _cost is not None:
-                _in, _out = _usage.get("in"), _usage.get("out")
-                _pt = (_in if isinstance(_in, int) and not isinstance(_in, bool)
-                       else max(1, (len(self._SUMMARY_SYSTEM_PROMPT)
-                                    + len(user_prompt)) // 4))
-                _ct = (_out if isinstance(_out, int) and not isinstance(_out, bool)
-                       else len(note or "") // 4)
-                _cost.record_llm(model=cfg.model, prompt_tokens=_pt,
-                                 completion_tokens=_ct, category="chat",
-                                 user=str(user_id), **cache_kwargs(_usage))
-            note = (note or "").strip()
-            # The note is the model's own text, and the turns it folds hold
-            # `[skill] result:` blocks — the one shape `strip_fabricated_tool_
-            # results` exists for, copied into a note that is then injected
-            # on every later turn as fact. Cut at the first such block; a
-            # note that was nothing else is not written at all.
-            from bot.nlp.fabricated_tool_calls import find_fabricated_marker
-            cut = find_fabricated_marker(note)
-            if cut is not None:
-                note = note[:cut].rstrip()
-                audit(system_log, "Conversation summary carried a tool-result "
-                      "block; truncated at it",
-                      action="chat_summary", result="TRUNCATED",
-                      data={"kept_chars": len(note)})
-            if not note:
-                store.push_back_pending(user_id, pending)
-                return False
-            store.set_summary(user_id, note)
-            audit(system_log, "Conversation summary updated",
-                  action="chat_summary", result="OK",
-                  data={"turns": len(pending), "chars": len(note)})
-            return True
+            _deferred = ""
+            user_prompt = None
+            for cfg in _candidates:
+                # A paused endpoint is not asked from here either, and the
+                # turns wait on the queue.
+                _gate = LLM_HEALTH.gate_for(cfg)
+                try:
+                    client = create_llm_client(cfg) if _gate.allowed else None
+                    if client is None:
+                        continue
+                    # The same bound the reply reads (`budget_bound_for`). A
+                    # fold is a chat call, so a day whose chat share is spent
+                    # folds nothing on a paid model; the turns go back on the
+                    # bounded queue for tomorrow rather than being spent past
+                    # the cap. It is this user's conversation, booked to
+                    # them, so a user whose own slice is spent folds nothing
+                    # either.
+                    if _cost is not None:
+                        _bound = budget_bound_for(
+                            _cost.snapshot(), CONFIG.llm, cfg.provider,
+                            scope=SCOPE_CHAT if is_admin else SCOPE_USER,
+                            user=str(user_id))
+                        if _bound:
+                            _deferred = _bound
+                            continue
+                    if user_prompt is None:
+                        ctx = store.get_context(user_id)
+                        prior = (getattr(ctx, "summary", "") or "").strip()
+                        # Each turn with the date it was said
+                        # (`to_summary_turn`), so the note can date a fact
+                        # instead of asserting it forever.
+                        turns = "\n".join(
+                            f"{m.get('role', '?')} "
+                            f"({m.get('at') or 'time not on record'}): "
+                            f"{_sanitize_chat_input(str(m.get('content', '')))[:400]}"
+                            for m in pending if m.get("content"))
+                        user_prompt = ((f"Existing note:\n{prior}\n\n" if prior else
+                                        "Existing note: (none)\n\n")
+                                       + f"Older turns to fold in:\n{turns}")
+                    _usage: dict = {}
+                    note = await llm_complete(client, cfg, self._SUMMARY_SYSTEM_PROMPT,
+                                              user_prompt, usage_out=_usage)
+                    _gate.answered()
+                    # Booked as chat, the way the reply is: the measured pair
+                    # when the response carried one, an estimate labelled by
+                    # the same rule when not. A fold that was never booked let
+                    # chat spend past its share unseen by /costs and by the
+                    # bound above. Each half the response did not report is
+                    # estimated on its own (~4 chars/token), never booked as
+                    # zero.
+                    if _cost is not None:
+                        _in, _out = _usage.get("in"), _usage.get("out")
+                        _pt = (_in if isinstance(_in, int) and not isinstance(_in, bool)
+                               else max(1, (len(self._SUMMARY_SYSTEM_PROMPT)
+                                            + len(user_prompt)) // 4))
+                        _ct = (_out if isinstance(_out, int) and not isinstance(_out, bool)
+                               else len(note or "") // 4)
+                        _cost.record_llm(model=cfg.model, prompt_tokens=_pt,
+                                         completion_tokens=_ct, category="chat",
+                                         user=str(user_id), **cache_kwargs(_usage))
+                    note = (note or "").strip()
+                    # The note is the model's own text, and the turns it folds
+                    # hold `[skill] result:` blocks — the one shape
+                    # `strip_fabricated_tool_results` exists for, copied into
+                    # a note that is then injected on every later turn as
+                    # fact. Cut at the first such block; a note that was
+                    # nothing else is not written at all.
+                    from bot.nlp.fabricated_tool_calls import find_fabricated_marker
+                    cut = find_fabricated_marker(note)
+                    if cut is not None:
+                        note = note[:cut].rstrip()
+                        audit(system_log, "Conversation summary carried a tool-result "
+                              "block; truncated at it",
+                              action="chat_summary", result="TRUNCATED",
+                              data={"kept_chars": len(note)})
+                    if not note:
+                        store.push_back_pending(user_id, pending)
+                        return False
+                    store.set_summary(user_id, note)
+                    audit(system_log, "Conversation summary updated",
+                          action="chat_summary", result="OK",
+                          data={"turns": len(pending), "chars": len(note)})
+                    return True
+                except Exception as exc:
+                    # Judged only when the endpoint raised it. The next
+                    # candidate, if the switch offers one, is asked.
+                    _gate.failed(exc)
+                    system_log.debug("conversation summary skipped: %s", exc)
+                finally:
+                    _gate.release()
+            # Nobody wrote a note: no model configured, the endpoint paused or
+            # failing, or a bound reached. The turns wait.
+            store.push_back_pending(user_id, pending)
+            if _deferred:
+                audit(system_log,
+                      f"Conversation summary deferred: {_deferred} reached",
+                      action="chat_summary", result="BUDGET")
+            return False
         except Exception as exc:
-            if _gate is not None:
-                _gate.failed(exc)
             store.push_back_pending(user_id, pending)
             system_log.debug("conversation summary skipped: %s", exc)
             return False
-        finally:
-            if _gate is not None:
-                _gate.release()
 
     def _note_chat_llm_failure(self, reason: object = "") -> None:
         """Tell the brain-health signal that a chat call failed.

@@ -28,6 +28,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from bot.llm.flags import BUDGET_EXEMPT_SELF_HOSTED, flag_on
 from bot.llm.usage import cache_token_count
 from bot.utils.atomic_write import atomic_write_json
 from bot.utils.json_store import READ, UNREADABLE, read_json_store
@@ -190,13 +191,33 @@ def llm_call_cost(price: dict[str, float], prompt_tokens: int, completion_tokens
             + (cache_write_tokens / 1_000_000) * in_price * CACHE_WRITE_MULTIPLIER)
 
 
-def resolve_llm_price(model: str) -> tuple[Optional[dict], bool]:
+#: Providers that are this install's own model servers: a call to one costs
+#: no dollars. The same two that run without a key (`_KEYLESS_PROVIDERS` in
+#: bot/llm/provider.py; a test holds the two lists equal).
+SELF_HOSTED_PROVIDERS = frozenset({"runeclaw", "ollama"})
+
+#: The self-hosted RUNECLAW model ids, by prefix, and their price. Read only
+#: while `LLM_BUDGET_EXEMPT_SELF_HOSTED` is on: with it off these ids match
+#: nothing and book UNPRICED, as they always did. Under the switch the cost
+#: card must not say "cost unknown" about a call that is known to be free.
+SELF_HOSTED_MODEL_PREFIXES = ("runeclaw", "pbdes2022/humanoid-traders",
+                              "humanoid-traders")
+SELF_HOSTED_PRICE: dict[str, float] = {"in": 0.0, "out": 0.0}
+
+
+def resolve_llm_price(model: str, env=None) -> tuple[Optional[dict], bool]:
     """Price for a model id: (price, exact). Exact table first, then the
-    family-prefix fallback; (None, False) when nothing matches."""
+    family-prefix fallback; (None, False) when nothing matches.
+
+    ``env`` is the mapping the self-hosted switch is read from (the process
+    environment when none is given)."""
     price = LLM_PRICING.get(model)
     if price is not None:
         return price, True
     m = (model or "").lower()
+    if (m.startswith(SELF_HOSTED_MODEL_PREFIXES)
+            and flag_on(BUDGET_EXEMPT_SELF_HOSTED, env)):
+        return SELF_HOSTED_PRICE, False
     for prefix, fam_price in LLM_PRICING_FAMILIES:
         if m.startswith(prefix):
             return fam_price, False
@@ -429,8 +450,11 @@ def budget_reading(snap: CostSummary, llm_cfg) -> dict:
     }
 
 
-def chat_budget_bound(snap: CostSummary, llm_cfg) -> str:
+def chat_budget_bound(snap: CostSummary, llm_cfg, *, dollars: bool = True) -> str:
     """Which daily bound chat has reached, or "" when none.
+
+    ``dollars=False`` asks about the call limit alone: the question for a
+    call that costs nothing (`budget_bound_for`).
 
     One reading for every chat model call: the reply in `_llm_chat` and the
     rolling-note fold in `_summarize_if_due`, which used to call the chat
@@ -446,6 +470,8 @@ def chat_budget_bound(snap: CostSummary, llm_cfg) -> str:
     """
     if chat_call_count(snap) >= llm_cfg.daily_call_limit:
         return "daily call limit"
+    if not dollars:
+        return ""
     if snap.llm_cost_usd >= llm_cfg.daily_budget_usd:
         return "daily dollar budget"
     if chat_spend_usd(snap) >= chat_cap_usd(llm_cfg):
@@ -500,7 +526,8 @@ def public_chat_call_count(snap: CostSummary) -> int:
     return chat_call_count(snap)
 
 
-def public_chat_budget_bound(snap: CostSummary, llm_cfg) -> str:
+def public_chat_budget_bound(snap: CostSummary, llm_cfg, *,
+                             dollars: bool = True) -> str:
     """Which bound an ANONYMOUS website turn has reached, or "" when none.
 
     The preview spends from chat's budget, so whatever stops chat stops it
@@ -510,14 +537,17 @@ def public_chat_budget_bound(snap: CostSummary, llm_cfg) -> str:
     spent chat's share and every signed-in user was refused for the day;
     with it, anonymous traffic can spend at most that fraction, and the rest
     is signed-in chat's. A share of 0 turns the model off for the preview.
+
+    ``dollars=False`` leaves out the dollar comparisons and keeps both call
+    limits, so a share of 0 still turns the model off.
     """
-    bound = chat_budget_bound(snap, llm_cfg)
+    bound = chat_budget_bound(snap, llm_cfg, dollars=dollars)
     if bound:
         return bound
     share = float(llm_cfg.public_chat_budget_share)
     if public_chat_call_count(snap) >= llm_cfg.daily_call_limit * share:
         return PUBLIC_SHARE_BOUND
-    if public_chat_spend_usd(snap) >= chat_cap_usd(llm_cfg) * share:
+    if dollars and public_chat_spend_usd(snap) >= chat_cap_usd(llm_cfg) * share:
         return PUBLIC_SHARE_BOUND
     return ""
 
@@ -570,7 +600,8 @@ def user_chat_cap_usd(llm_cfg) -> float:
     return chat_cap_usd(llm_cfg) * float(llm_cfg.user_chat_budget_share)
 
 
-def user_chat_budget_bound(snap: CostSummary, llm_cfg, user: str) -> str:
+def user_chat_budget_bound(snap: CostSummary, llm_cfg, user: str, *,
+                           dollars: bool = True) -> str:
     """Which bound a SIGNED-IN user's chat turn has reached, or "" when none.
 
     Whatever stops chat stops the user first (`chat_budget_bound`, the same
@@ -579,16 +610,82 @@ def user_chat_budget_bound(snap: CostSummary, llm_cfg, user: str) -> str:
     the share every other signed-in user answers from. Admins are not asked
     this (the caller decides who is one); the anonymous preview has its own
     slice (`public_chat_budget_bound`).
+
+    ``dollars=False`` leaves out the dollar comparisons and keeps both call
+    limits.
     """
-    bound = chat_budget_bound(snap, llm_cfg)
+    bound = chat_budget_bound(snap, llm_cfg, dollars=dollars)
     if bound:
         return bound
     share = float(llm_cfg.user_chat_budget_share)
     if user_chat_call_count(snap, user) >= llm_cfg.daily_call_limit * share:
         return USER_SHARE_BOUND
-    if user_chat_spend_usd(snap, user) >= user_chat_cap_usd(llm_cfg):
+    if dollars and user_chat_spend_usd(snap, user) >= user_chat_cap_usd(llm_cfg):
         return USER_SHARE_BOUND
     return ""
+
+
+#: What `budget_bound_for` answers for a trade analysis that is over on
+#: dollars. The analyzer's CALL limit is its own counter, asked before this.
+THESIS_DOLLAR_BOUND = "analysis's dollar budget"
+
+#: Who is asking `budget_bound_for`: an admin's (or an unattributed) chat
+#: turn, an anonymous website turn, a signed-in member's turn, or a trade
+#: analysis.
+SCOPE_CHAT = "chat"
+SCOPE_PUBLIC = "public"
+SCOPE_USER = "user"
+SCOPE_THESIS = "thesis"
+
+
+def dollar_gates_bind(provider, env=None) -> bool:
+    """Whether a call to ``provider`` is held to the DOLLAR gates.
+
+    False only for a self-hosted provider while
+    `LLM_BUDGET_EXEMPT_SELF_HOSTED` is on. A provider nobody named is held:
+    absent is not self-hosted. ``provider`` is an `LLMProvider` or its name.
+    """
+    name = str(getattr(provider, "value", provider) or "").strip().lower()
+    if name not in SELF_HOSTED_PROVIDERS:
+        return True
+    return not flag_on(BUDGET_EXEMPT_SELF_HOSTED, env)
+
+
+def self_hosted_exemption_on(env=None) -> bool:
+    """Whether `LLM_BUDGET_EXEMPT_SELF_HOSTED` is on at all. For a caller
+    that reaches a dollar gate before it knows its provider and must decide
+    whether to wait for one (`Analyzer._llm_thesis`)."""
+    return flag_on(BUDGET_EXEMPT_SELF_HOSTED, env)
+
+
+def budget_bound_for(snap: CostSummary, llm_cfg, provider, *, scope: str,
+                     user: str = "", env=None) -> str:
+    """Which daily bound a call to ``provider`` has reached, or "" when none.
+
+    THE ONE READING FOR A CALL WHOSE PROVIDER IS KNOWN, asked by the trade
+    analysis, the chat reply and the rolling-note fold. The dollar gates used
+    to run before anyone knew which provider would answer, so a day's paid
+    spend refused the self-hosted model too, which costs nothing per call
+    (17 Dec 2026: analysis on rules and chat refused from 03:01Z, with the
+    tiers pointed at `runeclaw`).
+
+    With `LLM_BUDGET_EXEMPT_SELF_HOSTED` on, a self-hosted provider skips
+    every dollar comparison: the combined daily budget, chat's share or own
+    cap, the public preview's share, one user's share, the thesis cap. The
+    CALL limits bind every provider. With the switch off this is the bound
+    each caller read before, word for word.
+    """
+    dollars = dollar_gates_bind(provider, env)
+    if scope == SCOPE_THESIS:
+        return (THESIS_DOLLAR_BOUND
+                if dollars and thesis_dollar_exhausted(snap, llm_cfg) else "")
+    if scope == SCOPE_PUBLIC:
+        return public_chat_budget_bound(snap, llm_cfg, dollars=dollars)
+    if scope == SCOPE_USER:
+        return user_chat_budget_bound(snap, llm_cfg, str(user), dollars=dollars)
+    if scope == SCOPE_CHAT:
+        return chat_budget_bound(snap, llm_cfg, dollars=dollars)
+    raise ValueError(f"unknown budget scope: {scope!r}")
 
 
 #: The file the bot's ledger is kept in, under its data directory.
