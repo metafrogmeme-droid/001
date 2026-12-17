@@ -822,7 +822,7 @@ class TestTheMemoryFoldWaitsForAPausedTier:
         must hand the probe back, or every caller waits out the stale limit."""
         eh.LLM_HEALTH.gate_for(CHAT_TIER).failed(usage_limit())
         clock.advance(600.0)
-        monkeypatch.setattr(th_mod, "user_chat_budget_bound", lambda *a, **kw: "cap")
+        monkeypatch.setattr(th_mod, "budget_bound_for", lambda *a, **kw: "cap")
         stub = SimpleNamespace(conversations=_pruned_store(),
                                _SUMMARY_SYSTEM_PROMPT=H._SUMMARY_SYSTEM_PROMPT,
                                engine=SimpleNamespace(cost=CostTracker()))

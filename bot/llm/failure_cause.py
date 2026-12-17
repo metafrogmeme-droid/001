@@ -184,6 +184,10 @@ NO_CLIENT = "no_client"            # not asked: the client would not build
 SKIPPED_PRIMARY = "skipped_primary"  # not re-asked: it is the one that just failed
 PAUSED = "paused"                  # not asked: it failed recently and is paused
                                    # (`bot/llm/endpoint_health.py`)
+OVER_BUDGET = "over_budget"        # not asked: it costs dollars and the day's
+                                   # dollar budget is spent, while the primary
+                                   # was a self-hosted model the budget does
+                                   # not hold (`budget_bound_for`, cost.py)
 
 #: Which outcomes mean the provider was actually contacted. `SKIPPED_PRIMARY`
 #: is deliberately NOT here and is not `not_asked` either — it is the provider
@@ -213,6 +217,7 @@ def attempt_summary(walk: Optional[list]) -> dict:
     not_contacted = 0
     primary = 0
     paused = 0
+    over_budget = 0
     unclassified = 0
     for step in walk:
         if not isinstance(step, dict):
@@ -227,6 +232,8 @@ def attempt_summary(walk: Optional[list]) -> dict:
             primary += 1
         elif outcome == PAUSED:
             paused += 1
+        elif outcome == OVER_BUDGET:
+            over_budget += 1
         else:
             unclassified += 1
     return {
@@ -236,6 +243,9 @@ def attempt_summary(walk: Optional[list]) -> dict:
         "not_contacted": not_contacted,
         "skipped_primary": primary,
         "paused": paused,
+        # Its own count, like `paused`: not asked, so not an attempt; keyed
+        # and working, so "no usable key" would be false of it.
+        "over_budget": over_budget,
         "unclassified": unclassified,
         # ONE NUMBER FOR "was anybody asked", because two readers need it and
         # `contacted + skipped_primary` computed twice is two answers waiting
@@ -276,6 +286,10 @@ def chain_coverage_sentence(walk: Optional[list], streak: int,
     not_contacted = summary["not_contacted"]
     asked = summary["asked"]
     paused = summary.get("paused", 0)
+    if summary.get("over_budget", 0):
+        # A provider the day's dollar budget refuses was not asked either, and
+        # for a third reason: it is keyed and it is not failing.
+        return _coverage_with_budget(summary, tail)
     if paused:
         # A paused provider was not asked, and it is not keyless either: it
         # failed recently (`bot/llm/endpoint_health.py`) and waits out its
@@ -335,3 +349,32 @@ def _coverage_with_paused(asked: int, paused: int, not_contacted: int,
                 f" The other {not_contacted} have no usable key and were "
                 "never contacted.")
     return out
+
+
+def _coverage_with_budget(summary: dict, tail: str) -> str:
+    """`chain_coverage_sentence` for a walk with at least one step the day's
+    dollar budget refused. Each reason a provider went unasked is named with
+    its own count, so the operator is not sent to set a key that is set."""
+    asked = summary["asked"]
+    paused = summary.get("paused", 0)
+    keyless = summary["not_contacted"]
+    over = summary["over_budget"]
+    held = [("1 costs dollars the day's budget no longer has" if over == 1 else
+             f"{over} cost dollars the day's budget no longer has")]
+    if paused:
+        held.append("1 is paused after failing recently" if paused == 1 else
+                    f"{paused} are paused after failing recently")
+    if keyless:
+        held.append("1 has no usable key" if keyless == 1 else
+                    f"{keyless} have no usable key")
+    reasons = (held[0] if len(held) == 1 else
+               ", ".join(held[:-1]) + " and " + held[-1])
+    if asked == 0:
+        return (f"<b>No LLM provider was asked</b> — {reasons}. "
+                f"The analyzer fell back to the rule engine {tail}.")
+    total = asked + paused + keyless + over
+    tried = (f"1 of {total} providers was tried, and it failed {tail}."
+             if asked == 1 else
+             f"{asked} of {total} providers were tried, and all of them "
+             f"failed {tail}.")
+    return f"{tried} Not asked: {reasons}."

@@ -19,6 +19,8 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Optional
 
+from bot.llm.flags import CHAT_FALLBACK_HAIKU, flag_on
+
 
 # ════════════════════════════════════════════════════════════
 #  PROVIDER REGISTRY
@@ -649,6 +651,51 @@ def fallback_chain(kind: str, *, is_admin: bool = False
             continue
         out.append((provider, key_env, resolved))
     return out
+
+#: Seconds one fallback attempt may take in chat: the figure every step of
+#: `fallback_chain("chat")` is given by its caller.
+CHAT_FALLBACK_TIMEOUT_SEC = 20.0
+
+
+def chat_haiku_fallback(chat_cfg: "LLMConfig", primary_config: "LLMConfig", *,
+                        is_admin: bool = False) -> Optional["LLMConfig"]:
+    """The chat tier's FIRST fallback while `LLM_CHAT_FALLBACK_HAIKU` is on:
+    Claude Haiku 5.5 at low effort, or None when there is none to offer.
+
+    For a chat primary that is not Anthropic (the self-hosted model, in
+    practice). `FALLBACK_CHAINS["chat"]` would take it to Grok, and its
+    Anthropic step is Haiku 4.5 for admins only; this puts the model members
+    already chat on by default ahead of that chain, for members and admins.
+
+    It opens no new door. The caller must pass `anthropic_route_allowed` for
+    the chat tier on this model (the member exception, unchanged), and the
+    key comes through key_health's candidate order, so a key a real 401
+    condemned is stepped over here as it is on the default route. No key
+    anywhere answers None: never a keyless Anthropic config.
+
+    The config is an ordinary candidate to its callers, so the per-endpoint
+    breaker and the dollar gates apply to it like any other paid step.
+    """
+    if not flag_on(CHAT_FALLBACK_HAIKU):
+        return None
+    if chat_cfg is None or chat_cfg.provider == LLMProvider.ANTHROPIC:
+        return None
+    if not anthropic_route_allowed(LLMTier.CHAT, CHAT_HAIKU_MODEL, is_admin):
+        return None
+    from bot.llm import key_health as _kh
+    _src, key = _kh.pick_anthropic_key(primary_config, BYOK._runtime_config)
+    if not key:
+        return None
+    catalog = PROVIDER_CATALOG.get(LLMProvider.ANTHROPIC, {})
+    return LLMConfig(
+        provider=LLMProvider.ANTHROPIC,
+        api_key=key,
+        model=CHAT_HAIKU_MODEL,
+        base_url=catalog.get("base_url", ""),
+        effort=CHAT_HAIKU_EFFORT,
+        timeout_seconds=CHAT_FALLBACK_TIMEOUT_SEC,
+    )
+
 
 #: The only tier names an `LLM_TIER_{N}_PROVIDER` variable can name. Anything
 #: else is read by nobody — see `unbound_tier_env`.

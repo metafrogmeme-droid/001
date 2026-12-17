@@ -128,3 +128,123 @@ def test_both_callers_read_the_table_and_carry_no_chain_of_their_own():
                         "gemini-2.0-flash", "llama-3.3-70b-versatile"):
             assert literal not in src, (
                 f"{fn.__qualname__} still carries {literal} — a second copy of the chain")
+
+
+# ── The chat tier's opt-in Haiku fallback (LLM_CHAT_FALLBACK_HAIKU) ─────────
+#
+# The chat chain above falls a self-hosted chat primary through to Grok, and
+# its Anthropic step is Haiku 4.5 for admins only. With the switch on, a chat
+# primary that is not Anthropic falls back FIRST to the same model members
+# already chat on by default: Claude Haiku 5.5, at low effort, on the key
+# key_health picks. Off, nothing changes.
+
+def _runeclaw_chat():
+    return prov.LLMConfig(provider=LLMProvider.RUNECLAW, api_key="",
+                          model="pbdes2022/humanoid-traders:v16.9-14b")
+
+
+def _no_primary():
+    return prov.LLMConfig(provider=LLMProvider.OPENAI, api_key="")
+
+
+@pytest.fixture
+def _haiku_env(monkeypatch):
+    from bot.llm import key_health
+    from tests.fake_secrets import fake_anthropic_key
+    key_health.reset()
+    prov.BYOK.reset()
+    key = fake_anthropic_key()
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    monkeypatch.setenv("LLM_CHAT_FALLBACK_HAIKU", "true")
+    yield key
+    key_health.reset()
+    prov.BYOK.reset()
+
+
+@pytest.mark.parametrize("is_admin", [False, True])
+def test_flag_on_chat_falls_back_first_to_haiku_5_5_for_members_and_admins(
+        _haiku_env, is_admin):
+    cfg = prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(), is_admin=is_admin)
+    assert cfg is not None
+    assert cfg.provider == LLMProvider.ANTHROPIC
+    assert cfg.model == "claude-haiku-5-5" == prov.CHAT_HAIKU_MODEL
+    assert cfg.effort == "low" == prov.CHAT_HAIKU_EFFORT
+    assert cfg.api_key == _haiku_env
+    assert cfg.base_url == PROVIDER_CATALOG[LLMProvider.ANTHROPIC].get("base_url", "")
+    assert cfg.is_configured()
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "false", "off"])
+@pytest.mark.parametrize("is_admin", [False, True])
+def test_flag_off_there_is_no_haiku_fallback(_haiku_env, monkeypatch, value, is_admin):
+    if value is None:
+        monkeypatch.delenv("LLM_CHAT_FALLBACK_HAIKU")
+    else:
+        monkeypatch.setenv("LLM_CHAT_FALLBACK_HAIKU", value)
+    assert prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(),
+                                    is_admin=is_admin) is None
+
+
+def test_an_anthropic_chat_primary_gets_no_second_anthropic_step(_haiku_env):
+    """The fallback is for a primary that is NOT Anthropic. Haiku behind
+    Haiku is the same endpoint asked twice."""
+    primary = prov.LLMConfig(provider=LLMProvider.ANTHROPIC, api_key=_haiku_env,
+                             model=prov.CHAT_HAIKU_MODEL)
+    assert prov.chat_haiku_fallback(primary, _no_primary(), is_admin=False) is None
+    assert prov.chat_haiku_fallback(primary, _no_primary(), is_admin=True) is None
+
+
+def test_no_anthropic_key_anywhere_is_no_fallback_not_a_keyless_one(
+        _haiku_env, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    assert prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(), is_admin=False) is None
+
+
+def test_the_key_comes_through_key_healths_candidate_order(_haiku_env, monkeypatch):
+    """A key a real 401 condemned is stepped over for the next candidate,
+    exactly as on the default chat route."""
+    from bot.llm import key_health
+    from tests.fake_secrets import join_secret
+    second = join_secret("sk-", "ant-", "api03-", "TESTFAKE", "SECONDKEY", "1" * 12)
+    primary = prov.LLMConfig(provider=LLMProvider.ANTHROPIC, api_key=second,
+                             model="claude-sonnet-5")
+    first = prov.chat_haiku_fallback(_runeclaw_chat(), primary, is_admin=False)
+    assert first.api_key == _haiku_env, "ANTHROPIC_API_KEY comes before the primary .env key"
+    key_health.mark_invalid(_haiku_env, "401 authentication_error", source="test")
+    healed = prov.chat_haiku_fallback(_runeclaw_chat(), primary, is_admin=False)
+    assert healed.api_key == second
+
+
+def test_a_members_fallback_stays_inside_the_member_exception(_haiku_env, monkeypatch):
+    """The member's Anthropic door is `anthropic_route_allowed`: chat tier,
+    and a model in MEMBER_CHAT_ANTHROPIC_MODELS. Take the model out of the
+    set and the member has no fallback, while the admin keeps theirs."""
+    assert prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(),
+                                    is_admin=False) is not None
+    monkeypatch.setattr(prov, "MEMBER_CHAT_ANTHROPIC_MODELS", frozenset())
+    assert prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(),
+                                    is_admin=False) is None
+    assert prov.chat_haiku_fallback(_runeclaw_chat(), _no_primary(),
+                                    is_admin=True) is not None
+
+
+def test_the_haiku_fallback_is_the_model_members_chat_on_by_default_and_is_priced():
+    """Not a new model for anyone: the route `DEFAULT_TIER_ROUTING` already
+    gives a member's chat, at the effort that route uses."""
+    route = prov.DEFAULT_TIER_ROUTING[prov.LLMTier.CHAT]
+    assert route["provider"] == LLMProvider.ANTHROPIC
+    assert route["model"] == prov.CHAT_HAIKU_MODEL
+    assert route["effort"] == prov.CHAT_HAIKU_EFFORT
+    price, exact = resolve_llm_price(prov.CHAT_HAIKU_MODEL)
+    assert price is not None and exact
+
+
+def test_the_reply_and_the_fold_both_ask_for_the_haiku_fallback():
+    """Wiring, pinned: the rolling-note fold answers from the same order as
+    the reply, so neither may carry its own idea of the fallback."""
+    from bot.skills.telegram_handler import TelegramHandler
+    for fn in (TelegramHandler._llm_chat, TelegramHandler._summarize_if_due):
+        src = code_only(inspect.getsource(fn))
+        assert "chat_haiku_fallback(" in src, fn.__qualname__
+        assert "claude-haiku" not in src, (
+            f"{fn.__qualname__} names the model itself: a second copy of CHAT_HAIKU_MODEL")
