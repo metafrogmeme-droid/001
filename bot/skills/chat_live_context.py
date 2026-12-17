@@ -31,7 +31,7 @@ from __future__ import annotations
 import math
 import os
 import re
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, TypeGuard
 
 from bot.claw_guard.verdicts import ALLOW_TEXT, BLOCK_PREFIX, CONFIRM_PREFIX
 from bot.core.v21 import recipe
@@ -88,7 +88,7 @@ HASH_PREFIX_CHARS = 12
 RECEIPT_CODES = 4
 
 
-def _is_int(value: Any) -> bool:
+def _is_int(value: Any) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
@@ -124,7 +124,8 @@ def _base(value: Any) -> str:
 def _board_row(row: Mapping) -> str:
     side = row.get("side")
     side_word = side if side in (recipe.LONG, recipe.SHORT) else "unread"
-    rule = _ENTRY_WORD.get(row.get("entry_rule"), "unknown")
+    rule_key = row.get("entry_rule")
+    rule = _ENTRY_WORD.get(rule_key, "unknown") if isinstance(rule_key, str) else "unknown"
     until = row.get("entry_open_until_ms")
     until_word = clock_text(until).replace(" UTC", "") if _is_int(until) else "-"
     return f"{_base(row.get('base'))} {side_word} {trend_word(row)} {rule} {until_word}"

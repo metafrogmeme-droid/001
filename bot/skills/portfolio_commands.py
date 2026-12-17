@@ -242,6 +242,8 @@ class PortfolioCommands:
 
         def _get_tg_id(self, update: Update) -> str: ...
 
+        def _is_admin(self, update: Update) -> bool: ...
+
         async def _web_card_text(self, name: str, surface: str,
                                  telegram_id: str = "", params: Optional[dict] = None,
                                  unlinked: Optional[str] = None,
@@ -1638,6 +1640,24 @@ class PortfolioCommands:
                 await self.forwarder.post_daily_report("\n".join(_lines))
         except Exception:
             pass
+
+        # The day's journal debrief (`LLM_SUMMARY_HOOKS`, off by default):
+        # three explain-only lines, sent to the caller alone, after the public
+        # post so a slow model delays nothing. WHOSE DAY follows the card
+        # above: the journal's own book for an admin whose card read the
+        # operator's (or the paper engine's), and for everyone else the rows
+        # that carry their own id. Never the operator's book for a member.
+        try:
+            from bot.core.summary_hooks import hooks_on, journal_debrief_text
+            if hooks_on():
+                _own_account = _daily_ex is not None and not agent_book
+                _debrief = await journal_debrief_text(
+                    self.engine, caller_id=str(user_id),
+                    is_operator=self._is_admin(update) and not _own_account)
+                if _debrief:
+                    await self._send(update, _debrief)
+        except Exception as exc:
+            system_log.debug("journal debrief skipped: %s", type(exc).__name__)
 
     @guard("scan")
     async def _cmd_signals(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
