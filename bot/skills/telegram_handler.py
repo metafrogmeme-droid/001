@@ -2881,8 +2881,15 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                         reply_mode: str = "",
                         on_event=None,
                         ask_text: str = "",
-                        coach_context: str = ""):
+                        coach_context: str = "",
+                        guard_receipt=None):
         """Send a free-text question to the LLM with multi-turn context.
+
+        ``guard_receipt`` — optional — is the CALLER'S OWN Claw Guard receipt
+        (a mapping with kind, verdict, codes, seq, hash), handed in by a
+        surface that holds it. It is read only while `LLM_CHAT_LIVE_CONTEXT`
+        is on, never for a public turn, and only its allowlisted fields reach
+        the prompt (`bot/skills/chat_live_context.py`).
 
         ``on_event(dict)`` — optional, sync or async — receives the turn as it
         happens: ``{"type": "attempt", "n", "provider", "model"}`` before each
@@ -3062,6 +3069,24 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 "reputable primary sources and note how recent each is. NEVER "
                 "search or reproduce paywalled or credential-gated content. If "
                 "the question doesn't need fresh data, just answer directly.")
+
+        # LIVE CONTEXT (`LLM_CHAT_LIVE_CONTEXT`, off by default, and then this
+        # appends nothing): a bounded read-only snapshot of the v2.1 board, so
+        # the model describes the board it is shown instead of one it
+        # imagines. The public preview gets the market rows alone; the
+        # operator's ROE ladder and the caller's own Claw Guard receipt are
+        # never read for it. A builder that raises appends nothing: the turn
+        # answers without the block rather than not at all.
+        if not _coach:
+            try:
+                from bot.skills.chat_live_context import live_context_block
+                system_prompt += live_context_block(
+                    self.engine, now_ms=int(time.time() * 1000), public=public,
+                    operator=is_admin and not public,
+                    guard_receipt=None if public else guard_receipt)
+            except Exception as _lc_exc:
+                system_log.warning("chat live context skipped: %s",
+                                   type(_lc_exc).__name__)
 
         # i18n: instruct the model to answer in the user's language. The UI
         # dictionary carries the fourteen web languages; the LLM localizes
