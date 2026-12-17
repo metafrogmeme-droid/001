@@ -97,6 +97,7 @@ def analysis(monkeypatch):
     audits: list[str] = []
     monkeypatch.setattr(am, "audit", lambda log, msg, **kw: audits.append(kw.get("result", "")))
     built: list[str] = []
+    resolved: list[str] = []
 
     def _go(cfg: LLMConfig, primary, cost: CostTracker, fallback=tunnel_down):
         a = Analyzer()
@@ -107,9 +108,18 @@ def analysis(monkeypatch):
         a._cost = cost
         # The endpoint's own model, as a tier client would call it.
         a.SCAN_MODEL = a.THESIS_MODEL = cfg.model
-        monkeypatch.setattr(a, "_resolve_llm_config", lambda: cfg)
+
+        def _resolve():
+            resolved.append("primary")
+            return cfg
+
+        def _user(uid):
+            resolved.append("user")
+            return (None, None)
+
+        monkeypatch.setattr(a, "_resolve_llm_config", _resolve)
         monkeypatch.setattr(a, "_on_this_loop", lambda client, cfg: client)
-        monkeypatch.setattr(a, "_maybe_user_client", lambda uid: (None, None))
+        monkeypatch.setattr(a, "_maybe_user_client", _user)
         monkeypatch.setattr(a, "_maybe_tier_client", lambda tier, full: (None, None, None))
         monkeypatch.setattr(am.AdaptiveFrequency, "should_use_llm",
                             staticmethod(lambda sig, ind: True))
@@ -128,6 +138,7 @@ def analysis(monkeypatch):
 
     _go.audits = audits
     _go.built = built
+    _go.resolved = resolved
     yield _go
     object.__setattr__(CONFIG.analyzer, "llm_decides", prev)
     eh.LLM_HEALTH._reset()
@@ -142,6 +153,17 @@ def test_off_a_spent_day_moves_the_self_hosted_model_onto_rules_as_before(analys
     assert calls == 0
     assert _source(out, why) == "RULE_ENGINE_BUDGET"
     assert "LLM_BUDGET_USD" in analysis.audits
+
+
+def test_off_a_spent_day_is_refused_before_any_provider_is_chosen(analysis, monkeypatch):
+    # Off, the guard answers where it always did: before the prompt is built,
+    # a tier is routed or a per-user client is made. On, the provider has to
+    # be known first, because it decides whether dollars bind.
+    analysis(RUNECLAW, lambda: ANSWER, _spent())
+    assert analysis.resolved == []
+    monkeypatch.setenv("LLM_BUDGET_EXEMPT_SELF_HOSTED", "true")
+    analysis(RUNECLAW, lambda: ANSWER, _spent())
+    assert analysis.resolved == ["primary", "user"]
 
 
 def test_on_a_spent_day_the_self_hosted_model_is_still_asked(analysis, monkeypatch):

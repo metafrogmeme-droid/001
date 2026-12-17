@@ -228,6 +228,59 @@ def test_a_members_fallback_stays_inside_the_member_exception(_haiku_env, monkey
                                     is_admin=True) is not None
 
 
+# ── the free-chat cap follows the key the fallback spends ─────────────────
+
+_QUOTA_KEYS = ("LLM_TIER_CHAT_PROVIDER", "LLM_PROVIDER", "LLM_API_KEY", "XAI_API_KEY",
+               "FREE_CHAT_QUOTA_ENABLED")
+
+
+def test_a_pinned_chat_tier_with_the_haiku_fallback_still_spends_the_operators_key(
+        _haiku_env, monkeypatch):
+    """`member_chat_on_operator_key` is what turns the free-chat cap on. A
+    chat tier pinned elsewhere used to answer False outright: right while a
+    pinned tier never reached the operator's Anthropic key, and wrong once
+    the fallback can take a member there."""
+    from bot.web import chat_quota
+    for k in _QUOTA_KEYS:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("LLM_TIER_CHAT_PROVIDER", "runeclaw")
+    assert prov.member_chat_on_operator_key() is True
+    assert chat_quota.quota_enabled() is True
+    # The explicit off still wins.
+    monkeypatch.setenv("FREE_CHAT_QUOTA_ENABLED", "off")
+    assert chat_quota.quota_enabled() is False
+
+
+def test_off_a_pinned_chat_tier_is_not_on_the_operators_key_as_before(
+        _haiku_env, monkeypatch):
+    from bot.web import chat_quota
+    for k in _QUOTA_KEYS:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("LLM_TIER_CHAT_PROVIDER", "runeclaw")
+    monkeypatch.delenv("LLM_CHAT_FALLBACK_HAIKU")
+    assert prov.member_chat_on_operator_key() is False
+    assert chat_quota.quota_enabled() is False
+
+
+def test_a_pinned_tier_reaches_the_operators_key_only_where_the_fallback_does(
+        _haiku_env, monkeypatch):
+    for k in _QUOTA_KEYS:
+        monkeypatch.delenv(k, raising=False)
+    # Pinned to Anthropic: no fallback is added behind an Anthropic primary,
+    # and a pin answered False before this switch existed.
+    monkeypatch.setenv("LLM_TIER_CHAT_PROVIDER", "anthropic")
+    assert prov.member_chat_on_operator_key() is False
+    # No key in key_health's order: no fallback, nothing to protect.
+    monkeypatch.setenv("LLM_TIER_CHAT_PROVIDER", "runeclaw")
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    assert prov.member_chat_on_operator_key() is False
+    # The member exception withdrawn: members get no Haiku, so no spend.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", _haiku_env)
+    assert prov.member_chat_on_operator_key() is True
+    monkeypatch.setattr(prov, "MEMBER_CHAT_ANTHROPIC_MODELS", frozenset())
+    assert prov.member_chat_on_operator_key() is False
+
+
 def test_the_haiku_fallback_is_the_model_members_chat_on_by_default_and_is_priced():
     """Not a new model for anyone: the route `DEFAULT_TIER_ROUTING` already
     gives a member's chat, at the effort that route uses."""

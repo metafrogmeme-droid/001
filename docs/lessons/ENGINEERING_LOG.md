@@ -32991,3 +32991,86 @@ checked against a host; the other units in that directory say `mulerun`.
 Mutation: 19 mutants of the two files and the document. 18 were killed on
 the first round and one was refused because its anchor matched twice; with a
 unique anchor it is killed.
+
+## A $0 CALL WAS REFUSED ON DOLLARS, AND THE CHAT TIER'S FALLBACK WAS NOT THE MODEL MEMBERS CHAT ON
+
+17 December 2026. Sonnet analysis and theses spent the day's $5 by 03:01
+UTC. From then on analysis ran on rules and chat was refused, although scan,
+thesis and learning pointed at the in-house `runeclaw` model, which books
+zero. The dollar gates ran before a provider was chosen, so they could not
+know the call was free. Four switches, each off by default, each read when
+asked (`bot/llm/flags.py`); off is the behaviour before they existed.
+
+**ONE HELPER DECIDES WHETHER DOLLARS BIND.** `budget_bound_for` in
+`bot/core/cost.py` is asked by the analyzer, by `_llm_chat` and by
+`_summarize_if_due`, per candidate, with the candidate's provider. With
+`LLM_BUDGET_EXEMPT_SELF_HOSTED` on, a `runeclaw` or `ollama` call is not
+held to a dollar bound; a paid candidate still is and is skipped; the daily
+CALL limit refuses every provider. Three callers with three copies of the
+comparison would have drifted, so `tests/test_the_analyzer_does_not_refuse_the_self_hosted_model_on_dollars.py`
+walks the source and fails when one of them stops calling the helper. A
+provider nobody named is held: absent is not self-hosted.
+
+**PRICED AT ZERO IS NOT UNPRICED.** A `runeclaw` or `humanoid-traders` model
+id had no price row, so every call was booked UNPRICED: cost unknown. With
+the same switch on it is booked at $0 as PRICED. Gated on the switch because
+the ledger's output is part of "off changes nothing".
+
+**THE FALLBACK BEHIND A SELF-HOSTED CHAT TIER WAS GROK.** Haiku 5.5 is the
+model members chat on by default and was not in the chat chain, whose
+Anthropic step is Haiku 4.5 for admins only. `chat_haiku_fallback`
+(`bot/llm/provider.py`, `LLM_CHAT_FALLBACK_HAIKU`) puts Haiku 5.5 at low
+effort first behind a chat primary that is not Anthropic, inside the member
+exception and on the key `key_health` picks. It is an ordinary candidate, so
+the per-endpoint breaker and the dollar gates apply to it.
+
+**THE FREE-CHAT CAP FOLLOWED THE PIN, NOT THE KEY.** Found while writing the
+`.env.example` lines. `member_chat_on_operator_key` answered False for any
+pinned chat tier, which turns the free-chat quota off: right while a pinned
+tier never reached the operator's Anthropic key, wrong once the fallback can
+take a member there. A pin now answers True where the fallback would be
+offered to a member. Off, a pin answers False as before.
+
+**A SKIPPED PAID STEP IS ITS OWN OUTCOME.** When the self-hosted model is
+down and the paid candidates are over budget, chat answers its ordinary
+"temporarily unavailable" sentence, not the budget refusal (the caller's own
+budget did not stop a free call) and not the all-paused one, and the audit
+row says `PAID_SKIPPED`. The analyzer's walk records `over_budget` for the
+step, and the brain-offline card counts it apart from a missing key.
+
+**THE LIVE CONTEXT BLOCK SAYS WHAT IT COULD NOT READ.**
+`bot/skills/chat_live_context.py` (`LLM_CHAT_LIVE_CONTEXT`) appends at most
+1,200 characters: the v2.1 board's as-of, freshness and per-market side,
+trend, entry rule and window. No price, balance, key or order id. A board
+that is missing, stale or unreadable is said in the block with no rows, and
+rows that do not fit are counted. The anonymous preview gets market rows
+only. Two parts of the request have no source in this repository and are
+seams, not features: nothing writes a ROE ladder state file (the reader's
+shape is defined in that module, behind `LLM_CHAT_ROE_LADDER_FILE`), and the
+bot keeps no per-caller Claw Guard receipt, so no caller passes one.
+
+**A DEBRIEF EXPLAINS FIGURES AND IS NEVER ONE OF THEM.**
+`bot/core/summary_hooks.py` (`LLM_SUMMARY_HOOKS`) writes three lines for a
+finished Lab run and for `/daily_report`'s journal day. The Lab's is stored
+beside the result after the job slot is released, and a figure that is not
+on record is handed over as "not in the result". The journal's reads the
+caller's own rows: the unattributed ones only for an admin whose card read
+the operator's book. The API bridge has no cost ledger, so a Lab debrief
+never asks a paid model. The Lab had no logging notice or opt-out to
+respect, so this adds both: `GET /lab/meta` carries the notice and
+`"debrief": false` leaves a run out. `app/routes/lab.js` builds the bridge's
+request from the fields it names and would have dropped that one. The
+dashboard does not show the notice or the debrief yet.
+
+**THE TYPE RATCHET WAS NOT RE-RUN BEFORE A COMMIT.** The live-context commit
+grew mypy by eight (an integer check that was not a `TypeGuard`); the next
+`rerecord.py --check` said so and the following commit fixed it. Run the
+ratchets after the last edit of each commit, not once per branch.
+
+Mutation: 65 mutants across the four switches. 63 were killed by a test in
+the round they were written in. Two survived and each named a missing test:
+with the exemption off, nothing checked that the analyzer still refuses
+before it chooses a provider, and nothing checked that a Lab job that
+crashed gets no debrief. Both tests exist now and both mutants are killed.
+One mutant asked the model twice instead of holding the job slot and was
+rewritten as the move it meant; it is killed by the slot test.

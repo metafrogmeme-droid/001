@@ -461,13 +461,22 @@ def member_chat_on_operator_key() -> bool:
     LLM_TIER_CHAT_PROVIDER pins chat elsewhere, and a key exists in the
     candidate order resolve_tier_config uses. bot/web/chat_quota turns the
     free-chat cap on when this is True, because that key's credit is what the
-    cap protects now, as it protected the Grok budget before."""
-    if os.getenv("LLM_TIER_CHAT_PROVIDER", "").strip():
-        return False
-    route = DEFAULT_TIER_ROUTING.get(LLMTier.CHAT, {})
-    if (route.get("provider") != LLMProvider.ANTHROPIC
-            or not anthropic_route_allowed(LLMTier.CHAT, route.get("model", ""), False)):
-        return False
+    cap protects now, as it protected the Grok budget before.
+
+    A chat tier pinned elsewhere reaches that key one way: the Haiku
+    fallback (`LLM_CHAT_FALLBACK_HAIKU`, off by default) behind a primary
+    that is not Anthropic. With the switch off a pin answers False, as it
+    always did."""
+    pinned = os.getenv("LLM_TIER_CHAT_PROVIDER", "").strip().lower()
+    if pinned:
+        if (pinned == LLMProvider.ANTHROPIC.value or not flag_on(CHAT_FALLBACK_HAIKU)
+                or not anthropic_route_allowed(LLMTier.CHAT, CHAT_HAIKU_MODEL, False)):
+            return False
+    else:
+        route = DEFAULT_TIER_ROUTING.get(LLMTier.CHAT, {})
+        if (route.get("provider") != LLMProvider.ANTHROPIC
+                or not anthropic_route_allowed(LLMTier.CHAT, route.get("model", ""), False)):
+            return False
     from types import SimpleNamespace
 
     from bot.llm import key_health as _kh
