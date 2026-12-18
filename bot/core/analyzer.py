@@ -31,7 +31,8 @@ from bot.llm import failure_cause as _fc
 from bot.llm.endpoint_health import LLM_HEALTH, EndpointPaused
 from bot.llm.usage import cache_kwargs, cache_pair
 from bot.risk.quality_ladder import confidence_on_record
-from bot.core.cost import thesis_dollar_exhausted
+from bot.core.cost import (SCOPE_THESIS, CostSummary, budget_bound_for,
+                           self_hosted_exemption_on, thesis_dollar_exhausted)
 from bot.core.position_telemetry import price_on_record
 from bot.core.bar_freshness import bar_freshness_max_periods
 from bot.core.signal_path_errors import note_signal_path_error
@@ -4510,12 +4511,26 @@ class Analyzer:
         # Dollar budget guard: fall back to rules when the thesis cap is
         # exceeded. With LLM_DAILY_BUDGET_THESIS_USD unset this is still the
         # combined total. With it set, chat's dollars are not the thesis's.
+        #
+        # `LLM_BUDGET_EXEMPT_SELF_HOSTED` (off by default): the dollars are
+        # spent, and a call to this install's own model server costs none. So
+        # with the switch on the decision waits until the provider is known
+        # (`_usd_snap`, read below by `budget_bound_for`, the reading chat
+        # uses). Off, it is made here, before the prompt is built, as before.
+        def _rules_on_dollars(_snap: CostSummary) -> Optional[dict]:
+            audit(trade_log,
+                  f"LLM daily dollar budget exhausted (${_snap.llm_cost_usd:.4f}, "
+                  f"thesis cap {CONFIG.llm.thesis_budget_usd}), using rules",
+                  action="analyze", result="LLM_BUDGET_USD")
+            return self._rule_thesis(signal, indicators, "RULE_ENGINE_BUDGET", why)
+
+        _usd_snap = None
         if self._cost is not None:
             snap = self._cost.snapshot()
             if thesis_dollar_exhausted(snap, CONFIG.llm):
-                audit(trade_log, f"LLM daily dollar budget exhausted (${snap.llm_cost_usd:.4f}, thesis cap {CONFIG.llm.thesis_budget_usd}), using rules",
-                      action="analyze", result="LLM_BUDGET_USD")
-                return self._rule_thesis(signal, indicators, "RULE_ENGINE_BUDGET", why)
+                if not self_hosted_exemption_on():
+                    return _rules_on_dollars(snap)
+                _usd_snap = snap
 
         prompt = self._build_prompt(signal, indicators, order_flow)
 
@@ -4586,6 +4601,16 @@ class Analyzer:
                       f"{_tier_cfg.provider.value}/{model}",
                       action="tier_llm", result="ROUTED",
                       data={"user_tier": str(user_tier), "provider": _tier_cfg.provider.value})
+
+        # The day's dollars are spent and the provider is now known. A paid
+        # one falls to the rules exactly as the guard above would have sent
+        # it; a self-hosted one is called. A provider nobody can name is
+        # held like a paid one.
+        if _usd_snap is not None and budget_bound_for(
+                _usd_snap, CONFIG.llm,
+                active_cfg.provider if active_cfg is not None else None,
+                scope=SCOPE_THESIS):
+            return _rules_on_dollars(_usd_snap)
 
         category = "thesis" if use_full_model else "analyze"
         max_tokens = CONFIG.llm.max_tokens if use_full_model else 512
@@ -4877,7 +4902,7 @@ class Analyzer:
                 )
             fallback_result = await self._try_llm_fallback(
                 prompt, signal, use_full_model, failed_provider=failed_provider,
-                is_admin=is_admin)
+                is_admin=is_admin, budget_snap=_usd_snap)
             if fallback_result is not None:
                 fallback_result["source"] = f"LLM_FALLBACK_{fallback_result.get('_fallback_provider', 'UNKNOWN')}"
                 fallback_result.pop("_fallback_provider", None)
@@ -5168,8 +5193,16 @@ class Analyzer:
         use_full_model: bool,
         failed_provider: Optional[str] = None,
         is_admin: bool = False,
+        budget_snap=None,
     ) -> Optional[dict]:
         """Try alternate LLM providers when the primary fails (rate limit, error).
+
+        ``budget_snap`` is the cost snapshot of a day whose dollar budget was
+        already spent when this analysis began. It is handed in only when the
+        primary was let through as a self-hosted model
+        (`LLM_BUDGET_EXEMPT_SELF_HOSTED`); each step here is then asked
+        whether the budget holds it, and a paid step is not contacted. None,
+        the default and the only value with the switch off, asks nothing.
 
         Cascading order is ``FALLBACK_CHAINS["analysis"]`` in
         bot/llm/provider.py, beside the catalogue whose retirements it must
@@ -5222,6 +5255,17 @@ class Analyzer:
                 walk.append({"provider": provider.value,
                              "outcome": _fc.NO_KEY, "error": ""})
                 continue  # No key configured for this provider
+
+            if budget_snap is not None:
+                _fb_bound = budget_bound_for(budget_snap, CONFIG.llm, provider,
+                                             scope=SCOPE_THESIS)
+                if _fb_bound:
+                    # Keyed and working, and not asked: the day has no
+                    # dollars left for it. Its own outcome, so the card does
+                    # not report a missing key or a failure.
+                    walk.append({"provider": provider.value,
+                                 "outcome": _fc.OVER_BUDGET, "error": _fb_bound})
+                    continue
 
             _fb_gate = None
             try:

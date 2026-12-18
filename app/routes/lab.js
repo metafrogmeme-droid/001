@@ -206,6 +206,13 @@ router.post('/run', async (req, res) => {
   if (b.trend_4h != null && b.trend_4h !== '') {
     body.trend_4h = typeof b.trend_4h === 'boolean' ? b.trend_4h : String(b.trend_4h).slice(0, 8);
   }
+  // The run's debrief opt-out (`"debrief": false`, bot LLM_SUMMARY_HOOKS).
+  // Forwarded as written: dropped here, a run that asked to be left out of
+  // the debrief would be sent to the model anyway. The bot refuses a value
+  // that is not a boolean.
+  if (b.debrief != null && b.debrief !== '') {
+    body.debrief = typeof b.debrief === 'boolean' ? b.debrief : String(b.debrief).slice(0, 8);
+  }
   const r = await relay('POST', '/lab/run', body);
   res.status(r.status).json(r.data);
 });
