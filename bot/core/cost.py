@@ -28,7 +28,11 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from bot.llm.flags import BUDGET_EXEMPT_SELF_HOSTED, flag_on
+from bot.llm.flags import (
+    BUDGET_EXEMPT_ADMIN_CHAT,
+    BUDGET_EXEMPT_SELF_HOSTED,
+    flag_on,
+)
 from bot.llm.usage import cache_token_count
 from bot.utils.atomic_write import atomic_write_json
 from bot.utils.json_store import READ, UNREADABLE, read_json_store
@@ -430,6 +434,11 @@ def budget_reading(snap: CostSummary, llm_cfg) -> dict:
         "chat_spent": chat_spent,
         "chat_left": max(0.0, min(chat_cap - chat_spent, daily_left)),
         "chat_bound": chat_budget_bound(snap, llm_cfg),
+        # The bound an ADMIN's chat has reached: `chat_bound` unless
+        # `LLM_BUDGET_EXEMPT_ADMIN_CHAT` is on, and then a call limit or "".
+        # No provider is named, so this is the reading for a paid one.
+        "admin_chat_bound": budget_bound_for(snap, llm_cfg, None,
+                                             scope=SCOPE_CHAT, admin=True),
         "chat_calls": chat_call_count(snap),
         # One signed-in user's slice (`user_chat_budget_bound`), the number of
         # users chat answered today, and the most any one of them spent, never
@@ -658,8 +667,21 @@ def self_hosted_exemption_on(env=None) -> bool:
     return flag_on(BUDGET_EXEMPT_SELF_HOSTED, env)
 
 
+def admin_chat_exempt(scope: str, admin: bool, env=None) -> bool:
+    """Whether this caller's chat is let past the DOLLAR gates as an admin's.
+
+    True only for an admin, in the scope an admin's chat reads (`SCOPE_CHAT`),
+    while `LLM_BUDGET_EXEMPT_ADMIN_CHAT` is on. The scope alone is not the
+    admin: an unattributed turn reads it too. A member's share, the anonymous
+    preview's and the trade analysis are never exempted here, whatever
+    ``admin`` says beside them.
+    """
+    return (bool(admin) and scope == SCOPE_CHAT
+            and flag_on(BUDGET_EXEMPT_ADMIN_CHAT, env))
+
+
 def budget_bound_for(snap: CostSummary, llm_cfg, provider, *, scope: str,
-                     user: str = "", env=None) -> str:
+                     user: str = "", admin: bool = False, env=None) -> str:
     """Which daily bound a call to ``provider`` has reached, or "" when none.
 
     THE ONE READING FOR A CALL WHOSE PROVIDER IS KNOWN, asked by the trade
@@ -674,8 +696,16 @@ def budget_bound_for(snap: CostSummary, llm_cfg, provider, *, scope: str,
     cap, the public preview's share, one user's share, the thesis cap. The
     CALL limits bind every provider. With the switch off this is the bound
     each caller read before, word for word.
+
+    With `LLM_BUDGET_EXEMPT_ADMIN_CHAT` on (the owner's decision of 18 Dec
+    2026), an ``admin``'s chat skips the same dollar comparisons on ANY
+    provider, so the paid fallback answers an admin on a spent day
+    (`admin_chat_exempt`). What it spends is booked as always, and counts
+    toward the total that holds everyone else. The CALL limit refuses an
+    admin too.
     """
-    dollars = dollar_gates_bind(provider, env)
+    dollars = (dollar_gates_bind(provider, env)
+               and not admin_chat_exempt(scope, admin, env))
     if scope == SCOPE_THESIS:
         return (THESIS_DOLLAR_BOUND
                 if dollars and thesis_dollar_exhausted(snap, llm_cfg) else "")

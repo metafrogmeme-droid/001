@@ -1,4 +1,5 @@
-"""The opt-in switches of the self-hosted chat tier. Every one defaults off.
+"""The opt-in switches of the self-hosted chat tier, and of who the day's
+dollar bounds hold. Every one defaults off.
 
 Read from the environment when asked, not at import, so one reading serves
 the bot, the API bridge and a test that sets the variable. A switch left
@@ -15,6 +16,9 @@ from typing import Mapping, Optional
 CHAT_FALLBACK_HAIKU = "LLM_CHAT_FALLBACK_HAIKU"
 #: A call to this install's own model server is never refused on dollars.
 BUDGET_EXEMPT_SELF_HOSTED = "LLM_BUDGET_EXEMPT_SELF_HOSTED"
+#: An admin's chat is never refused on dollars, on any provider (the owner's
+#: decision of 18 Dec 2026).
+BUDGET_EXEMPT_ADMIN_CHAT = "LLM_BUDGET_EXEMPT_ADMIN_CHAT"
 #: Chat is handed a read-only snapshot of the v2.1 board.
 CHAT_LIVE_CONTEXT = "LLM_CHAT_LIVE_CONTEXT"
 #: A finished Lab run and the day's trade journal get a short debrief.
