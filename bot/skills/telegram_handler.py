@@ -3277,6 +3277,11 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         # it on, a self-hosted candidate is not held to the dollar bounds: the
         # turn is refused only when the bound stops EVERY candidate, and the
         # loop below skips the ones it does stop.
+        #
+        # `LLM_BUDGET_EXEMPT_ADMIN_CHAT` (off by default): an admin's turn is
+        # not held to the dollar bounds on any provider, so no candidate of
+        # theirs is skipped for dollars. `is_admin` rides into the same
+        # helper; the scope below still makes an anonymous turn the preview's.
         _cand_bounds = [""] * len(configs_to_try)
         if hasattr(self.engine, 'cost'):
             snap = self.engine.cost.snapshot()
@@ -3289,7 +3294,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             _scope = SCOPE_PUBLIC if public else SCOPE_USER if _held else SCOPE_CHAT
             _cand_bounds = [
                 budget_bound_for(snap, CONFIG.llm, c.provider, scope=_scope,
-                                 user=str(user_id))
+                                 user=str(user_id), admin=is_admin)
                 for _, c in configs_to_try]
             _bound = _cand_bounds[0] if all(_cand_bounds) else ""
             if _bound:
@@ -4048,7 +4053,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                         _bound = budget_bound_for(
                             _cost.snapshot(), CONFIG.llm, cfg.provider,
                             scope=SCOPE_CHAT if is_admin else SCOPE_USER,
-                            user=str(user_id))
+                            user=str(user_id), admin=is_admin)
                         if _bound:
                             _deferred = _bound
                             continue

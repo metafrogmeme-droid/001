@@ -11,7 +11,13 @@ and admins. Without it a `runeclaw` chat primary falls through to Grok.
 call to `runeclaw` / `ollama`. A paid candidate is still refused by them, so
 it is skipped; the daily CALL limit refuses everyone.
 
-Off, both: the candidates, their order and the refusals are what they were.
+`LLM_BUDGET_EXEMPT_ADMIN_CHAT` (the owner's decision of 18 Dec 2026): an
+admin's chat is not held to the DOLLAR bounds on any provider, so the paid
+Haiku fallback answers an admin on a day whose dollars are spent. A member's
+is still skipped, and the CALL limit refuses an admin too.
+
+Off, all three: the candidates, their order and the refusals are what they
+were.
 """
 
 from __future__ import annotations
@@ -98,7 +104,8 @@ def chat(monkeypatch):
         for _p, key_env, _m in fallback_chain(kind, is_admin=True):
             monkeypatch.delenv(key_env, raising=False)
     for flag in ("LLM_CHAT_FALLBACK_HAIKU", "LLM_BUDGET_EXEMPT_SELF_HOSTED",
-                 "LLM_CHAT_LIVE_CONTEXT", "LLM_SUMMARY_HOOKS"):
+                 "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_CHAT_LIVE_CONTEXT",
+                 "LLM_SUMMARY_HOOKS"):
         monkeypatch.delenv(flag, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", fake_anthropic_key())
     monkeypatch.setenv("XAI_API_KEY", fake_xai_key())
@@ -341,6 +348,121 @@ class TestTheDollarBudgetDoesNotRefuseTheSelfHostedModel:
         assert "failed recently" not in reply and "budget" not in reply.lower()
 
 
+# ── LLM_BUDGET_EXEMPT_ADMIN_CHAT ────────────────────────────────────────────
+
+HAIKU_BEHIND_A_DEAD_TUNNEL = {"runeclaw": tunnel_down,
+                              "anthropic": lambda: "Haiku answers.",
+                              "grok": lambda: "Grok answers."}
+
+
+class TestAnAdminsChatIsNotRefusedOnDollars:
+    def test_budget_reached_and_an_admin_still_answers_on_the_paid_haiku_fallback(
+            self, chat, monkeypatch):
+        """The day's spend is at the budget, the self-hosted model is down,
+        and the admin's turn is answered by Haiku 5.5, a paid model."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_BUDGET_EXEMPT_SELF_HOSTED",
+            "LLM_CHAT_FALLBACK_HAIKU")
+        cost = _dollars_spent()
+        before = cost.snapshot()
+        assert before.llm_cost_usd >= th_mod.CONFIG.llm.daily_budget_usd, "the premise"
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, is_admin=True)
+        assert reply == "Haiku answers."
+        assert asked == ["runeclaw", "anthropic"]
+        assert chat.configs[1].model == CHAT_HAIKU_MODEL
+        after = cost.snapshot()
+        assert after.llm_calls == before.llm_calls + 1, "it counts toward the CALL limit"
+        assert after.llm_cost_usd > before.llm_cost_usd, "and its dollars are booked"
+        assert after.unpriced_calls == 0
+        assert not [kw for _m, kw in chat.audits if kw.get("result") == "PAID_SKIPPED"]
+
+    def test_a_member_on_the_same_day_is_still_gated_on_the_paid_fallback(
+            self, chat, monkeypatch):
+        """The same three switches, the same ledger, a member: the free model
+        is asked and the paid ones are not."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_BUDGET_EXEMPT_SELF_HOSTED",
+            "LLM_CHAT_FALLBACK_HAIKU")
+        cost = _dollars_spent()
+        before = cost.snapshot()
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost)
+        assert asked == ["runeclaw"]
+        assert "Haiku answers." not in reply and "Grok answers." not in reply
+        assert cost.snapshot().llm_cost_usd == before.llm_cost_usd
+        skipped = [kw for _m, kw in chat.audits if kw.get("result") == "PAID_SKIPPED"]
+        assert len(skipped) == 1 and skipped[0]["data"]["skipped"] == 2
+
+    def test_alone_the_switch_answers_an_admin_and_refuses_a_member(self, chat, monkeypatch):
+        """Without the self-hosted exemption a member's every candidate is
+        held, so the member is refused before anyone is asked. The admin is
+        not, on any provider."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_CHAT_FALLBACK_HAIKU")
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, _dollars_spent(), is_admin=True)
+        assert reply == "Haiku answers." and asked == ["runeclaw", "anthropic"]
+        eh.LLM_HEALTH._reset()
+        refused, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, _dollars_spent())
+        assert asked == [] and "used up today's AI budget" in refused
+
+    def test_off_an_admin_is_refused_exactly_as_before(self, chat, monkeypatch):
+        """Every other switch on, this one off: the paid fallback is skipped
+        for an admin as it is for a member."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_SELF_HOSTED", "LLM_CHAT_FALLBACK_HAIKU")
+        cost = _dollars_spent()
+        before = cost.snapshot()
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, is_admin=True)
+        assert asked == ["runeclaw"]
+        assert "Haiku answers." not in reply
+        assert cost.snapshot().llm_cost_usd == before.llm_cost_usd
+
+    def test_off_and_alone_an_admins_turn_is_refused_before_anyone_is_asked(self, chat):
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, _dollars_spent(), is_admin=True)
+        assert asked == []
+        assert "used up today's AI budget" in reply
+
+    def test_chats_own_share_does_not_refuse_an_admin_either(self, chat, monkeypatch):
+        """Chat has spent its share ($0.60 of $0.50) and the day has dollars
+        left: the bound an admin would reach first on most days."""
+        cost = CostTracker()
+        _spend(cost, 0.60, "chat")
+        _on(monkeypatch, "LLM_CHAT_FALLBACK_HAIKU")
+        refused, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, is_admin=True)
+        assert asked == [] and "its share" in refused
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT")
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, is_admin=True)
+        assert reply == "Haiku answers." and asked == ["runeclaw", "anthropic"]
+
+    def test_the_daily_call_limit_still_refuses_an_admin(self, chat, monkeypatch):
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_CHAT_FALLBACK_HAIKU")
+        monkeypatch.setattr(th_mod, "CONFIG", replace(th_mod.CONFIG, llm=replace(
+            th_mod.CONFIG.llm, daily_call_limit=3)))
+        cost = CostTracker()
+        for _ in range(3):
+            cost.record_llm(model=PAID_MODEL, prompt_tokens=0, completion_tokens=0,
+                            category="chat")
+        _reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, is_admin=True)
+        assert asked == []
+        assert any("daily call limit" in m for m, _ in chat.audits)
+
+    def test_a_turn_nobody_is_named_on_is_not_an_admins(self, chat, monkeypatch):
+        """A turn with no user id and no admin reads the scope an admin's
+        does (`SCOPE_CHAT`). The scope is not the exemption: it is refused."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_CHAT_FALLBACK_HAIKU")
+        refused, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, _dollars_spent(), user_id="")
+        assert asked == [] and "used up today's AI budget" in refused
+        eh.LLM_HEALTH._reset()
+        reply, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, _dollars_spent(), user_id="",
+                            is_admin=True)
+        assert reply == "Haiku answers." and asked == ["runeclaw", "anthropic"]
+
+    def test_an_anonymous_turn_is_never_an_admins(self, chat, monkeypatch):
+        """`public` decides the scope. A turn that is anonymous is held to the
+        preview's share whatever else the caller passed."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_CHAT_FALLBACK_HAIKU")
+        cost = CostTracker()
+        _spend(cost, 0.12, "chat", public=True)
+        refused, asked = chat(HAIKU_BEHIND_A_DEAD_TUNNEL, cost, user_id="",
+                              public=True, is_admin=True)
+        assert asked == [] and "public preview" in refused
+
+
 # ── The rolling-note fold answers from the same order ───────────────────────
 
 class _Store:
@@ -435,3 +557,35 @@ class TestTheFoldUsesTheSameOrder:
                                    _dollars_spent())
         assert wrote is False and asked == ["runeclaw"]
         assert len(store.pending) == 2 and store.pushed_back == 1
+
+    def test_on_a_spent_day_an_admins_fold_is_written_by_the_paid_fallback(
+            self, fold, monkeypatch):
+        """`LLM_BUDGET_EXEMPT_ADMIN_CHAT`: the fold reads the reply's bound,
+        so an admin's note is folded where an admin's reply is answered."""
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_BUDGET_EXEMPT_SELF_HOSTED",
+            "LLM_CHAT_FALLBACK_HAIKU")
+        cost = _dollars_spent()
+        before = cost.snapshot()
+        wrote, asked, store = fold({"runeclaw": tunnel_down,
+                                    "anthropic": lambda: "The user trades small."},
+                                   cost, is_admin=True)
+        assert wrote is True and asked == ["runeclaw", "anthropic"]
+        assert store.summary == "The user trades small."
+        assert cost.snapshot().llm_cost_usd > before.llm_cost_usd, "booked"
+
+    def test_on_a_spent_day_a_members_fold_is_still_not(self, fold, monkeypatch):
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_ADMIN_CHAT", "LLM_BUDGET_EXEMPT_SELF_HOSTED",
+            "LLM_CHAT_FALLBACK_HAIKU")
+        wrote, asked, store = fold({"runeclaw": tunnel_down,
+                                    "anthropic": lambda: "The user trades small."},
+                                   _dollars_spent(), is_admin=False)
+        assert wrote is False and asked == ["runeclaw"]
+        assert len(store.pending) == 2
+
+    def test_off_a_spent_day_defers_an_admins_fold_too(self, fold, monkeypatch):
+        _on(monkeypatch, "LLM_BUDGET_EXEMPT_SELF_HOSTED", "LLM_CHAT_FALLBACK_HAIKU")
+        wrote, asked, store = fold({"runeclaw": tunnel_down,
+                                    "anthropic": lambda: "The user trades small."},
+                                   _dollars_spent(), is_admin=True)
+        assert wrote is False and asked == ["runeclaw"]
+        assert len(store.pending) == 2

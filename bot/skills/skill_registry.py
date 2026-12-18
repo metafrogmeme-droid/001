@@ -2383,7 +2383,16 @@ class CostBreakdownSkill(BaseSkill):
             f"<code>${b['chat_cap']:,.2f}</code> ({cap_src}) \u00b7 "
             f"<code>{ceil}${b['chat_left']:,.4f}</code> left \u00b7 "
             f"{b['chat_calls']} of {b['call_limit']} calls")
-        if b["chat_bound"]:
+        if b["chat_bound"] and not b["admin_chat_bound"]:
+            # A dollar bound, and an admin's chat is not held to it
+            # (`cost.admin_chat_exempt`): "chat has stopped" would be false
+            # of the operator reading this card.
+            lines.append(f"  {_BAD} Chat has stopped for members today: "
+                         f"{_esc(b['chat_bound'])} reached.")
+            lines.append("  Admin chat is exempt from the dollar bounds: it "
+                         "still answers on a paid model, and what it spends "
+                         "is still booked here.")
+        elif b["chat_bound"]:
             lines.append(f"  {_BAD} Chat has stopped for today: "
                          f"{_esc(b['chat_bound'])} reached.")
         # One signed-in user's slice of chat (admins are not held to it).

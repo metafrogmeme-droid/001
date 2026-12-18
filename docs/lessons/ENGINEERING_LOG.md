@@ -33083,3 +33083,52 @@ before it chooses a provider, and nothing checked that a Lab job that
 crashed gets no debrief. Both tests exist now and both mutants are killed.
 One mutant asked the model twice instead of holding the job slot and was
 rewritten as the move it meant; it is killed by the slot test.
+
+## AN ADMIN'S CHAT WENT QUIET ON A SPENT DAY, AND THE CARD WOULD HAVE SAID SO OF THE WRONG PERSON
+
+18 December 2026, the owner's decision: an admin's chat is not held to the
+day's DOLLAR bounds at all. The self-hosted exemption above lets a $0 call
+through, and an admin whose self-hosted model is down falls back to paid
+Haiku 5.5, which a spent day skipped. `LLM_BUDGET_EXEMPT_ADMIN_CHAT`, off by
+default, read when asked like the others; off is the behaviour before it.
+
+**THE EXEMPTION IS ONE MORE ARGUMENT TO THE ONE HELPER.** `budget_bound_for`
+takes `admin`, and `admin_chat_exempt` in `bot/core/cost.py` decides: an
+admin, in the scope an admin's chat reads, with the switch on. `_llm_chat`
+and `_summarize_if_due` pass `is_admin` and nothing else changed in either,
+so the reply and the fold cannot disagree about who is exempt. A second
+comparison written into the handler would have been a second answer.
+
+**A SCOPE IS NOT AN IDENTITY.** `SCOPE_CHAT` is read by an admin's turn and
+by a turn nobody is named on. Exempting the scope would have exempted both.
+The first mutation round said so: with `admin=True` written at the reply's
+call site every test passed, because every non-admin turn in the suite
+carried a user id and so read the member's scope. A fixture where every
+caller is named cannot tell "admin" from "not held to a share".
+`tests/test_self_hosted_chat_falls_back_to_haiku_and_is_not_refused_on_dollars.py`
+now drives the unattributed turn in both arms.
+
+**WHAT IT DOES NOT EXEMPT.** A member's share, the anonymous preview and the
+trade analysis read what they read before, whatever `admin` says beside
+them, and the daily CALL limit refuses an admin too
+(`tests/test_an_admins_chat_is_not_refused_on_dollars.py`). The journal
+debrief (`summary_hooks.explain`) is not an admin's chat turn and is still
+held. An admin's spend is booked as always, so it has no dollar ceiling but
+the call limit and it counts toward the total that stops everyone else, and
+trade analysis too unless analysis has its own cap.
+
+**THE CARD NAMED A STOP THAT WAS NOT THE READER'S.** `/costs` is the
+operator's card and printed "Chat has stopped for today" from
+`chat_budget_bound`. With the switch on that is false of the one person who
+reads it. `budget_reading` now carries `admin_chat_bound`, the same helper
+asked as an admin, and the card says chat has stopped for members and that
+admin chat is exempt and still booked. A call limit stops the admin as well,
+and the card then says what it said before.
+
+Mutation: 15 mutants across the helper, the two call sites and the card. 12
+were killed in the first round. One survivor named the missing test above
+and is killed now. Two are equivalent and recorded, not counted: the fold
+passing `admin=True` for everyone (a member's fold reads the member's scope,
+which the helper never exempts), and an anonymous turn choosing the chat
+scope when `is_admin` is set (`_llm_chat` clears `is_admin` for a public
+turn before the scope is chosen).
