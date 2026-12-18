@@ -908,6 +908,11 @@ app.get('/claw-record', (req, res) => { res.setHeader('Cache-Control', 'no-cache
 // construction, copy-paste verification snippets) — no account, no trust.
 app.get('/explore', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'explore.html')); });
 app.get('/provable', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'provable.html')); });
+// The RUNECLAW x ATLAS integration PREVIEW. A draft for the owner's review:
+// the page says noindex, nofollow, robots.txt disallows it (lib/sitemap.js
+// DISALLOW), the sitemap does not list it and no page links it
+// (test/atlas_page.test.js). Not an /api route: it serves one static file.
+app.get('/atlas', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'atlas.html')); });
 // /leaderboard — the board unfurls as a live frame card when the public
 // origin is known; injection failure serves the untouched page (and the
 // static og:image is stripped only when the live card really took over).

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RUNECLAW × ATLAS: Integration Preview | RUNECLAW</title>
+<meta name="description" content="Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 USDT paper sleeve for new traders. Preview only, pending onboarding.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/styles.css?v=56">
+<!-- /atlas is a PREVIEW for the owner's review. It is in no navigation, no
+     sitemap and no share card, and robots.txt disallows it. Every word in the
+     seven sections below is a slot of Marketing's slots.json, bound verbatim;
+     app/test/atlas_page.test.js holds the page to that file both ways. Change
+     the copy there first, then here. -->
+<style>
+  /* Page-only layout. Every colour, size and radius is a styles.css token:
+     the visuals' cyan is the site accent (--gold) here, and the amber preview
+     badge is --warn. */
+  .atlas { --atlas-w: 1120px; background-image: radial-gradient(ellipse 60% 520px at 30% 0%, var(--gold-dim), transparent 70%); background-repeat: no-repeat; }
+  .atlas-top {
+    max-width: var(--atlas-w); margin: 0 auto; padding: var(--s5) var(--s5) 0;
+    display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3);
+  }
+  .atlas-top .brand-sub { align-self: center; padding: 0; margin: 0; }
+  .atlas-owl { width: 32px; height: 32px; border-radius: 50%; }
+
+  .atlas-section { max-width: var(--atlas-w); margin: 0 auto; padding: var(--s12) var(--s5); scroll-margin-top: var(--s4); }
+  .atlas-section + .atlas-section { border-top: 1px solid var(--line); }
+  .atlas h1, .atlas h2, .atlas h3 { font-family: var(--font-display); color: var(--text); text-wrap: balance; }
+  .atlas h1 { font-size: clamp(34px, 5.4vw, 60px); font-weight: 750; line-height: 1.06; letter-spacing: -.025em; margin: var(--s3) 0 var(--s5); }
+  .atlas h1 span { display: block; }
+  .atlas-accent { color: var(--gold-bright); }
+  .atlas h2 { font-size: clamp(24px, 3.1vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: -.015em; max-width: 30ch; }
+  .atlas h3 { font-size: var(--fs-md); font-weight: 650; line-height: 1.3; }
+  .atlas-intro { color: var(--text-2); font-size: var(--fs-md); line-height: 1.6; max-width: var(--measure); margin-top: var(--s3); }
+
+  /* Hero */
+  .atlas-hero { padding-top: var(--s10); }
+  .atlas-badge {
+    display: inline-block; font-family: var(--font-data); font-size: var(--fs-xs); font-weight: 600;
+    letter-spacing: .12em; line-height: 1.5; color: var(--warn); background: var(--warn-dim);
+    border: 1px solid var(--warn); border-radius: 999px; padding: 6px 14px;
+  }
+  .atlas-kicker {
+    font-family: var(--font-data); font-size: var(--fs-sm); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--gold); margin-top: var(--s6);
+  }
+  .atlas-sub { color: var(--text-2); font-size: var(--fs-md); line-height: 1.65; max-width: 70ch; }
+  .atlas-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s6); }
+  .atlas-actions .btn { padding: 12px 20px; font-size: var(--fs-base); }
+  .atlas-micro { color: var(--text-3); font-size: var(--fs-sm); margin-top: var(--s4); max-width: var(--measure); }
+
+  /* Pictures: each keeps its own ratio and never outgrows its column. */
+  .atlas-figure {
+    margin-top: var(--s8); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    overflow: hidden; background: var(--surface); box-shadow: var(--elev-2);
+  }
+  .atlas-img { display: block; width: 100%; height: auto; }
+  .atlas-figure--card { margin-top: auto; box-shadow: none; }
+
+  /* Pillars: two columns on a desktop, one on a phone. */
+  .atlas-pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); margin-top: var(--s8); }
+  .atlas-pillar {
+    display: flex; flex-direction: column; gap: var(--s4);
+    background: var(--glass), var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: var(--s6); box-shadow: var(--edge), var(--elev-1);
+  }
+  .atlas-pillar > p { color: var(--text-2); line-height: 1.65; }
+  .atlas-pillar > .atlas-tag {
+    font-family: var(--font-data); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .14em;
+    color: var(--gold-bright); line-height: 1.4;
+  }
+  .atlas-pillar h3 { font-size: var(--fs-lg); line-height: 1.25; }
+  .atlas-list { list-style: none; display: grid; gap: var(--s3); }
+  .atlas-list li { position: relative; padding-left: var(--s5); color: var(--text-2); line-height: 1.55; }
+  .atlas-list li::before {
+    content: ""; position: absolute; left: 2px; top: .58em; width: 7px; height: 7px;
+    background: var(--gold); transform: rotate(45deg); border-radius: 1px;
+  }
+  .atlas-list strong { color: var(--text); font-weight: 600; }
+  .atlas-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .atlas-chip {
+    font-family: var(--font-data); font-size: var(--fs-xs); color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+    padding: 6px 10px;
+  }
+  .atlas-pillar > .atlas-keys {
+    color: var(--text); border-left: 2px solid var(--gold); padding-left: var(--s3); line-height: 1.55;
+  }
+  .atlas-pillar > .atlas-note {
+    color: var(--text-3); font-size: var(--fs-sm); border-top: 1px solid var(--line); padding-top: var(--s3); margin-top: auto;
+  }
+
+  /* Architecture: the diagram, then the same two tracks as words. */
+  .atlas-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); margin-top: var(--s6); }
+  .atlas-track { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--s6); }
+  .atlas-track h3 { font-family: var(--font-data); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; color: var(--gold-bright); line-height: 1.6; }
+  .atlas-steps { list-style: none; counter-reset: step; display: grid; gap: var(--s3); margin-top: var(--s4); }
+  .atlas-steps li { counter-increment: step; position: relative; padding-left: var(--s10); color: var(--text-2); line-height: 1.6; }
+  .atlas-steps li::before {
+    content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 2px;
+    font-family: var(--font-data); font-size: var(--fs-xs); color: var(--gold-bright);
+    border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 6px; line-height: 1.5;
+  }
+  .atlas-callout {
+    margin-top: var(--s6); padding: var(--s4) var(--s5); border: 1px solid var(--gold); border-radius: var(--radius);
+    background: var(--gold-dim); color: var(--text); line-height: 1.65;
+  }
+  .atlas-callout strong { color: var(--gold-bright); font-weight: 650; }
+
+  /* Why ATLAS */
+  .atlas-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s8); }
+  .atlas-point { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s5); }
+  .atlas-point p { color: var(--text-2); line-height: 1.6; margin-top: var(--s2); }
+
+  /* Status. Pending wears --warn; a row that is ready stays neutral, because
+     a green tick here would read as a live integration. */
+  .atlas-table-wrap { margin-top: var(--s6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+  .atlas-table { width: 100%; border-collapse: collapse; }
+  .atlas-table th {
+    text-align: left; font-family: var(--font-data); font-size: var(--fs-xs); font-weight: 600;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--text-3);
+    padding: var(--s3) var(--s5); background: var(--surface-2); border-bottom: 1px solid var(--line);
+  }
+  .atlas-table td { padding: var(--s3) var(--s5); border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.5; color: var(--text); }
+  .atlas-table tbody tr:last-child td { border-bottom: 0; }
+  .atlas-table .atlas-side { font-family: var(--font-data); font-size: var(--fs-sm); letter-spacing: .06em; color: var(--text-2); white-space: nowrap; }
+  .atlas-table .atlas-state { font-family: var(--font-data); font-size: var(--fs-sm); color: var(--text-2); }
+  .atlas-table .atlas-state--pending { color: var(--warn); }
+
+  /* Contact and the disclaimer */
+  .atlas-contact { text-align: center; }
+  .atlas-contact h2, .atlas-contact .atlas-intro { margin-left: auto; margin-right: auto; max-width: none; }
+  .atlas-contact .atlas-actions { justify-content: center; }
+  .atlas-foot { border-top: 1px solid var(--line); background: var(--surface); }
+  .atlas-foot-in { max-width: var(--atlas-w); margin: 0 auto; padding: var(--s8) var(--s5) var(--s10); display: grid; gap: var(--s4); }
+  .atlas-foot p { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.75; }
+
+  @media (max-width: 860px) {
+    .atlas-pillars, .atlas-tracks, .atlas-points { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .atlas-top { padding: var(--s4) var(--s4) 0; }
+    .atlas-section { padding: var(--s10) var(--s4); }
+    .atlas-hero { padding-top: var(--s8); }
+    .atlas-badge { letter-spacing: .08em; padding: 5px 12px; }
+    .atlas-sub, .atlas-intro { font-size: var(--fs-base); }
+    .atlas-pillar, .atlas-track { padding: var(--s5); }
+    .atlas-figure { margin-top: var(--s6); border-radius: var(--radius); }
+    .atlas-actions .btn { flex: 1 1 auto; }
+    /* The table becomes one block per item: the item, then who holds it and where it stands. */
+    .atlas-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .atlas-table, .atlas-table tbody { display: block; }
+    .atlas-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+    .atlas-table tbody tr:last-child { border-bottom: 0; }
+    .atlas-table td { padding: 0; border: 0; }
+    .atlas-table td:first-child { grid-column: 1 / -1; }
+    .atlas-foot-in { padding: var(--s6) var(--s4) var(--s8); }
+  }
+</style>
+</head>
+<body class="atlas">
+<header class="atlas-top">
+  <a class="brand" href="/"><img class="atlas-owl" src="/mascot/runeclaw_owl_round.webp?v=1" alt="RUNECLAW owl mascot" width="32" height="32" decoding="async">RUNECLAW</a>
+  <span class="brand-sub">by Humanoid Traders</span>
+</header>
+<main>
+
+  <section id="hero" data-section="hero" class="atlas-section atlas-hero">
+    <p class="atlas-badge" data-slot="eyebrow_badge">INTEGRATION PREVIEW · PENDING ONBOARDING</p>
+    <p class="atlas-kicker">Building for ATLAS · Perps &amp; Spot</p>
+    <h1><span>Agents with rules.</span> <span class="atlas-accent">Traders with practice.</span></h1>
+    <p class="atlas-sub">ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 USDT virtual balance to learn on first.</p>
+    <div class="atlas-actions">
+      <a class="btn btn--primary" href="#architecture">See how it works</a>
+      <a class="btn" href="#status">Preview status</a>
+    </div>
+    <p class="atlas-micro">Preview only. ATLAS onboarding, API access and program terms are still pending.</p>
+    <figure class="atlas-figure">
+      <picture>
+        <source type="image/webp" srcset="/img/atlas/atlas-hero-banner.webp?v=1">
+        <img class="atlas-img" src="/img/atlas/atlas-hero-banner.png?v=1" alt="RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 USDT paper sleeve, both pointing to taker volume on ATLAS perps and spot." width="1600" height="900" fetchpriority="high" decoding="async">
+      </picture>
+    </figure>
+  </section>
+
+  <section id="pillars" data-section="pillars" class="atlas-section">
+    <p class="eyebrow">What we are building</p>
+    <h2>Two pillars, one goal: more informed taker flow on ATLAS</h2>
+    <p class="atlas-intro">One pillar keeps agent orders inside the owner's rules before they reach the venue. The other gives new traders a paper book to learn on before they trade live.</p>
+    <div class="atlas-pillars">
+
+      <article id="pillar_claw_guard" class="atlas-pillar">
+        <p class="atlas-tag">PILLAR 01 · AGENTS</p>
+        <h3>Claw Guard: a pre-trade risk gate for agents</h3>
+        <p>Claw Guard sits between an agent and the venue. It checks every order the agent proposes against the owner's rules and answers before anything goes further. The checks are deterministic: the same order and the same rules always give the same answer.</p>
+        <ul class="atlas-list">
+        <li><strong>Daily loss caps</strong>: orders that would push past the owner's daily loss limit are blocked.</li>
+        <li><strong>Leverage and size limits</strong>: caps on leverage, order size and notional, set by the owner.</li>
+        <li><strong>Fee checks</strong>: an order whose fees would eat the planned edge is flagged before it goes out.</li>
+        <li><strong>Kill switch</strong>: the owner can stop new orders at any time.</li>
+        <li><strong>Prompt-injection refusal</strong>: attempts to talk the agent past its rules are refused.</li>
+        </ul>
+        <ul class="atlas-chips">
+          <li class="atlas-chip" data-slot="answer_chip">Allowed: within your limits</li>
+          <li class="atlas-chip" data-slot="answer_chip">Blocked by your rule: …</li>
+          <li class="atlas-chip" data-slot="answer_chip">Needs your OK: …</li>
+        </ul>
+        <p class="atlas-keys" data-slot="keys_line">It only answers; it never places orders or holds your exchange or wallet keys.</p>
+        <p class="atlas-note">Prototype, testnet. The ATLAS adapter is in planning; there is no ATLAS adapter in production.</p>
+      </article>
+
+      <article id="pillar_paper_sleeve" class="atlas-pillar">
+        <p class="atlas-tag">PILLAR 02 · NEW TRADERS</p>
+        <h3>A 10,000 USDT paper sleeve for every new trader</h3>
+        <p>New traders start on the RUNECLAW bot with a 10,000 USDT virtual balance. They learn how perps and spot orders work, test strategies and tune parameters on a paper book, and decide for themselves when they are ready for live venues.</p>
+        <ul class="atlas-list">
+        <li><strong>10,000 USDT virtual balance per user</strong>: a paper book, with no real funds involved.</li>
+        <li><strong>Practice perps and spot workflows</strong>: place, manage and close paper positions before any live venue execution.</li>
+        <li><strong>Test and tune</strong>: try strategies and adjust parameters, and see how the rules behave.</li>
+        <li><strong>Graduate on your own terms</strong>: traders who choose to move on can bring that practice to live venues.</li>
+        </ul>
+        <p class="atlas-keys" data-slot="keys_line">You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.</p>
+        <figure class="atlas-figure atlas-figure--card">
+      <picture>
+        <source type="image/webp" srcset="/img/atlas/atlas-paper-sleeve-card.webp?v=1">
+        <img class="atlas-img" src="/img/atlas/atlas-paper-sleeve-card.png?v=1" alt="Paper-sleeve onboarding card: 10,000 USDT virtual balance per user, four steps from opening the paper sleeve to choosing live venues, and a list of what the trader never hands over." width="1200" height="900" loading="lazy" decoding="async">
+      </picture>
+        </figure>
+      </article>
+
+    </div>
+  </section>
+
+  <section id="architecture" data-section="architecture" class="atlas-section">
+    <p class="eyebrow">How it fits together</p>
+    <h2>Two paths to ATLAS taker volume</h2>
+    <figure class="atlas-figure">
+      <picture>
+        <source type="image/webp" srcset="/img/atlas/atlas-architecture-flow.webp?v=1">
+        <img class="atlas-img" src="/img/atlas/atlas-architecture-flow.png?v=1" alt="Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, fee check, kill switch) to ATLAS perps and spot. Bottom: new trader to RUNECLAW paper sleeve with a 10,000 USDT virtual book to graduated taker volume. Non-custodial callout below." width="1600" height="900" loading="lazy" decoding="async">
+      </picture>
+    </figure>
+    <div class="atlas-tracks">
+      <div class="atlas-track">
+        <h3>Agent proposes → Claw Guard checks → Venue executes</h3>
+        <ol class="atlas-steps">
+          <li>An autonomous agent prepares an order within the owner's rules.</li>
+          <li>The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, fee check, kill switch, and prompt-injection refusal. It answers Allowed, Blocked by your rule, or Needs your OK.</li>
+          <li>Only orders that pass move on to ATLAS perps and spot. (Preview: this step depends on ATLAS onboarding and is not live.)</li>
+        </ol>
+      </div>
+      <div class="atlas-track">
+        <h3>New trader → RUNECLAW paper sleeve → Graduated taker volume</h3>
+        <ol class="atlas-steps">
+          <li>Starts on the RUNECLAW bot with a virtual book.</li>
+          <li>A 10,000 USDT virtual balance per user to learn the flow, test strategies and tune parameters.</li>
+          <li>Traders who choose to move on to live venues do so with practice behind them.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="atlas-callout"><strong>Non-custodial.</strong> It only answers; it never places orders or holds your exchange or wallet keys. You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.</p>
+  </section>
+
+  <section id="taker-volume" data-section="taker_volume" class="atlas-section">
+    <p class="eyebrow">Why ATLAS</p>
+    <h2>Built around what ATLAS needs most: taker volume</h2>
+    <p class="atlas-intro">ATLAS's top priority is taker volume: more traders, more venues and more agents trading on the venue. RUNECLAW's two pillars aim at both sides of that.</p>
+    <div class="atlas-points">
+      <div class="atlas-point">
+        <h3>Agents that stay inside their rules</h3>
+        <p>A pre-trade risk gate gives agent builders and venues a clear, deterministic check on every proposed order, with a plain reason when an order is blocked. That makes it easier for agent operators to let agents trade within limits the owner sets.</p>
+      </div>
+      <div class="atlas-point">
+        <h3>New traders who arrive with practice</h3>
+        <p>A 10,000 USDT paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn the workflows first, then choose whether to trade live.</p>
+      </div>
+      <div class="atlas-point">
+        <h3>Non-custodial by design</h3>
+        <p>Neither pillar takes custody. Claw Guard only answers, and the paper sleeve uses a virtual balance. RUNECLAW does not hold exchange or wallet keys for users.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="status" data-section="status" class="atlas-section">
+    <p class="eyebrow">Integration status</p>
+    <h2>Integration Preview · Pending Onboarding</h2>
+    <p class="atlas-intro">Here is where things stand. We will update this list only when ATLAS confirms the next steps.</p>
+    <div class="atlas-table-wrap">
+      <table class="atlas-table">
+        <thead>
+          <tr><th scope="col">Item</th><th scope="col">Side</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Claw Guard deterministic pre-trade checks (Allowed / Blocked by your rule / Needs your OK)</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready (prototype, testnet)</td></tr>
+          <tr><td>Claw Guard kill switch and signed receipts</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready (prototype, testnet)</td></tr>
+          <tr><td>ATLAS perps order-field map for Claw Guard checks</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Documented (mapping only, no adapter code yet)</td></tr>
+          <tr><td>Paper sleeve with a 10,000 USDT virtual balance per user</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready on the RUNECLAW bot (paper book)</td></tr>
+          <tr><td>ATLAS API key</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
+          <tr><td>IP allowlist</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
+          <tr><td>ATLAS integration docs / technical contact</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
+          <tr><td>Onboarding and program terms</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="atlas-micro">Building for ATLAS. Nothing on this page is a live integration.</p>
+  </section>
+
+  <section id="contact" data-section="closing_cta" class="atlas-section atlas-contact">
+    <h2>Want to follow the ATLAS preview?</h2>
+    <p class="atlas-intro">Questions about Claw Guard or the paper sleeve? Write to us.</p>
+    <div class="atlas-actions">
+      <a class="btn btn--primary" href="mailto:info@humanoid-traders.com">Contact the team</a>
+    </div>
+  </section>
+
+</main>
+<footer id="footer_disclaimer" data-section="footer_disclaimer" class="atlas-foot">
+  <div class="atlas-foot-in">
+    <p>Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. RUNECLAW is non-custodial: Claw Guard only answers and never places orders or holds your exchange or wallet keys, and the RUNECLAW bot trades on a paper book only and never asks for or holds your exchange keys or wallet. Virtual balances are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.</p>
+    <!-- The site's own footer line, not a slot: every page with a footer says
+         whose it is (test/branding_org_connection.test.js). This page loads no
+         translations, so the line stays in English with the rest of the copy. -->
+    <p class="org-line" data-i18n="lp.org_line">RUNECLAW is the command core of Humanoid Traders.</p>
+  </div>
+</footer>
+</body>
+</html>
