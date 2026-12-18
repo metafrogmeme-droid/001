@@ -1172,7 +1172,8 @@ def trim_cut_reply(text: str) -> str:
 
 
 def _chat_ret(text: str, cfg, return_meta: bool, tool_events=None,
-              is_admin: bool = False, given=None, cut: bool = False):
+              is_admin: bool = False, given=None, cut: bool = False,
+              question: str | None = None):
     """Shape _llm_chat's return: plain string (default, every existing caller),
     or (string, meta) when the caller wants model transparency (the web
     gateway shows which model answered). Module-level — several test suites
@@ -1270,6 +1271,28 @@ def _chat_ret(text: str, cfg, return_meta: bool, tool_events=None,
                 text = text.rstrip() + "\n\n" + unverified_note(sc.unverified)
     except Exception as exc:  # never let a display fix break a reply
         logger.debug("grounding check skipped: %s", exc)
+
+    # The deterministic guardrail wrapper (`LLM_GUARDRAIL_WRAPPER`, off by
+    # default; `docs/RUNECLAW_LLM_GUARDRAILS.md`). Last, so it reads the reply
+    # the fixes above left. ``question`` is the user's own text where the
+    # caller hands it over; without it only the checks that read the reply
+    # alone run. The audit line carries the names of the fixes and nothing of
+    # the question or the reply.
+    try:
+        from bot.llm.flags import GUARDRAIL_WRAPPER, flag_on
+        if flag_on(GUARDRAIL_WRAPPER):
+            from bot.nlp.llm_guardrails import guard_reply
+            guarded = guard_reply(question, text)
+            if guarded.changed:
+                text = guarded.text
+            if guarded.actions:
+                audit(system_log,
+                      "LLM guardrail wrapper: " + ", ".join(guarded.actions),
+                      action="llm_guardrail",
+                      result="CORRECTED" if guarded.changed else "SKIPPED",
+                      data={"actions": list(guarded.actions)})
+    except Exception as exc:  # never let a display fix break a reply
+        logger.debug("guardrail wrapper skipped: %s", exc)
 
     if not return_meta:
         return text
