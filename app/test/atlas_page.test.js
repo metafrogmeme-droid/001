@@ -24,8 +24,10 @@
  *     so this file passes its own check.
  *   - no token, price, ticker, sale, yield or earnings wording; no dates or
  *     timelines; no volume figures. The only digits on the page are the
- *     virtual balance and the two pillar numbers. "USDT" is the unit of that
- *     virtual balance in the approved copy and is the one symbol allowed.
+ *     virtual balance, the two pillar numbers and the 8481 of "ERC-8481".
+ *   - the paper book is perps-only and its balance is in vUSDT (the revision
+ *     of 18 December 2026): the page never writes a bare "USDT", and it
+ *     names spot only as something the ATLAS venue offers.
  *   - no claim of a live ATLAS integration, a partnership or an endorsement:
  *     those words appear only in the sentences that deny them.
  *   - what waits on ATLAS reads "Pending". No server address. One contact,
@@ -34,7 +36,9 @@
  * breaks it, so a checker that matches nothing cannot pass for a clean page.
  *
  * NOT CHECKED HERE: whether the copy is TRUE of the code. The slots are
- * bound as written; what the code does today is for the review, not this file.
+ * bound as written. The 18 December 2026 revision rewrote nine places where
+ * the first draft said more than the code does (pull request #852 lists
+ * them); keeping the two in step is still a review, not this file.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -148,11 +152,13 @@ const CONTACT = 'mailto:info@humanoid-traders.com';
 const S_WORD = new RegExp('s' + 'afe', 'i');
 
 const COMMERCIAL = /\b(?:tokens?|tokenomics|prices?|priced|pricing|tickers?|sales?|presales?|yields?|earn|earns|earned|earning|earnings|apy|apr)\b/i;
-/** A cashtag, or a well-known symbol. USDT is the approved unit of the virtual balance. */
+/** A cashtag, or a well-known symbol. vUSDT, the paper balance's unit, is not one (BARE_USDT below). */
 const TICKER = /\$[A-Za-z]{2,}|\b(?:BTC|ETH|SOL|BNB|XRP|DOGE|USDC|ZRO|RCLAW|CLAW)\b/;
 const WHEN = /\b(?:january|february|march|april|june|july|august|september|october|november|december|q[1-4]|today|tomorrow|tonight|soon|roadmap|timeline|deadline|eta|(?:this|next|last) (?:week|month|quarter|year)|in (?:the )?coming|days?|weeks?|months?|years?)\b/i;
-/** Every run of digits a reader can see must be one of these: the balance and the pillar numbers. */
-const DIGITS_ALLOWED = new Set(['10,000', '01', '02']);
+/** Every run of digits a reader can see must be one of these: the balance, the pillar numbers, and ERC-8481. */
+const DIGITS_ALLOWED = new Set(['10,000', '01', '02', '8481']);
+/** The paper balance is vUSDT. "USDT" with no v before it would read as real funds. */
+const BARE_USDT = /(?<!v)USDT\b/;
 const digitRuns = (s) => s.match(/\d[\d.,:/-]*\d|\d/g) || [];
 const CLAIM = /\b(?:partner\w*|endors\w*|official\w*|live (?:ATLAS )?integration|integrated with|integrates with|now live|powered by|in production)\b/i;
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
@@ -183,6 +189,7 @@ function ruleBreaks(text) {
   hit(S_WORD, 'the s-word');
   hit(COMMERCIAL, 'token, price, ticker, sale, yield or earnings wording');
   hit(TICKER, 'a ticker');
+  hit(BARE_USDT, 'a bare USDT');
   hit(WHEN, 'a date or a timeline');
   for (const d of digitRuns(text)) if (!DIGITS_ALLOWED.has(d)) found.push(`a figure: "${d}"`);
   const claim = CLAIM.exec(withoutDenials(text));
@@ -268,14 +275,39 @@ test('the three answers are exactly the three sentences', () => {
 });
 
 test('both approved keys lines are present verbatim, each in its own pillar', () => {
-  const GUARD_LINE = 'It only answers; it never places orders or holds your exchange or wallet keys.';
-  const SLEEVE_LINE = 'You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.';
+  const GUARD_LINE = 'The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. '
+    + 'In a bot runtime, a trade-only key acts only on payloads that clear the rule gate.';
+  const SLEEVE_LINE = 'On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. '
+    + 'Connecting an exchange account for live trading is separate and optional.';
   assert.strictEqual(guard.keys_line.text, GUARD_LINE);
   assert.strictEqual(sleeve.keys_line.text, SLEEVE_LINE);
   assert.deepStrictEqual(slotTexts(byId('pillar_claw_guard'), 'keys_line'), [GUARD_LINE]);
   assert.deepStrictEqual(slotTexts(byId('pillar_paper_sleeve'), 'keys_line'), [SLEEVE_LINE]);
-  // The architecture callout repeats both, whole and in this order.
-  assert.ok(visibleText(byId('architecture')).includes(`${GUARD_LINE} ${SLEEVE_LINE}`), 'the callout carries both, whole');
+  // The architecture callout and the footer repeat both, whole and in this order.
+  for (const id of ['architecture', 'footer_disclaimer']) {
+    assert.ok(visibleText(byId(id)).includes(`${GUARD_LINE} ${SLEEVE_LINE}`), `#${id} carries both, whole`);
+  }
+  // The first draft's two lines said more than the code does, and are gone.
+  const text = readerText();
+  for (const old of ['It only answers', 'never asks for or holds your exchange keys']) {
+    assert.ok(!text.includes(old), `the withdrawn keys line is still on the page: "${old}"`);
+  }
+});
+
+test('the paper book is perps-only and its balance is vUSDT', () => {
+  const text = readerText();
+  // Every mention of the balance's unit is vUSDT, and there are several to read.
+  assert.ok((text.match(/vUSDT/g) || []).length >= 8, 'the page names vUSDT');
+  assert.strictEqual(BARE_USDT.exec(text), null);
+  const sleeveText = visibleText(byId('pillar_paper_sleeve'));
+  assert.ok(sleeveText.includes('perps-only paper book'), 'the sleeve pillar says perps-only');
+  assert.ok(!/\bspot\b/i.test(sleeveText), 'the sleeve pillar offers spot practice');
+  // Spot is named only as the venue's: every sentence that says it also says ATLAS.
+  const spot = text.split(/(?<=[.!?])\s+/).filter((sentence) => /\bspot\b/i.test(sentence));
+  assert.ok(spot.length >= 3, 'the page still says what ATLAS is');
+  for (const sentence of spot) assert.ok(/ATLAS/.test(sentence), `spot without ATLAS: ${sentence}`);
+  // The other arm: the checker sees the first draft's claim.
+  assert.ok(BARE_USDT.test('a 10,000 USDT virtual balance') && !BARE_USDT.test('a 10,000 vUSDT virtual balance'));
 });
 
 test('the preview badge is in the hero, as text, and nothing hides it', () => {
@@ -315,6 +347,7 @@ test('each copy rule catches the sentence that breaks it', () => {
     'the s-word': `A ${'s' + 'afe'}r way to trade.`,
     'token, price, ticker, sale, yield or earnings wording': 'Earn yield on every order.',
     'a ticker': 'Trade $ATLS today.',
+    'a bare USDT': 'A 10,000 USDT balance.',
     'a date or a timeline': 'Onboarding completes next quarter.',
     'a figure': 'Over 250,000 orders routed.',
     'a live-integration, partnership or endorsement claim': 'RUNECLAW is an official ATLAS partner.',

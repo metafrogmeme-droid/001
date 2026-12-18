@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RUNECLAW × ATLAS: Integration Preview | RUNECLAW</title>
-<meta name="description" content="Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 USDT paper sleeve for new traders. Preview only, pending onboarding.">
+<meta name="description" content="Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 vUSDT perps-only paper sleeve for new traders. Preview only, pending onboarding.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css?v=56">
@@ -88,8 +88,9 @@
   .atlas-pillar > .atlas-keys {
     color: var(--text); border-left: 2px solid var(--gold); padding-left: var(--s3); line-height: 1.55;
   }
-  .atlas-pillar > .atlas-note {
-    color: var(--text-3); font-size: var(--fs-sm); border-top: 1px solid var(--line); padding-top: var(--s3); margin-top: auto;
+  .atlas-notes {
+    display: grid; gap: var(--s2); margin-top: auto; border-top: 1px solid var(--line); padding-top: var(--s3);
+    color: var(--text-3); font-size: var(--fs-sm); line-height: 1.6;
   }
 
   /* Architecture: the diagram, then the same two tracks as words. */
@@ -171,7 +172,7 @@
     <p class="atlas-badge" data-slot="eyebrow_badge">INTEGRATION PREVIEW · PENDING ONBOARDING</p>
     <p class="atlas-kicker">Building for ATLAS · Perps &amp; Spot</p>
     <h1><span>Agents with rules.</span> <span class="atlas-accent">Traders with practice.</span></h1>
-    <p class="atlas-sub">ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 USDT virtual balance to learn on first.</p>
+    <p class="atlas-sub">ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a perps-only paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 virtual USD balance (vUSDT in the Arena) to learn on first.</p>
     <div class="atlas-actions">
       <a class="btn btn--primary" href="#architecture">See how it works</a>
       <a class="btn" href="#status">Preview status</a>
@@ -179,8 +180,8 @@
     <p class="atlas-micro">Preview only. ATLAS onboarding, API access and program terms are still pending.</p>
     <figure class="atlas-figure">
       <picture>
-        <source type="image/webp" srcset="/img/atlas/atlas-hero-banner.webp?v=1">
-        <img class="atlas-img" src="/img/atlas/atlas-hero-banner.png?v=1" alt="RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 USDT paper sleeve, both pointing to taker volume on ATLAS perps and spot." width="1600" height="900" fetchpriority="high" decoding="async">
+        <source type="image/webp" srcset="/img/atlas/atlas-hero-banner.webp?v=2">
+        <img class="atlas-img" src="/img/atlas/atlas-hero-banner.png?v=2" alt="RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 vUSDT perps-only paper sleeve, both pointing to taker volume on ATLAS perps and spot." width="1600" height="900" fetchpriority="high" decoding="async">
       </picture>
     </figure>
   </section>
@@ -198,34 +199,36 @@
         <ul class="atlas-list">
         <li><strong>Daily loss caps</strong>: orders that would push past the owner's daily loss limit are blocked.</li>
         <li><strong>Leverage and size limits</strong>: caps on leverage, order size and notional, set by the owner.</li>
-        <li><strong>Fee checks</strong>: an order whose fees would eat the planned edge is flagged before it goes out.</li>
-        <li><strong>Kill switch</strong>: the owner can stop new orders at any time.</li>
-        <li><strong>Prompt-injection refusal</strong>: attempts to talk the agent past its rules are refused.</li>
+        <li><strong>Builder-fee caps &amp; allowlists</strong>: checks builder fees against the owner's configured cap and allowlist.</li>
+        <li><strong>/halt &amp; flatten path</strong>: the bot's /halt command stops the engine, and a dedicated flatten path lets the owner close positions.</li>
         </ul>
         <ul class="atlas-chips">
           <li class="atlas-chip" data-slot="answer_chip">Allowed: within your limits</li>
           <li class="atlas-chip" data-slot="answer_chip">Blocked by your rule: …</li>
           <li class="atlas-chip" data-slot="answer_chip">Needs your OK: …</li>
         </ul>
-        <p class="atlas-keys" data-slot="keys_line">It only answers; it never places orders or holds your exchange or wallet keys.</p>
-        <p class="atlas-note">Prototype, testnet. The ATLAS adapter is in planning; there is no ATLAS adapter in production.</p>
+        <p class="atlas-keys" data-slot="keys_line">The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate.</p>
+        <div class="atlas-notes">
+          <p>Prototype, testnet. The ATLAS adapter is in planning; there is no ATLAS adapter in production.</p>
+          <p>Separate from the order path: an optional outbound and reply guard checks replies and outbound requests behind its own flag.</p>
+        </div>
       </article>
 
       <article id="pillar_paper_sleeve" class="atlas-pillar">
         <p class="atlas-tag">PILLAR 02 · NEW TRADERS</p>
-        <h3>A 10,000 USDT paper sleeve for every new trader</h3>
-        <p>New traders start on the RUNECLAW bot with a 10,000 USDT virtual balance. They learn how perps and spot orders work, test strategies and tune parameters on a paper book, and decide for themselves when they are ready for live venues.</p>
+        <h3>A 10,000 vUSDT perps-only paper sleeve for every new trader</h3>
+        <p>New traders start on the RUNECLAW bot with a 10,000 virtual USD balance per user (vUSDT in the Arena). They practice perps workflows on a perps-only paper book, test strategies and tune parameters, and decide for themselves when they are ready for live venues.</p>
         <ul class="atlas-list">
-        <li><strong>10,000 USDT virtual balance per user</strong>: a paper book, with no real funds involved.</li>
-        <li><strong>Practice perps and spot workflows</strong>: place, manage and close paper positions before any live venue execution.</li>
+        <li><strong>10,000 vUSDT virtual balance per user</strong>: a perps-only paper book, with no real funds involved.</li>
+        <li><strong>Practice perps workflows on a perps-only paper book</strong>: place, manage and close paper perp positions before any live venue execution.</li>
         <li><strong>Test and tune</strong>: try strategies and adjust parameters, and see how the rules behave.</li>
         <li><strong>Graduate on your own terms</strong>: traders who choose to move on can bring that practice to live venues.</li>
         </ul>
-        <p class="atlas-keys" data-slot="keys_line">You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.</p>
+        <p class="atlas-keys" data-slot="keys_line">On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional.</p>
         <figure class="atlas-figure atlas-figure--card">
       <picture>
-        <source type="image/webp" srcset="/img/atlas/atlas-paper-sleeve-card.webp?v=1">
-        <img class="atlas-img" src="/img/atlas/atlas-paper-sleeve-card.png?v=1" alt="Paper-sleeve onboarding card: 10,000 USDT virtual balance per user, four steps from opening the paper sleeve to choosing live venues, and a list of what the trader never hands over." width="1200" height="900" loading="lazy" decoding="async">
+        <source type="image/webp" srcset="/img/atlas/atlas-paper-sleeve-card.webp?v=2">
+        <img class="atlas-img" src="/img/atlas/atlas-paper-sleeve-card.png?v=2" alt="Paper-sleeve onboarding card: 10,000 vUSDT virtual balance per user on a perps-only paper book, four steps from opening the paper sleeve to choosing live venues, and a list of what the paper book does not need." width="1200" height="900" loading="lazy" decoding="async">
       </picture>
         </figure>
       </article>
@@ -238,8 +241,8 @@
     <h2>Two paths to ATLAS taker volume</h2>
     <figure class="atlas-figure">
       <picture>
-        <source type="image/webp" srcset="/img/atlas/atlas-architecture-flow.webp?v=1">
-        <img class="atlas-img" src="/img/atlas/atlas-architecture-flow.png?v=1" alt="Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, fee check, kill switch) to ATLAS perps and spot. Bottom: new trader to RUNECLAW paper sleeve with a 10,000 USDT virtual book to graduated taker volume. Non-custodial callout below." width="1600" height="900" loading="lazy" decoding="async">
+        <source type="image/webp" srcset="/img/atlas/atlas-architecture-flow.webp?v=2">
+        <img class="atlas-img" src="/img/atlas/atlas-architecture-flow.png?v=2" alt="Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, builder-fee cap) to ATLAS perps and spot. Bottom: new trader to RUNECLAW perps-only paper sleeve with a 10,000 vUSDT virtual book to graduated taker volume. Non-custodial callout below." width="1600" height="900" loading="lazy" decoding="async">
       </picture>
     </figure>
     <div class="atlas-tracks">
@@ -247,20 +250,20 @@
         <h3>Agent proposes → Claw Guard checks → Venue executes</h3>
         <ol class="atlas-steps">
           <li>An autonomous agent prepares an order within the owner's rules.</li>
-          <li>The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, fee check, kill switch, and prompt-injection refusal. It answers Allowed, Blocked by your rule, or Needs your OK.</li>
+          <li>The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, and builder-fee caps and allowlists. It answers Allowed, Blocked by your rule, or Needs your OK.</li>
           <li>Only orders that pass move on to ATLAS perps and spot. (Preview: this step depends on ATLAS onboarding and is not live.)</li>
         </ol>
       </div>
       <div class="atlas-track">
         <h3>New trader → RUNECLAW paper sleeve → Graduated taker volume</h3>
         <ol class="atlas-steps">
-          <li>Starts on the RUNECLAW bot with a virtual book.</li>
-          <li>A 10,000 USDT virtual balance per user to learn the flow, test strategies and tune parameters.</li>
+          <li>Starts on the RUNECLAW bot with a perps-only virtual book.</li>
+          <li>A 10,000 vUSDT virtual balance per user to learn perps workflows, test strategies and tune parameters on a perps-only paper book.</li>
           <li>Traders who choose to move on to live venues do so with practice behind them.</li>
         </ol>
       </div>
     </div>
-    <p class="atlas-callout"><strong>Non-custodial.</strong> It only answers; it never places orders or holds your exchange or wallet keys. You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.</p>
+    <p class="atlas-callout"><strong>Non-custodial on both paths.</strong> The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional.</p>
   </section>
 
   <section id="taker-volume" data-section="taker_volume" class="atlas-section">
@@ -274,11 +277,11 @@
       </div>
       <div class="atlas-point">
         <h3>New traders who arrive with practice</h3>
-        <p>A 10,000 USDT paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn the workflows first, then choose whether to trade live.</p>
+        <p>A 10,000 vUSDT perps-only paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn perps workflows first, then choose whether to trade live.</p>
       </div>
       <div class="atlas-point">
         <h3>Non-custodial by design</h3>
-        <p>Neither pillar takes custody. Claw Guard only answers, and the paper sleeve uses a virtual balance. RUNECLAW does not hold exchange or wallet keys for users.</p>
+        <p>Neither path asks for custody of user funds. The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, traders use virtual funds only, with no exchange keys or wallet connection required.</p>
       </div>
     </div>
   </section>
@@ -294,12 +297,12 @@
         </thead>
         <tbody>
           <tr><td>Claw Guard deterministic pre-trade checks (Allowed / Blocked by your rule / Needs your OK)</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready (prototype, testnet)</td></tr>
-          <tr><td>Claw Guard kill switch and signed receipts</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready (prototype, testnet)</td></tr>
-          <tr><td>ATLAS perps order-field map for Claw Guard checks</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Documented (mapping only, no adapter code yet)</td></tr>
-          <tr><td>Paper sleeve with a 10,000 USDT virtual balance per user</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready on the RUNECLAW bot (paper book)</td></tr>
+          <tr><td>Claw Guard payload-hashed verdicts (plus optional flag-gated signed ERC-8481 reports)</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready (prototype, testnet)</td></tr>
+          <tr><td>Perps-only paper sleeve with a 10,000 vUSDT virtual balance per user</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state">Ready on the RUNECLAW bot (paper book)</td></tr>
           <tr><td>ATLAS API key</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
           <tr><td>IP allowlist</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
           <tr><td>ATLAS integration docs / technical contact</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
+          <tr><td>ATLAS venue and field mapping for Claw Guard checks (starts once ATLAS API docs arrive)</td><td class="atlas-side">RUNECLAW</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
           <tr><td>Onboarding and program terms</td><td class="atlas-side">ATLAS</td><td class="atlas-state atlas-state--pending">Pending</td></tr>
         </tbody>
       </table>
@@ -318,7 +321,7 @@
 </main>
 <footer id="footer_disclaimer" data-section="footer_disclaimer" class="atlas-foot">
   <div class="atlas-foot-in">
-    <p>Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. RUNECLAW is non-custodial: Claw Guard only answers and never places orders or holds your exchange or wallet keys, and the RUNECLAW bot trades on a paper book only and never asks for or holds your exchange keys or wallet. Virtual balances are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.</p>
+    <p>Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. Non-custodial on both paths. The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional. Virtual balances (vUSDT) are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.</p>
     <!-- The site's own footer line, not a slot: every page with a footer says
          whose it is (test/branding_org_connection.test.js). This page loads no
          translations, so the line stays in English with the rest of the copy. -->

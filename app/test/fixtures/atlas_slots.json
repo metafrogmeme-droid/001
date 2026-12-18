@@ -38,8 +38,8 @@
       "chars": 48
     },
     "description": {
-      "text": "Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 USDT paper sleeve for new traders. Preview only, pending onboarding.",
-      "chars": 149
+      "text": "Building for ATLAS: Claw Guard as a pre-trade risk gate for agents, and a 10,000 vUSDT perps-only paper sleeve for new traders. Preview only, pending onboarding.",
+      "chars": 161
     }
   },
   "sections": [
@@ -60,12 +60,12 @@
           "chars": 41
         },
         "subhead": {
-          "text": "ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 USDT virtual balance to learn on first.",
-          "chars": 333
+          "text": "ATLAS is live as a perps and spot exchange on LayerZero's capital markets zone, and its focus is taker volume. RUNECLAW is building two paths for it: Claw Guard as a pre-trade risk gate for agents that trade on ATLAS, and a perps-only paper sleeve on the RUNECLAW bot that gives every new trader a 10,000 virtual USD balance (vUSDT in the Arena) to learn on first.",
+          "chars": 364
         },
         "primary_cta": {
           "label": "See how it works",
-          "chars": 14,
+          "chars": 16,
           "href": "#architecture"
         },
         "secondary_cta": {
@@ -83,7 +83,7 @@
           "width": 1600,
           "height": 900,
           "aspect_ratio": "16:9",
-          "alt": "RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 USDT paper sleeve, both pointing to taker volume on ATLAS perps and spot."
+          "alt": "RUNECLAW × ATLAS integration preview: the round RUNECLAW owl beside two paths, the Claw Guard pre-trade risk gate and the 10,000 vUSDT perps-only paper sleeve, both pointing to taker volume on ATLAS perps and spot."
         }
       }
     },
@@ -123,27 +123,30 @@
               {
                 "label": "Daily loss caps",
                 "text": "orders that would push past the owner's daily loss limit are blocked.",
-                "chars": 86
+                "chars": 86,
+                "chars_label": 15,
+                "chars_text": 69
               },
               {
                 "label": "Leverage and size limits",
                 "text": "caps on leverage, order size and notional, set by the owner.",
-                "chars": 86
+                "chars": 86,
+                "chars_label": 24,
+                "chars_text": 60
               },
               {
-                "label": "Fee checks",
-                "text": "an order whose fees would eat the planned edge is flagged before it goes out.",
-                "chars": 89
+                "label": "Builder-fee caps & allowlists",
+                "text": "checks builder fees against the owner's configured cap and allowlist.",
+                "chars": 100,
+                "chars_label": 29,
+                "chars_text": 69
               },
               {
-                "label": "Kill switch",
-                "text": "the owner can stop new orders at any time.",
-                "chars": 55
-              },
-              {
-                "label": "Prompt-injection refusal",
-                "text": "attempts to talk the agent past its rules are refused.",
-                "chars": 80
+                "label": "/halt & flatten path",
+                "text": "the bot's /halt command stops the engine, and a dedicated flatten path lets the owner close positions.",
+                "chars": 124,
+                "chars_label": 20,
+                "chars_text": 102
               }
             ],
             "answer_chips": [
@@ -152,12 +155,16 @@
               "Needs your OK: …"
             ],
             "keys_line": {
-              "text": "It only answers; it never places orders or holds your exchange or wallet keys.",
-              "chars": 78
+              "text": "The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate.",
+              "chars": 198
             },
             "status_line": {
               "text": "Prototype, testnet. The ATLAS adapter is in planning; there is no ATLAS adapter in production.",
               "chars": 94
+            },
+            "separate_guard_note": {
+              "text": "Separate from the order path: an optional outbound and reply guard checks replies and outbound requests behind its own flag.",
+              "chars": 124
             }
           }
         },
@@ -169,38 +176,46 @@
               "chars": 23
             },
             "title": {
-              "text": "A 10,000 USDT paper sleeve for every new trader",
-              "chars": 47
+              "text": "A 10,000 vUSDT perps-only paper sleeve for every new trader",
+              "chars": 59
             },
             "body": {
-              "text": "New traders start on the RUNECLAW bot with a 10,000 USDT virtual balance. They learn how perps and spot orders work, test strategies and tune parameters on a paper book, and decide for themselves when they are ready for live venues.",
-              "chars": 232
+              "text": "New traders start on the RUNECLAW bot with a 10,000 virtual USD balance per user (vUSDT in the Arena). They practice perps workflows on a perps-only paper book, test strategies and tune parameters, and decide for themselves when they are ready for live venues.",
+              "chars": 260
             },
             "bullets": [
               {
-                "label": "10,000 USDT virtual balance per user",
-                "text": "a paper book, with no real funds involved.",
-                "chars": 80
+                "label": "10,000 vUSDT virtual balance per user",
+                "text": "a perps-only paper book, with no real funds involved.",
+                "chars": 92,
+                "chars_label": 37,
+                "chars_text": 53
               },
               {
-                "label": "Practice perps and spot workflows",
-                "text": "place, manage and close paper positions before any live venue execution.",
-                "chars": 107
+                "label": "Practice perps workflows on a perps-only paper book",
+                "text": "place, manage and close paper perp positions before any live venue execution.",
+                "chars": 130,
+                "chars_label": 51,
+                "chars_text": 77
               },
               {
                 "label": "Test and tune",
                 "text": "try strategies and adjust parameters, and see how the rules behave.",
-                "chars": 82
+                "chars": 82,
+                "chars_label": 13,
+                "chars_text": 67
               },
               {
                 "label": "Graduate on your own terms",
                 "text": "traders who choose to move on can bring that practice to live venues.",
-                "chars": 97
+                "chars": 97,
+                "chars_label": 26,
+                "chars_text": 69
               }
             ],
             "keys_line": {
-              "text": "You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.",
-              "chars": 93
+              "text": "On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional.",
+              "chars": 171
             },
             "paper_sleeve_card": {
               "file": "assets/atlas-paper-sleeve-card.png",
@@ -208,7 +223,7 @@
               "width": 1200,
               "height": 900,
               "aspect_ratio": "4:3",
-              "alt": "Paper-sleeve onboarding card: 10,000 USDT virtual balance per user, four steps from opening the paper sleeve to choosing live venues, and a list of what the trader never hands over."
+              "alt": "Paper-sleeve onboarding card: 10,000 vUSDT virtual balance per user on a perps-only paper book, four steps from opening the paper sleeve to choosing live venues, and a list of what the paper book does not need."
             }
           }
         }
@@ -237,8 +252,8 @@
               "chars": 63
             },
             {
-              "text": "The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, fee check, kill switch, and prompt-injection refusal. It answers Allowed, Blocked by your rule, or Needs your OK.",
-              "chars": 210
+              "text": "The deterministic pre-trade gate runs the owner's rules: daily loss cap, leverage and size caps, and builder-fee caps and allowlists. It answers Allowed, Blocked by your rule, or Needs your OK.",
+              "chars": 193
             },
             {
               "text": "Only orders that pass move on to ATLAS perps and spot. (Preview: this step depends on ATLAS onboarding and is not live.)",
@@ -253,12 +268,12 @@
           },
           "steps": [
             {
-              "text": "Starts on the RUNECLAW bot with a virtual book.",
-              "chars": 47
+              "text": "Starts on the RUNECLAW bot with a perps-only virtual book.",
+              "chars": 58
             },
             {
-              "text": "A 10,000 USDT virtual balance per user to learn the flow, test strategies and tune parameters.",
-              "chars": 94
+              "text": "A 10,000 vUSDT virtual balance per user to learn perps workflows, test strategies and tune parameters on a perps-only paper book.",
+              "chars": 129
             },
             {
               "text": "Traders who choose to move on to live venues do so with practice behind them.",
@@ -267,8 +282,8 @@
           ]
         },
         "callout": {
-          "text": "Non-custodial. It only answers; it never places orders or holds your exchange or wallet keys. You trade on a paper book only; the bot never asks for or holds your exchange keys or wallet.",
-          "chars": 187
+          "text": "Non-custodial on both paths. The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional.",
+          "chars": 399
         },
         "architecture_diagram": {
           "file": "assets/atlas-architecture-flow.png",
@@ -276,7 +291,7 @@
           "width": 1600,
           "height": 900,
           "aspect_ratio": "16:9",
-          "alt": "Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, fee check, kill switch) to ATLAS perps and spot. Bottom: new trader to RUNECLAW paper sleeve with a 10,000 USDT virtual book to graduated taker volume. Non-custodial callout below."
+          "alt": "Two-track diagram. Top: autonomous agent to Claw Guard deterministic pre-trade gate (loss cap, leverage cap, builder-fee cap) to ATLAS perps and spot. Bottom: new trader to RUNECLAW perps-only paper sleeve with a 10,000 vUSDT virtual book to graduated taker volume. Non-custodial callout below."
         }
       }
     },
@@ -300,17 +315,23 @@
           {
             "title": "Agents that stay inside their rules",
             "text": "A pre-trade risk gate gives agent builders and venues a clear, deterministic check on every proposed order, with a plain reason when an order is blocked. That makes it easier for agent operators to let agents trade within limits the owner sets.",
-            "chars": 279
+            "chars": 279,
+            "chars_title": 35,
+            "chars_text": 244
           },
           {
             "title": "New traders who arrive with practice",
-            "text": "A 10,000 USDT paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn the workflows first, then choose whether to trade live.",
-            "chars": 218
+            "text": "A 10,000 vUSDT perps-only paper sleeve lowers the barrier for people who have never traded perps or spot on a venue like ATLAS. They learn perps workflows first, then choose whether to trade live.",
+            "chars": 232,
+            "chars_title": 36,
+            "chars_text": 196
           },
           {
             "title": "Non-custodial by design",
-            "text": "Neither pillar takes custody. Claw Guard only answers, and the paper sleeve uses a virtual balance. RUNECLAW does not hold exchange or wallet keys for users.",
-            "chars": 180
+            "text": "Neither path asks for custody of user funds. The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, traders use virtual funds only, with no exchange keys or wallet connection required.",
+            "chars": 370,
+            "chars_title": 23,
+            "chars_text": 347
           }
         ]
       }
@@ -335,42 +356,50 @@
           {
             "item": "Claw Guard deterministic pre-trade checks (Allowed / Blocked by your rule / Needs your OK)",
             "side": "RUNECLAW",
-            "status": "Ready (prototype, testnet)"
+            "status": "Ready (prototype, testnet)",
+            "chars": 90
           },
           {
-            "item": "Claw Guard kill switch and signed receipts",
+            "item": "Claw Guard payload-hashed verdicts (plus optional flag-gated signed ERC-8481 reports)",
             "side": "RUNECLAW",
-            "status": "Ready (prototype, testnet)"
+            "status": "Ready (prototype, testnet)",
+            "chars": 85
           },
           {
-            "item": "ATLAS perps order-field map for Claw Guard checks",
+            "item": "Perps-only paper sleeve with a 10,000 vUSDT virtual balance per user",
             "side": "RUNECLAW",
-            "status": "Documented (mapping only, no adapter code yet)"
-          },
-          {
-            "item": "Paper sleeve with a 10,000 USDT virtual balance per user",
-            "side": "RUNECLAW",
-            "status": "Ready on the RUNECLAW bot (paper book)"
+            "status": "Ready on the RUNECLAW bot (paper book)",
+            "chars": 68
           },
           {
             "item": "ATLAS API key",
             "side": "ATLAS",
-            "status": "Pending"
+            "status": "Pending",
+            "chars": 13
           },
           {
             "item": "IP allowlist",
             "side": "ATLAS",
-            "status": "Pending"
+            "status": "Pending",
+            "chars": 12
           },
           {
             "item": "ATLAS integration docs / technical contact",
             "side": "ATLAS",
-            "status": "Pending"
+            "status": "Pending",
+            "chars": 42
+          },
+          {
+            "item": "ATLAS venue and field mapping for Claw Guard checks (starts once ATLAS API docs arrive)",
+            "side": "RUNECLAW",
+            "status": "Pending",
+            "chars": 87
           },
           {
             "item": "Onboarding and program terms",
             "side": "ATLAS",
-            "status": "Pending"
+            "status": "Pending",
+            "chars": 28
           }
         ],
         "caption": {
@@ -404,8 +433,8 @@
       "order": 7,
       "slots": {
         "disclaimer": {
-          "text": "Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. RUNECLAW is non-custodial: Claw Guard only answers and never places orders or holds your exchange or wallet keys, and the RUNECLAW bot trades on a paper book only and never asks for or holds your exchange keys or wallet. Virtual balances are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.",
-          "chars": 606
+          "text": "Integration Preview · Pending Onboarding. This page describes what RUNECLAW is building for ATLAS. It is not a live ATLAS integration, and onboarding, API access and program terms are pending. Non-custodial on both paths. The hosted Claw Guard check service returns verdicts only and never places orders or holds exchange or wallet keys. In a bot runtime, a trade-only key acts only on payloads that clear the rule gate. On the paper book, you trade virtual funds only — no exchange keys or wallet connection required. Connecting an exchange account for live trading is separate and optional. Virtual balances (vUSDT) are not real funds. Nothing here is financial advice. ATLAS and LayerZero are named only to describe the venue this preview is about; no partnership or endorsement is implied.",
+          "chars": 793
         }
       }
     }
@@ -434,7 +463,14 @@
   "constraints_for_implementation": [
     "Keep the INTEGRATION PREVIEW · PENDING ONBOARDING badge visible in the hero.",
     "Do not add dates, timelines, volume figures, partner logos implying endorsement, or any claim of a live ATLAS integration.",
-    "Keep both approved keys lines verbatim.",
+    "Keep both revised keys lines verbatim (hosted check service wording for Claw Guard; paper-book scope for the bot).",
+    "Keep the paper book described as perps-only, and the paper balance as vUSDT.",
     "Keep the page out of site navigation until Patrick approves."
-  ]
+  ],
+  "revision": {
+    "date": "Fri 18 Dec 2026",
+    "reason": "Nine copy-vs-code mismatches reported by Dev Researcher on draft PR #852; wording aligned with what the code does today.",
+    "previous_version": "prev-20261217/"
+  },
+  "char_count_convention": "For any object with text: chars = len(text). For bullets: chars = len(label) + 2 + len(text) (label, ': ', text), with chars_label and chars_text given separately. For points: chars = len(title) + len(text), with chars_title and chars_text separately. For checklist rows: chars = len(item). CTA chars = len(label)."
 }
