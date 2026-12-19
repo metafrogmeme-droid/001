@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 277,
-    "sha": "2f6dfa284557addc"
+    "v": 278,
+    "sha": "ccee676ceca46615"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -188,8 +188,8 @@
     "sha": "d5bf6c25140efa4f"
   },
   "js/entry-cards-model.js": {
-    "v": 1,
-    "sha": "d1e7b4fdef7a0136"
+    "v": 2,
+    "sha": "8eeb1be77dcfca63"
   },
   "js/equity-theatre-model.js": {
     "v": 3,
@@ -236,8 +236,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 225,
-    "sha": "462aa241563035d9"
+    "v": 226,
+    "sha": "4877c95f93cd23a9"
   },
   "js/icons.js": {
     "v": 7,
@@ -414,6 +414,10 @@
   "js/scam-or-safe.js": {
     "v": 2,
     "sha": "5bff2adecf965e04"
+  },
+  "js/scan-levels-view.js": {
+    "v": 1,
+    "sha": "4d896653cd09dd3c"
   },
   "js/setup-cell-reading.js": {
     "v": 3,

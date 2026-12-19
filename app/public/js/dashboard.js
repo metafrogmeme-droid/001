@@ -3618,6 +3618,14 @@
     // card's own click-to-open ignores buttons, so the two do not collide.
     const door = paperDoorButton({ symbol: String(h.symbol || ''), price: h.price, src: 'deepscan',
       side: bias === 'bull' ? 'LONG' : bias === 'bear' ? 'SHORT' : null });
+    // The ranked sweep's reading (scan-levels-view.js): the side the patterns
+    // agree on, how far, the timeframe(s), then the levels and a button that
+    // fills the trade ticket, or why there are no levels. Nothing for a hit
+    // nobody ranked (an older bot, the live lookup below). The button sits
+    // inside a card that is itself a button; the body click handler reads
+    // `[data-ptrade]` first, so it opens the ticket and not the detail.
+    const SLV = self.RCScanLevels;
+    const read = SLV ? SLV.deepScanReadHtml(h, { T, fmtPrice, base: dsBase }) : '';
     return `<div class="ds-card" data-sym="${esc(String(h.symbol || ''))}" role="button" tabindex="0" title="Open ${sym} detail" style="border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3) var(--s4);margin-bottom:var(--s3);cursor:pointer">
       <div class="row" style="justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap">
         <span style="display:flex;gap:8px;align-items:center">${_dsArrow(chg)} <b>${sym}</b> ${priceHtml} ${chgHtml}</span>
@@ -3625,6 +3633,7 @@
       </div>
       ${pats ? `<div class="mt-2">${pats}${patsLegend}</div>` : '<p class="muted small mt-1">No chart patterns.</p>'}
       ${chips ? `<div class="mt-2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted">🕯</span> ${chips}</div>` : ''}
+      ${read}
       ${door ? `<div class="mt-2" style="display:flex;justify-content:flex-end">${door}</div>` : ''}
       ${mini}
     </div>`;
@@ -3812,8 +3821,27 @@
   // Module-level and marked so it can be DRIVEN: a renderer reachable only
   // through a renderPanel callback inside a 6k-line function is a renderer
   // no test can run, which is #999's card exactly.
+  // How a card's levels were placed, and what the paper gate would say of
+  // it as it stands (scan-levels-view.js): a line under the entry, a line
+  // under the stop, and a row of six badges with one verdict. A card from an
+  // older bot carries none of the fields and gets none of the lines. Without
+  // the module the card is drawn as it always was: levels and ratio, which
+  // are true on their own, and no sentence about a gate.
+  function ecLevelNote(text) {
+    return text ? `<div class="muted small" style="font-family:var(--font-ui)">${esc(text)}</div>` : '';
+  }
+  function ecGateRow(SL, c) {
+    if (!SL) return '';
+    const badges = SL.gateRowHtml(c, T);
+    const rests = SL.restsNote(c, T);
+    if (!badges && !rests) return '';
+    return `
+        <tr class="ec-gate-row"><td colspan="5">${badges}${rests ? `<div class="muted small mt-1">${esc(rests)}</div>` : ''}</td></tr>`;
+  }
+
   function ecPanelHtml(scan, now) {
     const EC = window.EntryCardsModel;
+    const SL = window.RCScanLevels || null;
     // A missing model is a script that did not load, not an absence of
     // setups: the panel must not fall back to a sentence about the market.
     if (!EC) throw new Error('entry-cards-model.js did not load');
@@ -3840,11 +3868,11 @@
       <tbody>${cards.slice(0, 8).map(c => `
         <tr>
           <td data-label="Setup">${dirChip(c.direction)} <b>${esc(c.symbol)}</b></td>
-          <td data-label="Entry" class="r num">${fmtPrice(parseFloat(c.entry))}</td>
-          <td data-label="Stop / TP1" class="r num muted">${fmtPrice(parseFloat(c.stop_loss))} / ${fmtPrice(parseFloat(c.tp1))}</td>
+          <td data-label="Entry" class="r num">${fmtPrice(parseFloat(c.entry))}${SL ? ecLevelNote(SL.entryNote(c, T)) : ''}</td>
+          <td data-label="Stop / TP1" class="r num muted">${fmtPrice(parseFloat(c.stop_loss))} / ${fmtPrice(parseFloat(c.tp1))}${SL ? ecLevelNote(SL.stopNote(c, T)) : ''}</td>
           <td data-label="R:R" class="r num">${ecRrCell(c)}</td>
           <td data-label="Trigger" class="muted small">${esc(c.trigger || '')}</td>
-        </tr>`).join('')}</tbody></table></div>
+        </tr>${ecGateRow(SL, c)}`).join('')}</tbody></table></div>
       ${shut ? teaserCta(shut) : ''}
       ${notes.map(n => `<p class="${n.stale ? 'warn' : 'muted'} small mt-2">${esc(ecSay(WORDS, n))}</p>`).join('')}
       <p class="muted small mt-2">${esc(WORDS['dd.ec_footer'] || '')}</p>`;
@@ -4255,7 +4283,7 @@
       const fresh = deepScanFreshness(ds.generated_at);
       const hdr = `<p class="muted small mb-2">${ds.count || ds.hits.length} hits · ${esc(ds.tf || '')} · chart + candle patterns · ${esc(fresh.text)}</p>`;
       return hdr + dsCardsHtml(ds.hits)
-        + `<p class="muted small mt-2">Patterns are observations, not signals.</p>`;
+        + `<p class="muted small mt-2">Patterns are observations. Where they agree on a side, the levels beside them are the scan's reading when it ran: a plan to review, not an order.</p>`;
     }, { empty: { icon: 'icon-radar', text: 'No deep scan in the last 6 hours. The engine runs one every few hours, and anyone can ask for one now: say "deep scan" in AI Chat or send /deepscan in Telegram. Meanwhile, check any symbol below.' } }).then(mountDeepScanMinis);
 
     const out = document.getElementById('dsLookOut');

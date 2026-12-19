@@ -42,9 +42,13 @@ def _up4h(null_at=None, forming_null=False, n=100):
     t0 = last_closed - (n - 1) * H4
     out, p = [], 100.0
     for i in range(n):
-        o, c = p, p * 1.004
+        # Two bars up and one back, on a busier last bar: a long the scan
+        # still offers. A series that only rose read RSI 100, and the scan
+        # offers no LONG above 70, so the "read" symbol could not be a setup.
+        o, c = p, p * (0.992 if i % 3 == 2 else 1.008)
         p = c
-        r = [t0 + i * H4, o, c * 1.002, o * 0.998, c, 1000.0]
+        r = [t0 + i * H4, o, max(o, c) * 1.002, min(o, c) * 0.998, c,
+             4000.0 if i == n - 1 else 1000.0]
         if i == null_at:
             r[4] = None
         out.append(r)

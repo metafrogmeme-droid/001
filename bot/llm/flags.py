@@ -23,6 +23,9 @@ BUDGET_EXEMPT_ADMIN_CHAT = "LLM_BUDGET_EXEMPT_ADMIN_CHAT"
 CHAT_LIVE_CONTEXT = "LLM_CHAT_LIVE_CONTEXT"
 #: A finished Lab run and the day's trade journal get a short debrief.
 SUMMARY_HOOKS = "LLM_SUMMARY_HOOKS"
+#: A chat reply passes the deterministic checks of `bot/nlp/llm_guardrails.py`
+#: (ladder arithmetic, rule-draft and critique shape, banned wording).
+GUARDRAIL_WRAPPER = "LLM_GUARDRAIL_WRAPPER"
 
 _ON = frozenset({"1", "true", "yes", "on"})
 

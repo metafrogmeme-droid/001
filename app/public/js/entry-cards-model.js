@@ -32,7 +32,7 @@
  * So the producer now says WHY (`entry_cards_read`: what was scanned, what
  * cleared the floor, what was shown, and the two read failures), the ingest
  * carries the blocks forward with the age of the scan that produced them, and
- * this model turns that into one of six facts. None of them is a claim about
+ * this model turns that into one of seven facts. None of them is a claim about
  * the gate.
  *
  * What it does NOT do: derive a sentence the producer already states, or pick a
@@ -57,12 +57,14 @@
     nothingRead:{ key: 'dd.ec_nothing_read',en: 'The last scan read no symbols, so it found no candidates.' },
     belowFloor: { key: 'dd.ec_below_floor', en: 'The last scan read {results} symbol(s) and none scored above {floor} — that is the scanner’s own floor, not the risk gate.' },
     unpriced:   { key: 'dd.ec_unpriced',    en: '{above} candidate(s) cleared the scanner’s floor and none could be priced: {noAtr} with no readable volatility, {noDir} with no readable direction. That is a failed read, not a gate.' },
+    filtered:   { key: 'dd.ec_filtered',    en: '{above} candidate(s) cleared the scanner’s floor and none became a setup: {rsi} past the RSI limit for their side, {trend} against the 4h trend, {unpriced} that could not be priced. These are the scanner’s own filters, not the risk gate.' },
     unknown:    { key: 'dd.ec_unknown',     en: 'Why there are no setups is not on record — this bot build does not report it.' },
     // — what the cards are —
     fromScan:   { key: 'dd.ec_from_scan',   en: 'From the scan at {at}.' },
     old:        { key: 'dd.ec_old',         en: 'From the scan at {at}, {ago} ago — prices have moved since.' },
     undated:    { key: 'dd.ec_undated',     en: 'The scan these came from is not dated.' },
     partial:    { key: 'dd.ec_partial',     en: 'Showing {cards} of {above} candidate(s) above the floor.' },
+    setAside:   { key: 'dd.ec_set_aside',   en: '{n} more cleared the floor and were set aside by the scanner’s own filters (RSI limit or 4h trend).' },
     dropped:    { key: 'dd.ec_dropped',     en: '{n} could not be priced and is not shown.' },
     footer:     { key: 'dd.ec_footer',      en: 'The engine’s own candidates — not personal advice. Confirmations run through its risk gate.' },
   };
@@ -72,6 +74,14 @@
   /** A finite number, or null. A numeric STRING is junk, not a value. */
   function num(v) {
     return (typeof v === 'number' && isFinite(v)) ? v : null;
+  }
+
+  /** How many candidates one of the scan's own filters set aside: the count
+   *  the reading carries. A reading without the field is an older bot, where
+   *  no such filter ran, and that is none. */
+  function setAside(r, field) {
+    const n = num(r && r[field]);
+    return n === null ? 0 : n;
   }
 
   /** The reading block, or null when the payload carries none (an older bot). */
@@ -87,13 +97,15 @@
   }
 
   /**
-   * SIX FACTS, and not one of them names the gate.
+   * SEVEN FACTS, and not one of them names the gate.
    *
    * `cards`          setups to show.
    * `no_scan`        the reading says this push ran none and none is stored.
    * `nothing_read`   a scan ran and read no symbols at all.
    * `below_floor`    it read symbols and none cleared the scanner's floor.
    * `unpriced`       candidates cleared the floor and none could be priced.
+   * `filtered`       candidates cleared the floor and the scan's own filters
+   *                  (RSI limit, 4h trend) set some or all of them aside.
    * `unknown`        no reading on the payload: an older bot build.
    *
    * The order matters: a payload can carry cards AND a reading whose counts
@@ -116,6 +128,9 @@
     if (results === null || above === null) return 'unknown';
     if (results === 0) return 'nothing_read';
     if (above === 0) return 'below_floor';
+    // Set aside by the scan's own filters: every read succeeded, so this is
+    // not the failed read the next state names.
+    if (setAside(r, 'rsi_filtered') + setAside(r, 'trend_filtered') > 0) return 'filtered';
     return 'unpriced';
   }
 
@@ -128,6 +143,14 @@
     if (st === 'nothing_read') return { w: W.nothingRead, params: {} };
     if (st === 'below_floor') {
       return { w: W.belowFloor, params: { results: r.results, floor: r.floor } };
+    }
+    if (st === 'filtered') {
+      return { w: W.filtered, params: {
+        above: r.above_floor,
+        rsi: setAside(r, 'rsi_filtered'),
+        trend: setAside(r, 'trend_filtered'),
+        unpriced: setAside(r, 'no_atr') + setAside(r, 'no_direction'),
+      } };
     }
     if (st === 'unpriced') {
       const noAtr = num(r.no_atr), noDir = num(r.no_direction);
@@ -172,6 +195,10 @@
     // a reader to stop reading the line.
     if (above !== null && above > cards) {
       out.push({ w: W.partial, params: { cards: cards, above: above }, stale: false });
+    }
+    const aside = setAside(r, 'rsi_filtered') + setAside(r, 'trend_filtered');
+    if (aside > 0) {
+      out.push({ w: W.setAside, params: { n: aside }, stale: false });
     }
     const dropped = (num(r.no_atr) || 0) + (num(r.no_direction) || 0);
     if (dropped > 0) {

@@ -3615,6 +3615,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                 return _chat_ret(answer.strip(), cfg, return_meta,
                                  tool_events=_tool_events, is_admin=is_admin,
                                  cut=_usage.get("cut") is True,
+                                 question=question,
                                  given=given_support(
                                      _sp, question,
                                      *(m.get("content") for m in history

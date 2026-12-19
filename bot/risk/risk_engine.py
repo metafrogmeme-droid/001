@@ -114,7 +114,7 @@ from bot.core.leverage import (
 from bot.core.signal_confidence import displayed_confidence
 from bot.core.signal_levels import stop_under_floor
 from bot.core.size_trace import note_size_step, reset_size_trace, size_basis, size_path
-from bot.risk import ladder_shadow
+from bot.risk import ladder_shadow, scan_gate_scope
 from bot.risk.held_book import HeldRow, direction_word, margin_read
 from bot.risk.live_perf_gate import PAUSE as GOVERNOR_PAUSE
 from bot.risk.live_perf_gate import governor_verdict, pause_reason, probe_clause
@@ -2702,8 +2702,18 @@ class RiskEngine:
             except Exception as exc:
                 failed.append(f"LIVE_UNIVERSE: evaluation error ({type(exc).__name__})")
 
+        # A PAPER evaluation of a scan card's idea weighs four gates its own
+        # way (`bot/risk/scan_gate_scope.py`). None on every other evaluation
+        # -- every live one, and every engine idea -- which then runs each
+        # line below exactly as before.
+        _scan_tally = scan_gate_scope.tally_for(idea, live_mode=live_mode)
+
         if is_manual:
             passed.append("CONFIDENCE: skipped (manual trade)")
+        elif _scan_tally is not None:
+            # In scope CONFIDENCE is asked once, after the order-flow gates
+            # have added to or taken from the scan score (below, at #23).
+            pass
         else:
             try:
                 # 7. Confidence threshold. Per-strategy-type when enabled (the
@@ -3092,7 +3102,9 @@ class RiskEngine:
         # 19. Multi-timeframe alignment (Feature #2) — graceful skip if no data
         try:
             mtf_result = self._check_mtf_alignment(idea)
-            if mtf_result is not None:
+            if _scan_tally is not None:
+                scan_gate_scope.settle_mtf(idea, mtf_result, _scan_tally, passed, failed)
+            elif mtf_result is not None:
                 failed.append(mtf_result)
             else:
                 passed.append("MTF_ALIGNMENT: aligned or skipped (no data)")
@@ -3180,7 +3192,11 @@ class RiskEngine:
             if self._order_flow is not None:
                 direction_str = idea.direction.value if hasattr(idea.direction, 'value') else str(idea.direction)
                 gate2 = self._order_flow.check_taker_3bar_gate(idea.asset, direction_str)
-                if gate2["passed"]:
+                if _scan_tally is not None:
+                    scan_gate_scope.settle(
+                        scan_gate_scope.TAKER_3BAR, bool(gate2["passed"]),
+                        str(gate2["reason"]), _scan_tally, passed, failed)
+                elif gate2["passed"]:
                     passed.append(f"TAKER_3BAR: {gate2['reason']}")
                 else:
                     failed.append(f"TAKER_3BAR: {gate2['reason']}")
@@ -3216,7 +3232,9 @@ class RiskEngine:
             if self._order_flow is not None and _sig is not None:
                 direction_str = idea.direction.value if hasattr(idea.direction, 'value') else str(idea.direction)
                 gate20 = self._order_flow.check_bid_dominance(_sig, direction_str)
-                if gate20["passed"]:
+                if _scan_tally is not None:
+                    scan_gate_scope.settle_bid(gate20, _scan_tally, passed, failed)
+                elif gate20["passed"]:
                     passed.append(f"BID_DOMINANCE: {gate20['reason']}")
                 else:
                     failed.append(f"BID_DOMINANCE: {gate20['reason']}")
@@ -3232,6 +3250,23 @@ class RiskEngine:
                 passed.append("BID_DOMINANCE: skipped (no fresh order flow data)")
         except Exception as exc:
             failed.append(f"BID_DOMINANCE: evaluation error ({type(exc).__name__})")
+
+        if _scan_tally is not None:
+            # Paper scan-card idea only. LIQUIDITY off the same vetted
+            # reading (the house reads it on engine ideas before this gate,
+            # so a scan card's idea was never held to it), then CONFIDENCE
+            # once, on the scan score after the weights. A reading that
+            # raises refuses, as every gate here does.
+            try:
+                scan_gate_scope.settle_liquidity(
+                    self._order_flow, _sig, position_usd, idea.asset,
+                    _scan_tally, passed, failed)
+            except Exception as exc:
+                failed.append(f"LIQUIDITY: evaluation error ({type(exc).__name__})")
+            try:
+                scan_gate_scope.settle_confidence(idea, _scan_tally, passed, failed)
+            except Exception as exc:
+                failed.append(f"CONFIDENCE: evaluation error ({type(exc).__name__})")
 
         # -- Funding clock (default ON, narrow by construction) --
         # Blocks ONLY an entry that would sit on the PAYING side of an

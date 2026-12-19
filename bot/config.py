@@ -225,6 +225,25 @@ def _env_choice(key: str, default: str, allowed: tuple[str, ...],
     return raw
 
 
+def _env_gate_mode(key: str) -> str:
+    """``"hard"`` or ``"soft"`` for one scanner gate; anything else is hard.
+
+    Not `_env_choice`: that refuses to boot, which is right for a setting a
+    live order depends on and wrong for a paper scanner's weighting. A word
+    this does not know reads as the STRICTER mode and is logged.
+    """
+    raw = _env(key, "").strip().lower()
+    if raw in ("", "hard"):
+        return "hard"
+    if raw == "soft":
+        return "soft"
+    import logging as _logging
+    # The key, never the raw text (as `_note_env_unread`).
+    _logging.getLogger(__name__).warning(
+        "Env var %s is not 'hard' or 'soft' — reading the gate as hard", key)
+    return "hard"
+
+
 def _env_bool_reading(key: str, default: bool = False,
                       environ: Mapping[str, str] | None = None) -> tuple[bool, str]:
     """``(value, how)``: what `_env_bool` answers for ``key``, and how it read it.
@@ -2528,6 +2547,93 @@ class LimitOrderConfig:
 
 
 @dataclass(frozen=True)
+class ScanSetupConfig:
+    """The /fullscan and Deep Scan setup rules: levels, filters, expiry, gate weights.
+
+    PAPER SCANNER ONLY. These shape the card a scan prints (its entry, stop
+    and targets), which setups get a card, when a scanner limit stops resting
+    on the PAPER book and in the shadow ledger, and how the risk gate weighs a
+    scanner idea on a PAPER evaluation. Nothing here is read by the live
+    executor, by a live evaluation (`live_mode=True`) or by the admin v2.1
+    path. The reasons for each default are in
+    `docs/lessons/ENGINEERING_LOG.md` (the 19 Dec 2026 replay chapter).
+    """
+    # ── Levels (bot/core/scan_levels.py: the one reading both cards use) ──
+    # The pullback the limit rests at, in 4h ATRs away from the price. Was a
+    # literal 0.3 written twice. The replay ranked 0.15 > 0.25 > 0.30 on fill
+    # rate, win rate and average R.
+    entry_offset_atr: float = _env_float_bounded("SCAN_ENTRY_OFFSET_ATR", 0.15, 0.0, 1.0)
+    # The stop is the TIGHTER of two readings: the swing extreme of the last
+    # N closed 4h bars with an ATR buffer beyond it, and a hard cap of
+    # min(cap_atr x ATR, cap_pct % of the entry). At 10x a 2% stop is -20% ROE.
+    sl_swing_bars: int = int(_env_float_bounded("SCAN_SL_SWING_BARS", 10, 3, 60))
+    sl_swing_buffer_atr: float = _env_float_bounded("SCAN_SL_SWING_BUFFER_ATR", 0.25, 0.0, 2.0)
+    sl_cap_atr: float = _env_float_bounded("SCAN_SL_CAP_ATR", 3.0, 0.5, 10.0)
+    sl_cap_pct: float = _env_float_bounded("SCAN_SL_CAP_PCT", 2.0, 0.1, 10.0)
+    # A swing level closer to the entry than this is not a stop, it is noise
+    # inside one bar; the cap is used instead.
+    sl_min_atr: float = _env_float_bounded("SCAN_SL_MIN_ATR", 0.5, 0.05, 3.0)
+    # The first target is structure (the opposite swing extreme of the last
+    # N closed bars) when that is at least tp_min_r risks away; otherwise it
+    # is tp1_r risks. The second target is tp2_r risks, and always beyond the
+    # first.
+    tp_structure_bars: int = int(_env_float_bounded("SCAN_TP_STRUCTURE_BARS", 20, 3, 100))
+    tp_min_r: float = _env_float_bounded("SCAN_TP_MIN_R", 1.5, 0.5, 10.0)
+    tp1_r: float = _env_float_bounded("SCAN_TP1_R", 2.0, 0.5, 10.0)
+    tp2_r: float = _env_float_bounded("SCAN_TP2_R", 3.0, 0.5, 20.0)
+
+    # ── Which rows are setups ──
+    # The scanner's own score a row needs for a card. Was 0.40. The allowed
+    # range is 0.55 to 0.60 and a value outside it is clamped.
+    setup_score_floor: float = _env_float_bounded("SCAN_SETUP_SCORE_FLOOR", 0.55, 0.55, 0.60)
+    # No LONG above this 4h RSI and no SHORT below the other.
+    rsi_long_max: float = _env_float_bounded("SCAN_RSI_LONG_MAX", 70.0, 50.0, 100.0)
+    rsi_short_min: float = _env_float_bounded("SCAN_RSI_SHORT_MIN", 30.0, 0.0, 50.0)
+    # Optional: a LONG needs the price above the 4h SMA50 with the SMA20 at
+    # or above it, a SHORT the mirror. Off by default. A row whose SMA50 was
+    # not read is counted apart and is not dropped by this.
+    trend_align_enabled: bool = _env_bool("SCAN_TREND_ALIGN_ENABLED", False)
+    # Deep Scan's volume filter: levels are offered only when the last closed
+    # bar traded at least this multiple of its 20-bar mean, or spiked.
+    deepscan_min_vol_ratio: float = _env_float_bounded("DEEPSCAN_MIN_VOL_RATIO", 1.2, 0.0, 10.0)
+    # Deep Scan also reads 90m bars (built from 15m candles) beside the 4h
+    # pass when this is on. Off by default: the second pass doubles the reads
+    # a sweep makes. `/deepscan 90m` and `/deepscan 90m+4h` ask for it once.
+    deepscan_90m_enabled: bool = _env_bool("DEEPSCAN_90M_ENABLED", False)
+    # What a mixed reading costs: taken off the score in proportion to how
+    # evenly the bullish and bearish patterns are split.
+    deepscan_mixed_penalty: float = _env_float_bounded("DEEPSCAN_MIXED_PENALTY", 0.25, 0.0, 1.0)
+
+    # ── When a scanner limit stops resting (paper book and shadow ledger) ──
+    # Bar-tied: at the close of the first full 4h bar that opens at or after
+    # the signal, so between 4h and 8h after it and always on a bar close.
+    # Off: the 4h wall clock, as before.
+    limit_expiry_bar_tied: bool = _env_bool("SCAN_LIMIT_EXPIRY_BAR_TIED", True)
+
+    # ── How the risk gate weighs a scanner idea on a PAPER evaluation ──
+    # (bot/risk/scan_gate_scope.py). Off: every gate reads as it always did.
+    gate_reweight_enabled: bool = _env_bool("SCAN_GATE_REWEIGHT_ENABLED", True)
+    # Per gate: "hard" refuses on a failure, "soft" takes its weight off the
+    # scan score instead, and a measured pass of a gate with a boost adds it.
+    # The defaults follow the shadow ledger's own sign: a gate whose blocked
+    # trades LOST money on average is saving money and stays hard.
+    gate_mode_taker_3bar: str = _env_gate_mode("SCAN_GATE_MODE_TAKER_3BAR")
+    gate_mode_bid_dominance: str = _env_gate_mode("SCAN_GATE_MODE_BID_DOMINANCE")
+    gate_mode_mtf_alignment: str = _env_gate_mode("SCAN_GATE_MODE_MTF_ALIGNMENT")
+    gate_penalty_taker_3bar: float = _env_float_bounded("SCAN_GATE_PENALTY_TAKER_3BAR", 0.10, 0.0, 1.0)
+    gate_penalty_bid_dominance: float = _env_float_bounded("SCAN_GATE_PENALTY_BID_DOMINANCE", 0.05, 0.0, 1.0)
+    gate_penalty_mtf_alignment: float = _env_float_bounded("SCAN_GATE_PENALTY_MTF_ALIGNMENT", 0.10, 0.0, 1.0)
+    # Added to the scan score when the gate was MEASURED and passed. A gate
+    # that was skipped for want of data adds nothing.
+    gate_boost_liquidity: float = _env_float_bounded("SCAN_GATE_BOOST_LIQUIDITY", 0.0, 0.0, 0.5)
+    gate_boost_mtf_alignment: float = _env_float_bounded("SCAN_GATE_BOOST_MTF_ALIGNMENT", 0.0, 0.0, 0.5)
+    # The bid-dominance ratio a scanner idea must show on a paper evaluation.
+    # The house gate's own ratio (ORDER_FLOW dominance_required_ratio) is
+    # untouched and is what every other idea, and every live one, is held to.
+    gate_bid_dominance_ratio: float = _env_float_bounded("SCAN_GATE_BID_DOMINANCE_RATIO", 1.2, 1.0, 5.0)
+
+
+@dataclass(frozen=True)
 class TimeStopConfig:
     """Rules 6/17: Time-based position auto-close.
 
@@ -3156,6 +3262,7 @@ class AppConfig:
     time_stop: TimeStopConfig = field(default_factory=TimeStopConfig)
     trailing: TrailingStopConfig = field(default_factory=TrailingStopConfig)
     limit_orders: LimitOrderConfig = field(default_factory=LimitOrderConfig)
+    scan: ScanSetupConfig = field(default_factory=ScanSetupConfig)
     stocks: StockTradingConfig = field(default_factory=StockTradingConfig)
     strategy_types: StrategyTypeConfig = field(default_factory=StrategyTypeConfig)
     partial_tp: PartialTPConfig = field(default_factory=PartialTPConfig)

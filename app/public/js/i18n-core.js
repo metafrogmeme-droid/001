@@ -1207,6 +1207,36 @@
     "dd.ec_partial": { en: "Showing {cards} of {above} candidate(s) above the floor." },
     "dd.ec_dropped": { en: "{n} could not be priced and is not shown." },
     "dd.ec_footer": { en: "The engine’s own candidates — not personal advice. Confirmations run through its risk gate." },
+    "dd.ec_filtered": { en: "{above} candidate(s) cleared the scanner’s floor and none became a setup: {rsi} past the RSI limit for their side, {trend} against the 4h trend, {unpriced} that could not be priced. These are the scanner’s own filters, not the risk gate." },
+    "dd.ec_set_aside": { en: "{n} more cleared the floor and were set aside by the scanner’s own filters (RSI limit or 4h trend)." },
+    "dd.sl_entry_limit": { en: "Limit, {n}×ATR back" },
+    "dd.sl_stop_swing": { en: "Swing stop, {pct}% away" },
+    "dd.sl_stop_cap_atr": { en: "ATR-capped stop, {pct}% away" },
+    "dd.sl_stop_cap_pct": { en: "Percent-capped stop, {pct}% away" },
+    "dd.sl_stop_plain": { en: "Stop {pct}% away" },
+    "dd.sl_rests_until": { en: "A paper limit rests until {at}" },
+    "dd.sl_gate_head": { en: "Paper gate" },
+    "dd.sl_blocked": { en: "Blocked by your rule: {gates}" },
+    "dd.sl_allowed": { en: "Allowed: within your limits" },
+    "dd.sl_needs_ok": { en: "Needs your OK: {gates}" },
+    "dd.sl_st_pass": { en: "pass" },
+    "dd.sl_st_soft": { en: "soft" },
+    "dd.sl_st_fail": { en: "fail" },
+    "dd.sl_st_unread": { en: "not read yet" },
+    "dd.sl_st_off": { en: "off" },
+    "dd.sl_consensus": { en: "Consensus {n}" },
+    "dd.sl_mixed": { en: "Mixed, no side" },
+    "dd.sl_tf_conflict": { en: "90m and 4h disagree. The 4h read is shown." },
+    "dd.sl_nl_mixed": { en: "No levels: the patterns do not agree on a side." },
+    "dd.sl_nl_rsi": { en: "No levels: RSI is past the limit for this side." },
+    "dd.sl_nl_volume": { en: "No levels: volume is below the filter." },
+    "dd.sl_nl_atr": { en: "No levels: volatility could not be read." },
+    "dd.sl_nl_unread": { en: "No levels: the reading was incomplete." },
+    "dd.sl_l_entry": { en: "Entry" },
+    "dd.sl_l_stop": { en: "Stop" },
+    "dd.sl_l_target": { en: "Target" },
+    "dd.sl_open_trade": { en: "Open Trade" },
+    "dd.sl_open_note": { en: "Opens the trade ticket with these levels. Nothing is placed until you review and confirm there." },
     "sig.lock_row": { en: "Live call — sign in to see the side and levels" },
     "sig.lock_cta": { en: "Sign in to see the trade" },
     "sig.join_cta": { en: "Register free to see all" },
@@ -2770,7 +2800,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"37d945ac","zh":"5e7c3c28","pt":"29f39b8d","fr":"a61d008c","de":"f7c3f28a","nl":"3670bf7f","ja":"38747646","ko":"17136acc","ru":"abb0c211","tr":"226e8cd0","it":"9eb7d8a7","hi":"cf722aec","ar":"7063a0ca"};
+  var CHUNKS = {"es":"c30492a5","zh":"a86fb54a","pt":"77846708","fr":"6a31152d","de":"380dd145","nl":"bb2c00fa","ja":"f7605b5a","ko":"33cff00f","ru":"129df2e1","tr":"be0211d8","it":"67cfd867","hi":"0bdeac21","ar":"e1fc5e13"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};
