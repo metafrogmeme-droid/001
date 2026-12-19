@@ -17,6 +17,7 @@ const { pool, withTransaction } = require('../db');
 const optionalAuth = (req, res, next) => require('../auth').optionalAuth(req, res, next);
 const { scrub, DOLLAR_KEY } = require('../lib/flight');
 const { publicFeedEvent } = require('../lib/public_feed');
+const { publicScanCalls } = require('../lib/scan_public');
 const { signedIn, scanCallsFor, feedEventFor, viewerCacheControl } = require('../lib/signal_access');
 const V21 = require('../lib/v21_signals');
 const V21_90M = require('../lib/v21_90m_board');
@@ -206,6 +207,12 @@ function scanFor(operator, scan) {
   }
   // The one section that is an ACCOUNT read rather than a market read.
   if (scan.circuit_breaker) out.circuit_breaker = dropSizes(scrub(scan.circuit_breaker));
+  // The two lists of calls: a setup card and a deep-scan hit are each sent
+  // as their listed fields (lib/scan_public.js). The rule above reads the top
+  // level only, and a card's `margin` rode under it.
+  const calls = publicScanCalls(out);
+  if ('entry_cards' in calls) out.entry_cards = calls.entry_cards;
+  if ('deepscan' in calls) out.deepscan = calls.deepscan;
   out.disclosure = 'Public view — market data, counts and rates. Account '
     + 'equity, dollar P&L and position sizes are shown to the operator only.';
   return out;
