@@ -188,8 +188,8 @@
     "sha": "d5bf6c25140efa4f"
   },
   "js/entry-cards-model.js": {
-    "v": 1,
-    "sha": "d1e7b4fdef7a0136"
+    "v": 2,
+    "sha": "8eeb1be77dcfca63"
   },
   "js/equity-theatre-model.js": {
     "v": 3,
@@ -237,7 +237,7 @@
   },
   "js/i18n-core.js": {
     "v": 225,
-    "sha": "d619049263e8e60a"
+    "sha": "754bbd3b7cdb7f66"
   },
   "js/icons.js": {
     "v": 7,

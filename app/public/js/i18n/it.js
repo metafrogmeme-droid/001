@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "Mostrati {cards} di {above} candidato(i) sopra la soglia."],
   ["dd.ec_dropped", "{n} non è stato quotabile e non è mostrato."],
   ["dd.ec_footer", "Candidati del motore — non consulenza personale. Le conferme passano dal suo gate di rischio."],
+  ["dd.ec_filtered", "{above} candidato/i hanno superato la soglia dello scanner e nessuno è diventato un setup: {rsi} oltre il limite RSI per la propria direzione, {trend} contro il trend a 4h, {unpriced} senza prezzo calcolabile. Sono i filtri dello scanner, non il gate di rischio."],
+  ["dd.ec_set_aside", "Altri {n} hanno superato la soglia e sono stati messi da parte dai filtri dello scanner (limite RSI o trend a 4h)."],
   ["dd.sl_entry_limit", "Limite, {n}×ATR indietro"],
   ["dd.sl_stop_swing", "Stop sullo swing, a {pct}%"],
   ["dd.sl_stop_cap_atr", "Stop al limite ATR, a {pct}%"],

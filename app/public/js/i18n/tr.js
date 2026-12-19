@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "Tabanın üzerindeki {above} adaydan {cards} tanesi gösteriliyor."],
   ["dd.ec_dropped", "{n} tanesi fiyatlanamadı ve gösterilmiyor."],
   ["dd.ec_footer", "Motorun kendi adayları — kişisel tavsiye değil. Onaylar risk kapısından geçer."],
+  ["dd.ec_filtered", "{above} aday tarayıcının eşiğini geçti ve hiçbiri kuruluma dönüşmedi: {rsi} kendi yönü için RSI sınırının ötesinde, {trend} 4h trendine karşı, {unpriced} fiyatlanamadı. Bunlar tarayıcının kendi filtreleridir, risk kapısı değil."],
+  ["dd.ec_set_aside", "{n} tane daha eşiği geçti ve tarayıcının kendi filtrelerince (RSI sınırı veya 4h trendi) ayrıldı."],
   ["dd.sl_entry_limit", "Limit, {n}×ATR geride"],
   ["dd.sl_stop_swing", "Swing stopu, {pct}% uzakta"],
   ["dd.sl_stop_cap_atr", "ATR sınırlı stop, {pct}% uzakta"],

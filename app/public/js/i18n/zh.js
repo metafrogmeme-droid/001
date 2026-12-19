@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "顯示門檻以上 {above} 個候選中的 {cards} 個。"],
   ["dd.ec_dropped", "{n} 個無法定價，未顯示。"],
   ["dd.ec_footer", "引擎自己的候選 — 非個人投資建議。確認會經過其風險關卡。"],
+  ["dd.ec_filtered", "{above} 個候選通過了掃描器的門檻,但沒有一個成為布局:{rsi} 個超過其方向的 RSI 限制,{trend} 個與 4h 趨勢相反,{unpriced} 個無法定價。這是掃描器自己的篩選,不是風險關卡。"],
+  ["dd.ec_set_aside", "另有 {n} 個通過門檻,但被掃描器自己的篩選(RSI 限制或 4h 趨勢)擱置。"],
   ["dd.sl_entry_limit", "限價,回撤 {n}×ATR"],
   ["dd.sl_stop_swing", "波段止損,距離 {pct}%"],
   ["dd.sl_stop_cap_atr", "ATR 上限止損,距離 {pct}%"],

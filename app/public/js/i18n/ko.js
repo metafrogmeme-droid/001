@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "기준선을 넘은 후보 {above}개 중 {cards}개 표시."],
   ["dd.ec_dropped", "{n}개는 가격을 산정할 수 없어 표시되지 않습니다."],
   ["dd.ec_footer", "엔진 자체의 후보 — 개인 투자 조언이 아닙니다. 확인은 리스크 게이트를 통과합니다."],
+  ["dd.ec_filtered", "후보 {above}개가 스캐너 기준을 넘었지만 셋업이 된 것은 없습니다: {rsi}개는 방향별 RSI 한도 초과, {trend}개는 4h 추세와 반대, {unpriced}개는 가격을 산정할 수 없었습니다. 이는 스캐너 자체의 필터이며 리스크 게이트가 아닙니다."],
+  ["dd.ec_set_aside", "추가로 {n}개가 기준을 넘었지만 스캐너 자체 필터(RSI 한도 또는 4h 추세)로 제외되었습니다."],
   ["dd.sl_entry_limit", "지정가, {n}×ATR 뒤"],
   ["dd.sl_stop_swing", "스윙 기준 손절, {pct}% 거리"],
   ["dd.sl_stop_cap_atr", "ATR 상한 손절, {pct}% 거리"],

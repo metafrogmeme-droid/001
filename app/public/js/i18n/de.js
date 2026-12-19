@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "Zeigt {cards} von {above} Kandidat(en) über der Schwelle."],
   ["dd.ec_dropped", "{n} war nicht bepreisbar und wird nicht gezeigt."],
   ["dd.ec_footer", "Die eigenen Kandidaten der Engine — keine persönliche Beratung. Bestätigungen laufen durch ihr Risiko-Gate."],
+  ["dd.ec_filtered", "{above} Kandidat(en) haben die Schwelle des Scanners überschritten und keiner wurde ein Setup: {rsi} jenseits der RSI-Grenze für ihre Richtung, {trend} gegen den 4h-Trend, {unpriced} ohne ermittelbaren Preis. Das sind die eigenen Filter des Scanners, nicht das Risiko-Gate."],
+  ["dd.ec_set_aside", "{n} weitere haben die Schwelle überschritten und wurden von den eigenen Filtern des Scanners zurückgestellt (RSI-Grenze oder 4h-Trend)."],
   ["dd.sl_entry_limit", "Limit, {n}×ATR zurück"],
   ["dd.sl_stop_swing", "Swing-Stop, {pct}% entfernt"],
   ["dd.sl_stop_cap_atr", "ATR-begrenzter Stop, {pct}% entfernt"],

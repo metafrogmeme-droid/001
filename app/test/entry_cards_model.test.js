@@ -1,6 +1,6 @@
 'use strict';
 /**
- * SIX FACTS, AND NOT ONE OF THEM NAMES THE GATE.
+ * SEVEN FACTS, AND NOT ONE OF THEM NAMES THE GATE.
  *
  * The setups panel had one empty state and one sentence for it: "No qualifying
  * setups in the last scan — the gate is doing its job." That named a control
@@ -11,7 +11,7 @@
  * `record_atr` kept significant digits was every sub-cent asset — as
  * discipline.
  *
- * So the producer says WHY and this model turns it into one of six facts. It
+ * So the producer says WHY and this model turns it into one of seven facts. It
  * derives no sentence the producer already states and picks no colour.
  */
 const test = require('node:test');
@@ -102,13 +102,14 @@ test('a reading that is not an object is no reading', () => {
   }
 });
 
-test('no state names the gate, in any of the six', () => {
+test('no state names the gate, in any of the seven', () => {
   const scans = [
     { entry_cards: [CARD], entry_cards_read: reading(), scan_at: AT },
     {},
     { entry_cards: [], entry_cards_read: reading({ results: 0, above_floor: 0 }) },
     { entry_cards: [], entry_cards_read: reading({ above_floor: 0, cards: 0 }) },
     { entry_cards: [], entry_cards_read: reading({ cards: 0, no_atr: 3 }) },
+    { entry_cards: [], entry_cards_read: reading({ cards: 0, no_atr: 0, rsi_filtered: 3 }) },
     { entry_cards: [] },
   ];
   const seen = new Set();
@@ -118,7 +119,7 @@ test('no state names the gate, in any of the six', () => {
     if (!w) continue;
     assert.equal(/the gate is doing its job/.test(w.w.en), false, w.w.key);
   }
-  assert.equal(seen.size, 6, 'six facts, and the table reaches all of them');
+  assert.equal(seen.size, 7, 'seven facts, and the table reaches all of them');
 });
 
 // ── the note under the cards ──────────────────────────────────────────────
@@ -217,4 +218,62 @@ test('the footer still says where the gate runs', () => {
   // gate. That sentence is TRUE and is the reason the empty state must not
   // claim the gate screened anything out.
   assert.match(EC.W.footer.en, /risk gate/);
+});
+
+// ── the scanner's own filters ─────────────────────────────────────────────
+//
+// The scan now sets a candidate aside for two reasons of its own: a 4h RSI
+// past the limit for its side, and (when the switch is on) a 4h trend
+// against it. Both are counted on the reading (`rsi_filtered`,
+// `trend_filtered`), and `above_floor` is counted before them. With every
+// candidate filtered the panel read "none could be priced: 0 with no
+// readable volatility, 0 with no readable direction. That is a failed read"
+// over a scan whose every read succeeded.
+
+test('candidates the scan\'s own filters set aside are not a failed read', () => {
+  const scan = { entry_cards: [], entry_cards_read: reading({ above_floor: 3, considered: 0,
+    cards: 0, no_atr: 0, no_direction: 0, rsi_filtered: 2, trend_filtered: 1 }) };
+  assert.equal(EC.state(scan), 'filtered');
+  const w = EC.why(scan);
+  assert.equal(w.w.key, 'dd.ec_filtered');
+  assert.deepEqual(w.params, { above: 3, rsi: 2, trend: 1, unpriced: 0 });
+  assert.match(w.w.en, /scanner’s own filters, not the risk gate/);
+  assert.equal(/failed read/.test(w.w.en), false, 'nothing failed to read');
+});
+
+test('some filtered and some unpriced: both are counted in the one sentence', () => {
+  const scan = { entry_cards: [], entry_cards_read: reading({ above_floor: 4, considered: 2,
+    cards: 0, no_atr: 1, no_direction: 1, rsi_filtered: 2, trend_filtered: 0 }) };
+  assert.equal(EC.state(scan), 'filtered');
+  assert.deepEqual(EC.why(scan).params, { above: 4, rsi: 2, trend: 0, unpriced: 2 });
+});
+
+test('with nothing filtered the unpriced state is what it was', () => {
+  for (const over of [{}, { rsi_filtered: 0, trend_filtered: 0 },
+    { rsi_filtered: null, trend_filtered: undefined }, { rsi_filtered: '2' }]) {
+    const scan = { entry_cards: [], entry_cards_read: reading({ cards: 0, no_atr: 2,
+      no_direction: 1, above_floor: 3, ...over }) };
+    assert.equal(EC.state(scan), 'unpriced', JSON.stringify(over));
+  }
+});
+
+test('beside the cards, what the filters set aside is said, and only when it bites', () => {
+  const scan = { entry_cards: [CARD], scan_at: AT,
+    entry_cards_read: reading({ above_floor: 4, cards: 1, considered: 1, no_atr: 0,
+      no_direction: 0, rsi_filtered: 2, trend_filtered: 1 }) };
+  const aside = EC.note(scan, NOW).find((n) => n.w.key === 'dd.ec_set_aside');
+  assert.ok(aside, 'three candidates left the list and nothing said so');
+  assert.equal(aside.params.n, 3);
+  const none = { entry_cards: [CARD], scan_at: AT,
+    entry_cards_read: reading({ above_floor: 1, cards: 1, considered: 1, no_atr: 0,
+      no_direction: 0, rsi_filtered: 0, trend_filtered: 0 }) };
+  assert.equal(EC.note(none, NOW).some((n) => n.w.key === 'dd.ec_set_aside'), false);
+  // An older bot sends neither count: no filter ran, and no row says one did.
+  const older = { entry_cards: [CARD], scan_at: AT, entry_cards_read: reading() };
+  assert.equal(EC.note(older, NOW).some((n) => n.w.key === 'dd.ec_set_aside'), false);
+});
+
+test('the two new sentences are declared, and neither names the gate as the cause', () => {
+  for (const key of ['dd.ec_filtered', 'dd.ec_set_aside']) assert.ok(EC.KEYS.includes(key), key);
+  assert.equal(/gate is doing its job/.test(EC.W.filtered.en + EC.W.setAside.en), false);
 });

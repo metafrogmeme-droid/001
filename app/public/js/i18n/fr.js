@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "Affichage de {cards} sur {above} candidat(s) au-dessus du seuil."],
   ["dd.ec_dropped", "{n} n’a pu être valorisé et n’est pas affiché."],
   ["dd.ec_footer", "Les candidats propres au moteur — pas un conseil personnel. Les confirmations passent par sa barrière de risque."],
+  ["dd.ec_filtered", "{above} candidat(s) ont franchi le seuil du scanner et aucun n’est devenu un setup : {rsi} au-delà de la limite RSI pour leur sens, {trend} contre la tendance 4h, {unpriced} dont le prix n’a pas pu être établi. Ce sont les filtres du scanner, pas la barrière de risque."],
+  ["dd.ec_set_aside", "{n} autre(s) ont franchi le seuil et ont été écartés par les filtres du scanner (limite RSI ou tendance 4h)."],
   ["dd.sl_entry_limit", "Limite, {n}×ATR en retrait"],
   ["dd.sl_stop_swing", "Stop sur le swing, à {pct}%"],
   ["dd.sl_stop_cap_atr", "Stop plafonné par l’ATR, à {pct}%"],

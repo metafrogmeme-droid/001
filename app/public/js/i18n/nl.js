@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "Toont {cards} van {above} kandidaat(en) boven de drempel."],
   ["dd.ec_dropped", "{n} kon niet geprijsd worden en wordt niet getoond."],
   ["dd.ec_footer", "De eigen kandidaten van de engine — geen persoonlijk advies. Bevestigingen gaan door haar risicopoort."],
+  ["dd.ec_filtered", "{above} kandidaat/kandidaten kwamen boven de drempel van de scanner en geen ervan werd een setup: {rsi} voorbij de RSI-grens voor hun richting, {trend} tegen de 4h-trend in, {unpriced} die niet geprijsd konden worden. Dit zijn de eigen filters van de scanner, niet de risicopoort."],
+  ["dd.ec_set_aside", "{n} meer kwamen boven de drempel en zijn door de eigen filters van de scanner terzijde gelegd (RSI-grens of 4h-trend)."],
   ["dd.sl_entry_limit", "Limiet, {n}×ATR terug"],
   ["dd.sl_stop_swing", "Swing-stop, {pct}% weg"],
   ["dd.sl_stop_cap_atr", "ATR-begrensde stop, {pct}% weg"],

@@ -1206,6 +1206,8 @@
     "dd.ec_partial": { en: "Showing {cards} of {above} candidate(s) above the floor." },
     "dd.ec_dropped": { en: "{n} could not be priced and is not shown." },
     "dd.ec_footer": { en: "The engine’s own candidates — not personal advice. Confirmations run through its risk gate." },
+    "dd.ec_filtered": { en: "{above} candidate(s) cleared the scanner’s floor and none became a setup: {rsi} past the RSI limit for their side, {trend} against the 4h trend, {unpriced} that could not be priced. These are the scanner’s own filters, not the risk gate." },
+    "dd.ec_set_aside": { en: "{n} more cleared the floor and were set aside by the scanner’s own filters (RSI limit or 4h trend)." },
     "dd.sl_entry_limit": { en: "Limit, {n}×ATR back" },
     "dd.sl_stop_swing": { en: "Swing stop, {pct}% away" },
     "dd.sl_stop_cap_atr": { en: "ATR-capped stop, {pct}% away" },
@@ -2797,7 +2799,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"f2389c00","zh":"892c640c","pt":"97822098","fr":"48898749","de":"7bc31de8","nl":"6d9afae3","ja":"4eec05f1","ko":"32e8ecf6","ru":"ce82996b","tr":"e3f28037","it":"e56ffa70","hi":"3dbb6bbe","ar":"e9ac171f"};
+  var CHUNKS = {"es":"c8b77278","zh":"1cc4aa76","pt":"e1af37a8","fr":"2e12c69d","de":"4fb4eb4a","nl":"244632c2","ja":"8988ec23","ko":"96641575","ru":"cdd1b4ca","tr":"f970c8b2","it":"07acbddb","hi":"81b96082","ar":"2b532ac3"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

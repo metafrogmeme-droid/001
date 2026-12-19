@@ -1164,6 +1164,8 @@
   ["dd.ec_partial", "A mostrar {cards} de {above} candidato(s) acima do limite."],
   ["dd.ec_dropped", "{n} não pôde ser precificado e não é mostrado."],
   ["dd.ec_footer", "Candidatos do próprio motor — não é aconselhamento pessoal. As confirmações passam pelo seu portão de risco."],
+  ["dd.ec_filtered", "{above} candidato(s) passaram o limiar do scanner e nenhum se tornou um setup: {rsi} além do limite de RSI para a sua direção, {trend} contra a tendência de 4h, {unpriced} que não puderam ser avaliados. São os filtros do próprio scanner, não o portão de risco."],
+  ["dd.ec_set_aside", "Mais {n} passaram o limiar e foram postos de parte pelos filtros do próprio scanner (limite de RSI ou tendência de 4h)."],
   ["dd.sl_entry_limit", "Limite, {n}×ATR atrás"],
   ["dd.sl_stop_swing", "Stop no swing, a {pct}%"],
   ["dd.sl_stop_cap_atr", "Stop no limite de ATR, a {pct}%"],
