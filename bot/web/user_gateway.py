@@ -2613,6 +2613,17 @@ def _trade_mode(app, tg_handler, tg_id: str) -> tuple[str, bool, str]:
     return mode, live_allowed, ""
 
 
+def _limit_clock(app, idea) -> Optional[str]:
+    """What the confirm card may say of how long this ticket's limit rests."""
+    from bot.core.bar_expiry import BAR_TIED
+    from bot.core.paper_limits import rests_on_bar_clock
+    if not _is_paper_only(app, idea.id):
+        return None
+    if getattr(idea, "order_type", None) != "limit":
+        return None
+    return BAR_TIED if rests_on_bar_clock(idea) else None
+
+
 def _idea_payload(app, tg_handler, tg_id: str, idea, margin_usd,
                   copilot: Optional[dict] = None) -> dict:
     entry, sl, tp = idea.entry_price, idea.stop_loss, idea.take_profit
@@ -2644,15 +2655,39 @@ def _idea_payload(app, tg_handler, tg_id: str, idea, margin_usd,
         "tp_pct": round(abs(tp - entry) / entry * 100, 2),
         "margin_usd": margin_usd,
         "order_type": getattr(idea, "order_type", "limit") or "limit",
+        # "bar_tied" when this ticket's PAPER limit rests on the scanner's
+        # clock (the close of the first full 4h bar after the confirm), by
+        # the reading the fill itself asks. None for every other ticket, and
+        # for one that is not paper only: a live limit never rests on it.
+        "limit_clock": _limit_clock(app, idea),
         "mode": mode,
         "live_allowed": live_allowed,
         "live_reason": live_reason,
     }
 
 
+def _scan_ticket_origin(paper_only: bool, levels_from, order_type: str) -> Optional[str]:
+    """The ``origin`` a staged ticket carries for the scanner's clock, or None.
+
+    Only a PAPER-ONLY limit ticket that says its levels are a Deep Scan
+    sweep's gets one (`paper_limits.DEEPSCAN_TICKET_ORIGIN`): its paper limit
+    then rests bar-tied, as the sweep's own plan does. The word is the page's,
+    not a reading of ours, so it is trusted for nothing else: the ordinary
+    ticket, which an operator may confirm live, never carries it, and all it
+    moves is how long a limit rests on the caller's own paper book.
+    """
+    from bot.core.paper_limits import DEEPSCAN_TICKET_ORIGIN
+    if paper_only is not True or order_type != "limit":
+        return None
+    if not isinstance(levels_from, str) or levels_from != DEEPSCAN_TICKET_ORIGIN:
+        return None
+    return DEEPSCAN_TICKET_ORIGIN
+
+
 async def _propose_from_text(app, tg_handler, engine, tg_id: str, text: str,
                              name: str = "", order_type: str = "limit",
-                             paper_only: bool = False) -> web.Response:
+                             paper_only: bool = False,
+                             levels_from=None) -> web.Response:
     """Register a manual idea and answer the Confirm card, WITH its review.
 
     Async because the review reads the caller's own book. That is the whole
@@ -2679,7 +2714,8 @@ async def _propose_from_text(app, tg_handler, engine, tg_id: str, text: str,
     direction, symbol, entry, sl, tp, margin_usd = parsed
     try:
         idea = build_manual_idea(direction, symbol, entry, sl, tp,
-                                 order_type=order_type)
+                                 order_type=order_type,
+                                 origin=_scan_ticket_origin(paper_only, levels_from, order_type))
     except ValueError as e:
         return web.json_response({"error": "invalid_trade",
                                   "detail": _html.escape(str(e))}, status=400)
@@ -2720,6 +2756,9 @@ async def handle_trade_propose(request: web.Request) -> web.Response:
     order_type = normalize_order_type(body.get("order_type"))
 
     text = str(body.get("text") or "").strip()
+    # Where the ticket's levels came from rides only with structured fields:
+    # free text is the chat grammar, which no scan card writes.
+    levels_from = None if text else body.get("levels_from")
     if not text:
         try:
             direction = str(body.get("direction") or "").strip().upper()
@@ -2742,7 +2781,8 @@ async def handle_trade_propose(request: web.Request) -> web.Response:
     # Only a real JSON `true` asks for a paper-only ticket.
     return await _propose_from_text(request.app, tg_handler, engine, tg_id, text,
                                     name=name, order_type=order_type,
-                                    paper_only=body.get("paper_only") is True)
+                                    paper_only=body.get("paper_only") is True,
+                                    levels_from=levels_from)
 
 
 async def handle_trade_stage(request: web.Request) -> web.Response:

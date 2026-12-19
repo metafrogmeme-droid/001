@@ -76,20 +76,49 @@ def _scan_cfg():
     return CONFIG.scan
 
 
+#: The ``origin`` of a typed ticket whose levels are a Deep Scan sweep's own
+#: (the website's "Open paper trade" door on a priced hit). The gateway stamps
+#: it only on a PAPER-ONLY limit ticket; the source stays ``manual``.
+DEEPSCAN_TICKET_ORIGIN = "deepscan"
+
+
+def rests_on_bar_clock(idea) -> bool:
+    """Does a PAPER limit for ``idea`` rest on the scanner's bar-tied clock?
+
+    Two ideas do, and only while `SCAN_LIMIT_EXPIRY_BAR_TIED` is on:
+
+    * a scan card's own idea (``source == "scan_skill"``);
+    * a typed ticket that carries a Deep Scan sweep's levels
+      (``source == "manual"`` and ``origin == DEEPSCAN_TICKET_ORIGIN``).
+
+    The one reading: the horizon below asks it, and so does the card a
+    member confirms from, so the card cannot name a clock the fill does not
+    keep. The origin describes a typed ticket; on any other idea it is not
+    read.
+    """
+    source = getattr(idea, "source", None)
+    scan_card = source == "scan_skill"
+    scan_ticket = (source == "manual"
+                   and getattr(idea, "origin", None) == DEEPSCAN_TICKET_ORIGIN)
+    if not (scan_card or scan_ticket):
+        return False
+    return _scan_cfg().limit_expiry_bar_tied is True
+
+
 def paper_limit_horizon(idea, *, wall_clock: float, now: Optional[float] = None) -> float:
     """Seconds a PAPER limit for ``idea`` rests before it expires.
 
     ``wall_clock`` is live's own horizon for this idea (`limit_expiry_seconds`:
-    an engine idea 4h, a typed ticket 24h), and every idea but one keeps it,
-    because paper rests the way live rests. The one is a scan card's idea
-    (``source == "scan_skill"``): its limit ends at the close of the first
-    full 4h bar after it is placed (`bot/core/bar_expiry.py`), between four
-    and eight hours. The live executor does not ask this and a scan card
-    placed live keeps live's wall-clock horizon.
+    an engine idea 4h, a typed ticket 24h), and every idea keeps it but the
+    ones `rests_on_bar_clock` names, because paper rests the way live rests.
+    Those are the scanner's plans (a scan card's idea, and a paper-only
+    ticket carrying a Deep Scan sweep's levels): their limit ends at the
+    close of the first full 4h bar after it is placed
+    (`bot/core/bar_expiry.py`), between four and eight hours, which is the
+    window the 19 December 2026 replay measured. The live executor does not
+    ask this, and a scan card placed live keeps live's wall-clock horizon.
     """
-    if getattr(idea, "source", None) != "scan_skill":
-        return float(wall_clock)
-    if _scan_cfg().limit_expiry_bar_tied is not True:
+    if not rests_on_bar_clock(idea):
         return float(wall_clock)
     from bot.core.bar_expiry import bar_tied_horizon_sec
     return bar_tied_horizon_sec(time.time() if now is None else now)

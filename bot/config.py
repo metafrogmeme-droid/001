@@ -2607,7 +2607,7 @@ class ScanSetupConfig:
     # ── When a scanner limit stops resting (paper book and shadow ledger) ──
     # Bar-tied: at the close of the first full 4h bar that opens at or after
     # the signal, so between 4h and 8h after it and always on a bar close.
-    # Off: the 4h wall clock, as before.
+    # Off: live's own wall clock (4h; a typed ticket's 24h), as before.
     limit_expiry_bar_tied: bool = _env_bool("SCAN_LIMIT_EXPIRY_BAR_TIED", True)
 
     # ── How the risk gate weighs a scanner idea on a PAPER evaluation ──
