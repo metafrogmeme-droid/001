@@ -2596,8 +2596,10 @@ class ScanSetupConfig:
     # Deep Scan's volume filter: levels are offered only when the last closed
     # bar traded at least this multiple of its 20-bar mean, or spiked.
     deepscan_min_vol_ratio: float = _env_float_bounded("DEEPSCAN_MIN_VOL_RATIO", 1.2, 0.0, 10.0)
-    # Deep Scan reads 90m bars (built from 15m candles) beside the 4h pass.
-    deepscan_90m_enabled: bool = _env_bool("DEEPSCAN_90M_ENABLED", True)
+    # Deep Scan also reads 90m bars (built from 15m candles) beside the 4h
+    # pass when this is on. Off by default: the second pass doubles the reads
+    # a sweep makes. `/deepscan 90m` and `/deepscan 90m+4h` ask for it once.
+    deepscan_90m_enabled: bool = _env_bool("DEEPSCAN_90M_ENABLED", False)
     # What a mixed reading costs: taken off the score in proportion to how
     # evenly the bullish and bearish patterns are split.
     deepscan_mixed_penalty: float = _env_float_bounded("DEEPSCAN_MIXED_PENALTY", 0.25, 0.0, 1.0)

@@ -1272,11 +1272,14 @@ class ScanCommands:
             return
         # Parse optional timeframe from args: /deepscan 1h  (or /deepscan all
         # to sweep every supported timeframe in one pass).
+        from bot.core.deepscan_score import TF_90M, TF_BOTH
         from bot.utils.candles import SUPPORTED_TIMEFRAMES
         tf = "4h"
         if ctx.args:
             arg = ctx.args[0].lower().strip()
-            if arg == "all" or arg in SUPPORTED_TIMEFRAMES:
+            # `90m` and `90m+4h` are Deep Scan's own: 90m bars built from
+            # 15m candles, alone or beside the 4h pass.
+            if arg == "all" or arg in SUPPORTED_TIMEFRAMES or arg in (TF_90M, TF_BOTH):
                 tf = arg
         _multi = tf == "all"
         # THE RANGE IS THE TABLE'S, NEVER WRITTEN OUT. This read `5m→1d`

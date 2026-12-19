@@ -82,6 +82,41 @@ def _get_portfolio(engine: RuneClawEngine, **kwargs):
     return engine.portfolio
 
 
+#: Why a Deep Scan hit shows no levels, in the words its card uses.
+_NO_LEVELS_WORDS = {
+    "mixed": "patterns disagree, no direction",
+    "rsi": "RSI is past the limit for this side",
+    "volume": "volume is under the filter",
+    "atr": "volatility could not be read",
+}
+
+
+def deepscan_hit_lines(h: dict, *, show_tf: bool = False) -> list[str]:
+    """The direction and levels lines under a Deep Scan hit's header.
+
+    A hit with no ``direction`` key is one nobody ranked (an older cached
+    run): it gets no lines, not a made-up side.
+    """
+    if "direction" not in h:
+        return []
+    side = h.get("direction")
+    c = h.get("consensus")
+    agree = "unread" if c is None else f"{abs(c):.0%}"
+    tf = f" \u00b7 {_esc(str(h.get('tf')))}" if show_tf and h.get("tf") else ""
+    clash = " \u00b7 timeframes disagree" if h.get("tf_conflict") else ""
+    icon = _OK if side == "LONG" else _BAD if side == "SHORT" else _NEU
+    out = [f"  {icon} <b>{side or 'MIXED'}</b> \u00b7 agreement <code>{agree}</code>{tf}{clash}"]
+    if h.get("no_levels"):
+        why = _NO_LEVELS_WORDS.get(str(h["no_levels"]), "not available")
+        out.append(f"  <i>No levels: {why}.</i>")
+    elif all(k in h for k in ("entry", "stop_loss", "tp1", "rr")):
+        how = "swing" if h.get("sl_basis") == "swing" else "capped"
+        out.append(
+            f"  Limit <code>{h['entry']:,.6g}</code> \u00b7 SL <code>{h['stop_loss']:,.6g}</code> "
+            f"({how}) \u00b7 TP <code>{h['tp1']:,.6g}</code> \u00b7 R:R <code>{h['rr']:.2f}</code>")
+    return out
+
+
 def normalize_deepscan_scores(hits: list[dict]) -> None:
     """Add a "score_norm" (0-1) field to each hit, in place.
 
@@ -97,9 +132,10 @@ def normalize_deepscan_scores(hits: list[dict]) -> None:
     meaningful relative ranking that self-adjusts if detectors are added,
     removed, or retuned later.
     """
-    max_raw = hits[0]["score"] if hits else 0
-    for h in hits:
-        h["score_norm"] = (h["score"] / max_raw) if max_raw > 0 else 0.0
+    # One implementation (`deepscan_score.normalize`): against the batch's
+    # best FINAL score where the hits were ranked by one, else the count.
+    from bot.core.deepscan_score import normalize
+    normalize(hits)
 
 
 # ── Visual vocabulary ─────────────────────────────────────────
@@ -4368,11 +4404,18 @@ class DeepScanSkill(BaseSkill):
         # Multi-timeframe on-demand sweep: "all" expands to every supported
         # timeframe (5m\u21921d); a single tf scans just that one. Bounded by the
         # same Semaphore below so the tf-product stays batched.
+        from bot.core import deepscan_score as _ds
         from bot.utils.candles import resolve_timeframes
-        tf_list = resolve_timeframes(timeframe) or ["4h"]
+        # Deep Scan's own modes first: "90m" and "90m+4h" (and a plain "4h"
+        # with DEEPSCAN_90M_ENABLED) read 90m bars built from 15m candles.
+        _own = _ds.deepscan_timeframes(timeframe)
+        two_pass = _own is not None and len(_own) > 1
+        tf_list = _own or resolve_timeframes(timeframe) or ["4h"]
         multi_tf = len(tf_list) > 1
-        tf_label = "ALL TIMEFRAMES" if multi_tf else tf_list[0].upper()
-        tf_desc = "5m\u21921d" if multi_tf else tf_list[0]
+        tf_label = (_ds.TF_BOTH.upper() if two_pass
+                    else "ALL TIMEFRAMES" if multi_tf else tf_list[0].upper())
+        tf_desc = (_ds.TF_BOTH if two_pass
+                   else "5m\u21921d" if multi_tf else tf_list[0])
 
         now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -4425,11 +4468,25 @@ class DeepScanSkill(BaseSkill):
         # Parallel OHLCV fetch with rate limiting. The semaphore is shared across
         # timeframes so the whole (symbol × timeframe) sweep stays bounded.
         sem = asyncio.Semaphore(10)  # max 10 concurrent
+        from bot.formatters.rich_cards import compute_atr
+        from bot.utils.candles import drop_forming_candle, resample_ohlcv
 
         async def _fetch_one(sym, tf):
             async with sem:
                 try:
                     ex = futures_exchange if _cls_sym(sym) != "Crypto" else spot_exchange
+                    if tf == _ds.TF_90M:
+                        # No venue serves a 90m candle: closed 15m candles,
+                        # grouped into the 90m periods that have fully elapsed.
+                        src = await asyncio.wait_for(
+                            ex.fetch_ohlcv(sym, _ds.SOURCE_TF_90M,
+                                           limit=_ds.SOURCE_LIMIT_90M),
+                            timeout=15,
+                        )
+                        if src is None:
+                            return sym, None
+                        src = drop_forming_candle(src, _ds.SOURCE_TF_90M)
+                        return sym, resample_ohlcv(src, _ds.SOURCE_TF_90M, _ds.TF_90M)
                     ohlcv = await asyncio.wait_for(
                         ex.fetch_ohlcv(sym, tf, limit=100),
                         timeout=15,  # 15s per symbol max
@@ -4438,7 +4495,6 @@ class DeepScanSkill(BaseSkill):
                 except (asyncio.TimeoutError, Exception):
                     return sym, None
 
-        from bot.utils.candles import drop_forming_candle
         for _tf in tf_list:
           # `asyncio.wait` rather than `gather`, because a budget has to be
           # able to STOP: gather either completes or raises, and raising loses
@@ -4483,7 +4539,7 @@ class DeepScanSkill(BaseSkill):
             symbol, ohlcv = result
             # Repaint guard (audit fix): patterns computed on the in-progress
             # candle can vanish at bar close — same policy as the live path.
-            if ohlcv:
+            if ohlcv and _tf != _ds.TF_90M:      # the 90m bars are closed ones already
                 ohlcv = drop_forming_candle(ohlcv, _tf)
             if ohlcv is None or len(ohlcv) < 30:
                 if ohlcv is None:
@@ -4529,31 +4585,52 @@ class DeepScanSkill(BaseSkill):
             # Volume spike
             vol_avg = float(np.mean(volumes[-20:])) if len(volumes) >= 20 else float(np.mean(volumes))
             vol_spike = float(volumes[-1]) > vol_avg * 2.0
+            # The last closed bar against its 20-bar mean: MEASURED, or None
+            # when the mean is zero. (The old push sent exactly 2.5 or 1.0.)
+            vol_ratio = (float(volumes[-1]) / vol_avg) if vol_avg > 0 else None
 
-            # Score: more patterns + extreme RSI + volume spike = higher score
-            score = len(chart_patterns) * 2 + len(candle_patterns) * 1
-            if rsi < 30 or rsi > 70:
-                score += 2
-            if vol_spike:
-                score += 1
+            # The pattern COUNT: what admits a hit, and what `raw_score` keeps.
+            score = _ds.raw_count(chart_patterns, candle_patterns, rsi, vol_spike)
 
             if score > 0 or abs(chg) > 3.0:
-                hits.append({
+                hit = {
                     "symbol": symbol,
                     "price": price,
                     "chg": float(chg),
                     "rsi": rsi,
                     "vol_spike": vol_spike,
+                    "vol_ratio": vol_ratio,
                     "chart_patterns": chart_patterns,
                     "candle_patterns": candle_patterns,
                     "score": score,
                     "tf": _tf,
-                })
+                }
+                # Which way the patterns point and how far they agree, then
+                # levels from the /fullscan helper off these same bars, or
+                # the reason there are none. The ATR is read here and not
+                # kept on the hit: nothing downstream reads it.
+                _ds.score_hit(hit)
+                _atr = compute_atr(highs, lows, closes)
+                _ds.stamp_levels(hit, atr=_atr if _atr > 0 else None,
+                                 highs=highs.tolist(), lows=lows.tolist())
+                hits.append(hit)
 
-        # Sort by score
-        hits.sort(key=lambda h: h["score"], reverse=True)
+        # One hit a symbol when two timeframes were read, then the rank:
+        # final score, agreement, count, symbol. Never the fetch order.
+        if two_pass:
+            hits = _ds.merge_timeframes(hits)
+        hits = _ds.rank(hits)
         top = hits[:max_results]
         normalize_deepscan_scores(top)
+
+        # Recording only: each hit with levels goes to Deep Scan's OWN shadow
+        # ledger (source "deepscan"), never the gate ledger. Fail-open.
+        if getattr(CONFIG, "shadow_book_enabled", False):
+            try:
+                from bot.core.deepscan_shadow import record_hits
+                record_hits(top)
+            except Exception as _sb_exc:  # noqa: BLE001
+                system_log.debug("deepscan shadow record skipped: %s", type(_sb_exc).__name__)
 
         # Store structured hits for card rendering
         engine._last_deepscan_hits = top
@@ -4628,13 +4705,16 @@ class DeepScanSkill(BaseSkill):
             sym_clean = h["symbol"].replace("/USDT", "")
             # Timeframe badge — only shown on a multi-timeframe ("all") sweep so
             # the user can see which timeframe each setup fired on.
-            tf_badge = f" <code>[{h['tf']}]</code>" if multi_tf and h.get("tf") else ""
+            tf_badge = (f" <code>[{h['tf']}]</code>"
+                        if multi_tf and not two_pass and h.get("tf") else "")
             # Symbol header line
             lines.append(
                 f"{arrow} <b>{_esc(sym_clean)}</b>{tf_badge}  "
                 f"<code>${h['price']:,.4f}</code>  {h['chg']:+.1f}%  "
                 f"{rsi_icon} RSI <code>{rsi_val:.0f}{rsi_tag}</code>{spike}"
             )
+
+            lines.extend(deepscan_hit_lines(h, show_tf=two_pass))
 
             # Chart patterns with the detector's score. A score, never a
             # percent: each detector writes a hand-set figure and nothing has
@@ -4666,10 +4746,12 @@ class DeepScanSkill(BaseSkill):
 
         # Push the pattern readout to the website dashboard, and nothing else.
         #
-        # A deep scan measures PATTERNS. It decides no direction, reads no
-        # volume ratio and computes no trade levels, so it sends no entry
-        # cards, no symbols table and no market-bias headline. It used to
-        # build all three from values it made up: a direction of "LONG if RSI
+        # A deep scan measures PATTERNS, so it sends no entry cards, no
+        # symbols table and no market-bias headline. What it now adds to its
+        # own block is measured too: a direction that is the sign of its
+        # patterns' weights, a volume ratio off the bars, and levels from the
+        # /fullscan helper or the reason there are none. It used to build
+        # scan rows from values it made up: a direction of "LONG if RSI
         # < 50 or the last bar closed up", a volume ratio of exactly 2.5 or 1.0,
         # and an ATR of 2% of price when none was read. Those rows became the
         # public Setups panel's entry cards and the "Market bias" line, as if

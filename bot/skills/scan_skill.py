@@ -371,7 +371,7 @@ def _deepscan_block(hits: list[dict], max_symbols: int = 24,
         candles = {}
         for k, v in list((h.get("candle_patterns") or {}).items())[:6]:
             candles[str(k)] = str(v)
-        out.append({
+        row = {
             "symbol": str(h.get("symbol", "")),
             "price": float(h.get("price", 0) or 0),
             "chg": round(float(h.get("chg", 0) or 0), 3),
@@ -381,7 +381,48 @@ def _deepscan_block(hits: list[dict], max_symbols: int = 24,
             "tf": str(h.get("tf", "")),
             "chart_patterns": cps,
             "candle_patterns": candles,
-        })
+        }
+        row.update(_deepscan_reading(h))
+        out.append(row)
+    return out
+
+
+#: The level fields a Deep Scan hit carries when it has levels: prices, a
+#: ratio, two labels, an ATR multiple and a percent. No size among them.
+_DEEPSCAN_LEVELS = ("entry", "stop_loss", "tp1", "tp2", "rr", "entry_offset_atr", "sl_pct")
+_DEEPSCAN_BASES = ("sl_basis", "tp_basis")
+
+
+def _deepscan_reading(h: dict) -> dict:
+    """What the ranked sweep read for one hit, shaped for the wire.
+
+    Only for a hit the sweep RANKED (it carries a ``direction`` key, which
+    may be None for mixed). An older hit gets none of these fields rather
+    than a direction or a consensus nobody computed. A figure that is not a
+    finite number travels as null, and levels travel whole or not at all,
+    beside the reason when there are none.
+    """
+    if "direction" not in h:
+        return {}
+    side = h.get("direction")
+    raw = h.get("raw_score")
+    out: dict = {
+        "direction": side if side in ("LONG", "SHORT") else None,
+        "consensus": _num(h.get("consensus")),
+        "raw_score": raw if isinstance(raw, int) and not isinstance(raw, bool) else None,
+        "score_norm": _num(h.get("score_norm")),
+        "vol_ratio": (None if _num(h.get("vol_ratio")) is None
+                      else round(float(h["vol_ratio"]), 2)),
+    }
+    if h.get("tf_conflict"):
+        out["tf_conflict"] = True
+    levels = {k: _num(h.get(k)) for k in _DEEPSCAN_LEVELS}
+    if out["direction"] and not h.get("no_levels") and all(
+            v is not None for v in levels.values()):
+        out.update(levels)
+        out.update({k: str(h.get(k) or "") for k in _DEEPSCAN_BASES})
+    else:
+        out["no_levels"] = str(h.get("no_levels") or "unread")
     return out
 
 
