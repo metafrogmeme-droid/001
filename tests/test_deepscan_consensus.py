@@ -124,6 +124,27 @@ def test_an_exact_tie_breaks_on_agreement_then_count_then_symbol():
         assert [h["symbol"][0] for h in ds.rank(order)] == ["E", "C", "D", "A", "B"]
 
 
+def test_a_full_tie_breaks_on_the_universes_own_order_when_the_sweep_gives_one():
+    # The sweep reads its universe majors first. With every score tied the
+    # list must stay in that order, not fall to the alphabet (which puts
+    # 1000BONK ahead of BTC), and not depend on which fetch answered first.
+    universe = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "ADA/USDT"]
+    tied = [{"symbol": s, "final_score": 2.0, "consensus": 0.5, "raw_score": 4, "tf": "4h"}
+            for s in ("ADA/USDT", "SOL/USDT", "ZZZ/USDT", "BTC/USDT", "AAA/USDT", "ETH/USDT")]
+    want = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "ADA/USDT", "AAA/USDT", "ZZZ/USDT"]
+    for order in (tied, tied[::-1], tied[3:] + tied[:3]):
+        assert [h["symbol"] for h in ds.rank(order, universe=universe)] == want
+    # A symbol the universe does not name comes after the ones it does, by name.
+    # And the universe only breaks ties: a better score still leads.
+    best = {"symbol": "ZZZ/USDT", "final_score": 3.0, "consensus": 0.5, "raw_score": 4, "tf": "4h"}
+    assert ds.rank(tied[:2] + [best], universe=universe)[0] is best
+    # With no universe given the tie falls to the symbol, as before.
+    assert [h["symbol"] for h in ds.rank(tied)][:2] == ["AAA/USDT", "ADA/USDT"]
+    # A universe that lists a symbol twice places it at its first mention.
+    twice = ds.rank(tied, universe=["SOL/USDT", "BTC/USDT", "SOL/USDT"])
+    assert [h["symbol"] for h in twice][:2] == ["SOL/USDT", "BTC/USDT"]
+
+
 def test_the_count_is_kept_beside_the_rank():
     h = _hit(chart=[_cp("bullish")], candles={"hammer": "bullish"}, rsi=75.0, vol_spike=True)
     assert h["raw_score"] == 2 + 1 + 2 + 1 == ds.raw_count(

@@ -134,21 +134,36 @@ def score_hit(hit: dict, cfg=None) -> dict:
     return hit
 
 
-def sort_key(hit: Mapping) -> tuple:
+def sort_key(hit: Mapping, position: Optional[Mapping[str, int]] = None) -> tuple:
     """Best first: the final score, then agreement, then the pattern count,
-    then the symbol and timeframe, so no two hits ever tie and the order is
-    the same run to run."""
+    then the symbol's place in the sweep's universe (when one is given), then
+    the symbol and timeframe, so no two hits ever tie and the order is the
+    same run to run."""
     c, score, count = _f(hit.get("consensus")), _f(hit.get("final_score")), _count(hit.get("raw_score"))
+    symbol = str(hit.get("symbol", ""))
+    # A symbol the universe does not name comes after every one it does.
+    place = 0 if position is None else position.get(symbol, len(position))
     # A hit nobody scored sorts after every hit that was, a measured zero
     # included: no score is not a score of zero.
     return (score is None, -(score if score is not None else 0.0),
             -(abs(c) if c is not None else -1.0),
             -(count if count is not None else -1),
-            str(hit.get("symbol", "")), str(hit.get("tf", "")))
+            place, symbol, str(hit.get("tf", "")))
 
 
-def rank(hits: Sequence[dict]) -> list[dict]:
-    return sorted(hits, key=sort_key)
+def rank(hits: Sequence[dict], universe: Optional[Sequence[str]] = None) -> list[dict]:
+    """The hits, best first (`sort_key`).
+
+    ``universe`` is the order the sweep reads its symbols in, majors first. A
+    full tie breaks on it, as it did when the list was a stable sort over the
+    sweep's own order, and never on which fetch answered first.
+    """
+    position: Optional[dict[str, int]] = None
+    if universe is not None:
+        position = {}
+        for i, symbol in enumerate(universe):
+            position.setdefault(str(symbol), i)
+    return sorted(hits, key=lambda h: sort_key(h, position))
 
 
 def levels_refusal(hit: Mapping, atr, cfg=None) -> Optional[str]:

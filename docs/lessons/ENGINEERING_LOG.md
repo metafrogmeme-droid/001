@@ -33199,7 +33199,12 @@ a best of 17 and printed the same 0.8824, and a symbol with eight patterns
 each way outranked one with ten all pointing the same way. `bot/core/deepscan_score.py` ranks by the weight of
 agreement: consensus is (bull - bear) / (bull + bear) over confidence-weighted
 patterns, the score is strength times |consensus| less a penalty for the
-minority side, and ties break on agreement, count, symbol and timeframe. The
+minority side, and ties break on agreement, count, the symbol's place in the
+sweep's universe, then symbol and timeframe. The first draft left the universe
+out and broke a full tie on the alphabet, which put 1000BONK ahead of BTC
+where the old stable sort had kept the sweep's majors-first order; the full
+gate caught it in `tests/test_the_same_words_run_the_same_scan.py`, a suite no
+Deep Scan slice had run. The
 old count travels beside it as `raw_score`. A hit gets levels only with a
 side, an RSI inside that side's limit, volume at or above the filter and a
 readable ATR; otherwise it carries the reason.

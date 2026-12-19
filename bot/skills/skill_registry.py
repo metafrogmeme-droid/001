@@ -4616,10 +4616,11 @@ class DeepScanSkill(BaseSkill):
                 hits.append(hit)
 
         # One hit a symbol when two timeframes were read, then the rank:
-        # final score, agreement, count, symbol. Never the fetch order.
+        # final score, agreement, count, and on a full tie the universe's own
+        # order (majors first). Never the fetch order.
         if two_pass:
             hits = _ds.merge_timeframes(hits)
-        hits = _ds.rank(hits)
+        hits = _ds.rank(hits, universe=full_universe)
         top = hits[:max_results]
         normalize_deepscan_scores(top)
 
