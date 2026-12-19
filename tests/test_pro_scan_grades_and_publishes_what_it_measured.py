@@ -284,5 +284,9 @@ def test_an_unreadable_atr_is_published_null_and_the_payload_stays_json(atr):
 def test_a_measured_atr_still_builds_the_card_the_telegram_scan_prints():
     p = _payload([_r("ETH/USDT", atr=100.0, price=2000.0)])
     (card,) = p["entry_cards"]
-    assert float(card["entry"]) == pytest.approx(2000.0 - 30.0)
-    assert float(card["stop_loss"]) == pytest.approx(2000.0 - 250.0)
+    # 0.15 x ATR back from the close (SCAN_ENTRY_OFFSET_ATR), and a stop no
+    # further than the tighter of 3 x ATR and 2% of the entry. This row
+    # carries no bars, so there is no swing to read and the 2% cap is nearer.
+    assert float(card["entry"]) == pytest.approx(2000.0 - 15.0)
+    assert float(card["stop_loss"]) == pytest.approx(1985.0 * 0.98)
+    assert card["sl_basis"] == "cap_pct"

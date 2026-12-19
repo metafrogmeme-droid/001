@@ -19,6 +19,10 @@ here, so nothing depends on the old key shape.
 
 import importlib
 
+import pytest
+
+from bot.config import CONFIG
+
 scan_skill = importlib.import_module("bot.skills.scan_skill")
 
 
@@ -106,7 +110,9 @@ def test_the_sealed_call_is_the_call_telegram_published():
     card = payload["entry_cards"][0]
 
     price, atr = r["price"], r["atr"]
-    published_entry = round(price - atr * 0.3, 8)          # what Telegram shows
+    # What Telegram shows: `row_levels`, the one reading both cards use.
+    published_entry = scan_skill.row_levels(r).entry
+    assert published_entry == pytest.approx(price - atr * CONFIG.scan.entry_offset_atr)
     assert float(card["entry"]) == published_entry, "record must match the message"
     assert float(card["entry"]) != price, "the raw spot price is NOT the call"
 
@@ -118,7 +124,7 @@ def test_the_sealed_call_is_the_call_telegram_published():
     # SHORT mirrors it — the pullback sits ABOVE spot.
     short = scan_skill._build_scan_payload([_scan_result(direction="SHORT")], None)
     scard = short["entry_cards"][0]
-    assert float(scard["entry"]) == round(price + atr * 0.3, 8)
+    assert float(scard["entry"]) == pytest.approx(price + atr * CONFIG.scan.entry_offset_atr)
     assert float(scard["entry"]) > price
 
 

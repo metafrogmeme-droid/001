@@ -16,6 +16,7 @@ from bot.core.v21.feed import held_snapshot
 from bot.utils.models import Direction, MarketSignal, RiskVerdict, TradeIdea
 from bot.utils.candles import drop_forming_candle, ohlc_on_record
 from bot.core.position_telemetry import price_on_record
+from bot.core.scan_levels import ScanLevels, scan_levels, stop_words, target_words
 from bot.core.trade_costs import net_reward_risk, rr_fields
 from bot.formatters.rich_cards import (
     fetch_analysis_data,
@@ -486,14 +487,109 @@ def open_positions_rule(count: Optional[int], cap: Optional[float]) -> dict:
     return {"label": f"Open Positions: {count}/{cap_txt}", "active": active}
 
 
+def _setup_score_floor() -> float:
+    from bot.config import CONFIG
+    return float(CONFIG.scan.setup_score_floor)
+
+
 #: A result scores at least this to be a setup worth a card. It is the
 #: SCANNER's own score, and nothing about the risk gate: that runs at confirm
-#: time, which the card's own footer says.
-SETUP_SCORE_FLOOR = 0.4
+#: time, which the card's own footer says. `SCAN_SETUP_SCORE_FLOOR`, 0.55 by
+#: default and held to 0.55-0.60 (it was a literal 0.4 here and, a second
+#: time, in `_scan_batch`).
+SETUP_SCORE_FLOOR = _setup_score_floor()
 
 #: How many of the setups above that floor get a card. A bounded list printed
 #: with no total reads as the total, so the count travels with it.
 ENTRY_CARDS_SHOWN = 8
+
+
+#: Why a row above the score floor gets no card.
+FILTER_RSI, FILTER_TREND = "rsi", "trend"
+
+
+def row_trend(r: dict) -> str:
+    """The row's own 4h trend: ``"bullish"``, ``"bearish"`` or ``""``.
+
+    From the bars the scan read (`scan_trend_word`): the price against the SMA50
+    with the SMA20 on the same side. A row with no SMA50 has no trend."""
+    from bot.risk.scan_gate_scope import scan_trend_word
+    return scan_trend_word(_num(r.get("price")), _num(r.get("sma20")),
+                      _num(r.get("sma50")))
+
+
+def setup_refusal(r: dict, cfg=None) -> Optional[str]:
+    """Why this row is not a setup although it cleared the score floor, or None.
+
+    * `FILTER_RSI`: a LONG above ``rsi_long_max`` on the 4h RSI, or a SHORT
+      below ``rsi_short_min``. A row whose RSI was not read is not refused
+      for it: an unread RSI is not an overbought one.
+    * `FILTER_TREND` (only with ``SCAN_TREND_ALIGN_ENABLED``): the row's 4h
+      trend was read and opposes its side. No trend read, no refusal.
+    """
+    if cfg is None:
+        from bot.config import CONFIG
+        cfg = CONFIG.scan
+    side = r.get("dir")
+    rsi = _num(r.get("rsi"))
+    if rsi is not None:
+        if side == "LONG" and rsi > float(cfg.rsi_long_max):
+            return FILTER_RSI
+        if side == "SHORT" and rsi < float(cfg.rsi_short_min):
+            return FILTER_RSI
+    if cfg.trend_align_enabled is True:
+        trend = row_trend(r)
+        if (trend == "bearish" and side == "LONG") or (trend == "bullish" and side == "SHORT"):
+            return FILTER_TREND
+    return None
+
+
+def split_setups(rows: list[dict], cfg=None) -> tuple[list[dict], dict]:
+    """``(setups, dropped)``: the rows that are setups, in order, and how
+    many each filter dropped. A dropped row is counted, never just absent."""
+    kept: list[dict] = []
+    dropped = {FILTER_RSI: 0, FILTER_TREND: 0}
+    for r in rows:
+        why = setup_refusal(r, cfg)
+        if why is None:
+            kept.append(r)
+        else:
+            dropped[why] += 1
+    return kept, dropped
+
+
+def filter_note(dropped: dict) -> str:
+    """The line under a scan card saying what the filters dropped, or ``""``."""
+    from bot.config import CONFIG
+    parts = []
+    if dropped.get(FILTER_RSI):
+        parts.append(f"{dropped[FILTER_RSI]} past the RSI limit for their side "
+                     f"(no long above {CONFIG.scan.rsi_long_max:g}, no short "
+                     f"below {CONFIG.scan.rsi_short_min:g})")
+    if dropped.get(FILTER_TREND):
+        parts.append(f"{dropped[FILTER_TREND]} against their 4h trend")
+    return ("\n\n<i>Not shown: " + "; ".join(parts) + ".</i>") if parts else ""
+
+
+def row_levels(r: dict) -> Optional[ScanLevels]:
+    """The card levels for a scan row (`scan_levels`), from the row's own
+    price, ATR and closed bars. None when the row has no side or no ATR."""
+    return scan_levels(r.get("dir"), _num(r.get("price")), _num(r.get("atr")),
+                       highs=r.get("bar_highs"), lows=r.get("bar_lows"))
+
+
+def _card_gates(r: dict, levels: ScanLevels, engine) -> list[dict]:
+    """The six gate badges for a card (`card_gate_badges`), or [] when they
+    could not be built: a card without badges, never a card that is not sent."""
+    try:
+        from bot.risk.scan_gate_scope import card_gate_badges
+        return card_gate_badges(
+            direction=r["dir"], score=_num(r.get("score")), rr=levels.rr,
+            htf_trend=row_trend(r), symbol=r["sym"],
+            order_flow=getattr(getattr(engine, "risk", None), "_order_flow", None))
+    except Exception as exc:  # noqa: BLE001 -- badges are a reading beside the card
+        log.warning("scan card gate badges unavailable: %s", type(exc).__name__)
+        return []
 
 
 def _build_scan_payload(results: list[dict], engine=None,
@@ -802,9 +898,17 @@ def _build_scan_payload(results: list[dict], engine=None,
     # ── Entry cards (top setups only) ──
     entry_cards = []
     setups = [r for r in results if r["score"] >= SETUP_SCORE_FLOOR]
+    # The RSI ceiling and floor, and the optional trend filter. Counted, so
+    # the panel can say a row was filtered rather than that none qualified.
+    eligible, filtered = split_setups(setups)
     no_atr = no_direction = 0
-    for r in setups[:ENTRY_CARDS_SHOWN]:
-        price = r["price"]
+    from bot.config import CONFIG as _CFG
+    _rests_until = None
+    if _CFG.scan.limit_expiry_bar_tied is True:
+        from bot.core.bar_expiry import bar_tied_expiry_ts
+        _rests_until = datetime.fromtimestamp(
+            bar_tied_expiry_ts(now.timestamp()), tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
+    for r in eligible[:ENTRY_CARDS_SHOWN]:
         # No card off a volatility nobody measured. A 2%-of-price "ATR" stood
         # in for a missing one, so /pro_scan's rows (which measure no ATR)
         # were sealed as calls with levels no scan computed.
@@ -813,12 +917,11 @@ def _build_scan_payload(results: list[dict], engine=None,
             no_atr += 1
             continue
 
-        # The ENTRY must be the same number Telegram publishes. The scan
-        # message advertises a pullback entry (price -/+ 0.3*ATR, rendered as
-        # "(+pullback)"), while this card used to store the raw spot price —
-        # so the sealed record described a call no user was ever shown, and
-        # its R:R was computed off a different entry. Same formula both sides
-        # now, by construction rather than by luck of mutation order.
+        # The ENTRY must be the same number Telegram publishes. This card
+        # once stored the raw spot price while the scan message advertised a
+        # pullback entry, so the sealed record described a call no user was
+        # ever shown. Both read `row_levels` now: one function, not two
+        # copies of a formula that happen to agree.
         # OMITTED, NOT GUESSED. Entry, stop and both targets are all placed
         # RELATIVE TO A SIDE — the `else` arm here put the stop above the
         # price and the targets below it. Publishing that for a symbol whose
@@ -828,20 +931,15 @@ def _build_scan_payload(results: list[dict], engine=None,
         if r["dir"] not in ("LONG", "SHORT"):
             no_direction += 1
             continue
-        if r["dir"] == "LONG":
-            entry = round(price - atr * 0.3, 8)
-            sl = round(price - atr * 2.5, 8)
-            tp1 = round(price + atr * 3.0, 8)
-            tp2 = round(price + atr * 5.0, 8)
-        else:
-            entry = round(price + atr * 0.3, 8)
-            sl = round(price + atr * 2.5, 8)
-            tp1 = round(price - atr * 3.0, 8)
-            tp2 = round(price - atr * 5.0, 8)
-
-        risk_dist = abs(entry - sl)
-        reward_dist = abs(tp1 - entry)
-        rr = round(reward_dist / risk_dist, 2) if risk_dist > 0 else 0
+        levels = row_levels(r)
+        if levels is None:
+            # A price or an ATR that makes no levels is the same failed read
+            # as no ATR at all.
+            no_atr += 1
+            continue
+        entry, sl, tp1, tp2 = levels.entry, levels.stop, levels.tp1, levels.tp2
+        # Read off the levels: it differs from card to card now.
+        rr = round(levels.rr, 2)
 
         # Patterns as trigger description
         vr = _num(r.get("vol_ratio"))
@@ -870,6 +968,20 @@ def _build_scan_payload(results: list[dict], engine=None,
             "book_ratio": None if vr is None else round(vr, 2),
             "trigger": trigger,
             "thesis": f"{r['dir']} bias | RSI {_rsi_s} | Score {r['score']:.0%} | Vol {_vol_s} avg",
+            # How the levels were placed, so the card can say it: the
+            # pullback in ATRs, what the stop and the first target came from,
+            # and the stop's distance as a percent of the entry.
+            "entry_offset_atr": levels.offset_atr,
+            "sl_basis": levels.sl_basis,
+            "tp_basis": levels.tp_basis,
+            "sl_pct": round(levels.stop_pct, 3),
+            "rsi": _num(r.get("rsi")),
+            # When a paper limit placed now would stop resting, and by which
+            # rule. Omitted with the bar-tied rule off.
+            **({"limit_rests_until": _rests_until, "expiry_basis": "bar_tied"}
+               if _rests_until else {}),
+            # What the paper gate would say of this card as it stands.
+            "gates": _card_gates(r, levels, engine),
         })
 
     # ── Key call narrative ──
@@ -939,10 +1051,13 @@ def _build_scan_payload(results: list[dict], engine=None,
         **({"entry_cards_read": {
             "results": len(results),
             "above_floor": len(setups),
-            "considered": min(len(setups), ENTRY_CARDS_SHOWN),
+            "considered": min(len(eligible), ENTRY_CARDS_SHOWN),
             "cards": len(entry_cards),
             "no_atr": no_atr,
             "no_direction": no_direction,
+            # Rows above the floor that a filter dropped before the cards.
+            "rsi_filtered": filtered[FILTER_RSI],
+            "trend_filtered": filtered[FILTER_TREND],
             "floor": SETUP_SCORE_FLOOR,
             "shown_max": ENTRY_CARDS_SHOWN,
         }} if scanned else {}),
@@ -1229,15 +1344,37 @@ def _scan_verify_links(payload: dict) -> dict:
     return out
 
 
-def scan_row_idea(r: dict) -> tuple[Optional[TradeIdea], str]:
+def caller_fills_on_paper(engine, caller: str) -> bool:
+    """True only when this caller's confirm is KNOWN to be a paper one.
+
+    A bot that is not live fills everyone on paper; on a live bot a caller
+    whose confirm is a practice one does (`confirm_is_practice`). Anything
+    that cannot be read is answered False, which holds the row to the house
+    gate's floor."""
+    try:
+        from bot.config import CONFIG
+        if not CONFIG.is_live():
+            return True
+        fn = getattr(engine, "confirm_is_practice", None)
+        return bool(fn(caller)) if callable(fn) else False
+    except Exception:  # noqa: BLE001 -- unknown is not "paper"
+        return False
+
+
+def scan_row_idea(r: dict, *, paper: bool = False) -> tuple[Optional[TradeIdea], str]:
     """The trade a scan card row SHOWS, or ``(None, why)`` when it cannot be one.
 
     THE ✅ PLACED A TRADE THE CARD NEVER SHOWED. The row prints a pullback
-    entry (price ∓ 0.3·ATR), a 2.5·ATR stop and a 3·ATR target, and
-    `_build_scan_payload` seals those same levels as the provable call; the
-    button carried only the symbol, the side and the scan price, and built a
-    MARKET order there with a flat 3% stop and 6% target. So the idea is built
-    here, from the row's own levels, and the button names it by id.
+    entry, a stop and a target (`row_levels`), and `_build_scan_payload`
+    seals those same levels as the provable call; the button carried only the
+    symbol, the side and the scan price, and built a MARKET order there with
+    a flat 3% stop and 6% target. So the idea is built here, from the row's
+    own levels, and the button names it by id.
+
+    ``paper`` says the caller's confirm is known to be a paper one. The floor
+    asked is then the one the paper gate applies to a scan card
+    (`bot/risk/scan_gate_scope.py`: the strategy-type floor, asked once);
+    otherwise the house gate's.
 
     A LIMIT, because the entry the card prints is a pullback away from the
     price: a market order fills at the price, which is a different entry. The
@@ -1250,28 +1387,39 @@ def scan_row_idea(r: dict) -> tuple[Optional[TradeIdea], str]:
     """
     from bot.risk.confidence_floor import clears_confidence_floor, min_confidence_for
     from bot.risk.quality_ladder import confidence_on_record
+    from bot.risk.scan_gate_scope import clears_scan_floor, scan_floor_for
 
     score = confidence_on_record(r.get("score"))
     if score is None:
         return None, "its scan score could not be read"
+    # What the levels are, in the row's own words when it carries them
+    # (`_scan_batch` writes `levels_words`); the reasoning names no ATR
+    # multiple of its own, because the levels are no longer one.
+    how = str(r.get("levels_words") or "stop and target as the card shows them")
+    # The scan's own 4h trend, for the paper gate's alignment reading. A tag
+    # the house gate does not parse (it reads `htf_trend` and "MTF:" tags), so
+    # a live evaluation of this idea reads exactly what it read before.
+    trend = row_trend(r)
     try:
         idea = TradeIdea(
             asset=r["sym"], direction=Direction(r["dir"]),
             entry_price=r["entry"], stop_loss=r["sl"], take_profit=r["tp"],
             confidence=score, order_type="limit", source="scan_skill",
+            signals_used=[f"SCAN_TREND_4H={trend}"] if trend else [],
             reasoning=(f"Scan card setup for {r['sym']}: pullback limit entry, "
-                       f"stop 2.5 ATR and target 3 ATR from the scan price; "
-                       f"scan score {score:.0%}"))
+                       f"{how}; scan score {score:.0%}"))
     except (KeyError, TypeError, ValueError):
         return None, "its levels do not make a valid trade"
-    if not clears_confidence_floor(idea):
+    cleared = clears_scan_floor(idea) if paper else clears_confidence_floor(idea)
+    if not cleared:
+        floor = scan_floor_for(idea) if paper else min_confidence_for(idea)
         return None, (f"score {score:.0%} is under the "
-                      f"{min_confidence_for(idea):.0%} confidence floor the "
+                      f"{floor:.0%} confidence floor the "
                       f"risk gate applies")
     return idea, ""
 
 
-def register_scan_offers(engine, top_setups: list[dict]) -> None:
+def register_scan_offers(engine, top_setups: list[dict], *, paper: bool = False) -> None:
     """Put each row's own idea in the pending book, as the caller's.
 
     A PERSON's idea, like `/analyze`'s: written straight into
@@ -1282,7 +1430,7 @@ def register_scan_offers(engine, top_setups: list[dict]) -> None:
     book = getattr(engine, "_pending_ideas", None)
     atrs = getattr(engine, "_pending_atr", None)
     for r in top_setups:
-        idea, why = scan_row_idea(r)
+        idea, why = scan_row_idea(r, paper=paper)
         if idea is None or not isinstance(book, dict):
             r["idea_id"] = None
             r["no_offer"] = why or "the pending-idea book could not be reached"
@@ -1507,8 +1655,16 @@ async def _scan_symbol(exchange, symbol: str, analyzer=None) -> Optional[dict]:
     return {"sym": symbol, "price": price, "dir": direction, "score": score,
             "rsi": round(rsi, 1), "atr": round(atr, 4),
             "vol_ratio": round(vol_ratio, 2), "sma20": round(sma20, 4),
+            # None with fewer than fifty closed bars: `sma50` above falls back
+            # to the SMA20 for the heuristic, which is not a fifty-bar reading.
+            "sma50": round(sma50, 4) if len(c) >= 50 else None,
             "change_pct": round(change_pct, 2), "regime": engine_dir,
-            "patterns": patterns}
+            "patterns": patterns,
+            # The closed bars the card's swing stop and structure target are
+            # read from (`row_levels`). Tuples: the row is copied shallowly
+            # for each caller. Never sent to the website.
+            "bar_highs": tuple(float(x) for x in h),
+            "bar_lows": tuple(float(x) for x in l)}
 
 
 # ── Formatters ─────────────────────────────────────────────────────
@@ -1673,7 +1829,10 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
     # ── Top setups with details ──
     from bot.config import CONFIG
     leverage = CONFIG.exchange.default_leverage
-    top_setups = [r for r in results if r["score"] >= 0.4][:6]  # Max 6 setups
+    # The floor the website's cards use, then the same filters, then six.
+    _above = [r for r in results if r["score"] >= SETUP_SCORE_FLOOR]
+    _eligible, _filtered = split_setups(_above)
+    top_setups = _eligible[:6]  # Max 6 setups
     # Build the website payload NOW, before the message is rendered, so each
     # setup can carry the REAL verify key the record will be sealed under.
     # The same object is pushed below — rebuilding would restamp the scan
@@ -1684,7 +1843,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
     except Exception as exc:            # links are a bonus; never break a scan
         log.warning("verify-link build failed: %s", exc)
         _scan_payload, _verify = None, {}
-    skipped = [r for r in results if r["score"] < 0.4]
+    skipped = [r for r in results if r["score"] < SETUP_SCORE_FLOOR]
 
     # A SETUP WITHOUT A SIDE IS NOT A SETUP. Entry, stop and target are all
     # placed relative to a direction, so a row whose direction could not be
@@ -1700,24 +1859,24 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
     _no_direction = [r for r in top_setups if r["dir"] not in ("LONG", "SHORT")]
     top_setups = [r for r in top_setups if r["dir"] in ("LONG", "SHORT")]
 
-    # Compute entry/SL/TP for each setup
+    # Entry, stop and target for each setup: `row_levels`, the reading the
+    # website's card is built from. A row it cannot place (an ATR that did
+    # not read) is dropped and counted, as a row with no side is.
+    _no_levels = []
+    _placed = []
     for r in top_setups:
-        price = r["price"]
-        atr = r["atr"]
-        direction = r["dir"]
-        if direction == "LONG":
-            r["sl"] = round(price - atr * 2.5, 8)
-            r["tp"] = round(price + atr * 3.0, 8)
-            r["entry"] = round(price - atr * 0.3, 8)
-        else:
-            r["sl"] = round(price + atr * 2.5, 8)
-            r["tp"] = round(price - atr * 3.0, 8)
-            r["entry"] = round(price + atr * 0.3, 8)
-        sl_dist = abs(r["entry"] - r["sl"]) / r["entry"] * 100 if r["entry"] > 0 else 0
-        tp_dist = abs(r["tp"] - r["entry"]) / r["entry"] * 100 if r["entry"] > 0 else 0
-        r["rr"] = tp_dist / sl_dist if sl_dist > 0 else 0
+        lv = row_levels(r)
+        if lv is None:
+            _no_levels.append(r)
+            continue
+        r["entry"], r["sl"], r["tp"] = lv.entry, lv.stop, lv.tp1
+        r["rr"] = lv.rr
+        r["sl_basis"], r["tp_basis"] = lv.sl_basis, lv.tp_basis
+        r["levels_words"] = f"{stop_words(lv)}, {target_words(lv)}"
         # A pullback limit: the fee reading prices its entry at the maker rate.
         r["order_type"] = "limit"
+        _placed.append(r)
+    top_setups = _placed
 
     # ── Render scan results card image ──
     card_sent = False
@@ -1792,7 +1951,8 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
             f"<b>#{i} — {sym}USDT</b>  {_dir_emoji(direction)} {direction}\n"
             f"  Entry: <code>${entry:,.6g}</code>  (limit, on a pullback)\n"
             f"  TP:    <code>${tp:,.6g}</code>  (+{tp_dist:.1f}%)\n"
-            f"  SL:    <code>${sl:,.6g}</code>  (-{sl_dist:.1f}%)\n"
+            f"  SL:    <code>${sl:,.6g}</code>  (-{sl_dist:.1f}%, "
+            f"{'swing' if r.get('sl_basis') == 'swing' else 'capped'})\n"
             f"  R:R:   {rr_text}  |  RSI {r['rsi']}  |  Vol {r['vol_ratio']}x\n"
             f"  Score: {score_icon} {score_pct}/100"
             + (f"\n  \U0001f512 <a href=\"{_verify[(sym, direction)]}\">verify this call</a>"
@@ -1803,6 +1963,11 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
 
     if skipped:
         body += f"\n\n<i>{len(skipped)} symbols below gate threshold</i>"
+    # What the filters and an unreadable ATR dropped: counted, not hidden.
+    body += filter_note(_filtered)
+    if _no_levels:
+        body += (f"\n\n<i>{len(_no_levels)} setup(s) not shown: no volatility "
+                 f"reading to place their levels from.</i>")
 
     # "Below threshold" and "never read" are different facts. The line above
     # only ever counted the first one, so a pass that lost 40 symbols to the
@@ -1841,7 +2006,10 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
     if not _gate.get("blocked"):
         # Each row's OWN trade, registered as the caller's before its button
         # is built: the button names it by id (scan_row_idea).
-        register_scan_offers(engine, top_setups)
+        # Which floor a row is offered against: the paper gate's for a
+        # caller whose confirm is known to be paper, the house's otherwise.
+        register_scan_offers(engine, top_setups,
+                             paper=caller_fills_on_paper(engine, _caller))
     btn_text, rows = scan_action_rows(top_setups, _gate, _caller)
     buttons = [[InlineKeyboardButton(label, callback_data=data) for label, data in row]
                for row in rows]
