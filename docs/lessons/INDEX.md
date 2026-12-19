@@ -970,11 +970,20 @@ about to change before changing it.
 - L33489: WHAT RIDES ONLY WITH LEVELS
 - L33496: WHAT THIS DOES NOT DO — `app/test/open_paper_trade_buttons.test.js`, `app/test/scan_cards_draw_levels_and_gates.test.js`, `app/test/scan_levels_view.test.js`
 
-## THE PAPER DOOR SPOKE ENGLISH IN FOURTEEN LANGUAGES, AND NO BROWSER HAD CARRIED A PRICED HIT'S LEVELS TO THE PROPOSAL (line 33511)
+## THE PAPER DOOR SPOKE ENGLISH IN FOURTEEN LANGUAGES, AND NO BROWSER HAD CARRIED A PRICED HIT'S LEVELS TO THE PROPOSAL (line 33513)
 
-- L33517: IT IS WIRED
-- L33523: WHAT NOBODY HAD DRIVEN — `app/test/open_paper_trade.smoke.test.js`
-- L33535: WHAT WAS MISSING
-- L33546: A TRANSLATED PROMISE CAN BREAK IN WAYS AN ENGLISH TEST CANNOT SEE
-- L33557: WHAT IS STILL ENGLISH
-- L33562: WHAT IS STILL NOT DONE, AND WHY — `app/test/open_paper_trade.smoke.test.js`, `app/test/paper_door_words.test.js`
+- L33519: IT IS WIRED
+- L33525: WHAT NOBODY HAD DRIVEN — `app/test/open_paper_trade.smoke.test.js`
+- L33537: WHAT WAS MISSING
+- L33548: A TRANSLATED PROMISE CAN BREAK IN WAYS AN ENGLISH TEST CANNOT SEE
+- L33559: WHAT IS STILL ENGLISH
+- L33564: WHAT IS STILL NOT DONE, AND WHY — `app/test/open_paper_trade.smoke.test.js`, `app/test/paper_door_words.test.js`
+
+## A DEEP SCAN PAPER TICKET RESTED 24 HOURS ON A PLAN MEASURED OVER ONE BAR (line 33578)
+
+- L33591: THE TICKET SAYS WHERE ITS LEVELS CAME FROM, AND ONLY ON THE WAY TO A PAPER BOOK
+- L33600: ONE READING DECIDES THE CLOCK
+- L33608: WHAT AN OPERATOR CAN CONFIRM LIVE IS UNCHANGED
+- L33617: THE WORD IS THE PAGE'S, SO IT IS TRUSTED FOR ONE THING
+- L33628: THE DEADLINE IS THE BAR CLOSE PLUS A MOMENT
+- L33634: WHAT THIS DOES NOT DO — `app/test/deepscan_ticket_says_its_clock.test.js`, `app/test/open_paper_trade.smoke.test.js`, `app/test/webtrade_paper_book_is_the_callers_own.test.js`, `tests/test_a_deepscan_paper_ticket_rests_bar_tied.py`
