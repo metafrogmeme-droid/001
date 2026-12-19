@@ -33233,3 +33233,82 @@ gateway's two paper-only gates, the website route and its model. 32 were
 killed in the first round. One survivor, the operator's reset moving the
 mark for any trip cause, named a missing arm and is killed now
 (`test_the_operators_reset_moves_the_mark_for_a_drawdown_trip_and_no_other`).
+
+## A PAPER ORDER RESTED ON THE BOOK AND TWO COMMANDS SAID THERE WAS NONE
+
+The owner's report, 19 December 2026, on a resting paper limit
+`TI-15b817c9`: an admin with `/paper on` asked `/orders` and was told "No
+pending orders on Bitget right now", asked `/positions` and was told "No
+open positions or pending orders right now". The order was on their own
+practice book the whole time.
+
+**THE QUESTION BOTH COMMANDS ASKED WAS "IS THERE AN EXECUTOR?".** `/orders`
+(`open_orders_for`), `/positions` (`_cmd_open_positions`) and the website's
+`GET /gateway/positions` each asked whether the bot is live and the caller
+resolves to an executor, and on yes read the exchange and nothing else. That
+question is about the account a caller may VIEW. It is not the question
+"where do this caller's confirms land", which `confirm_is_practice` answers,
+and an admin with `/paper on` answers the two differently: an executor to
+view, and every confirm a paper fill. A member with no account was the
+mirror: `/orders` told them only to link one, over their own resting paper
+limit.
+
+**TWO BOOKS, AND NEITHER HIDES THE OTHER.** `bot/core/paper_book_view.py` is
+the one reading (`book_view`) behind the three doors. The caller's practice
+book is read for every person, in every state. The venue is asked unless the
+caller's confirms are paper AND the bot's own records track nothing live for
+them (`tracks_nothing_live`, where a record that cannot be read is not
+"nothing"). A caller with both is shown both, each under its own heading:
+a live-mode caller's `[PAPER]` rows follow their live book, and a practice
+caller the bot still tracks a live trade for sees the paper book first and
+the live one after it. The second half is the same defect reversed: `/paper
+on` with a trade open must not make that trade disappear from `/positions`.
+
+**A BUTTON ON A `[PAPER]` CARD NAMES THE PAPER BOOK.** Showing paper cards to
+a caller who has an executor made a door matter that never had. A paper
+position's Close button carried its pair, and the close handler tries the
+caller's live executor by pair, then the venue's own positions by pair. So
+"Close" on a `[PAPER]` ETHUSDT card, tapped by somebody holding ETHUSDT
+live, would have closed the live one. `paper_ident` marks the ident
+(`paper.ETHUSDT`), and `pos_close_` and `pos_details_` reach no executor and
+no venue for a marked one. An unmarked ident is handled as before, so cards
+already sent keep working. "A card that names a door claims it works" was
+the habit that found this, before any test did.
+
+**UNREADABLE IS STILL NEVER ZERO, ON BOTH SIDES.** Beside a live book, a
+practice book that will not open is said (`[PAPER] Practice book: COULD NOT
+BE READ`, with the exception class) and the live listing stands. And the
+old "no positions" over a venue that did not answer is now `Live positions:
+COULD NOT BE READ`: `/positions` swallowed the orphan fallback's exception
+and printed the plain none.
+
+**WHAT THE EXISTING TESTS SAID.** Three fixtures named a state they did not
+hold. `test_my_open_orders_reaches_the_exchange.py` drove "the operator" as
+an id no engine calls an operator, so on the real `confirm_is_practice` its
+caller was a paper member; the fixture now says who the operator is.
+`test_everyone_but_the_operator_sees_their_own_book.py` asserted that an
+operator's practice position is NOT listed, which is the report, written
+down as a requirement. And the first draft of this slice's own fixture
+registered its admin with a bare `register`, which admits a self-admitted
+paper account: the fixture's self-check (`confirm_is_practice(ADMIN) is
+False` before `/paper on`) failed before any test ran, which is what a
+fixture that asserts the state it names is for.
+
+**WHAT THIS DID NOT CHANGE.** Nothing places, sizes or closes a live order
+differently. `confirm_is_practice`, `viewer_executor` and `LIVE_ADMIN_ONLY`
+are read, never written. A caller is never shown another person's book or
+the operator's: the practice book is found by the caller's own id, and the
+system contexts `""` and `"auto"` read none. `/portfolio` and the website's
+`/api/portfolio` were not touched.
+
+**ONE CONSEQUENCE TO KNOW.** A person with a linked account of their own
+whose confirms are paper, and for whom the bot tracks nothing, is no longer
+shown their exchange's own orders by `/orders`: the exchange is not asked.
+That is the rule as the owner stated it ("instead of querying Bitget
+live"); the exception for tracked live exposure is this slice's addition.
+
+Mutation, 19 December 2026: 45 mutants across the reading, the marker, the
+orders reading and its renderer, `/positions`, the two button handlers, the
+gateway door, the website model and its two panels. 45 killed, none
+survived, none refused (`tests/test_paper_books_are_never_hidden.py`,
+`app/test/paper_rows_beside_positions.test.js`).

@@ -1902,8 +1902,11 @@
       const r = await positionsRead;
       mustRead(r);
       const d = r.ok ? r.data : null;
-      if (!d || !(d.positions || []).length) return null;
-      return slPositionsHtml(d, { limit: 5 });
+      // The caller's [PAPER] rows beside the list: practice positions under
+      // a live book, and resting paper limits, which this panel never listed.
+      const beside = d ? paperBesideHtml(d) : '';
+      if (!d || (!(d.positions || []).length && !beside)) return null;
+      return slPositionsHtml(d, { limit: 5 }) + beside;
     }, { timeoutMs: 17000, empty: { icon: 'icon-target', text: T('dd.e_positions', 'No open positions. The Trade view has a full order ticket.'), cta: { label: T('dd.cta_ticket', 'Open the trade ticket'), href: '#trade' } } });
 
     renderPanel(C('next'), async () => {
@@ -2043,6 +2046,14 @@
   // chip. Used by BOTH the Home command center and the Portfolio view so the two
   // read identically. Returns '' for an empty book. `opts.limit` caps rows and
   // adds a "+N more →" link to the full Portfolio view.
+  // The [PAPER] section beside a positions list (paper-ticket-model.js). A
+  // model that did not load is the panel's error state, not an empty section.
+  function paperBesideHtml(d) {
+    const PM = self.PaperTicketModel;
+    if (!PM) throw new Error('paper-ticket-model.js did not load');
+    return PM.paperBesideHtml(d, esc, fmtPrice, fmtMoney);
+  }
+
   function slPositionsHtml(d, opts) {
     opts = opts || {};
     const rows = (d && d.positions) || [];
@@ -2077,7 +2088,7 @@
         data-geo='${esc(JSON.stringify({ e: p.entry_price, sl: p.stop_loss, tp: p.take_profit, d: p.direction, l: p.leverage }))}'
         title="Chart, patterns & structure" style="cursor:pointer">
         <div class="row" style="justify-content:space-between;gap:var(--s2);flex-wrap:wrap">
-          <div><b>${base}</b> ${dirChip(p.direction)}${lev} <span class="muted small">📈</span></div>
+          <div><b>${base}</b> ${dirChip(p.direction)}${lev}${p.paper === true ? ' <span class="chip">[PAPER]</span>' : ''} <span class="muted small">📈</span></div>
           ${chip}
         </div>
         <div class="small muted">Entry ${fmtPrice(p.entry_price)} · SL ${fmtPrice(p.stop_loss)}${dist} · TP ${fmtPrice(p.take_profit)}${scaleOutText(p)} · ${fmtMoney(p.size_usd, 0)}</div>
@@ -5276,8 +5287,13 @@
       mustRead(r);
       const d = r.ok ? r.data : null;
       if (!d) return null;
-      if (!(d.positions || []).length) return `<p class="small muted">No open positions right now. When the agent opens one, its stop-loss protection status shows here.</p>`;
-      return slPositionsHtml(d);
+      const beside = paperBesideHtml(d);
+      if (!(d.positions || []).length) {
+        return (d.live && beside
+          ? `<p class="small muted">No open live positions right now.</p>`
+          : `<p class="small muted">No open positions right now. When the agent opens one, its stop-loss protection status shows here.</p>`) + beside;
+      }
+      return slPositionsHtml(d) + beside;
     }, { timeoutMs: 17000, empty: { icon: 'icon-shield', text: 'No open positions — stop-loss protection status appears here when the agent opens one.' } });
 
     // One-tap: twin the real book in the Stress Lab. The link carries only

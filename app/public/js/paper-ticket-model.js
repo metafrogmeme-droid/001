@@ -266,6 +266,8 @@
       + esc(moneyText(book.peak_equity_usd, fmtMoney)) + '</b></div>'
       + '<div class="kv-row"><span>Drawdown</span><b class="num">' + esc(pctText(book.drawdown_pct) + limit) + '</b></div>'
       + '<div class="kv-row"><span>Open paper positions</span><b class="num">' + esc(open) + '</b></div>'
+      + '<div class="kv-row"><span>' + esc(PAPER_TAG) + ' Resting paper limit orders</span><b class="num">'
+      + esc(Number.isInteger(book.resting_limits) ? String(book.resting_limits) : NOT_READ) + '</b></div>'
       + '<p class="small muted mt-2">' + esc(lock[2]) + '</p>';
     if (canReset(book)) {
       html += '<div class="row mt-2" style="gap:var(--s2);flex-wrap:wrap;align-items:center">'
@@ -274,6 +276,80 @@
         + 'Your balance and trade history are kept. Paper only: nothing live is touched.</span></div>';
     }
     return html + '<p class="small muted mt-2" id="paperResetMsg" aria-live="polite"></p>';
+  }
+
+  const PAPER_TAG = '[PAPER]';
+
+  function levelText(v, fmtPrice) {
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 ? fmtPrice(v) : '\u2014';
+  }
+
+  function paperRowHtml(p, esc, fmtPrice, fmtMoney, resting) {
+    const pair = esc(String(p.pair || String(p.symbol || p.asset || '').split('/')[0] || '?'));
+    const dir = esc(String(p.direction || '').toUpperCase() || '?');
+    const lev = typeof p.leverage === 'number' && p.leverage > 0 ? ' \u00b7 ' + esc(String(p.leverage)) + '\u00d7' : '';
+    const entry = resting ? p.entry : p.entry_price;
+    const sl = resting ? p.sl : p.stop_loss;
+    const tp = resting ? p.tp : p.take_profit;
+    const size = typeof p.size_usd === 'number' && Number.isFinite(p.size_usd)
+      ? ' \u00b7 ' + esc(fmtMoney(p.size_usd, 0)) : '';
+    let now = '';
+    if (resting) {
+      now = typeof p.current === 'number' && Number.isFinite(p.current) && p.current > 0
+        ? ' \u00b7 now ' + esc(fmtPrice(p.current)) : ' \u00b7 current price ' + NOT_READ;
+    }
+    const id = resting && p.trade_id ? ' \u00b7 <span class="mono">' + esc(String(p.trade_id)) + '</span>' : '';
+    return '<div class="lpos-item">'
+      + '<div class="row" style="justify-content:space-between;gap:var(--s2);flex-wrap:wrap">'
+      + '<div><b>' + pair + '</b> <span class="chip">' + dir + '</span>' + lev + '</div>'
+      + '<span class="chip">' + esc(PAPER_TAG) + (resting ? ' resting limit' : ' paper position') + '</span></div>'
+      + '<div class="small muted">' + (resting ? 'Limit ' : 'Entry ') + esc(levelText(entry, fmtPrice))
+      + ' \u00b7 SL ' + esc(levelText(sl, fmtPrice)) + ' \u00b7 TP ' + esc(levelText(tp, fmtPrice))
+      + size + now + id + '</div></div>';
+  }
+
+  /**
+   * The `[PAPER]` section beside a positions list, from the body of
+   * GET /api/positions. The bot sends the caller's practice positions when
+   * the main list is their LIVE book (`paper_positions`), their resting paper
+   * limits always (`paper_pending`), `paper_read: false` when that practice
+   * read failed, and `venue_not_asked` when their confirms are paper and the
+   * exchange was not read. '' when there is nothing of the kind to say.
+   *
+   * Three values, not two: an unread practice book is said, never drawn as
+   * an empty one, and a body from a bot that sends none of these fields
+   * draws nothing rather than "no paper orders".
+   */
+  function paperBesideHtml(d, esc, fmtPrice, fmtMoney) {
+    if (typeof esc !== 'function' || typeof fmtPrice !== 'function' || typeof fmtMoney !== 'function') {
+      throw new Error('paperBesideHtml needs an escaper, a price formatter and a money formatter');
+    }
+    if (!isObject(d)) return '';
+    let html = '';
+    if (d.venue_not_asked === true) {
+      html += '<div class="lpos-alert">' + esc(PAPER_TAG + ' Your confirms are paper, so this is your practice '
+        + 'book. The bot tracks no live order or position for you, and the exchange was not asked.') + '</div>';
+    }
+    if (d.paper_read === false) {
+      return html + '<div class="lpos-alert lpos-alert--bad">' + esc(PAPER_TAG + ' Your practice book could not be '
+        + 'read, so whether you hold a paper position or a resting paper limit order is not known. '
+        + 'This is not "none".') + '</div>';
+    }
+    const pos = Array.isArray(d.paper_positions) ? d.paper_positions.filter(isObject) : [];
+    const pend = Array.isArray(d.paper_pending) ? d.paper_pending.filter(isObject) : [];
+    if (pos.length) {
+      html += '<div class="small mt-2"><b>' + esc(PAPER_TAG + ' Paper positions (' + pos.length + ')') + '</b></div>'
+        + pos.map((p) => paperRowHtml(p, esc, fmtPrice, fmtMoney, false)).join('');
+    }
+    if (pend.length) {
+      html += '<div class="small mt-2"><b>' + esc(PAPER_TAG + ' Resting paper limit orders (' + pend.length + ')')
+        + '</b></div>' + pend.map((p) => paperRowHtml(p, esc, fmtPrice, fmtMoney, true)).join('');
+    }
+    if (pos.length || pend.length) {
+      html += '<p class="small muted mt-2">' + esc(PAPER_TAG + ' rows are on your practice book, not on the '
+        + 'exchange. A resting limit fills when the market reaches its price.') + '</p>';
+    }
+    return html;
   }
 
   /**
@@ -319,5 +395,6 @@
     levelsOf: levelsOf, specOf: specOf, paperFor: paperFor,
     buttonHtml: buttonHtml, prefillOf: prefillOf, prefillMessage: prefillMessage,
     lockState: lockState, canReset: canReset, bookHtml: bookHtml, resetNotice: resetNotice,
+    PAPER_TAG: PAPER_TAG, paperBesideHtml: paperBesideHtml,
   };
 }));

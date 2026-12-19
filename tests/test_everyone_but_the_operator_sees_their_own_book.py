@@ -111,12 +111,25 @@ def test_positions_on_a_live_bot_shows_a_stranger_their_practice_book(monkeypatc
 
 def test_positions_for_the_operator_reads_the_live_book_and_no_practice_note(monkeypatch):
     # The other arm: a caller with a live book to view (the operator) is
-    # shown that book, flat here, and neither the note nor the practice rows.
-    cards, sent = _positions(monkeypatch, executor=NS(open_positions=[], _positions={},
-                                                      closed_positions=[]))
+    # shown that book, flat here, and not the "no live account" note.
+    #
+    # Their own practice position is no longer left out. This test used to
+    # assert that it was, which is the report of 19 December 2026: a caller
+    # with a live book was shown "no positions" over a paper position they
+    # held. It is listed under `[PAPER]`, after the live book's own answer.
+    async def _flat_venue():
+        async def _none():
+            return []
+        return NS(fetch_positions=_none)
+    cards, sent = _positions(monkeypatch, executor=NS(
+        open_positions=[], _positions={}, closed_positions=[], _get_exchange=_flat_venue))
     said = "\n".join(str(s) for s in sent)
-    assert "practice book" not in said.lower(), said[:300]
-    assert not any("DOGE" in str(c) for c in cards) and "DOGE" not in said, (cards, said[:300])
+    assert "No live account of yours is linked" not in said, said[:300]
+    assert "no open live positions" in said, said[:300]
+    assert said.index("no open live positions") < said.index("[PAPER]"), said[:400]
+    doge = [c for c in cards if "DOGE" in str(c)]
+    assert doge and all(c["is_live"] is False for c in doge), cards
+    assert "<b>DOGEUSDT</b> [PAPER]" in said, said[:400]
 
 
 # ── the portfolio tool ──────────────────────────────────────────────────────

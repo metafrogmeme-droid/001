@@ -25,6 +25,16 @@ Every price on a row is a reading or the word "unread" — never `0.0`. ccxt
 hands back `price: None` for a market-trigger stop and `filled: None` for an
 order the venue has not touched, and `float(x or 0)` turned both into a
 number the card then printed as `$0.0000`.
+
+THE PAPER BOOK IS A BOOK TOO. This read asked the exchange and nothing else
+whenever the bot was live, so a caller whose confirms are paper (`/paper on`,
+a self-admitted member, anyone after `/golive OFF`) was told "No pending
+orders on Bitget right now" over a paper limit resting on their own practice
+book (the owner's report of 19 December 2026, order `TI-15b817c9`), and a
+member with no live account was told only to link one. `open_orders_for` now
+reads the caller's own resting paper limits beside the venue, and
+`render_open_orders_html` prints them under `[PAPER]`. Neither book is ever
+hidden behind the other; see `open_orders_for` for which is asked when.
 """
 from __future__ import annotations
 
@@ -34,6 +44,12 @@ from typing import Any, Optional
 
 from bot.compat import UTC
 from bot.core.live_executor import display_symbol
+from bot.core.paper_book_view import (
+    PAPER_TAG,
+    PRACTICE_VENUE_NOT_ASKED,
+    book_view,
+    is_person,
+)
 
 
 def _f(v: Any) -> Optional[float]:
@@ -239,15 +255,28 @@ class OpenOrdersReading:
     prices_read: Optional[bool] = None
     read_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     source: str = "the exchange"
-    #: Why there is no list to show, when there is none: "paper" (no exchange
-    #: order book exists), "no_account" (the caller resolves to no live
-    #: account), "unreadable" (the venue did not answer). None when the venue
+    #: Why there is no VENUE list to show, when there is none: "paper" (no
+    #: exchange order book exists), "practice" (the caller's confirms are
+    #: paper and the bot tracks nothing live for them, so the venue was not
+    #: asked), "no_account" (the caller resolves to no live account),
+    #: "unreadable" (the venue did not answer). None when the venue
     #: answered — and then `orders` empty is the venue's own NONE.
     unavailable: Optional[str] = None
     #: The exception CLASS on an unreadable read — coarse on purpose, the way
     #: /readyz reports: an error's text is not something to hand a model or
     #: print on a card.
     error_kind: str = ""
+    #: The caller's own resting PAPER limits (`practice_pending_rows` rows).
+    #: They rest on the bot's practice book, never on the venue.
+    paper: list[dict] = field(default_factory=list)
+    #: Whether the practice book was read: None when it was not asked (no
+    #: person to ask for), True when it answered, False when it raised, and
+    #: then `paper` is unknown, not empty. `paper_error` is the class.
+    paper_read: Optional[bool] = None
+    paper_error: str = ""
+    #: The caller's confirms are paper fills (`confirm_is_practice`), so the
+    #: paper book leads the card.
+    practice: bool = False
 
     @property
     def state(self) -> str:
@@ -352,6 +381,29 @@ async def read_open_orders(executor, *, now: Optional[datetime] = None,
                              prices_read=prices_read, read_at=now, source=source)
 
 
+def paper_orders_for(engine, user_id: Any) -> tuple[list[dict], Optional[bool], str]:
+    """``(rows, read, error_class)``: the caller's own resting paper limits.
+
+    The book is the caller's (`engine.user_portfolios.get(<their id>)`), found
+    by nothing but their id. ``read`` is None when there is nobody to ask for
+    (the system context) or the engine holds no practice books, True when the
+    book answered, and False when it raised: an unreadable book is not an
+    empty one, and the card says so.
+    """
+    if not is_person(user_id):
+        return [], None, ""
+    books = getattr(engine, "user_portfolios", None)
+    if books is None:
+        return [], None, ""
+    try:
+        from bot.core.paper_limits import practice_pending_rows
+        book = books.get(user_id)
+        return (practice_pending_rows(book.pending_limits, book._last_prices),
+                True, "")
+    except Exception as exc:
+        return [], False, type(exc).__name__
+
+
 async def open_orders_for(engine, user_id: str) -> OpenOrdersReading:
     """The caller's open orders, from THEIR account, as a reading in every
     state — the one entry every surface uses, so the skill, the /orders card,
@@ -361,20 +413,40 @@ async def open_orders_for(engine, user_id: str) -> OpenOrdersReading:
     `engine.viewer_executor` is the resolver: under per-user live a caller the
     engine does not map to an account gets `no_account`, never the operator's
     book — the leak /orders carried until this read existed.
+
+    TWO BOOKS, AND NEITHER HIDES THE OTHER. The caller's resting paper limits
+    are read for every person, in every state, and ride on the reading. The
+    venue is asked unless the caller's confirms are paper AND the bot tracks
+    nothing live for them (`practice`: there is then nothing of theirs on the
+    exchange that this bot knows of, and "No pending orders on Bitget" over
+    a resting paper limit was the report). A practice caller the bot still
+    tracks a live position or order for (an operator after `/golive OFF`, an
+    admin who turned `/paper on` with a trade open) is shown both.
     """
     from bot.config import CONFIG
+    paper, paper_read, paper_error = paper_orders_for(engine, user_id)
+
+    def _with_paper(reading: OpenOrdersReading, practice: bool = False) -> OpenOrdersReading:
+        reading.paper, reading.paper_read, reading.paper_error = paper, paper_read, paper_error
+        reading.practice = practice
+        return reading
+
     if not CONFIG.is_live():
-        return OpenOrdersReading(unavailable="paper")
+        return _with_paper(OpenOrdersReading(unavailable="paper"), True)
     executor = engine.viewer_executor(user_id or "")
+    practice, ask_venue = book_view(engine, user_id, executor)
     if executor is None:
-        return OpenOrdersReading(unavailable="no_account")
+        return _with_paper(OpenOrdersReading(unavailable="no_account"), practice)
+    if not ask_venue:
+        return _with_paper(OpenOrdersReading(unavailable="practice"), True)
     try:
-        return await read_open_orders(executor)
+        return _with_paper(await read_open_orders(executor), practice)
     except Exception as exc:
-        return OpenOrdersReading(unavailable="unreadable", error_kind=type(exc).__name__)
+        return _with_paper(OpenOrdersReading(unavailable="unreadable",
+                                             error_kind=type(exc).__name__), practice)
 
 
-def render_open_orders_html(reading: OpenOrdersReading) -> str:
+def _venue_orders_html(reading: OpenOrdersReading) -> str:
     """The Telegram/web/tool text for a reading, in every state.
 
     The three unavailable states are worded to rule out "no orders": a model
@@ -450,3 +522,82 @@ def render_open_orders_html(reading: OpenOrdersReading) -> str:
         lines.append("")
     lines.append(f"<i>Source: {reading.source}</i>")
     return "\n".join(lines)
+
+
+
+def _expiry(expires_at: Any, now: float) -> str:
+    """"expires in 3h 05m", or '' when the row states no expiry."""
+    left = _f(expires_at)
+    if left is None:
+        return ""
+    left -= now
+    if left <= 0:
+        return "its horizon has passed; the next sweep drops it"
+    hours, minutes = int(left // 3600), int(left % 3600 // 60)
+    return f"expires in {hours}h {minutes:02d}m" if hours else f"expires in {minutes}m"
+
+
+def render_paper_orders_html(reading: OpenOrdersReading, now: Optional[float] = None) -> str:
+    """The `[PAPER]` section: the caller's own resting paper limits, or the
+    sentence that the practice book could not be read. '' when the book was
+    read and holds none, or was not asked."""
+    # `getattr`: a reading built before the paper fields existed (a stand-in,
+    # a cached one) has not said its practice book failed, and is not shown
+    # as if it had.
+    rows = getattr(reading, "paper", None) or []
+    if getattr(reading, "paper_read", None) is False:
+        _err = getattr(reading, "paper_error", "")
+        kind = f" ({_err})" if _err else ""
+        return (f"\u26a0\ufe0f <b>{PAPER_TAG} Paper orders: COULD NOT BE READ</b> \u2014 your "
+                f"practice book did not open{kind}, so whether a paper limit is "
+                "resting is not known. This is not \"no paper orders\".")
+    if not rows:
+        return ""
+    import time as _time
+    now = _time.time() if now is None else now
+    lines = [f"<b>{PAPER_TAG} Resting paper limit orders ({len(rows)})</b>", ""]
+    for o in rows:
+        short = str(o.get("direction") or "").upper() == "SHORT"
+        icon = "\U0001f534" if short else "\U0001f7e2"
+        price, cur = _f(o.get("entry")), _f(o.get("current"))
+        lines.append(f"{icon} <b>{o.get('pair') or '?'} {'SHORT' if short else 'LONG'}</b>"
+                     f" \u2014 {PAPER_TAG} limit")
+        lines.append(f"  \U0001f4cd Limit: <code>{_px(price if price and price > 0 else None)}</code>")
+        if cur is not None and cur > 0 and price is not None and price > 0:
+            lines.append(f"  \U0001f4b2 Current: <code>${cur:,.4f}</code>  "
+                         f"{(cur - price) / cur * 100:+.2f}% to fill")
+        else:
+            lines.append("  \U0001f4b2 Current: unread \u2014 distance to fill not shown")
+        margin, lev = _f(o.get("size_usd")), o.get("leverage")
+        if margin is not None and margin > 0:
+            lines.append(f"  \U0001f4b0 Margin: <code>${margin:,.2f}</code>"
+                         + (f" \u00b7 {lev}x" if lev else ""))
+        lines.append(f"  ID: <code>{o.get('trade_id') or '?'}</code>")
+        expiry = _expiry(o.get("expires_at"), now)
+        if expiry:
+            lines.append(f"  \u23f3 {expiry[:1].upper()}{expiry[1:]}")
+        lines.append("")
+    lines.append(f"<i>{PAPER_TAG} orders rest on the bot's practice book, not on the "
+                 "exchange. Cancel one from <code>/positions</code>.</i>")
+    return "\n".join(lines)
+
+
+def render_open_orders_html(reading: OpenOrdersReading) -> str:
+    """The Telegram/web/tool text for a reading: the venue's orders and the
+    caller's `[PAPER]` ones, each under its own heading, the paper book first
+    when the caller's confirms are paper.
+
+    A caller whose book could not be read is told that, in every state.
+    """
+    paper = render_paper_orders_html(reading)
+    none_resting = f"<b>{PAPER_TAG}</b> No resting paper limit orders right now."
+    if reading.unavailable == "practice":
+        return (f"<b>Open Orders</b>\n\n{PRACTICE_VENUE_NOT_ASKED}\n\n"
+                + (paper or none_resting))
+    if reading.unavailable == "paper" and reading.paper_read is not None:
+        return ("<b>Open Orders</b>\n\nPaper mode \u2014 there is no exchange order "
+                "book to ask.\n\n" + (paper or none_resting))
+    venue = _venue_orders_html(reading)
+    if not paper:
+        return venue
+    return f"{paper}\n\n{venue}" if reading.practice else f"{venue}\n\n{paper}"

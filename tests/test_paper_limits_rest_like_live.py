@@ -505,4 +505,6 @@ def test_positions_lists_a_resting_paper_limit_with_its_cancel(monkeypatch):
     texts = [t for t, _ in sent]
     assert any("PENDING ORDERS (1)" in t for t in texts), texts
     buttons = [b.callback_data for _, kb in sent if kb for row in kb.inline_keyboard for b in row]
-    assert "pos_close_T1:7" in buttons, buttons
+    # The ident names the practice book (`paper_ident`), so the Cancel can
+    # never be tried against a live executor or the venue first.
+    assert "pos_close_paper.T1:7" in buttons, buttons

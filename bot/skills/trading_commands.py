@@ -50,9 +50,17 @@ from bot.core.open_orders import (
     order_source,
     reconcile_open_orders,
     render_open_orders_html,
+    render_paper_orders_html,
     resolve_desync_orders,
     synth_order_from_tracked,
 )
+from bot.core.paper_book_view import (
+    PAPER_TAG,
+    PRACTICE_VENUE_NOT_ASKED,
+    book_view,
+    paper_ident,
+)
+from bot.core.paper_limits import practice_pending_rows
 from bot.core.position_telemetry import (
     confidence_on_entry,
     entered_at,
@@ -344,41 +352,6 @@ def _caption_with_time_exits(cap: str, positions: list, now: Any, lang: str,
         if not fits_all and len(out) + 1 + len(line) + reserve > _CAPTION_BUDGET:
             return out + "\n" + html.escape(t("tx_more", lang, n=rest))
         out += "\n" + line
-    return out
-
-
-def practice_pending_rows(rows: list, marks: dict, now: Optional[float] = None) -> list[dict]:
-    """A practice book's resting paper limits as pending-order rows, the
-    shape `pending_order_card` reads. The mark is the book's last price for
-    the symbol, None when it has none; every figure comes off the row."""
-    import time as _time
-    now = _time.time() if now is None else now
-    out: list[dict] = []
-    for r in rows:
-        idea = r["idea"]
-        entry = price_on_record(idea.get("entry_price"))
-        lev = int(r["leverage"])
-        size = float(r["size_usd"])
-        mark = price_on_record(marks.get(idea.get("asset")))
-        out.append({
-            "pair": pair_symbol(idea.get("asset", "")),
-            "asset": idea.get("asset"),
-            "direction": idea.get("direction"),
-            "entry": entry,
-            "current": mark,
-            "sl": price_on_record(idea.get("stop_loss")),
-            "tp": price_on_record(idea.get("take_profit")),
-            "size_usd": round(size, 2),
-            "notional_usd": round(size * lev, 2),
-            "leverage": lev,
-            "quantity": (size * lev / entry) if entry else 0,
-            "hold_hours": round(max(0.0, now - float(r["placed_at"])) / 3600, 1),
-            "order_type": "limit",
-            "status": "pending_fill",
-            "trade_id": r["trade_id"],
-            "sl_order": "",
-            "tp_order": "",
-        })
     return out
 
 
@@ -1965,9 +1938,15 @@ class TradingCommands:
         `viewer_executor`; the resolver lives in the read now. THE THIRD
         OUTCOME: an unreadable order book is said to be unreadable, in words
         that rule out "no orders".
+
+        And the caller's own resting PAPER limits ride on the same reading
+        (`[PAPER]`): they lead it when the caller's confirms are paper, and
+        follow the venue's orders otherwise (`open_orders_for`).
         """
         uid = str(update.effective_user.id) if update.effective_user else ""
-        await self._send(update, "<i>Fetching open orders from the exchange...</i>")
+        # Not "from the exchange": a caller whose confirms are paper is read
+        # their practice book, and the exchange is then not asked at all.
+        await self._send(update, "<i>Reading your open orders...</i>")
         reading = await open_orders_for(self.engine, uid)
         if reading.unavailable == "unreadable":
             logger.error("Orders fetch error: %s", reading.error_kind)
@@ -2023,6 +2002,11 @@ class TradingCommands:
             system_log.warning("Orders card render failed: %s", exc)
         if not card_sent or len(priced[:6]) < len(reading.orders):
             await self._send(update, text)
+        elif render_paper_orders_html(reading):
+            # The picture holds the venue's orders only. The caller's [PAPER]
+            # limits (or the sentence that their practice book could not be
+            # read) go out beside it, never dropped because a card was sent.
+            await self._send(update, render_paper_orders_html(reading))
         if card_sent:
             # Compact text with order IDs for copy-paste into cancel
             id_lines = ["<b>Order IDs</b> (for cancel):"]
@@ -2046,9 +2030,29 @@ class TradingCommands:
         # linked under per-user live) is shown their own PRACTICE book below,
         # with a line saying so; this card used to list the operator's
         # positions to them while per-user live was off.
-        _live_ex = self._caller_executor(update) if CONFIG.is_live() else None
-        _practice_note = (practice_view_note(live_account_absence(user_id))
-                          if CONFIG.is_live() and _live_ex is None else "")
+        #
+        # WHICH BOOKS (`bot/core/paper_book_view.py`, the reading /orders
+        # shares). This asked the exchange and nothing else whenever the
+        # caller resolved to an executor, so an admin with `/paper on` holding
+        # a paper position or a resting paper limit was told "No open
+        # positions or pending orders right now" (19 December 2026,
+        # `TI-15b817c9`). The practice book is now read for everyone. The
+        # venue is asked unless the caller's confirms are paper AND the bot
+        # tracks nothing live for them; a caller with both is shown both,
+        # each under its own heading, and neither hides the other.
+        _bot_live = CONFIG.is_live()
+        _viewer_ex = self._caller_executor(update) if _bot_live else None
+        _practice, _ask_venue = (book_view(self.engine, user_id, _viewer_ex)
+                                 if _bot_live else (False, False))
+        _live_ex = _viewer_ex if _ask_venue else None
+        if _viewer_ex is not None and not _ask_venue:
+            _practice_note = PRACTICE_VENUE_NOT_ASKED
+        elif _bot_live and _live_ex is None:
+            _practice_note = practice_view_note(live_account_absence(user_id))
+        else:
+            _practice_note = ""
+        # The venue's own answer when the tracked book is empty: read, or not.
+        _venue_unread = ""
         if _live_ex is not None:
             executor = _live_ex
             live_positions = executor.open_positions
@@ -2282,320 +2286,384 @@ class TradingCommands:
                             positions_data.append(_row)
                 except Exception as exc:
                     logger.warning("Exchange position fallback failed: %s", exc)
-        else:
-            # PAPER mode: show paper positions
-            open_pos = portfolio.open_positions
-            if open_pos:
-                try:
-                    exchange = await self.engine.scanner._get_exchange()
-                    syms = list({p.asset for p in open_pos})
-                    tickers = await exchange.fetch_tickers(syms)
-                    fresh = {s: float(t.get("last", 0)) for s, t in tickers.items() if t.get("last")}
-                    if fresh:
-                        portfolio.mark_to_market(fresh)
-                except Exception:
-                    pass
+                    # Unreadable is not "none": the card says which it was.
+                    _venue_unread = type(exc).__name__
 
-            with portfolio._lock:
-                for tid, pos in portfolio._positions.items():
-                    # NO ENTRY-PRICE FALLBACK. `.get(asset, pos.entry_price)`
-                    # made an unpriced position render as exactly 0.00% and
-                    # $0.00 — a position that may be 15% underwater presented as
-                    # measured break-even, because the mark could not be read.
-                    # The card ALREADY handles None correctly (pnl_unknown →
-                    # "—", muted accent instead of green); the default was what
-                    # stopped it ever seeing one.
-                    _mark = portfolio._last_prices.get(pos.asset)
-                    _priced = _mark is not None and _mark > 0
-                    last_price = (_mark if _mark is not None and _mark > 0
-                                  else pos.entry_price)
-                    # Hoisted: the size basis below needs it whether or not the
-                    # mark could be read, and a leverage is a property of the
-                    # position rather than of our ability to price it.
-                    pos_lev = getattr(pos, 'leverage', 1) or 1
-                    if _priced:
-                        if pos.direction.value == "LONG":
-                            pnl_pct_raw = ((last_price - pos.entry_price) / pos.entry_price) * 100
+        # THE PRACTICE BOOK, read for every caller. It is the whole card for a
+        # caller the venue was not asked for, and a `[PAPER]` section of its
+        # own beside the live book for a caller who holds both. Beside a live
+        # book a practice book that will not open is said and the live listing
+        # stands; alone, the fault is the command's, as it was.
+        paper_rows: list[dict] = []
+        _paper_unread = ""
+        try:
+                open_pos = portfolio.open_positions
+                if open_pos:
+                    try:
+                        exchange = await self.engine.scanner._get_exchange()
+                        syms = list({p.asset for p in open_pos})
+                        tickers = await exchange.fetch_tickers(syms)
+                        fresh = {s: float(t.get("last", 0)) for s, t in tickers.items() if t.get("last")}
+                        if fresh:
+                            portfolio.mark_to_market(fresh)
+                    except Exception:
+                        pass
+
+                with portfolio._lock:
+                    for tid, pos in portfolio._positions.items():
+                        # NO ENTRY-PRICE FALLBACK. `.get(asset, pos.entry_price)`
+                        # made an unpriced position render as exactly 0.00% and
+                        # $0.00 — a position that may be 15% underwater presented as
+                        # measured break-even, because the mark could not be read.
+                        # The card ALREADY handles None correctly (pnl_unknown →
+                        # "—", muted accent instead of green); the default was what
+                        # stopped it ever seeing one.
+                        _mark = portfolio._last_prices.get(pos.asset)
+                        _priced = _mark is not None and _mark > 0
+                        last_price = (_mark if _mark is not None and _mark > 0
+                                      else pos.entry_price)
+                        # Hoisted: the size basis below needs it whether or not the
+                        # mark could be read, and a leverage is a property of the
+                        # position rather than of our ability to price it.
+                        pos_lev = getattr(pos, 'leverage', 1) or 1
+                        if _priced:
+                            if pos.direction.value == "LONG":
+                                pnl_pct_raw = ((last_price - pos.entry_price) / pos.entry_price) * 100
+                            else:
+                                pnl_pct_raw = ((pos.entry_price - last_price) / pos.entry_price) * 100
+                            pnl_pct = pnl_pct_raw * pos_lev
                         else:
-                            pnl_pct_raw = ((pos.entry_price - last_price) / pos.entry_price) * 100
-                        pnl_pct = pnl_pct_raw * pos_lev
-                    else:
-                        pnl_pct = None
-                    from datetime import datetime, timezone
-                    hold_h = (datetime.now(timezone.utc) - pos.opened_at).total_seconds() / 3600
-                    _rr_paper = live_rr(last_price, pos.stop_loss, pos.take_profit)
-                    _conf_rec = confidence_on_entry(pos)
-                    positions_data.append({
-                        # ONE reading of the pair, the live rows' (`pair_symbol`:
-                        # strip the slash AND the settle suffix). This row kept
-                        # the suffix, so a swap-spelled practice position
-                        # (QNTSTOCK/USDT:USDT, 2026-10-20) was listed as
-                        # "QNTSTOCKUSDT:USDT", its Details button carried that
-                        # id, the handler matched it against "QNTSTOCKUSDT" and
-                        # answered "position closed" for an open position, and
-                        # the chart's symbol was derived from it as
-                        # "QNTSTOCK/USDT:/USDT", which no venue has.
-                        "pair": pair_symbol(pos.asset),
-                        "asset": pos.asset,
-                        "direction": pos.direction.value,
-                        "opened_at": entered_at(pos),
-                        "confidence": _conf_rec.value if _conf_rec else None,
-                        "confidence_basis": _conf_rec.basis if _conf_rec else None,
-                        "entry": record_level(pos.entry_price),
-                        # None, never the entry price (that would assert the
-                        # market sits exactly there) and never 0: the photo
-                        # card prints a falsy price as "—", but the text card
-                        # tests `is not None` and printed 0 as a mark of
-                        # $0.000000. `price_unavailable` says why, as the
-                        # live rows do.
-                        "current": record_level(last_price) if _priced else None,
-                        "price_unavailable": not _priced,
-                        "pnl_pct": round(pnl_pct, 2) if pnl_pct is not None else None,
-                        # THE DOLLARS BESIDE THE PERCENT, on the same basis.
-                        # This row carried no `pnl_usd`, and the card shows a
-                        # P&L only when it has both, so every paper position
-                        # with a fresh mark printed "price unavailable" beside
-                        # its own NOW price while the header summed it
-                        # (2026-10-18). `_leveraged_pnl_usd` is the reading
-                        # the live rows use; None when unpriced.
-                        "pnl_usd": (None if not _priced else _r4(_leveraged_pnl_usd(
-                            pos.entry_price, last_price, pos.direction.value,
-                            pos.quantity * pos.entry_price / pos_lev, pos_lev))),
-                        # Guarded on the RATIO, which also fails on a leg the
-                        # record does not hold; and on the mark, since an
-                        # unpriced row's `last_price` is the entry.
-                        "rr_live": (None if _rr_paper is None or not _priced
-                                    else round(_rr_paper, 2)),
-                        "sl_dist_pct": (round(abs(last_price - pos.stop_loss) / last_price * 100, 2)
-                                        if _priced and price_on_record(pos.stop_loss) is not None
-                                        else None),
-                        "tp_dist_pct": (round(abs(pos.take_profit - last_price) / last_price * 100, 2)
-                                        if _priced and price_on_record(pos.take_profit) is not None
-                                        else None),
-                        "sl": record_level(pos.stop_loss),
-                        "tp": record_level(pos.take_profit),
-                        # MARGIN, matching the live branch above, because both
-                        # lists go to one `open_book_return` and its docstring
-                        # says in as many words that `size_usd` is the margin
-                        # and that "notional would understate the return by the
-                        # leverage multiple". `PortfolioTracker.open_position`
-                        # sets `quantity = size_usd * leverage / entry`, so
-                        # `quantity * entry` is the NOTIONAL — the two branches
-                        # were filling one key with quantities a factor of
-                        # `leverage` apart. With no `pnl_usd` on this row the
-                        # book derives one as `size_usd * pnl_pct / 100`, and
-                        # `pnl_pct` here is already the ROE (l.1539), so the
-                        # dollars came out `leverage` times too large.
-                        "size_usd": round(
-                            pos.quantity * pos.entry_price / pos_lev, 2),
-                        "notional_usd": round(pos.quantity * pos.entry_price, 2),
-                        "leverage": pos_lev,
-                        "hold_hours": round(hold_h, 1),
-                        # A practice book: no time exit reads it.
-                        "time_exit_line": time_exit_line(
-                            TimeExitPlan("practice"), lang=self._lang(update)),
-                    })
-                # Resting paper limits (`bot/core/paper_limits.py`): unfilled
-                # orders, listed where live lists its own, with a Cancel.
-                positions_data.extend(practice_pending_rows(
-                    portfolio.pending_limits, portfolio._last_prices))
+                            pnl_pct = None
+                        from datetime import datetime, timezone
+                        hold_h = (datetime.now(timezone.utc) - pos.opened_at).total_seconds() / 3600
+                        _rr_paper = live_rr(last_price, pos.stop_loss, pos.take_profit)
+                        _conf_rec = confidence_on_entry(pos)
+                        paper_rows.append({
+                            # ONE reading of the pair, the live rows' (`pair_symbol`:
+                            # strip the slash AND the settle suffix). This row kept
+                            # the suffix, so a swap-spelled practice position
+                            # (QNTSTOCK/USDT:USDT, 2026-10-20) was listed as
+                            # "QNTSTOCKUSDT:USDT", its Details button carried that
+                            # id, the handler matched it against "QNTSTOCKUSDT" and
+                            # answered "position closed" for an open position, and
+                            # the chart's symbol was derived from it as
+                            # "QNTSTOCK/USDT:/USDT", which no venue has.
+                            "pair": pair_symbol(pos.asset),
+                            "asset": pos.asset,
+                            "direction": pos.direction.value,
+                            "opened_at": entered_at(pos),
+                            "confidence": _conf_rec.value if _conf_rec else None,
+                            "confidence_basis": _conf_rec.basis if _conf_rec else None,
+                            "entry": record_level(pos.entry_price),
+                            # None, never the entry price (that would assert the
+                            # market sits exactly there) and never 0: the photo
+                            # card prints a falsy price as "—", but the text card
+                            # tests `is not None` and printed 0 as a mark of
+                            # $0.000000. `price_unavailable` says why, as the
+                            # live rows do.
+                            "current": record_level(last_price) if _priced else None,
+                            "price_unavailable": not _priced,
+                            "pnl_pct": round(pnl_pct, 2) if pnl_pct is not None else None,
+                            # THE DOLLARS BESIDE THE PERCENT, on the same basis.
+                            # This row carried no `pnl_usd`, and the card shows a
+                            # P&L only when it has both, so every paper position
+                            # with a fresh mark printed "price unavailable" beside
+                            # its own NOW price while the header summed it
+                            # (2026-10-18). `_leveraged_pnl_usd` is the reading
+                            # the live rows use; None when unpriced.
+                            "pnl_usd": (None if not _priced else _r4(_leveraged_pnl_usd(
+                                pos.entry_price, last_price, pos.direction.value,
+                                pos.quantity * pos.entry_price / pos_lev, pos_lev))),
+                            # Guarded on the RATIO, which also fails on a leg the
+                            # record does not hold; and on the mark, since an
+                            # unpriced row's `last_price` is the entry.
+                            "rr_live": (None if _rr_paper is None or not _priced
+                                        else round(_rr_paper, 2)),
+                            "sl_dist_pct": (round(abs(last_price - pos.stop_loss) / last_price * 100, 2)
+                                            if _priced and price_on_record(pos.stop_loss) is not None
+                                            else None),
+                            "tp_dist_pct": (round(abs(pos.take_profit - last_price) / last_price * 100, 2)
+                                            if _priced and price_on_record(pos.take_profit) is not None
+                                            else None),
+                            "sl": record_level(pos.stop_loss),
+                            "tp": record_level(pos.take_profit),
+                            # MARGIN, matching the live branch above, because both
+                            # lists go to one `open_book_return` and its docstring
+                            # says in as many words that `size_usd` is the margin
+                            # and that "notional would understate the return by the
+                            # leverage multiple". `PortfolioTracker.open_position`
+                            # sets `quantity = size_usd * leverage / entry`, so
+                            # `quantity * entry` is the NOTIONAL — the two branches
+                            # were filling one key with quantities a factor of
+                            # `leverage` apart. With no `pnl_usd` on this row the
+                            # book derives one as `size_usd * pnl_pct / 100`, and
+                            # `pnl_pct` here is already the ROE (l.1539), so the
+                            # dollars came out `leverage` times too large.
+                            "size_usd": round(
+                                pos.quantity * pos.entry_price / pos_lev, 2),
+                            "notional_usd": round(pos.quantity * pos.entry_price, 2),
+                            "leverage": pos_lev,
+                            "hold_hours": round(hold_h, 1),
+                            # A practice book: no time exit reads it.
+                            "time_exit_line": time_exit_line(
+                                TimeExitPlan("practice"), lang=self._lang(update)),
+                        })
+                    # Resting paper limits (`bot/core/paper_limits.py`): unfilled
+                    # orders, listed where live lists its own, with a Cancel.
+                    paper_rows.extend(practice_pending_rows(
+                        portfolio.pending_limits, portfolio._last_prices))
+        except Exception as exc:
+            if _live_ex is None:
+                raise
+            system_log.warning("/positions: the caller's practice book could not "
+                               "be read beside their live book: %s", type(exc).__name__)
+            paper_rows = []
+            _paper_unread = type(exc).__name__
 
-        # ── Split into filled positions vs pending orders ──
-        filled_positions = [p for p in positions_data if p.get("status", "open") != "pending_fill"]
-        pending_orders = [p for p in positions_data if p.get("status") == "pending_fill"]
+        # ── One section per book, the caller's paper book first when their
+        # confirms are paper ──
+        if _live_ex is None:
+            _books = [(paper_rows, True)]
+        elif _practice:
+            _books = [(paper_rows, True), (positions_data, False)]
+        else:
+            _books = [(positions_data, False), (paper_rows, True)]
         if _practice_note:
             await self._send(update, _practice_note)
+        if _paper_unread:
+            await self._send(
+                update,
+                f"\u26a0\ufe0f <b>{PAPER_TAG} Practice book: COULD NOT BE READ</b> "
+                f"({_paper_unread}). Whether you hold a paper position or a resting "
+                "paper limit is not known. This is not \"none\".")
+        _venue_unread_line = (
+            "\u26a0\ufe0f <b>Live positions: COULD NOT BE READ</b> \u2014 the exchange "
+            f"did not answer ({_venue_unread}). This is not \"no positions\".")
 
-        if not filled_positions and not pending_orders:
-            await self._send(update, t("positions_none", self._lang(update)))
+        if not positions_data and not paper_rows:
+            await self._send(update, _venue_unread_line if _venue_unread
+                             else t("positions_none", self._lang(update)))
             return
 
         from bot.formatters.signal_card import render_position_card
 
-        # ── SECTION 1: Open Positions (filled) ──
-        _pos_lang = self._lang(update)
-        if filled_positions:
-            from bot.utils.portfolio_return import coverage_note, open_book_return
-            _book = open_book_return(filled_positions)
-            total_pnl = _book["pct"]
-            pnl_icon = ("" if total_pnl is None
-                        else "\U0001f7e2" if total_pnl > 0
-                        else "\U0001f534" if total_pnl < 0 else "")
-            _total = ("\u2014" if total_pnl is None
-                      else f"{total_pnl:+.2f}% {t('lbl_total', _pos_lang)}")
-            header = (f"\U0001f4ca <b>{t('hdr_open_positions_title', _pos_lang)} "
-                      f"({len(filled_positions)})</b> {pnl_icon} {_total}")
-            header += coverage_note(_book)
-            # The other surface the degraded alert points at, and the one
-            # whose entire subject is whether the stops are in place. verbose
-            # is on here: /status may omit the healthy line to stay short, but
-            # a positions card that says nothing about the monitor leaves the
-            # reader to infer it ran, and inferring is what the alert asked
-            # them not to do.
-            _watch_line = position_watch_line(
-                self.engine.position_watch()
-                if hasattr(self.engine, "position_watch") else None,
-                _pos_lang, verbose=True)
-            if _watch_line:
-                header += f"\n{_watch_line}"
-            await self._send(update, header)
-        elif not pending_orders:
-            await self._send(update, t("positions_none_short", _pos_lang))
+        for _rows, _is_paper in _books:
+            # ── Split into filled positions vs pending orders ──
+            filled_positions = [p for p in _rows if p.get("status", "open") != "pending_fill"]
+            pending_orders = [p for p in _rows if p.get("status") == "pending_fill"]
+            if not _rows:
+                # The live book, empty beside a paper book that is not: said,
+                # so the `[PAPER]` rows are not read as the whole account.
+                if not _is_paper:
+                    await self._send(update, _venue_unread_line if _venue_unread else (
+                        "<b>LIVE</b> \u2014 no open live positions or pending live "
+                        "orders are tracked for you right now."))
+                continue
+            # A paper section says so in its heading, on every button and on
+            # every card (`paper_book_view`).
+            _tag = f"{PAPER_TAG} " if _is_paper else ""
 
-        for pos in filled_positions:
-            tid = pos.get('trade_id', pos['pair'])
-            pair = pos.get("pair", "N/A")
-            direction = pos.get("direction", "LONG")
-            entry = pos.get("entry", 0)
-            current = pos.get("current", entry)
-            # `.get(k, 0)` was manufacturing a measured break-even from an
-            # absent field. The producers now send None when the mark could not
-            # be read, and the card already renders that honestly — so the
-            # default has to stop overriding it. Absent and None are the same
-            # thing here: we do not know.
-            pnl_pct = pos.get("pnl_pct")
-            pnl_usd = pos.get("pnl_usd")
-            _pnl_known = pnl_pct is not None and pnl_usd is not None
-            # NO `, 0` / `, 1` DEFAULTS HERE, and that is not tidying.
-            # `orphan_position_row` returns an explicit None for every field it
-            # could not read — margin, leverage, R:R, age, the stop distances —
-            # and `.get(key, default)` DOES NOT SUBSTITUTE FOR A STORED None.
-            # So each default below was dead, the None flowed on, and
-            # `if hold_h < 1:` raised TypeError on the first orphan with an
-            # unreadable age. This loop has no try/except, so that killed the
-            # WHOLE listing — on the command an operator runs precisely because
-            # they do not know what is out there.
-            #
-            # The pnl_pct/pnl_usd reads directly above were fixed for exactly
-            # this, with a comment saying so. Fixing the two lines left the
-            # surface half-cured; these are the rest of the row.
-            sl = pos.get("sl")
-            tp = pos.get("tp")
-            sl_dist = pos.get("sl_dist_pct")
-            tp_dist = pos.get("tp_dist_pct")
-            size_usd = pos.get("size_usd")
-            leverage = pos.get("leverage")
-            rr_live = pos.get("rr_live")
-            hold_h = pos.get("hold_hours")
-            sl_order = pos.get("sl_order", "")
-            tp_order = pos.get("tp_order", "")
+            # ── SECTION 1: Open Positions (filled) ──
+            _pos_lang = self._lang(update)
+            if filled_positions:
+                from bot.utils.portfolio_return import coverage_note, open_book_return
+                _book = open_book_return(filled_positions)
+                total_pnl = _book["pct"]
+                pnl_icon = ("" if total_pnl is None
+                            else "\U0001f7e2" if total_pnl > 0
+                            else "\U0001f534" if total_pnl < 0 else "")
+                _total = ("\u2014" if total_pnl is None
+                          else f"{total_pnl:+.2f}% {t('lbl_total', _pos_lang)}")
+                header = (f"\U0001f4ca <b>{_tag}{t('hdr_open_positions_title', _pos_lang)} "
+                          f"({len(filled_positions)})</b> {pnl_icon} {_total}")
+                header += coverage_note(_book)
+                # The other surface the degraded alert points at, and the one
+                # whose entire subject is whether the stops are in place. verbose
+                # is on here: /status may omit the healthy line to stay short, but
+                # a positions card that says nothing about the monitor leaves the
+                # reader to infer it ran, and inferring is what the alert asked
+                # them not to do.
+                _watch_line = position_watch_line(
+                    self.engine.position_watch()
+                    if hasattr(self.engine, "position_watch") else None,
+                    _pos_lang, verbose=True)
+                # The monitor's line is about the book it watches. Under a
+                # `[PAPER]` section that follows a live one it would be said
+                # twice, the second time about a book it does not watch.
+                if _is_paper and len(_books) > 1:
+                    header += ("\n<i>Your practice book. Nothing in this section "
+                               "is on the exchange.</i>")
+                elif _watch_line:
+                    header += f"\n{_watch_line}"
+                await self._send(update, header)
+            elif not pending_orders:
+                await self._send(update, t("positions_none_short", _pos_lang))
 
-            # Hold time display. An age of "0m" reads as JUST OPENED, which is
-            # a specific and wrong claim about a position of unknown age.
-            if hold_h is None:
-                hold_str = "unknown"
-            elif hold_h < 1:
-                hold_str = f"{hold_h * 60:.0f}m"
-            elif hold_h < 24:
-                hold_str = f"{hold_h:.1f}h"
-            else:
-                hold_str = f"{hold_h / 24:.1f}d"
+            for pos in filled_positions:
+                tid = pos.get('trade_id', pos['pair'])
+                pair = pos.get("pair", "N/A")
+                direction = pos.get("direction", "LONG")
+                entry = pos.get("entry", 0)
+                current = pos.get("current", entry)
+                # `.get(k, 0)` was manufacturing a measured break-even from an
+                # absent field. The producers now send None when the mark could not
+                # be read, and the card already renders that honestly — so the
+                # default has to stop overriding it. Absent and None are the same
+                # thing here: we do not know.
+                pnl_pct = pos.get("pnl_pct")
+                pnl_usd = pos.get("pnl_usd")
+                _pnl_known = pnl_pct is not None and pnl_usd is not None
+                # NO `, 0` / `, 1` DEFAULTS HERE, and that is not tidying.
+                # `orphan_position_row` returns an explicit None for every field it
+                # could not read — margin, leverage, R:R, age, the stop distances —
+                # and `.get(key, default)` DOES NOT SUBSTITUTE FOR A STORED None.
+                # So each default below was dead, the None flowed on, and
+                # `if hold_h < 1:` raised TypeError on the first orphan with an
+                # unreadable age. This loop has no try/except, so that killed the
+                # WHOLE listing — on the command an operator runs precisely because
+                # they do not know what is out there.
+                #
+                # The pnl_pct/pnl_usd reads directly above were fixed for exactly
+                # this, with a comment saying so. Fixing the two lines left the
+                # surface half-cured; these are the rest of the row.
+                sl = pos.get("sl")
+                tp = pos.get("tp")
+                sl_dist = pos.get("sl_dist_pct")
+                tp_dist = pos.get("tp_dist_pct")
+                size_usd = pos.get("size_usd")
+                leverage = pos.get("leverage")
+                rr_live = pos.get("rr_live")
+                hold_h = pos.get("hold_hours")
+                sl_order = pos.get("sl_order", "")
+                tp_order = pos.get("tp_order", "")
 
-            # Fees, on the notional both legs are actually charged against —
-            # see `position_fee_estimate` for what this used to take the
-            # fraction of and what that cost at 20x.
-            _fees = position_fee_estimate(pos)
-            total_fees = _fees["total_fees"]
-            funding_paid = _fees["funding_paid"]
-            # Net is only knowable if gross is. Subtracting fees from an
-            # unreadable gross would print a confident negative — the position
-            # shown as down exactly the fee total, which reads as a real
-            # measured loss rather than "we could not price this". The card
-            # renders None here as "—" via its own net_unknown branch.
-            # `funding_paid` is tested separately from `total_fees` now that
-            # the two can fail apart: a position of unknown AGE still has a
-            # knowable fee, and the old guard only worked because every value
-            # went None together. Subtracting a None raises; the honest answer
-            # when the funding cannot be known is that the net cannot be known.
-            net_pnl = (None if (pnl_usd is None or total_fees is None
-                                or funding_paid is None)
-                       else pnl_usd - total_fees - funding_paid)
+                # Hold time display. An age of "0m" reads as JUST OPENED, which is
+                # a specific and wrong claim about a position of unknown age.
+                if hold_h is None:
+                    hold_str = "unknown"
+                elif hold_h < 1:
+                    hold_str = f"{hold_h * 60:.0f}m"
+                elif hold_h < 24:
+                    hold_str = f"{hold_h:.1f}h"
+                else:
+                    hold_str = f"{hold_h / 24:.1f}d"
 
-            sl_tag = level_status(sl, sl_order == "exchange")
-            tp_tag = level_status(tp, tp_order == "exchange")
+                # Fees, on the notional both legs are actually charged against —
+                # see `position_fee_estimate` for what this used to take the
+                # fraction of and what that cost at 20x.
+                _fees = position_fee_estimate(pos)
+                total_fees = _fees["total_fees"]
+                funding_paid = _fees["funding_paid"]
+                # Net is only knowable if gross is. Subtracting fees from an
+                # unreadable gross would print a confident negative — the position
+                # shown as down exactly the fee total, which reads as a real
+                # measured loss rather than "we could not price this". The card
+                # renders None here as "—" via its own net_unknown branch.
+                # `funding_paid` is tested separately from `total_fees` now that
+                # the two can fail apart: a position of unknown AGE still has a
+                # knowable fee, and the old guard only worked because every value
+                # went None together. Subtracting a None raises; the honest answer
+                # when the funding cannot be known is that the net cannot be known.
+                net_pnl = (None if (pnl_usd is None or total_fees is None
+                                    or funding_paid is None)
+                           else pnl_usd - total_fees - funding_paid)
 
-            pos_card_data = {
-                "pnl_unread": pos.get("pnl_unread"),
-                "opened_at": pos.get("opened_at"),
-                "confidence": pos.get("confidence"),
-                "confidence_basis": pos.get("confidence_basis"),
-                # The position's own symbol; the inverse of a display name
-                # (`pair.replace("USDT", "/USDT")`) mangles a settle suffix.
-                "symbol": pos.get("asset") or (pair.replace("USDT", "/USDT") if "USDT" in pair else pair),
-                "direction": direction,
-                "is_live": _live_ex is not None,
-                "entry": entry,
-                "now": current,
-                "pnl_pct": pnl_pct,
-                "pnl_usd": pnl_usd,
-                "net_pnl": net_pnl,
-                "fees": (None if total_fees is None or funding_paid is None
-                         else total_fees + funding_paid),
-                "size_usd": size_usd,
-                "leverage": leverage,
-                "hold_time": hold_str,
-                "rr": rr_live,
-                "sl": sl,
-                "tp": tp,
-                "sl_pct": sl_dist,
-                "tp_pct": tp_dist,
-                "sl_status": sl_tag,
-                "tp_status": tp_tag,
-            }
+                sl_tag = level_status(sl, sl_order == "exchange")
+                tp_tag = level_status(tp, tp_order == "exchange")
 
-            try:
-                card_png = render_position_card(pos_card_data)
-            except Exception as exc:
-                system_log.debug("Position card render failed for %s: %s", pair, exc)
-                card_png = None
+                pos_card_data = {
+                    "pnl_unread": pos.get("pnl_unread"),
+                    "opened_at": pos.get("opened_at"),
+                    "confidence": pos.get("confidence"),
+                    "confidence_basis": pos.get("confidence_basis"),
+                    # The position's own symbol; the inverse of a display name
+                    # (`pair.replace("USDT", "/USDT")`) mangles a settle suffix.
+                    "symbol": pos.get("asset") or (pair.replace("USDT", "/USDT") if "USDT" in pair else pair),
+                    "direction": direction,
+                    "is_live": not _is_paper,
+                    "entry": entry,
+                    "now": current,
+                    "pnl_pct": pnl_pct,
+                    "pnl_usd": pnl_usd,
+                    "net_pnl": net_pnl,
+                    "fees": (None if total_fees is None or funding_paid is None
+                             else total_fees + funding_paid),
+                    "size_usd": size_usd,
+                    "leverage": leverage,
+                    "hold_time": hold_str,
+                    "rr": rr_live,
+                    "sl": sl,
+                    "tp": tp,
+                    "sl_pct": sl_dist,
+                    "tp_pct": tp_dist,
+                    "sl_status": sl_tag,
+                    "tp_status": tp_tag,
+                }
 
-            d_emoji = "\U0001f7e2" if direction == "LONG" else "\U0001f534"
-            # A white circle, not green or red. Colour is a claim: a green dot
-            # beside an unreadable position asserts it is winning, and red
-            # asserts it is losing, on the strength of a price we never got.
-            pnl_emoji = ("⚪" if not _pnl_known
-                         else "\U0001f7e2" if pnl_pct >= 0 else "\U0001f534")
-            _pnl_txt = ((pos.get("pnl_unread") or "price unavailable")
-                        if not _pnl_known
-                        else f"{pnl_pct:+.2f}% ({signed_usd(pnl_usd)})")
-            # Owner-tag the destructive Close callback (RC-AUD-004 style IDOR
-            # guard) so only the user who owns this position can close it.
-            kb = InlineKeyboardMarkup([[
-                InlineKeyboardButton(f"{pair}", callback_data=f"pos_details_{tid}"),
-                InlineKeyboardButton("Close", callback_data=f"pos_close_{tid}:{user_id}"),
-            ]])
+                try:
+                    card_png = render_position_card(pos_card_data)
+                except Exception as exc:
+                    system_log.debug("Position card render failed for %s: %s", pair, exc)
+                    card_png = None
 
-            if card_png:
-                mode_tag = "LIVE" if _live_ex is not None else "PAPER"
-                st_tag = pos.get("strategy_type", "").upper()
-                st_str = f" [{st_tag}]" if st_tag else ""
-                cap = (f"<b>{html.escape(pair)}</b> {mode_tag}\n"
-                       f"{d_emoji} {direction}{st_str} | {pnl_emoji} {_pnl_txt}")
-                if pos.get("time_exit_line"):
-                    cap += "\n" + html.escape(pos["time_exit_line"])
-                await self._send_photo(update, card_png, cap, reply_markup=kb)
-            else:
-                # Fallback to text if PNG render fails
-                msg = render_open_positions([pos], lang=self._lang(update))
-                await self._send(update, msg, reply_markup=kb)
-
-        # ── SECTION 2: Pending Orders (unfilled limit orders) ──
-        if pending_orders:
-            from datetime import datetime, timezone
-            pend_header = (f"\u2694\ufe0f <b>PENDING ORDERS ({len(pending_orders)})</b>")
-            await self._send(update, pend_header)
-
-            for po in pending_orders:
-                tid = po.get("trade_id") or po.get("pair", "N/A")
-
+                d_emoji = "\U0001f7e2" if direction == "LONG" else "\U0001f534"
+                # A white circle, not green or red. Colour is a claim: a green dot
+                # beside an unreadable position asserts it is winning, and red
+                # asserts it is losing, on the strength of a price we never got.
+                pnl_emoji = ("⚪" if not _pnl_known
+                             else "\U0001f7e2" if pnl_pct >= 0 else "\U0001f534")
+                _pnl_txt = ((pos.get("pnl_unread") or "price unavailable")
+                            if not _pnl_known
+                            else f"{pnl_pct:+.2f}% ({signed_usd(pnl_usd)})")
+                # Owner-tag the destructive Close callback (RC-AUD-004 style IDOR
+                # guard) so only the user who owns this position can close it.
+                # A `[PAPER]` card's buttons name the practice book, so
+                # the handlers never try the caller's live executor or the
+                # venue for them (a paper position's ident is its pair, and
+                # the same pair may be open live).
+                _btn = paper_ident(tid) if _is_paper else tid
                 kb = InlineKeyboardMarkup([[
-                    InlineKeyboardButton("Cancel", callback_data=f"pos_close_{tid}:{user_id}"),
+                    InlineKeyboardButton(f"{pair}", callback_data=f"pos_details_{_btn}"),
+                    InlineKeyboardButton("Close", callback_data=f"pos_close_{_btn}:{user_id}"),
                 ]])
 
-                await self._send(update, pending_order_card(po), reply_markup=kb)
+                if card_png:
+                    mode_tag = PAPER_TAG if _is_paper else "LIVE"
+                    st_tag = pos.get("strategy_type", "").upper()
+                    st_str = f" [{st_tag}]" if st_tag else ""
+                    cap = (f"<b>{html.escape(pair)}</b> {mode_tag}\n"
+                           f"{d_emoji} {direction}{st_str} | {pnl_emoji} {_pnl_txt}")
+                    if pos.get("time_exit_line"):
+                        cap += "\n" + html.escape(pos["time_exit_line"])
+                    await self._send_photo(update, card_png, cap, reply_markup=kb)
+                else:
+                    # Fallback to text if PNG render fails
+                    msg = render_open_positions([pos], lang=self._lang(update))
+                    if _is_paper:
+                        msg = f"\U0001f4dd <b>{PAPER_TAG}</b>\n{msg}"
+                    await self._send(update, msg, reply_markup=kb)
 
-        elif not filled_positions:
-            await self._send(update, "No pending orders.")
+            # ── SECTION 2: Pending Orders (unfilled limit orders) ──
+            if pending_orders:
+                from datetime import datetime, timezone
+                pend_header = (f"\u2694\ufe0f <b>{_tag}PENDING ORDERS ({len(pending_orders)})</b>")
+                await self._send(update, pend_header)
+
+                for po in pending_orders:
+                    tid = po.get("trade_id") or po.get("pair", "N/A")
+
+                    _btn = paper_ident(tid) if _is_paper else tid
+                    kb = InlineKeyboardMarkup([[
+                        InlineKeyboardButton("Cancel", callback_data=f"pos_close_{_btn}:{user_id}"),
+                    ]])
+                    _card = pending_order_card(po)
+                    if _is_paper:
+                        _card = (f"\U0001f4dd <b>{PAPER_TAG}</b> resting on your practice "
+                                 f"book, not on the exchange\n{_card}")
+                    await self._send(update, _card, reply_markup=kb)
+
+            elif not filled_positions:
+                await self._send(update, "No pending orders.")
 
     @guard("halt")
     async def _cmd_pause(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:

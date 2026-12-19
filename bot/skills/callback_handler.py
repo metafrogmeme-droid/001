@@ -39,6 +39,7 @@ from telegram.ext import ContextTypes
 from bot.config import CONFIG
 from bot.core.earn_account import EarnAccount, earn_account_line
 from bot.core.live_executor import display_symbol as pair_symbol
+from bot.core.paper_book_view import PAPER_TAG, paper_ident, split_paper_ident
 from bot.core.position_telemetry import (
     confidence_on_entry,
     entered_at,
@@ -1016,7 +1017,11 @@ class CallbackHandler:
         # ── Position callbacks ───────────────────────────────
 
         if data.startswith("pos_details_"):
-            ident = data.removeprefix("pos_details_")
+            # A button on a `[PAPER]` card names the practice book
+            # (`bot/core/paper_book_view.py`): the caller's live executor and
+            # the venue are then never asked, so the same pair open live is
+            # not the position this card describes.
+            ident, _paper_only = split_paper_ident(data.removeprefix("pos_details_"))
             # ident can be a trade_id (TI-xxxx) or a pair name (EDGEUSDT)
             is_trade_id = ident.startswith("TI-")
             pair = ident  # fallback for display
@@ -1026,7 +1031,7 @@ class CallbackHandler:
             pos_match = None
             is_live_pos = False
 
-            _detail_ex = self._caller_executor(update)
+            _detail_ex = None if _paper_only else self._caller_executor(update)
             if CONFIG.is_live() and _detail_ex is not None:
                 ident_clean = ident.replace("/", "").replace(":USDT", "")
                 for lp in _detail_ex.open_positions:
@@ -1312,7 +1317,7 @@ class CallbackHandler:
                 else:
                     tp_tag = "bot-managed"
 
-                mode_tag = " LIVE" if is_live_pos else ""
+                mode_tag = " LIVE" if is_live_pos else f" {PAPER_TAG}"
                 # `leverage` is three-valued now and `None > 1` RAISES —
                 # mypy caught this as a type error and it is a live crash on
                 # the card, not a complaint about annotations.
@@ -1350,7 +1355,9 @@ class CallbackHandler:
                     lines.append(market_context_line(adata))
 
                 # Use trade_id for buttons if we have a live position
-                btn_id = pos_match.trade_id if is_live_pos else pair
+                # ...and the practice book's marker when it is a paper one,
+                # so Close and Refresh stay on the book this card read.
+                btn_id = pos_match.trade_id if is_live_pos else paper_ident(pair)
                 kb = InlineKeyboardMarkup([[
                     InlineKeyboardButton("Close", callback_data=f"pos_close_{btn_id}:{user_id}"),
                     InlineKeyboardButton("Refresh", callback_data=f"pos_details_{btn_id}"),
@@ -1413,7 +1420,7 @@ class CallbackHandler:
 
                 if pos_card_png:
                     # Send the styled position card as a photo with buttons
-                    mode_tag = "LIVE" if is_live_pos else "PAPER"
+                    mode_tag = "LIVE" if is_live_pos else PAPER_TAG
                     cap = (f"<b>{html.escape(pair)}</b> {mode_tag}\n"
                            f"{d_emoji} {_dir} | {pnl_emoji} {_pnl_str}")
                     await self._send_photo(update, pos_card_png, cap, reply_markup=kb)
@@ -1502,6 +1509,11 @@ class CallbackHandler:
         if data.startswith("pos_close_"):
             ident, owner_uid = self._split_pos_close_owner(
                 data.removeprefix("pos_close_"))
+            # A `[PAPER]` card's Close/Cancel names the practice book. Its
+            # ident is a pair, and the live branches below match by pair on
+            # the caller's executor and then on the venue itself, so without
+            # the marker a paper BTCUSDT's Close closed a LIVE BTCUSDT.
+            ident, _paper_only = split_paper_ident(ident)
             is_trade_id = ident.startswith("TI-")
             pair = ident  # fallback for display
             user_id = self._get_tg_id(update)
@@ -1527,7 +1539,10 @@ class CallbackHandler:
             # LIVE mode: close via the CALLER's executor so a user can only ever
             # close their OWN account's positions (resolves to the shared operator
             # executor when PER_USER_LIVE_ENABLED is off — byte-identical default).
-            executor = self._caller_executor(update)
+            # None for a button that names the practice book: nothing below
+            # reaches an executor or a venue for it, and the close lands on
+            # the caller's own practice book or nowhere.
+            executor = None if _paper_only else self._caller_executor(update)
 
             # H-18, the OPEN door's authority, on the CLOSE door.
             # `confirm:` refuses a live PLACEMENT to a caller without live

@@ -551,10 +551,13 @@ test('a clear book is not coloured, and offers the button only when there is a m
 });
 
 test('a figure the bot did not send is "not read", never a zero, and the chip is not coloured', () => {
-  const html = bookHtml({ readable: true, open_positions: null, balance_usd: null, peak_equity_usd: undefined,
-    drawdown_pct: null, limit_pct: null, breaker_active: null, flat: null, drawdown_locked: null, can_rebaseline: false });
+  const html = bookHtml({ readable: true, open_positions: null, resting_limits: null, balance_usd: null,
+    peak_equity_usd: undefined, drawdown_pct: null, limit_pct: null, breaker_active: null, flat: null,
+    drawdown_locked: null, can_rebaseline: false });
   assert.match(html, /<span class="chip ">NOT READ<\/span>/);
-  assert.equal((text(html).match(/not read/g) || []).length, 4, text(html));
+  // Five figures now: balance, mark, drawdown, open positions and the
+  // resting paper limit count (paper_rows_beside_positions.test.js).
+  assert.equal((text(html).match(/not read/g) || []).length, 5, text(html));
   assert.doesNotMatch(text(html), /\$0|0\.0%| 0 /);
   assert.doesNotMatch(html, /data-paper-reset/);
 });

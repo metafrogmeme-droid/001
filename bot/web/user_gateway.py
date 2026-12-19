@@ -48,6 +48,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from bot.skills.telegram_handler import TelegramHandler
 
 from bot.core.confirm_result import outcome_unverified, placed_nothing
+from bot.core.paper_book_view import book_view
 from bot.core.signal_confidence import displayed_confidence
 from bot.core.trade_costs import idea_rr_fields
 from bot.nlp.skill_memory import (
@@ -3290,7 +3291,17 @@ async def handle_positions(request: web.Request) -> web.Response:
     places, moves, sizes, or closes an order.
 
     Live users read from their own executor (protection truth = pos.sl_order_id);
-    paper/web-only users read the in-sim tracker (stops are bot-managed)."""
+    paper/web-only users read the in-sim tracker (stops are bot-managed).
+
+    TWO BOOKS, AND NEITHER HIDES THE OTHER (`bot/core/paper_book_view.py`, the
+    reading Telegram's /positions and /orders share). ``positions`` is the
+    caller's main book: the live one when ``live``, else their practice book.
+    Beside a live book, ``paper_positions`` carries the practice positions
+    this door used to leave out, and ``paper_pending`` the resting paper
+    limits it never listed in either state. ``paper_read`` is False when that
+    practice read failed: the lists are then unknown, not empty.
+    ``venue_not_asked`` marks a caller whose confirms are paper and for whom
+    the bot tracks nothing live: their executor was not read."""
     engine = request.app["engine"]
     tg_handler = request.app["tg_handler"]
     tg_id = str(request.query.get("telegram_id") or "").strip()
@@ -3308,6 +3319,10 @@ async def handle_positions(request: web.Request) -> web.Response:
     # FLAG says which, and the client's empty state is reachable only when
     # it is True. Absent is never a measurement.
     book_read = True
+    paper_positions: list[dict] = []
+    paper_pending: list[dict] = []
+    paper_read: Optional[bool] = None
+    venue_not_asked = False
     try:
         # The executor this caller may VIEW, never the one an order would be
         # PLACED on. `_executor_for` falls back to the operator's executor for
@@ -3318,6 +3333,9 @@ async def handle_positions(request: web.Request) -> web.Response:
         # that caller is shown their own PRACTICE book below.
         executor = (engine.viewer_executor(tg_id)
                     if CONFIG.is_live() and not _is_web_id(tg_id) else None)
+        if executor is not None and not book_view(engine, tg_id, executor)[1]:
+            venue_not_asked = True
+            executor = None
         if executor is not None:
             book = getattr(executor, "open_positions", None)
             if book is None:
@@ -3329,16 +3347,39 @@ async def handle_positions(request: web.Request) -> web.Response:
             live = True
         else:
             tracker = engine.user_portfolios.get(tg_id)
-            rows = [_paper_position_row(t) for t in tracker.open_positions]
+            rows = [dict(_paper_position_row(t), paper=True)
+                    for t in tracker.open_positions]
     except Exception as exc:
         audit(system_log, f"Web positions read failed for {tg_id}: {exc}",
               action="web_positions", result="ERROR")
         return web.json_response({"error": "positions_unavailable"}, status=503)
+    # The caller's own practice book beside the main one: its positions when
+    # the main book is the live one, and its resting limits always. Its own
+    # try, so a practice book that will not open is SAID (`paper_read` False)
+    # and never takes the main listing down or reads as an empty book.
+    try:
+        from bot.core.paper_limits import practice_pending_rows
+        _book = engine.user_portfolios.get(tg_id)
+        if live:
+            paper_positions = [dict(_paper_position_row(t), paper=True)
+                               for t in _book.open_positions]
+        paper_pending = [dict(r, paper=True) for r in practice_pending_rows(
+            _book.pending_limits, _book._last_prices)]
+        paper_read = True
+    except Exception as exc:
+        paper_positions, paper_pending, paper_read = [], [], False
+        audit(system_log,
+              f"Web positions: practice book unread for {tg_id}: {type(exc).__name__}",
+              action="web_positions", result="PAPER_UNREAD")
     return web.json_response({
         "live": live,
         "read_only": True,
         "book_read": book_read,
         "positions": rows,
+        "paper_positions": paper_positions,
+        "paper_pending": paper_pending,
+        "paper_read": paper_read,
+        "venue_not_asked": venue_not_asked,
         "count": len(rows),
         "protected_count": sum(1 for r in rows if r.get("sl_protected")),
         # `is True` / `is None`, not truthiness: `unprotected` is three-valued

@@ -29,7 +29,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _rows_pair_values(path: str) -> list[str]:
-    """Every `"pair": <expr>` inside a `positions_data.append({...})` call."""
+    """Every `"pair": <expr>` inside a `positions_data.append({...})` or
+    `paper_rows.append({...})` call: the live rows and the practice rows of
+    /positions, which are two lists since a caller may be shown both books."""
     tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
     out = []
     for node in ast.walk(tree):
@@ -37,7 +39,8 @@ def _rows_pair_values(path: str) -> list[str]:
                 and node.func.attr == "append" and node.args
                 and isinstance(node.args[0], ast.Dict)):
             continue
-        if not (isinstance(node.func.value, ast.Name) and node.func.value.id == "positions_data"):
+        if not (isinstance(node.func.value, ast.Name)
+                and node.func.value.id in ("positions_data", "paper_rows")):
             continue
         for k, v in zip(node.args[0].keys, node.args[0].values):
             if isinstance(k, ast.Constant) and k.value == "pair":

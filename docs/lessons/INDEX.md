@@ -937,3 +937,13 @@ about to change before changing it.
 - L33204: WHAT THIS DID NOT CHANGE
 - L33209: THREE THINGS THE TESTS SAID FIRST — `app/test/open_paper_trade.smoke.test.js`, `app/test/open_paper_trade_buttons.test.js`
 - L33220: AND THE FULL GATE SAID TWO MORE — `tests/test_command_audience_matches_permission.py`, `tests/test_the_website_is_sent_what_the_fees_leave_of_a_ratio.py`
+
+## A PAPER ORDER RESTED ON THE BOOK AND TWO COMMANDS SAID THERE WAS NONE (line 33237)
+
+- L33245: THE QUESTION BOTH COMMANDS ASKED WAS "IS THERE AN EXECUTOR?"
+- L33256: TWO BOOKS, AND NEITHER HIDES THE OTHER
+- L33267: A BUTTON ON A `[PAPER]` CARD NAMES THE PAPER BOOK
+- L33278: UNREADABLE IS STILL NEVER ZERO, ON BOTH SIDES
+- L33285: WHAT THE EXISTING TESTS SAID
+- L33297: WHAT THIS DID NOT CHANGE
+- L33304: ONE CONSEQUENCE TO KNOW — `app/test/paper_rows_beside_positions.test.js`, `tests/test_paper_books_are_never_hidden.py`
