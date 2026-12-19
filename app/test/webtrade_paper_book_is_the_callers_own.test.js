@@ -204,6 +204,35 @@ test('only a JSON true asks for it; a plain ticket carries no such key', async (
   }
 });
 
+test('a paper-only ticket may say its levels are the Deep Scan\'s, and only that ticket', async () => {
+  const sentFor = async (body) => {
+    calls.length = 0;
+    const me = await account();
+    const r = await call('POST', '/api/trade/propose', { token: me.token, body });
+    assert.equal(r.status, 200, JSON.stringify(body));
+    return calls.find((c) => c[1] === '/trade/propose')[2];
+  };
+  const said = await sentFor({ ...TICKET, paper_only: true, levels_from: 'deepscan' });
+  assert.equal(said.paper_only, true);
+  assert.equal(said.levels_from, 'deepscan');
+  // The ordinary ticket, which an operator may confirm live, never carries it.
+  for (const notPaper of [undefined, false, 'true', 1]) {
+    const body = { ...TICKET, levels_from: 'deepscan' };
+    if (notPaper !== undefined) body.paper_only = notPaper;
+    const sent = await sentFor(body);
+    assert.equal('levels_from' in sent, false, JSON.stringify(notPaper));
+    assert.equal('paper_only' in sent, false, JSON.stringify(notPaper));
+  }
+  // Only the one word is forwarded; anything else is dropped, not passed on.
+  for (const word of ['Deepscan', 'scan_skill', 'deepscan ', '', null, true, 1, ['deepscan'], { a: 1 }]) {
+    const sent = await sentFor({ ...TICKET, paper_only: true, levels_from: word });
+    assert.equal(sent.paper_only, true);
+    assert.equal('levels_from' in sent, false, JSON.stringify(word));
+  }
+  // A paper-only ticket that says nothing of its levels is as it was.
+  assert.equal('levels_from' in (await sentFor({ ...TICKET, paper_only: true })), false);
+});
+
 test('the bot\'s refusal of a paper-only ticket reaches the browser', async () => {
   const me = await account();
   answer = () => ({ status: 409, data: { error: 'paper_only_not_paper', detail: 'nothing was staged or placed' } });

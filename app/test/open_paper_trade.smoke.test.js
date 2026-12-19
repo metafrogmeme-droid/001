@@ -180,6 +180,8 @@ test('a Deep Scan card opens a paper-only ticket for its market, and the bot is 
       await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
       assert.equal(proposals(calls).length, 1);
       assert.equal(proposals(calls)[0].body.paper_only, true, 'the proposal is marked paper only');
+      assert.equal('levels_from' in proposals(calls)[0].body, false,
+        'levels the ticket drafted from the live price are not the scan\'s');
       assert.equal(proposals(calls)[0].body.symbol, 'SOL');
       assert.equal(proposals(calls)[0].body.direction, 'SHORT');
       assert.equal((await page.evaluate(ticket)).note, true, 'an ordinary rejection leaves it paper only');
@@ -371,9 +373,59 @@ test('a priced Deep Scan hit sends the sweep\'s own levels, as a limit, on a pap
 
       await page.click('#ticketForm button[type="submit"]');
       await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
-      assert.deepEqual(proposals(calls).map((c) => c.body), [
-        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true },
-      ]);
+      // Still the scan's levels on a paper-only limit: the proposal says so,
+      // which is what rests its paper limit on the scan's bar-tied clock.
+      const SCAN_BODY = { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2,
+        order_type: 'limit', paper_only: true, levels_from: 'deepscan' };
+      assert.deepEqual(proposals(calls).map((c) => c.body), [SCAN_BODY]);
+
+      // The member moves the entry: it is their own level now, a typed
+      // ticket, and the proposal no longer names the scan.
+      await page.fill('#tEntry', '1590');
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, () => proposals(calls).length === 2, 'the edited proposal was sent');
+      assert.deepEqual(proposals(calls)[1].body,
+        { direction: 'SHORT', symbol: 'ETH', entry: 1590, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true });
+      // Put back, it is the scan's again.
+      await page.fill('#tEntry', '1586.1');
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, () => proposals(calls).length === 3, 'the restored proposal was sent');
+      assert.deepEqual(proposals(calls)[2].body, SCAN_BODY);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); server.close(); }
+  });
+
+test('the confirm card of a Deep Scan paper ticket names the bar-tied clock the bot said, and no other card does',
+  SKIP ? { skip: SKIP } : {}, async () => {
+    const { server, base } = await serve();
+    const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const staged = (clock) => ({ status: 200, body: { pending_trade: {
+        trade_id: 'TI-1', symbol: 'ETH', direction: 'SHORT', entry: 1586.1, sl: 1612, tp: 1540.2,
+        rr: 1.77, sl_pct: 1.63, tp_pct: 2.89, margin_usd: null, order_type: 'limit',
+        mode: 'PAPER', live_allowed: false, live_reason: '', paper_only: true, copilot: null, limit_clock: clock } } });
+      let clock = 'bar_tied';
+      const { page, errors } = await open(browser, base, 'deepscan', {
+        '/api/bot/sync/scan': PRICED, '/api/trade/propose': () => staged(clock),
+      });
+      await page.waitForSelector('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]', { timeout: 15000 });
+      await page.click('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+      await until(page, pricedTicket, (s) => s.hash === '#trade' && s.entry === '1586.1', 'the ticket holds the scan\'s levels');
+      const card = () => {
+        const m = document.getElementById('tradeModal');
+        const b = document.getElementById('tradeModalBody');
+        return { open: !!m && !m.classList.contains('hidden'), text: b ? b.textContent.replace(/\s+/g, ' ').trim() : '' };
+      };
+      await page.click('#ticketForm button[type="submit"]');
+      const said = await until(page, card, (c) => c.open && /Order type/.test(c.text), 'the confirm card opens');
+      assert.match(said.text, /Limit — rest at entry\s*Limit rests until\s*the close of the first full 4h bar after you confirm \(4 to 8 hours\)/);
+      assert.match(said.text, /PAPER/);
+      // A bot that did not say so (the switch off, or an older bot): the card as it was.
+      await page.click('#tradeModalCancel');
+      clock = null;
+      await page.click('#ticketForm button[type="submit"]');
+      const plain = await until(page, card, (c) => c.open && /Order type/.test(c.text), 'the confirm card opens again');
+      assert.doesNotMatch(plain.text, /Limit rests until/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); server.close(); }
   });
@@ -451,7 +503,8 @@ test('in another language the door is drawn in that language, and still opens a 
       await page.click('#ticketForm button[type="submit"]');
       await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
       assert.deepEqual(sent, [
-        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true },
+        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit',
+          paper_only: true, levels_from: 'deepscan' },
       ]);
     } finally { await browser.close(); server.close(); }
   });

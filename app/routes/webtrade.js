@@ -41,11 +41,13 @@ function finitePositive(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-// POST /api/trade/propose  body: { direction, symbol, entry, sl, tp, margin?, paper_only? }
+// POST /api/trade/propose  body: { direction, symbol, entry, sl, tp, margin?, paper_only?, levels_from? }
 // `paper_only: true` (the "Open paper trade" buttons) asks the bot for a
 // ticket that can only ever be confirmed as a paper fill: the bot refuses to
 // stage it for a caller whose confirm would be live, and refuses the confirm
 // if the mode moved. Only a JSON `true` is forwarded; the bot decides.
+// `levels_from: "deepscan"` rides only with it: a paper-only limit that still
+// holds a Deep Scan sweep's levels rests on the scan's bar-tied clock.
 router.post('/propose', tradeLimit, async (req, res) => {
   try {
     if (!gateway.isConfigured()) {
@@ -80,6 +82,10 @@ router.post('/propose', tradeLimit, async (req, res) => {
       direction, symbol, entry, sl, tp, order_type: orderType,
       ...(margin !== undefined ? { margin } : {}),
       ...(b.paper_only === true ? { paper_only: true } : {}),
+      // Where a paper-only ticket's levels came from. Forwarded only beside
+      // the paper-only mark, and only as the one word the bot reads, so the
+      // ordinary ticket never carries it.
+      ...(b.paper_only === true && b.levels_from === 'deepscan' ? { levels_from: 'deepscan' } : {}),
     });
     return gateway.relay(res, r);
   } catch (err) {

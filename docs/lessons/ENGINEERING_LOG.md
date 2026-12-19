@@ -33500,6 +33500,8 @@ for `source == "scan_skill"`). The Deep Scan card does not print a "rests
 until" time, so nothing on the page claims otherwise; carrying the scan's
 identity through the propose route would be a change to the confirm path
 and is not made here. The Setups table has no button from either slice.
+(The clock was closed later, on the owner's word: see "A DEEP SCAN PAPER
+TICKET RESTED 24 HOURS ON A PLAN MEASURED OVER ONE BAR".)
 
 Mutation, 19 December 2026: 32 mutants across the card, the door's payload
 and its read-back, the ticket's sentence and the view module's door option.
@@ -33564,10 +33566,82 @@ ticket still rests on the typed ticket's 24h horizon, not the bar-tied
 clock the 19 December replay measured and a scan card's own confirm gets.
 Closing that needs the scan's identity carried through the propose route
 and the gateway that live tickets share, which the scanner work was told
-not to touch. It is the owner's call, not a follow-up to slip in.
+not to touch. It is the owner's call, not a follow-up to slip in. (The
+owner made it the same day: the next chapter.)
 
 Mutation, 19 December 2026: 15 mutants across the page's call site, the
 row chosen for each mode, the fallback, the escaping and the rows
 themselves. 15 killed, none survived, none refused
 (`app/test/paper_door_words.test.js`,
+`app/test/open_paper_trade.smoke.test.js`).
+
+## A DEEP SCAN PAPER TICKET RESTED 24 HOURS ON A PLAN MEASURED OVER ONE BAR
+
+The 19 December 2026 replay measured the scanner's limit entry on a
+bar-tied window: the limit ends at the close of the first full 4h bar after
+it is placed, four to eight hours (`bot/core/bar_expiry.py`). A scan card's
+own confirm got that clock. The website's "Open paper trade" door carried
+the same sweep's levels to a ticket whose idea is a typed one
+(`source="manual"`), and a typed ticket's paper limit rests on live's 24h
+backstop. One plan, two clocks: the paper book was measuring a rule the
+replay never measured, and its fills could not be compared with the Deep
+Scan shadow ledger's, which expires bar-tied. The owner asked for the clock
+to match.
+
+**THE TICKET SAYS WHERE ITS LEVELS CAME FROM, AND ONLY ON THE WAY TO A PAPER
+BOOK.** The idea model already had the field for it: `origin`, "where a
+hand-typed ticket came from, beside `source="manual"`", written for
+`chat_draft` and read by nothing that decides an order. The propose door
+stamps `origin="deepscan"` (`_scan_ticket_origin`) only on a PAPER-ONLY
+limit ticket whose body says `levels_from: "deepscan"`. The source stays
+`manual`, so every manual-keyed site still treats it as typed, and no model
+field, engine line or confirm handler changed.
+
+**ONE READING DECIDES THE CLOCK.** `paper_limits.rests_on_bar_clock` is
+asked by `paper_limit_horizon` (the paper branch of the confirm, its one
+caller) and by the card a member confirms from (`limit_clock` on the
+pending trade), so the card cannot name a clock the fill does not keep. It
+answers yes for a scan card's idea and for a typed ticket with the Deep
+Scan origin, and only while `SCAN_LIMIT_EXPIRY_BAR_TIED` is on. The origin
+on an idea that is not typed is not read.
+
+**WHAT AN OPERATOR CAN CONFIRM LIVE IS UNCHANGED.** The ordinary ticket
+never carries the origin, whatever its body says: the website route
+forwards `levels_from` only beside `paper_only: true`, the gateway stamps
+it only when `paper_only` is a JSON true, and a paper-only ticket is
+refused for a caller whose confirm would be live. The live executor names
+none of this, and a scan card placed live keeps live's wall clock. The card
+says nothing of the clock for a ticket that is not paper only, a scan
+card's included, because that card may be an operator's.
+
+**THE WORD IS THE PAGE'S, SO IT IS TRUSTED FOR ONE THING.** The bot does
+not check the levels against a sweep; it takes the page's word that they
+are the scan's. All that word can move is how long a limit rests on the
+caller's own paper book, between four and eight hours instead of
+twenty-four. The page says it only while it is true: the ticket remembers
+the levels the door put on it (`PaperTicketModel.scanLevelsOf`), and the
+proposal names the scan only when the side, market, entry, stop and target
+are all still those, on a paper-only limit (`levelsFromOf`). A member who
+moves the entry has a level of their own and a typed ticket again, and one
+who puts it back has the scan's.
+
+**THE DEADLINE IS THE BAR CLOSE PLUS A MOMENT.** The horizon is read a
+moment before the row is stamped, so `expires_at` lands a few microseconds
+after the close it names. A first assertion that it equal the close exactly
+was the assertion being wrong, not the code: the sweep that expires the row
+runs on a timer measured in seconds.
+
+**WHAT THIS DOES NOT DO.** The risk gate still reads the ticket as a typed
+one (no scan-gate scope, RISK_REWARD and CONFIDENCE skipped as for any
+manual idea): a member who opens a ticket chose the trade. The Setups table
+still has no button. The card's clock row is English, like the rest of the
+confirm card.
+
+Mutation, 19 December 2026: 36 mutants across the reading, the horizon, the
+stamp and its three conditions, the card's clock, the route, the page's
+memory of the levels and each level it compares, and the confirm card's
+row. 36 killed, none survived, none refused
+(`tests/test_a_deepscan_paper_ticket_rests_bar_tied.py`,
+`app/test/deepscan_ticket_says_its_clock.test.js`,
+`app/test/webtrade_paper_book_is_the_callers_own.test.js`,
 `app/test/open_paper_trade.smoke.test.js`).

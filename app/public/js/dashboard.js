@@ -4718,6 +4718,11 @@
     // or by the view being drawn again. While it is set the proposal carries
     // `paper_only: true`, and the note above the form says so.
     let ticketPaperOnly = false;
+    // The levels a priced Deep Scan door put on this ticket, remembered so
+    // the proposal can say they are the scan's while they still are (the bot
+    // then rests the paper limit on the scan's bar-tied clock). null for
+    // every other ticket; the model decides what counts.
+    let ticketScanLevels = null;
     function setPaperOnly(on) {
       ticketPaperOnly = on === true;
       const note = $('tPaperNote');
@@ -4734,6 +4739,7 @@
     function applyPaperDoor(p) {
       const M = self.PaperTicketModel;
       setPaperOnly(p.paper === true);
+      ticketScanLevels = M ? M.scanLevelsOf(p) : null;
       try { drawTicketInsight(); } catch (e) { /* insight is best-effort */ }
       // How the scan placed the levels the button carried, in the scan
       // view's own words; nothing for a button that carried no such thing.
@@ -4772,6 +4778,10 @@
       // A ticket opened from an "Open paper trade" button is PAPER ONLY: the
       // bot stages and confirms it only as a paper fill.
       if (ticketPaperOnly) body.paper_only = true;
+      // Still the Deep Scan sweep's own levels, on a paper-only limit: say
+      // so, and the bot rests it on the scan's clock. Edited, it is typed.
+      const levelsFrom = self.PaperTicketModel ? self.PaperTicketModel.levelsFromOf(ticketScanLevels, body) : null;
+      if (levelsFrom) body.levels_from = levelsFrom;
       msg.textContent = 'Checking…';
       const r = await fetchJSON('/api/trade/propose', { method: 'POST', body, timeoutMs: 15000 }).catch(() => ({ ok: false, data: null }));
       if (!r.ok && r.data?.error === 'paper_only_not_paper') {
@@ -4924,7 +4934,7 @@
     body.innerHTML = `
       <span class="mode-badge ${live ? 'mode-badge--live' : 'mode-badge--paper'}">${live ? 'LIVE — REAL MONEY' : 'PAPER'}</span>
       <div class="kv-row"><span>Pair</span><b>${esc(pt.symbol)}/USDT ${esc(pt.direction)}</b></div>
-      <div class="kv-row"><span>Order type</span><b>${(pt.order_type === 'market') ? '⚡ Market — open now' : '🎯 Limit — rest at entry'}</b></div>
+      <div class="kv-row"><span>Order type</span><b>${(pt.order_type === 'market') ? '⚡ Market — open now' : '🎯 Limit — rest at entry'}</b></div>${window.PaperTicketModel ? window.PaperTicketModel.clockRowHtml(pt, esc) : ''}
       <div class="kv-row"><span>${(pt.order_type === 'market') ? 'Entry (reference)' : 'Entry (limit)'}</span><b>$${fmt(pt.entry, 4)}</b></div>
       <div class="kv-row"><span>Stop loss</span><b>$${fmt(pt.sl, 4)} (−${fmt(pt.sl_pct, 1)}%)</b></div>
       <div class="kv-row"><span>Take profit</span><b>$${fmt(pt.tp, 4)} (+${fmt(pt.tp_pct, 1)}%)</b></div>
