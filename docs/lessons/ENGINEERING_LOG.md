@@ -33219,6 +33219,16 @@ read "Needs your OK", and only a measured state has a colour
 (`app/public/js/scan-levels-view.js`). The first draft of the verdict had two
 arms, pass and fail; the third value was a test before it was a branch.
 
+**A NEW FILTER MADE AN OLD SENTENCE FALSE ONE SURFACE OVER.** The scan now
+sets a candidate aside for an RSI past its side's limit, and counts that on
+the reading (`rsi_filtered`, `trend_filtered`) while `above_floor` is still
+counted before the filters. The website's empty Setups panel knew two
+reasons an above-floor candidate had no card, both failed reads, so a scan
+whose every candidate was filtered read "none could be priced ... That is a
+failed read". `app/public/js/entry-cards-model.js` has a seventh state for
+it. The bot's own message already said what was filtered; the page was the
+other surface making the claim, and it was found by asking which one did.
+
 **THE HONESTY GATE FOUND EIGHT `or 0` IN THE CODE THIS SLICE WROTE.** The rank's
 sort key read a missing score as 0.0, so a hit nobody scored tied with a
 measured zero; the timeframe merge would have summed an unwritten count as
