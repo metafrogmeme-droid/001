@@ -1237,6 +1237,10 @@
     "dd.sl_l_target": { en: "Target" },
     "dd.sl_open_trade": { en: "Open Trade" },
     "dd.sl_open_note": { en: "Opens the trade ticket with these levels. Nothing is placed until you review and confirm there." },
+    "dd.pd_open_paper": { en: "Open paper trade" },
+    "dd.pd_open_ticket": { en: "Open trade ticket" },
+    "dd.pd_title_paper": { en: "Opens the paper trade ticket with this market filled in. Paper only: it fills your own paper book and can never place a live order. Nothing is placed until you review and confirm." },
+    "dd.pd_title_ticket": { en: "Opens the trade ticket with this market filled in. Your account is in LIVE mode: the confirm card says which mode it places in. Nothing is placed until you confirm." },
     "sig.lock_row": { en: "Live call — sign in to see the side and levels" },
     "sig.lock_cta": { en: "Sign in to see the trade" },
     "sig.join_cta": { en: "Register free to see all" },
@@ -2800,7 +2804,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"c30492a5","zh":"a86fb54a","pt":"77846708","fr":"6a31152d","de":"380dd145","nl":"bb2c00fa","ja":"f7605b5a","ko":"33cff00f","ru":"129df2e1","tr":"be0211d8","it":"67cfd867","hi":"0bdeac21","ar":"e1fc5e13"};
+  var CHUNKS = {"es":"33318fea","zh":"b9e1ce6f","pt":"196ab92e","fr":"e64607cc","de":"7208a90c","nl":"9694a1ee","ja":"7dad211b","ko":"f60db345","ru":"d673ed5f","tr":"93af611e","it":"a60e7fe4","hi":"c489163b","ar":"8ef11668"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

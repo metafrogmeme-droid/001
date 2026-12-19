@@ -561,11 +561,12 @@
   // Signed out it draws nothing; a model that did not load draws nothing, so
   // no surface names a door that is not there. The mode is this account's
   // own, as last read: only a mode READ as LIVE turns the paper button into
-  // the ordinary ticket's, and an unread mode is not LIVE.
+  // the ordinary ticket's, and an unread mode is not LIVE. The button's label
+  // and tooltip go through the page's translator; its payload does not.
   function paperDoorButton(input, cls) {
     const M = self.PaperTicketModel;
     if (!M) return '';
-    return M.buttonHtml(input, { loggedIn: !!LOGGED_IN, mode: readMode(cache.portfolio), esc, cls });
+    return M.buttonHtml(input, { loggedIn: !!LOGGED_IN, mode: readMode(cache.portfolio), esc, cls, T });
   }
   // The click: read the button's payload back, strictly, and open the Trade
   // view, which applies it on mount. A payload nobody can read opens nothing.

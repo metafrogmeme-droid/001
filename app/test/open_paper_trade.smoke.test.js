@@ -410,6 +410,52 @@ test('an account read as LIVE takes a priced hit\'s levels to the ordinary ticke
     } finally { await browser.close(); server.close(); }
   });
 
+test('in another language the door is drawn in that language, and still opens a paper-only ticket on the scan\'s levels',
+  SKIP ? { skip: SKIP } : {}, async () => {
+    const { server, base } = await serve();
+    const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const i18n = require('../public/js/i18n.js');
+      const want = i18n.STRINGS['dd.pd_open_paper'].it;
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+      await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
+      await ctx.addInitScript(() => { try { localStorage.setItem('rc_lang', 'it'); } catch (e) { /* no storage */ } });
+      const sent = [];
+      await ctx.route('**/api/**', (route) => {
+        const req = route.request();
+        const u = new URL(req.url());
+        if (u.pathname === '/api/trade/propose') {
+          sent.push(JSON.parse(req.postData() || 'null'));
+          return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'rejected', detail: 'Rejected by the fixture.' }) });
+        }
+        const body = u.pathname === '/api/bot/sync/scan' ? PRICED : fixtureFor(u.pathname);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      });
+      await ctx.route('**/api/stream*', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': ok\n\n' }));
+      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+      const page = await ctx.newPage();
+      await page.goto(`${base}/dashboard#deepscan`, { waitUntil: 'load' });
+      // The language file is fetched after the page; the cards are drawn
+      // again on their own timer, so the Italian button arrives, not maybe.
+      const door = await until(page, () => {
+        const b = document.querySelector('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+        return b ? { label: b.textContent.trim(), title: b.getAttribute('title'), spec: JSON.parse(b.getAttribute('data-ppaper')) } : null;
+      }, (d) => d.label === want, 'the door is drawn in Italian', undefined, 30000);
+      assert.notEqual(want, 'Open paper trade');
+      assert.equal(door.title, i18n.STRINGS['dd.pd_title_paper'].it);
+      // The words changed; the payload is the one the English page carries.
+      assert.deepEqual(door.spec, { sy: 'ETH', d: 'SHORT', e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit',
+        how: { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 }, src: 'deepscan', p: 1 });
+      await page.click('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+      await until(page, pricedTicket, (s) => s.hash === '#trade' && s.sym === 'ETH' && s.entry === '1586.1' && s.note === true, 'the paper-only ticket opens');
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
+      assert.deepEqual(sent, [
+        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true },
+      ]);
+    } finally { await browser.close(); server.close(); }
+  });
+
 /** The paper book card on the Trade view. */
 function bookCard() {
   const el = document.getElementById('c-paperbook');
