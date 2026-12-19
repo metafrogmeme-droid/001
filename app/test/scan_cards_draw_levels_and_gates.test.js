@@ -57,6 +57,10 @@ function dsCard({ withModule }) {
     esc, T: (k, en) => en, fmt: (v) => String(v), fmtPrice: (v) => String(v),
     _dsSigCol: () => 'var(--x)', _dsArrow: () => '',
     dsBase: (s) => String(s || '').toUpperCase().replace('/USDT', '').replace(/USDT$/, ''),
+    // The card also carries the paper door (open_paper_trade_buttons.test.js
+    // drives the real one). A marker here, never a <button>: these tests
+    // count the card's buttons, and the door is not theirs to count.
+    paperDoorButton: (m) => `<i data-own-door="${m.symbol}|${m.side}"></i>`,
   });
   vm.runInContext(`${between('function deepScanCard(h) {', END)}\nthis.deepScanCard = deepScanCard;`, ctx);
   return ctx.deepScanCard;
@@ -192,6 +196,19 @@ test('the page hands that payload to the ticket, and to nothing that places an o
   assert.ok(!/fetch|fetchJSON|\/api\//.test(block), 'the click itself must call no route');
   // And it comes before the card's own handler, with a return between.
   assert.match(block, /return;\s*\}\s*$/);
+});
+
+test('the paper door sits beside the levels button, under the reading, and replaces neither', () => {
+  // Two doors on one ranked card: Open Trade carries the sweep's own levels
+  // to the ticket, and the paper door opens the paper-only ticket for the
+  // same market. Neither is drawn in place of the other.
+  const html = dsCard({ withModule: true })(HIT);
+  assert.match(html, /<button[^>]*data-ptrade=/);
+  assert.match(html, /data-own-door="[^"|]+\|(LONG|SHORT|null)"/);
+  assert.ok(html.indexOf('ds-read') < html.indexOf('data-own-door'), html);
+  // ...and a hit nobody ranked still gets the paper door.
+  assert.match(dsCard({ withModule: true })(OLD_HIT), /data-own-door="BTC\/USDT\|/);
+  assert.match(dsCard({ withModule: false })(HIT), /data-own-door=/);
 });
 
 test('a hit with mixed patterns shows no side, no levels and no button', () => {
