@@ -72,7 +72,9 @@ function scoreRecorder(ok) {
 
 function scoreDrawdown(ddPct) {
   if (ddPct === null || ddPct === undefined || !isFinite(ddPct)) {
-    return { score: null, note: 'No closed trades to measure drawdown.' };
+    // Two absences reach here: no closed trades, and closed trades with no
+    // positive equity reading to measure them against (lib/equity_basis.js).
+    return { score: null, note: 'No drawdown percentage is measured yet: no closed trades, or no equity reading to measure them against.' };
   }
   const score = clamp(r0(100 * (1 - ddPct / DRAWDOWN_REF_PCT)), 0, 100);
   return { score, note: `Max drawdown ${r0(ddPct)}% of a ${DRAWDOWN_REF_PCT}% reference band.` };

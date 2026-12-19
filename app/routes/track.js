@@ -90,11 +90,12 @@ function round2(v) { return Math.round(v * 100) / 100; }
 
 // What a record published from these rows covers. `/api/bot/sync` REPLACES
 // the operator's closed trades with the newest closes the bot sends (it keeps
-// more than it sends), and REPLACES the equity curve with the one reading it
-// sends. So every figure below describes that window, and how much older
-// history the bot holds cannot be read on this side. The payload says what
-// it covers rather than letting a reader take the window for the whole
-// record; a curve is passed only by a caller that publishes equity figures.
+// more than it sends), and APPENDS its equity reading to the curve
+// (lib/bot_record.js; it replaced the curve until 2026-12-19). So the trade
+// figures below describe that window, and how much older history the bot
+// holds cannot be read on this side. The payload says what it covers rather
+// than letting a reader take the window for the whole record; a curve is
+// passed only by a caller that publishes equity figures.
 function recordCoverage(trades, curve) {
   const out = {
     basis: 'latest_bot_sync',

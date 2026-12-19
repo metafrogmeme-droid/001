@@ -26,6 +26,8 @@ const { readLiveMode, modeWord } = require('../lib/live_mode');
 const { winStats, realizedTotal, aggregateStats } = require('../public/js/trade-stats');
 const { broadcast } = require('./stream');
 const recordEpoch = require('../lib/record_epoch');
+const { recordEquityReading, readRecordSource, isStaleSource, recordSourceChanged } =
+  require('../lib/bot_record');
 
 /**
  * The summary anyone but the OPERATOR may see: the same object with every
@@ -418,11 +420,36 @@ function refuseAnotherAccount(req, res) {
 }
 
 /**
+ * The `record_source` a push names, or null when it names none; `undefined`
+ * when the push was refused and answered here (lib/bot_record.js).
+ *
+ * 400 for a source that is not a string of 1 to 40 characters. 409
+ * `stale_source` when BOT_RECORD_SOURCE is set and the push names another
+ * source or none: a bot still reading an old account must not rewrite the
+ * record of the one this site is pinned to. Nothing is written either way.
+ */
+function recordSourceOrRefuse(req, res) {
+  const named = readRecordSource(req.body);
+  if (named.invalid) {
+    res.status(400).json({ ok: false, error: 'invalid_record_source' });
+    return undefined;
+  }
+  if (isStaleSource(named.source)) {
+    console.warn('Bot sync refused: the payload does not name the record source this site is '
+      + 'pinned to (BOT_RECORD_SOURCE). Nothing was written.');
+    res.status(409).json({ ok: false, error: 'stale_source' });
+    return undefined;
+  }
+  return named.source;
+}
+
+/**
  * POST /api/bot/sync
  * Body: {
  *   equity: number,
  *   positions: [{ symbol, direction, entry_price, size_usd, fees, pattern, stop_loss, take_profit, opened_at, venue?, book? }],
- *   closed_trades: [{ symbol, direction, entry_price, exit_price, size_usd, pnl, fees, pattern, opened_at, closed_at, venue?, book? }]
+ *   closed_trades: [{ symbol, direction, entry_price, exit_price, size_usd, pnl, fees, pattern, opened_at, closed_at, venue?, book? }],
+ *   record_source?: string (1 to 40 chars), record_reset?: true
  * }
  *
  * `book` is 'paper' or 'live' when the bot's record says, absent otherwise
@@ -431,12 +458,20 @@ function refuseAnotherAccount(req, res) {
  * Replaces the agent's record: the authorized bot user's trades. That id is
  * server-enforced, and a payload naming any OTHER account is refused
  * (`refuseAnotherAccount`), never applied to the agent's rows.
+ *
+ * The equity curve is NOT replaced: a reading above zero is appended
+ * (`recordEquityReading`). `record_source` is stored on every row written and
+ * checked against BOT_RECORD_SOURCE (`recordSourceOrRefuse`); `record_reset`
+ * clears the curve only on the sync whose source differs from the rows it
+ * replaces.
  */
 router.post('/', async (req, res) => {
   try {
     if (refuseAnotherAccount(req, res)) return;
+    const source = recordSourceOrRefuse(req, res);
+    if (source === undefined) return;
     const user_id = AUTHORIZED_BOT_USER_ID; // Server-enforced; a payload naming another account is refused above
-    const { equity, positions, closed_trades } = req.body;
+    const { equity, positions, closed_trades, record_reset } = req.body;
     // Truthful equity: the bot sends a real number, or null/absent when the
     // LIVE balance can't be read (bot-side resolve_display_equity ->
     // (None,"unavailable")). NEVER coerce that to 0 or a paper baseline — a
@@ -456,27 +491,35 @@ router.post('/', async (req, res) => {
     // `withTransaction` throws rather than silently running without one, so a
     // backend that cannot do transactions fails loudly here instead of
     // quietly reproducing the bug this comment describes.
-    await withTransaction(async (conn) => {
-    // Clear existing trades and snapshots for this user
-    await conn.execute('DELETE FROM trades WHERE user_id = ?', [user_id]);
-    // Only replace the equity curve when we actually have a real reading;
-    // when equity is unavailable, leave the prior snapshots intact (they age
-    // out via the freshness gate) rather than stamping a fake point.
-    if (eq !== null) {
+    const wrote = await withTransaction(async (conn) => {
+    // The one-time cutover from an old account: the curve is cleared only
+    // when the flag is `true` AND the rows about to be replaced carry another
+    // source. A bot that keeps sending the flag clears nothing after that.
+    let reset = false;
+    if (record_reset === true) {
+      const [prior] = await conn.execute(
+        'SELECT DISTINCT source FROM trades WHERE user_id = ?', [user_id]);
+      reset = recordSourceChanged(prior.map((r) => r.source), source);
+    }
+    if (reset) {
       await conn.execute('DELETE FROM equity_snapshots WHERE user_id = ?', [user_id]);
     }
+    // Clear existing trades for this user. Their equity snapshots stay: this
+    // deleted the whole curve on every sync that carried a reading, so the
+    // record never held two points.
+    await conn.execute('DELETE FROM trades WHERE user_id = ?', [user_id]);
 
     // Insert closed trades
     if (closed_trades && closed_trades.length > 0) {
       for (const t of closed_trades) {
         await conn.execute(
-          `INSERT INTO trades (user_id, symbol, direction, entry_price, exit_price, size_usd, pnl, fees, status, pattern, opened_at, closed_at, venue, book)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'CLOSED', ?, ?, ?, ?, ?)`,
+          `INSERT INTO trades (user_id, symbol, direction, entry_price, exit_price, size_usd, pnl, fees, status, pattern, opened_at, closed_at, venue, book, source)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'CLOSED', ?, ?, ?, ?, ?, ?)`,
           [user_id, t.symbol, t.direction, t.entry_price, t.exit_price,
            t.size_usd, t.pnl, t.fees || 0, t.pattern || null,
            t.opened_at ? new Date(t.opened_at) : new Date(),
            t.closed_at ? new Date(t.closed_at) : new Date(),
-           venueOf(t), bookOf(t)]
+           venueOf(t), bookOf(t), source]
         );
       }
     }
@@ -485,24 +528,21 @@ router.post('/', async (req, res) => {
     if (positions && positions.length > 0) {
       for (const p of positions) {
         await conn.execute(
-          `INSERT INTO trades (user_id, symbol, direction, entry_price, size_usd, fees, status, pattern, stop_loss, take_profit, opened_at, venue, book)
-           VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO trades (user_id, symbol, direction, entry_price, size_usd, fees, status, pattern, stop_loss, take_profit, opened_at, venue, book, source)
+           VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?, ?, ?, ?, ?)`,
           [user_id, p.symbol, p.direction, p.entry_price,
            p.size_usd, p.fees || 0, p.pattern || null,
            p.stop_loss || null, p.take_profit || null,
            p.opened_at ? new Date(p.opened_at) : new Date(),
-           venueOf(p), bookOf(p)]
+           venueOf(p), bookOf(p), source]
         );
       }
     }
 
-    // Insert equity snapshot only for a real reading (see eq above).
-    if (eq !== null) {
-      await conn.execute(
-        'INSERT INTO equity_snapshots (user_id, equity, snapshot_at) VALUES (?, ?, ?)',
-        [user_id, eq, new Date()]
-      );
-    }
+    // Append the reading to the curve: above zero only, a repeat skipped,
+    // old readings thinned, all inside this transaction (lib/bot_record.js).
+    const snapshot = await recordEquityReading(conn, user_id, eq);
+    return { snapshot, reset };
     });   // ── end withTransaction: every write above lands, or none does ──
     // After the commit, never before: a read between a bump and the commit
     // would copy the old rows under the new count and keep them five minutes.
@@ -543,7 +583,10 @@ router.post('/', async (req, res) => {
       }
     }
     nudge('portfolio');
-    res.json({ ok: true, synced: { closed: closedCount, open: openCount, equity: eq } });
+    // `snapshot`: whether this reading joined the curve. `record_reset`:
+    // whether the curve was cleared, so a cutover can see that it happened.
+    res.json({ ok: true, synced: { closed: closedCount, open: openCount, equity: eq,
+      snapshot: wrote.snapshot, record_reset: wrote.reset } });
   } catch (err) {
     console.error('Sync error:', err.stack || err.message);
     res.status(500).json({ error: 'Sync failed' });
@@ -553,7 +596,11 @@ router.post('/', async (req, res) => {
 /**
  * POST /api/bot/trade-event
  * Called by the bot when a single trade opens or closes.
- * Body: { event: "open"|"close", trade: {...}, equity }
+ * Body: { event: "open"|"close", trade: {...}, equity, record_source? }
+ *
+ * `record_source` and `equity` are read as `/` reads them: the source is
+ * stored on the row and refused when it is not the pinned one, and the
+ * reading is appended to the curve. This route never clears the curve.
  */
 // Event ids seen recently, so a RETRY of a delivery whose response was lost
 // does not append a second trade. This endpoint inserts unconditionally: a
@@ -603,6 +650,8 @@ function _seenEvent(id) {
 router.post('/trade-event', async (req, res) => {
   try {
     if (refuseAnotherAccount(req, res)) return;
+    const source = recordSourceOrRefuse(req, res);
+    if (source === undefined) return;
     const user_id = AUTHORIZED_BOT_USER_ID; // Server-enforced
     const { event, trade, equity, event_id } = req.body;
     if (!event || !trade) {
@@ -620,11 +669,11 @@ router.post('/trade-event', async (req, res) => {
     try {
       if (event === 'open') {
         await pool.execute(
-          `INSERT INTO trades (user_id, symbol, direction, entry_price, size_usd, fees, status, pattern, stop_loss, take_profit, book, event_id)
-           VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?, ?, ?)`,
+          `INSERT INTO trades (user_id, symbol, direction, entry_price, size_usd, fees, status, pattern, stop_loss, take_profit, book, source, event_id)
+           VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?, ?, ?, ?)`,
           [user_id, trade.symbol, trade.direction, trade.entry_price,
            trade.size_usd, trade.fees || 0, trade.pattern || null,
-           trade.stop_loss || null, trade.take_profit || null, bookOf(trade), eid]
+           trade.stop_loss || null, trade.take_profit || null, bookOf(trade), source, eid]
         );
       } else if (event === 'close') {
         // ATOMIC. The comment this replaces declined a transaction because the
@@ -641,12 +690,12 @@ router.post('/trade-event', async (req, res) => {
         // position on /positions, on a money surface.
         await withTransaction(async (conn) => {
           await conn.execute(
-            `INSERT INTO trades (user_id, symbol, direction, entry_price, exit_price, size_usd, pnl, fees, status, pattern, opened_at, closed_at, book, event_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'CLOSED', ?, ?, ?, ?, ?)`,
+            `INSERT INTO trades (user_id, symbol, direction, entry_price, exit_price, size_usd, pnl, fees, status, pattern, opened_at, closed_at, book, source, event_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'CLOSED', ?, ?, ?, ?, ?, ?)`,
             [user_id, trade.symbol, trade.direction, trade.entry_price, trade.exit_price,
              trade.size_usd, trade.pnl, trade.fees || 0, trade.pattern || null,
              trade.opened_at ? new Date(trade.opened_at) : new Date(),
-             trade.closed_at ? new Date(trade.closed_at) : new Date(), bookOf(trade), eid]
+             trade.closed_at ? new Date(trade.closed_at) : new Date(), bookOf(trade), source, eid]
           );
           // CLOSE THIS POSITION, NOT AN ARBITRARY ONE. Symbol-only LIMIT 1
           // closed whichever same-symbol row came first, and two opens on one
@@ -687,13 +736,9 @@ router.post('/trade-event', async (req, res) => {
     // The public copies of the record predate this write (lib/record_epoch.js).
     recordEpoch.bump();
 
-    // Record equity snapshot only for a real reading — never a coerced
-    // 0/undefined when the live balance is unavailable.
-    if (Number.isFinite(equity)) {
-      await pool.execute(
-        'INSERT INTO equity_snapshots (user_id, equity, snapshot_at) VALUES (?, ?, ?)',
-        [user_id, Number(equity), new Date()]
-      );
+    // Append the reading under the rules `/` applies: above zero only, a
+    // repeat skipped, old readings thinned in one transaction.
+    if (await withTransaction((conn) => recordEquityReading(conn, user_id, equity))) {
       recordEpoch.bump();
     }
 
