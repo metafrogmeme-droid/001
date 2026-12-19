@@ -246,6 +246,56 @@
     return out;
   }
 
+  // ── a Deep Scan sweep's levels, and the clock their paper limit rests on ──
+  //
+  // The scanner's limit entry was measured on a bar-tied window. The bot
+  // rests a paper limit on that clock when the proposal says its levels are
+  // a Deep Scan sweep's (`levels_from`), and reads the word only on a
+  // paper-only ticket. The page says it only while it is true.
+
+  const LEVELS_FROM_DEEPSCAN = 'deepscan';
+
+  /**
+   * The levels a priced Deep Scan door put on a PAPER ticket, for the form to
+   * remember: `{ sy, d, e, sl, tp }`, or null for a prefill that carried no
+   * scan levels (a hit the sweep did not price, another surface's call, a
+   * market order, or the ordinary ticket of an account read as LIVE).
+   */
+  function scanLevelsOf(prefill) {
+    if (!isObject(prefill) || prefill.src !== 'deepscan') return null;
+    if (prefill.paper !== true || prefill.draft !== false || prefill.ot !== 'limit') return null;
+    const levels = levelsOf(prefill.d, prefill.e, prefill.sl, prefill.tp);
+    if (levels === null || !baseOf(prefill.sy)) return null;
+    return { sy: prefill.sy, d: prefill.d, e: levels.e, sl: levels.sl, tp: levels.tp };
+  }
+
+  /**
+   * The `levels_from` word for a proposal `body`, or null. Said only on a
+   * paper-only limit that still holds every level `scan` remembers; an edited
+   * entry, stop, target, side or market is the member's own ticket.
+   */
+  function levelsFromOf(scan, body) {
+    if (!isObject(scan) || !isObject(body)) return null;
+    if (body.paper_only !== true || body.order_type !== 'limit') return null;
+    const same = body.symbol === scan.sy && body.direction === scan.d
+      && body.entry === scan.e && body.sl === scan.sl && body.tp === scan.tp;
+    return same && positive(scan.e) !== null ? LEVELS_FROM_DEEPSCAN : null;
+  }
+
+  /**
+   * The confirm card's row for a limit that rests on the scanner's clock, or
+   * ''. Drawn only when the BOT said so (`limit_clock: "bar_tied"`), on a
+   * paper-only limit: a bot with the switch off, an older bot and every
+   * other ticket get the card they always got.
+   */
+  function clockRowHtml(pt, esc) {
+    if (typeof esc !== 'function') throw new Error('clockRowHtml needs an escaper');
+    if (!isObject(pt) || pt.limit_clock !== 'bar_tied') return '';
+    if (pt.paper_only !== true || pt.mode !== 'PAPER' || pt.order_type !== 'limit') return '';
+    return '<div class="kv-row"><span>' + esc('Limit rests until') + '</span><b>'
+      + esc('the close of the first full 4h bar after you confirm (4 to 8 hours)') + '</b></div>';
+  }
+
   /** The line under the ticket while it is a paper-only one. */
   const TICKET_NOTE = 'Paper trade ticket: this ticket can only fill your own paper book. '
     + 'If your account would place it live, the bot refuses it and nothing is placed.';
@@ -474,6 +524,7 @@
     levelsOf: levelsOf, specOf: specOf, paperFor: paperFor,
     buttonHtml: buttonHtml, prefillOf: prefillOf, prefillMessage: prefillMessage,
     placementOf: placementOf,
+    scanLevelsOf: scanLevelsOf, levelsFromOf: levelsFromOf, clockRowHtml: clockRowHtml,
     lockState: lockState, canReset: canReset, bookHtml: bookHtml, resetNotice: resetNotice,
     PAPER_TAG: PAPER_TAG, paperBesideHtml: paperBesideHtml,
   };
