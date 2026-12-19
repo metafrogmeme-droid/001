@@ -1206,6 +1206,34 @@
     "dd.ec_partial": { en: "Showing {cards} of {above} candidate(s) above the floor." },
     "dd.ec_dropped": { en: "{n} could not be priced and is not shown." },
     "dd.ec_footer": { en: "The engine’s own candidates — not personal advice. Confirmations run through its risk gate." },
+    "dd.sl_entry_limit": { en: "Limit, {n}×ATR back" },
+    "dd.sl_stop_swing": { en: "Swing stop, {pct}% away" },
+    "dd.sl_stop_cap_atr": { en: "ATR-capped stop, {pct}% away" },
+    "dd.sl_stop_cap_pct": { en: "Percent-capped stop, {pct}% away" },
+    "dd.sl_stop_plain": { en: "Stop {pct}% away" },
+    "dd.sl_rests_until": { en: "A paper limit rests until {at}" },
+    "dd.sl_gate_head": { en: "Paper gate" },
+    "dd.sl_blocked": { en: "Blocked by your rule: {gates}" },
+    "dd.sl_allowed": { en: "Allowed: within your limits" },
+    "dd.sl_needs_ok": { en: "Needs your OK: {gates}" },
+    "dd.sl_st_pass": { en: "pass" },
+    "dd.sl_st_soft": { en: "soft" },
+    "dd.sl_st_fail": { en: "fail" },
+    "dd.sl_st_unread": { en: "not read yet" },
+    "dd.sl_st_off": { en: "off" },
+    "dd.sl_consensus": { en: "Consensus {n}" },
+    "dd.sl_mixed": { en: "Mixed, no side" },
+    "dd.sl_tf_conflict": { en: "90m and 4h disagree. The 4h read is shown." },
+    "dd.sl_nl_mixed": { en: "No levels: the patterns do not agree on a side." },
+    "dd.sl_nl_rsi": { en: "No levels: RSI is past the limit for this side." },
+    "dd.sl_nl_volume": { en: "No levels: volume is below the filter." },
+    "dd.sl_nl_atr": { en: "No levels: volatility could not be read." },
+    "dd.sl_nl_unread": { en: "No levels: the reading was incomplete." },
+    "dd.sl_l_entry": { en: "Entry" },
+    "dd.sl_l_stop": { en: "Stop" },
+    "dd.sl_l_target": { en: "Target" },
+    "dd.sl_open_trade": { en: "Open Trade" },
+    "dd.sl_open_note": { en: "Opens the trade ticket with these levels. Nothing is placed until you review and confirm there." },
     "sig.lock_row": { en: "Live call — sign in to see the side and levels" },
     "sig.lock_cta": { en: "Sign in to see the trade" },
     "sig.join_cta": { en: "Register free to see all" },
@@ -2769,7 +2797,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"3a2d0867","zh":"62abdc10","pt":"80e589b2","fr":"72e27ec3","de":"dd4e895b","nl":"ae6ed0e3","ja":"7f18377e","ko":"8c8f2bd8","ru":"8f6afc32","tr":"2b4eb195","it":"7d151ceb","hi":"439bab72","ar":"ed8aa27d"};
+  var CHUNKS = {"es":"f2389c00","zh":"892c640c","pt":"97822098","fr":"48898749","de":"7bc31de8","nl":"6d9afae3","ja":"4eec05f1","ko":"32e8ecf6","ru":"ce82996b","tr":"e3f28037","it":"e56ffa70","hi":"3dbb6bbe","ar":"e9ac171f"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};
