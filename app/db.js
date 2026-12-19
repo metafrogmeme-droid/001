@@ -2806,6 +2806,17 @@ class MemoryDB {
     }
 
     // -- EQUITY SNAPSHOTS --
+    // `snapshot_at` is one second wide in MySQL, so two readings can tie on
+    // it. The tie is broken by id only where the statement says so; without
+    // the clause the rows stay in the order they were written, which is one
+    // of the answers MySQL may give.
+    const snapOrder = (dir) => {
+      const byId = cmd.includes(`ORDER BY SNAPSHOT_AT ${dir}, ID ${dir}`);
+      const sign = dir === 'DESC' ? -1 : 1;
+      return (x, y) => sign * ((new Date(x.snapshot_at) - new Date(y.snapshot_at))
+        || (byId ? x.id - y.id : 0));
+    };
+
     if (cmd.includes('DELETE FROM EQUITY_SNAPSHOTS') && cmd.includes('AND ID = ?')) {
       // One reading, by id, for its owner (lib/bot_record.js thinning).
       const before = this.snapshots.length;
@@ -2834,7 +2845,7 @@ class MemoryDB {
       const cutoff = new Date(params[1]).getTime();
       const rows = this.snapshots
         .filter(s => s.user_id === params[0] && new Date(s.snapshot_at).getTime() < cutoff)
-        .sort((a, b) => new Date(a.snapshot_at) - new Date(b.snapshot_at));
+        .sort(snapOrder('ASC'));
       return [rows, []];
     }
 
@@ -2843,12 +2854,12 @@ class MemoryDB {
       // but the equity curve asks for 1; a statement with none is refused.
       const lim = /LIMIT (\d+)\s*$/.exec(cmd);
       if (!lim) throw new Error('MemoryDB: newest-first equity_snapshots read without a LIMIT');
-      const rows = this.snapshots.filter(s => s.user_id === params[0]).sort((a, b) => new Date(b.snapshot_at) - new Date(a.snapshot_at)).slice(0, Number(lim[1]));
+      const rows = this.snapshots.filter(s => s.user_id === params[0]).sort(snapOrder('DESC')).slice(0, Number(lim[1]));
       return [rows, []];
     }
 
     if (cmd.includes('FROM EQUITY_SNAPSHOTS')) {
-      const rows = this.snapshots.filter(s => s.user_id === params[0]).sort((a, b) => new Date(a.snapshot_at) - new Date(b.snapshot_at)).slice(0, 365);
+      const rows = this.snapshots.filter(s => s.user_id === params[0]).sort(snapOrder('ASC')).slice(0, 365);
       return [rows, []];
     }
 

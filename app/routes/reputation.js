@@ -32,7 +32,7 @@ router.get('/', async (req, res) => {
     // is a positive reading (matches /api/trades/breakdown). Otherwise the
     // basis is unmeasured and the drawdown % is null, never a ratio to a default.
     const [snap] = await pool.execute(
-      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
       [uid]
     );
     // The basis and the metrics must agree about which trades exist:

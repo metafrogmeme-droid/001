@@ -992,5 +992,6 @@ about to change before changing it.
 
 - L33654: A STARTING BALANCE DERIVED FROM THE LOSS
 - L33667: THE SYNC REPLACED THE CURVE
-- L33678: WHICH ACCOUNT THE RECORD IS
-- L33686: WHAT THIS DOES NOT DO — `app/test/a_sync_appends_to_the_equity_curve.test.js`, `app/test/a_zero_equity_reading_is_not_a_basis.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/start_equity_basis_coverage.test.js`
+- L33678: "THE LAST READING" HAD NO TIE-BREAK
+- L33690: WHICH ACCOUNT THE RECORD IS
+- L33698: WHAT THIS DOES NOT DO — `app/test/a_sync_appends_to_the_equity_curve.test.js`, `app/test/a_zero_equity_reading_is_not_a_basis.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/start_equity_basis_coverage.test.js`

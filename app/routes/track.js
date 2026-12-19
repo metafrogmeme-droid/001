@@ -142,7 +142,7 @@ router.get('/track-record', async (req, res) => {
         ORDER BY closed_at ASC`, [OPERATOR_USER_ID]);
     const [snaps] = await pool.execute(
       `SELECT equity, snapshot_at FROM equity_snapshots
-        WHERE user_id = ? ORDER BY snapshot_at ASC`, [OPERATOR_USER_ID]);
+        WHERE user_id = ? ORDER BY snapshot_at ASC, id ASC`, [OPERATOR_USER_ID]);
 
     // Current mode from the bot's scan cache — shown as a badge, and honest:
     // absent cache means "unknown", not a guess.

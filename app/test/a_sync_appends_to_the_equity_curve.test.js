@@ -109,6 +109,39 @@ test('a second sync adds a point; it does not replace the first', async () => {
     'a sync deleted equity readings it was not sent');
 });
 
+test('two readings in one instant: the later one is the last reading', async (t) => {
+  // `snapshot_at` is a TIMESTAMP, one second wide, so two pushes inside a
+  // second tie on it. "The last reading" was `ORDER BY snapshot_at DESC
+  // LIMIT 1` with nothing to break the tie, and the older row could answer:
+  // a repeat was then compared with the reading before it and stored again.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await sync({ equity: 600 });
+  assert.equal((await sync({ equity: 610 })).body.synced.snapshot, true);
+  assert.equal((await sync({ equity: 610 })).body.synced.snapshot, false,
+    'a repeat was compared with an older reading of the same instant');
+  assert.equal((await event({ event: 'open', event_id: 'ev-tie', trade: open, equity: 610 }))
+    .status, 200);
+  assert.deepEqual(curveOf(), [600, 610]);
+});
+
+test('every ordered read of the curve breaks a tie in snapshot_at by id', () => {
+  // A scan, because the claim is about every statement: one reader left
+  // without the tie-break answers an older reading of the same second.
+  const { codeOnly } = require('./helpers/code_only');
+  const root = path.join(__dirname, '..');
+  const seen = [];
+  for (const dir of ['routes', 'lib']) {
+    for (const f of fs.readdirSync(path.join(root, dir)).filter((n) => n.endsWith('.js'))) {
+      const src = codeOnly(fs.readFileSync(path.join(root, dir, f), 'utf8'));
+      for (const m of src.matchAll(/ORDER BY snapshot_at (ASC|DESC)(, id (ASC|DESC))?/g)) {
+        seen.push(`${dir}/${f}`);
+        assert.equal(m[3], m[1], `${dir}/${f}: ${m[0]} leaves a tie in snapshot_at to chance`);
+      }
+    }
+  }
+  assert.ok(seen.length >= 10, `the scan found ${seen.length} ordered reads; it has lost its shape`);
+});
+
 test('a reading that is not a number above zero is not a point, and deletes none', async () => {
   await plant(610, Date.now() - 60 * MIN);
   for (const equity of [0, -12.43, null, undefined, '629.95', NaN]) {

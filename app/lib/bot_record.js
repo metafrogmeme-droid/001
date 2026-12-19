@@ -13,6 +13,10 @@
  *     skipped;
  *   - readings older than thirty days thin to the last one of each UTC day.
  *
+ * "Last" is newest by `snapshot_at` and then by id. The column is one second
+ * wide, so two pushes inside a second tie on it, and every ordered read of
+ * the table breaks that tie by id.
+ *
  * WHICH ACCOUNT THE RECORD IS. A push may name a `record_source`, stored on
  * each trade row. `BOT_RECORD_SOURCE` pins the one source this site accepts,
  * and a push naming another source, or none, is refused. `record_reset`
@@ -42,7 +46,7 @@ async function recordEquityReading(conn, userId, equity, now = new Date()) {
   if (eq === null) return false;
   const [last] = await conn.execute(
     'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? '
-    + 'ORDER BY snapshot_at DESC LIMIT 1', [userId]);
+    + 'ORDER BY snapshot_at DESC, id DESC LIMIT 1', [userId]);
   if (last.length) {
     const age = now.getTime() - new Date(last[0].snapshot_at).getTime();
     if (age < DEDUPE_WINDOW_MS && Math.abs(cents(last[0].equity) - cents(eq)) <= DEDUPE_CENTS) {
@@ -54,7 +58,7 @@ async function recordEquityReading(conn, userId, equity, now = new Date()) {
     [userId, eq, now]);
   const [old] = await conn.execute(
     'SELECT id, snapshot_at FROM equity_snapshots WHERE user_id = ? AND snapshot_at < ? '
-    + 'ORDER BY snapshot_at ASC', [userId, new Date(now.getTime() - KEEP_ALL_MS)]);
+    + 'ORDER BY snapshot_at ASC, id ASC', [userId, new Date(now.getTime() - KEEP_ALL_MS)]);
   for (const id of surplusSnapshotIds(old)) {
     await conn.execute('DELETE FROM equity_snapshots WHERE user_id = ? AND id = ?', [userId, id]);
   }

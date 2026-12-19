@@ -319,7 +319,7 @@ router.get('/portfolio-summary', optionalAuth, async (req, res) => {
   try {
     const [snapRows] = await pool.execute(
       'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? '
-      + 'ORDER BY snapshot_at DESC LIMIT 1', [AUTHORIZED_BOT_USER_ID]
+      + 'ORDER BY snapshot_at DESC, id DESC LIMIT 1', [AUTHORIZED_BOT_USER_ID]
     );
     // `trades.pnl` is `DECIMAL(14,2)` — NULLABLE — so a CLOSED row with no
     // recorded P&L is reachable, and the previous three queries handled it

@@ -81,7 +81,7 @@ router.get('/', async (req, res) => {
     if (rows.length) {
       const { computePerformance } = require('../lib/trade_performance');
       const [snap] = await pool.execute(
-        'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+        'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
         [uid]);
       // The basis was summed over ALL rows while computePerformance scores
       // only the priced ones — see deriveStartEquity. The drawdown this

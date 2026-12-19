@@ -33675,6 +33675,18 @@ rules. `/api/trades/equity-curve` read `ORDER BY snapshot_at ASC LIMIT 365`,
 the OLDEST 365, which a curve that only ever held a few rows never showed;
 it reads the newest 2,000 now.
 
+**"THE LAST READING" HAD NO TIE-BREAK.** `snapshot_at` is a `TIMESTAMP`, one
+second wide, and "the last reading" was `ORDER BY snapshot_at DESC LIMIT 1`.
+Two readings inside a second tie, and either may answer. While a sync left
+one row for the agent that could not matter; with a curve it can. CI found
+it on this change's first push: two syncs landed in one millisecond, the
+in-memory database answered the older row, and a repeat of 610 was compared
+with 600 and stored again. The test had passed on every local run. Every
+ordered read of the table now adds `, id DESC` or `, id ASC`, a scan in the
+sync suite refuses one that does not, and the in-memory database breaks the
+tie by id only where the statement says so. The driving test freezes the
+clock so the tie happens every run.
+
 **WHICH ACCOUNT THE RECORD IS.** A push may name a `record_source` (1 to 40
 characters), stored in `trades.source`. `BOT_RECORD_SOURCE` on the website
 pins one: a push naming another, or none, is answered 409 `stale_source`
@@ -33696,7 +33708,9 @@ type, the pin, the reset rule, both routes and the migration's two lists.
 46 were killed the first time they ran. Two survived on fixtures that could
 not produce the state they named (a string equity reaches the helper only
 through a trade event; one undated row cannot be another's surplus) and
-were killed once the fixtures could. None refused
+were killed once the fixtures could. Five more for the tie-break (the two
+statements in `bot_record.js`, the in-memory comparator, one reader with the
+clause removed and one with it reversed) were killed. None refused
 (`app/test/a_zero_equity_reading_is_not_a_basis.test.js`,
 `app/test/a_sync_appends_to_the_equity_curve.test.js`,
 `app/test/start_equity_basis_coverage.test.js`,

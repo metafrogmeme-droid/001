@@ -55,7 +55,7 @@ async function userStats(uid) {
     [uid, 'CLOSED']);
   const c = aggregateStats(agg[0]);
   const [snap] = await pool.execute(
-    'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+    'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
     [uid]);
   return {
     // null, never 0: a return of 0.00% is a real flat book, and an unpriceable
