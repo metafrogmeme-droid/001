@@ -969,3 +969,12 @@ about to change before changing it.
 - L33484: THE FALLBACKS ARE THE OLD PAGES
 - L33489: WHAT RIDES ONLY WITH LEVELS
 - L33496: WHAT THIS DOES NOT DO — `app/test/open_paper_trade_buttons.test.js`, `app/test/scan_cards_draw_levels_and_gates.test.js`, `app/test/scan_levels_view.test.js`
+
+## THE PAPER DOOR SPOKE ENGLISH IN FOURTEEN LANGUAGES, AND NO BROWSER HAD CARRIED A PRICED HIT'S LEVELS TO THE PROPOSAL (line 33511)
+
+- L33517: IT IS WIRED
+- L33523: WHAT NOBODY HAD DRIVEN — `app/test/open_paper_trade.smoke.test.js`
+- L33535: WHAT WAS MISSING
+- L33546: A TRANSLATED PROMISE CAN BREAK IN WAYS AN ENGLISH TEST CANNOT SEE
+- L33557: WHAT IS STILL ENGLISH
+- L33562: WHAT IS STILL NOT DONE, AND WHY — `app/test/open_paper_trade.smoke.test.js`, `app/test/paper_door_words.test.js`
