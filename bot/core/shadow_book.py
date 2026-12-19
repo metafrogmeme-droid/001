@@ -297,7 +297,8 @@ class ShadowBook:
                          ref_price: float = 0.0,
                          now_ts: Optional[float] = None,
                          regime: str = "",
-                         scope: str = "") -> Optional[dict]:
+                         scope: str = "",
+                         source: str = "") -> Optional[dict]:
         """Enter a rejected idea into the ledger. Never raises.
 
         ``gates`` is the risk check's failed-gate list; the FIRST entry is
@@ -312,6 +313,10 @@ class ShadowBook:
         default that means "all of them": a caller that does not say leaves
         every row it writes unclassifiable, which is the honest answer and
         never the flattering one.
+
+        ``source`` names who wrote a row that is NOT a gate's rejection
+        (Deep Scan's own ledger writes ``"deepscan"``). A gate-rejected row
+        carries no ``source`` key, as it never did.
         """
         try:
             self._load()
@@ -346,6 +351,8 @@ class ShadowBook:
                 "fill_ts": None, "exit_ts": None,
                 "exit_price": None, "outcome": None, "r": None,
             }
+            if source:
+                trade["source"] = str(source)[:24]
             if _scan_cfg().limit_expiry_bar_tied is True:
                 from bot.core.bar_expiry import BAR_TIED, bar_tied_expiry_ts
                 trade["expires_ts"] = bar_tied_expiry_ts(now)
@@ -363,6 +370,14 @@ class ShadowBook:
         except Exception as exc:  # noqa: BLE001
             logger.debug("shadow book record failed: %s", exc)
             return None
+
+    def has_live_row(self, symbol: str, direction: str) -> bool:
+        """Is a row for this symbol and side still pending or open? What a
+        recorder asks so one standing signal is one row, not one a sweep."""
+        self._load()
+        return any(t.get("status") in ("pending", "open")
+                   and t.get("symbol") == symbol and t.get("direction") == direction
+                   for t in self._trades)
 
     # ── tick update ───────────────────────────────────────────────
     def update(self, tickers: dict, now_ts: Optional[float] = None) -> int:
