@@ -472,6 +472,13 @@ class MarketScanner:
                     SHADOW_BOOK.update(futures_result)
                 except Exception as _sb_exc:
                     system_log.debug("shadow book tick skipped: %s", _sb_exc)
+                # Deep Scan's own ledger rides the same map. Its own try: a
+                # fault in one book must not skip the other's tick.
+                try:
+                    from bot.core.deepscan_shadow import DEEPSCAN_SHADOW
+                    DEEPSCAN_SHADOW.update(futures_result)
+                except Exception as _ds_exc:
+                    system_log.debug("deepscan shadow tick skipped: %s", _ds_exc)
 
         # ── Crypto discovery ─────────────────────────────────────────
         # FUTURES-FIRST (default): the crypto universe is gated on the

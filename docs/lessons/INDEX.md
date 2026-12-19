@@ -927,3 +927,17 @@ about to change before changing it.
 - L33102: A SCOPE IS NOT AN IDENTITY — `tests/test_self_hosted_chat_falls_back_to_haiku_and_is_not_refused_on_dollars.py`
 - L33111: WHAT IT DOES NOT EXEMPT — `tests/test_an_admins_chat_is_not_refused_on_dollars.py`
 - L33120: THE CARD NAMED A STOP THAT WAS NOT THE READER'S
+
+## THE SHADOW LEDGER SAID WHICH GATES SAVE MONEY, AND THE REQUEST READ ITS SIGN BACKWARDS (line 33136)
+
+- L33142: A ROW IN THE SHADOW LEDGER IS A TRADE A GATE REFUSED — `tests/test_scan_gate_defaults_follow_the_ledger.py`
+- L33162: THE PER-GATE COUNTS SUM TO MORE THAN THE ROWS
+- L33168: WHAT IS ON BY DEFAULT, IN SCOPE — `tests/test_scan_gate_weights.py`
+- L33179: THE PULLBACK WAS A LITERAL WRITTEN TWICE, AND A THIRD COPY LIVED IN THE IDEA
+- L33187: "THE NEXT 4H BAR" HAS TWO READINGS
+- L33196: A COUNT OF PATTERNS TIED A LONG AND A SHORT — `tests/test_the_same_words_run_the_same_scan.py`
+- L33212: THE PUBLIC SCAN ECHOED ITS CARDS — `tests/test_the_website_lists_every_scan_field.py`
+- L33220: AN UNREAD GATE IS NOT "ALLOWED"
+- L33227: A NEW FILTER MADE AN OLD SENTENCE FALSE ONE SURFACE OVER
+- L33237: THE HONESTY GATE FOUND EIGHT `or 0` IN THE CODE THIS SLICE WROTE
+- L33245: WHAT THE REPLAY IN THIS REPO IS, AND IS NOT — `tests/scan_replay_fixture.py`

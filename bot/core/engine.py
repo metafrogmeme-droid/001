@@ -9070,6 +9070,7 @@ class RuneClawEngine:
         from bot.core.paper_limits import (
             mark_fill_model_start,
             paper_entry_price,
+            paper_limit_horizon,
             paper_limit_rests,
         )
         try:
@@ -9079,7 +9080,8 @@ class RuneClawEngine:
         from bot.core.limit_entry import placement_price
         _placed = placement_price(market_price)
         _rests = _placed is not None and paper_limit_rests(idea, _placed)
-        _horizon = limit_expiry_seconds(typed=getattr(idea, "source", None) == "manual")
+        _horizon = paper_limit_horizon(
+            idea, wall_clock=limit_expiry_seconds(typed=getattr(idea, "source", None) == "manual"))
         try:
             if _rests and _placed is not None:
                 portfolio.rest_limit(

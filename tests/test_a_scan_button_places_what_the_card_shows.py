@@ -35,14 +35,21 @@ H4 = 4 * 3600 * 1000
 
 
 def _uptrend(n: int = 100, base: float = 100.0) -> list:
-    """A clean 4h uptrend whose last row is a CLOSED bar (so the forming-bar
-    drop keeps every row)."""
+    """A 4h uptrend whose last row is a CLOSED bar (so the forming-bar drop
+    keeps every row).
+
+    Two bars up and one back, on a last bar of three times the usual volume:
+    a LONG the scanner scores about 0.63 at an RSI near 66. A bar that only
+    ever rose read RSI 100, which the scan no longer offers as a long (no
+    LONG above 70), so that fixture could not produce the setup it names.
+    """
     last_closed = (int(time.time() * 1000) // H4) * H4 - H4
     t0 = last_closed - (n - 1) * H4
     out, p = [], base
     for i in range(n):
-        o, c = p, p * 1.002
-        out.append([t0 + i * H4, o, max(o, c) * 1.003, min(o, c) * 0.997, c, 1000.0 + i])
+        o, c = p, p * (0.992 if i % 3 == 2 else 1.008)
+        vol = 4000.0 if i == n - 1 else 1000.0 + i
+        out.append([t0 + i * H4, o, max(o, c) * 1.003, min(o, c) * 0.997, c, vol])
         p = c
     return out
 
@@ -136,15 +143,26 @@ def test_the_pullback_entry_is_placed_as_a_limit_and_the_card_says_so(monkeypatc
 
 
 def test_the_stop_and_target_are_the_rows_atr_levels_not_flat_percents(monkeypatch):
+    from bot.config import CONFIG
+    from bot.core.scan_levels import scan_levels
     from bot.formatters.drift_offer import STOP_PCT, TARGET_PCT
 
     engine = _engine()
     _drive_batch(monkeypatch, engine)
     (idea_id, idea), = engine._pending_ideas.items()
     atr = engine._pending_atr[idea_id]
-    scan_price = idea.entry_price + 0.3 * atr
-    assert idea.stop_loss == pytest.approx(scan_price - 2.5 * atr)
-    assert idea.take_profit == pytest.approx(scan_price + 3.0 * atr)
+    scan_price = idea.entry_price + CONFIG.scan.entry_offset_atr * atr
+    # The levels are the helper's, off the row's own bars: the one reading
+    # the website's card is built from (tests/test_scan_levels.py).
+    rows = _uptrend()
+    want = scan_levels("LONG", scan_price, atr,
+                       highs=[r[2] for r in rows], lows=[r[3] for r in rows])
+    assert idea.entry_price == pytest.approx(want.entry)
+    assert idea.stop_loss == pytest.approx(want.stop)
+    assert idea.take_profit == pytest.approx(want.tp1)
+    # And the stop is inside the cap, whatever it came from.
+    risk = idea.entry_price - idea.stop_loss
+    assert 0 < risk <= min(3.0 * atr, 0.02 * idea.entry_price) * (1 + 1e-6)
     assert idea.stop_loss != pytest.approx(scan_price * (1 - STOP_PCT))
     assert idea.take_profit != pytest.approx(scan_price * (1 + TARGET_PCT))
 

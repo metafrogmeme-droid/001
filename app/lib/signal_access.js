@@ -239,7 +239,9 @@ function scanCallsFor(seesCalls, scan) {
     const shown = Math.min(TEASER_COUNT, scan.entry_cards.length);
     out.entry_cards_teaser = teaserBlock(shown, scan.entry_cards.length - shown);
   }
-  // A deep scan reads patterns and names no side, and it is a sample too.
+  // A deep scan reads patterns, and where they agree it names a side and
+  // levels (lib/scan_public.js lists the fields). It is a sample like the
+  // cards: the first hits whole, the rest named by their market.
   const ds = scan.deepscan;
   if (ds && typeof ds === 'object' && Array.isArray(ds.hits)) {
     const shown = Math.min(TEASER_COUNT, ds.hits.length);

@@ -91,10 +91,48 @@ class FillSpec:
     reclaim: bool = False
     entry_fee_bp: float = MAKER_BP
     exit_fee_bp: float = MAKER_BP
+    # When an unfilled limit stops resting. "wall_clock" is `REST_BARS` hours
+    # after it was placed, what every spec above this line means. "bar_tied"
+    # is the close of the first full 4h bar after the signal
+    # (bot/core/bar_expiry.py). `simulate` here rests on 1h bars and reads
+    # only the first; the scan replay (bot/core/scan_replay.py) reads both.
+    expiry: str = "wall_clock"
+    # The pullback from the signal close, in ATR14(4h). None is "the entry
+    # on the record", which is what a spec with no offset has always meant.
+    offset_atr: Optional[float] = None
 
 
 REALISTIC = FillSpec("realistic", through_bp=5.0, queue_p=0.5, queue_sure_bp=10.0)
 CARD_TOUCH = FillSpec("card_touch", entry_fee_bp=11.0, exit_fee_bp=6.0)
+
+# The /fullscan scan card's limit, as the 19 Dec 2026 replay drew it: a touch
+# fill on a limit `offset_atr` back from the signal close, resting to a 4h bar
+# close. THESE ARE NOT PRE-REGISTERED AND ARE NOT MEMBERS OF EITHER FORWARD
+# TEST: `variant_params` does not know their names (it raises, as for any
+# other), `PREREG_VARIANTS` does not list them, and N above does not count
+# them. They were chosen after their window was read, so the figures they
+# print are a description of that window and nothing a verdict can rest on.
+BAR_TIED = FillSpec("bar_tied", expiry="bar_tied")
+BAR_TIED_OFFSETS = (0.30, 0.25, 0.15)
+
+
+def bar_tied_spec(offset_atr: float) -> FillSpec:
+    """The bar-tied scan-card spec at one of `BAR_TIED_OFFSETS`.
+
+    An offset outside the set is a KeyError, not a nearest match: a replay
+    of an offset nobody listed is a new variant, and says so by not running.
+    """
+    for known in BAR_TIED_OFFSETS:
+        if abs(float(offset_atr) - known) < 1e-9:
+            return replace(BAR_TIED, name=f"bar_tied_{known:.2f}", offset_atr=known)
+    raise KeyError(offset_atr)
+
+
+def wall_clock_spec(offset_atr: Optional[float]) -> FillSpec:
+    """The same touch fill held to the 4h wall clock: the replay's control.
+    ``None`` is the entry on the record."""
+    name = "recorded_entry" if offset_atr is None else f"wall_clock_{float(offset_atr):.2f}"
+    return FillSpec(name, offset_atr=None if offset_atr is None else float(offset_atr))
 
 
 def variant_params(base: ScannerParams, name: str) -> tuple[ScannerParams, FillSpec]:
