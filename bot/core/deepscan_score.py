@@ -66,6 +66,11 @@ def _f(value) -> Optional[float]:
     return v if v == v and v not in (float("inf"), float("-inf")) else None
 
 
+def _count(value) -> Optional[int]:
+    """A whole count, or None for anything that is not one."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def pattern_weights(chart_patterns: Optional[Sequence[Mapping]],
                     candle_patterns: Optional[Mapping]) -> tuple[float, float]:
     """``(bull_w, bear_w)``. A neutral pattern is on neither side."""
@@ -133,9 +138,13 @@ def sort_key(hit: Mapping) -> tuple:
     """Best first: the final score, then agreement, then the pattern count,
     then the symbol and timeframe, so no two hits ever tie and the order is
     the same run to run."""
-    c = _f(hit.get("consensus"))
-    return (-float(hit.get("final_score") or 0.0), -(abs(c) if c is not None else -1.0),
-            -int(hit.get("raw_score") or 0), str(hit.get("symbol", "")), str(hit.get("tf", "")))
+    c, score, count = _f(hit.get("consensus")), _f(hit.get("final_score")), _count(hit.get("raw_score"))
+    # A hit nobody scored sorts after every hit that was, a measured zero
+    # included: no score is not a score of zero.
+    return (score is None, -(score if score is not None else 0.0),
+            -(abs(c) if c is not None else -1.0),
+            -(count if count is not None else -1),
+            str(hit.get("symbol", "")), str(hit.get("tf", "")))
 
 
 def rank(hits: Sequence[dict]) -> list[dict]:
@@ -231,14 +240,20 @@ def merge_timeframes(hits: Sequence[dict], cfg=None) -> list[dict]:
         if slow is None or fast is None:
             out.extend(got.values())
             continue
+        f_slow, f_fast = _f(slow.get("final_score")), _f(fast.get("final_score"))
+        if f_slow is None or f_fast is None:
+            # A pass nobody scored cannot be weighed against the other: the
+            # scored hit stands as it was (the 4h one when neither is).
+            out.append(fast if f_slow is None and f_fast is not None else slow)
+            continue
         merged = dict(slow)
-        f_slow, f_fast = float(slow.get("final_score") or 0.0), float(fast.get("final_score") or 0.0)
         merged["tf_scores"] = {TF_90M: f_fast, TF_4H: f_slow}
         same = slow.get("direction") is not None and slow.get("direction") == fast.get("direction")
         if same:
             merged["tf"] = TF_BOTH
             merged["final_score"] = round(f_slow + f_fast, 6)
-            merged["raw_score"] = int(slow.get("raw_score") or 0) + int(fast.get("raw_score") or 0)
+            n_slow, n_fast = _count(slow.get("raw_score")), _count(fast.get("raw_score"))
+            merged["raw_score"] = None if n_slow is None or n_fast is None else n_slow + n_fast
             cs, cf = _f(slow.get("consensus")), _f(fast.get("consensus"))
             if cs is not None and cf is not None and (f_slow + f_fast) > 0:
                 merged["consensus"] = round((cs * f_slow + cf * f_fast) / (f_slow + f_fast), 4)
@@ -254,12 +269,14 @@ def normalize(hits: Sequence[dict]) -> None:
 
     Off ``final_score`` where the hits carry one, else the count in
     ``score`` (a caller that ranked nothing). All-zero is 0.0, never a
-    division.
+    division. A hit that carries no figure gets ``None``: it was not scored,
+    which is not the same as scoring nothing.
     """
-    def figure(h) -> float:
-        v = h.get("final_score") if "final_score" in h else h.get("score")
-        return float(v or 0.0)
+    def figure(h) -> Optional[float]:
+        return _f(h.get("final_score") if "final_score" in h else h.get("score"))
 
-    best = max((figure(h) for h in hits), default=0.0)
+    read = [f for f in (figure(h) for h in hits) if f is not None]
+    best = max(read, default=0.0)
     for h in hits:
-        h["score_norm"] = (figure(h) / best) if best > 0 else 0.0
+        f = figure(h)
+        h["score_norm"] = None if f is None else ((f / best) if best > 0 else 0.0)

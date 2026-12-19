@@ -145,6 +145,32 @@ def test_normalize_reads_the_final_score_and_falls_back_to_the_count():
     ds.normalize([])
 
 
+def test_a_hit_nobody_scored_ranks_last_and_gets_no_figure():
+    # A measured zero is a score; no score at all is not one. The unscored
+    # hit used to read as 0.0 on both counts and tie with the measured zero.
+    scored = {"symbol": "A/USDT", "final_score": 2.0, "consensus": 0.5, "raw_score": 4, "tf": "4h"}
+    zero = {"symbol": "Z/USDT", "final_score": 0.0, "consensus": 0.0, "raw_score": 2, "tf": "4h"}
+    for junk in (None, "2.0", float("nan"), True):
+        unscored = {"symbol": "B/USDT", "final_score": junk, "consensus": 0.9, "raw_score": 9,
+                    "tf": "4h"}
+        for order in ([unscored, zero, scored], [zero, scored, unscored]):
+            assert [h["symbol"][0] for h in ds.rank(order)] == ["A", "Z", "B"], junk
+        hits = [dict(scored), dict(zero), dict(unscored)]
+        ds.normalize(hits)
+        assert [h["score_norm"] for h in hits] == [1.0, 0.0, None], junk
+    # A count nobody wrote does not outrank a count of zero either.
+    counted = {"symbol": "C/USDT", "final_score": 2.0, "consensus": 0.5, "raw_score": 0, "tf": "4h"}
+    uncounted = {"symbol": "A/USDT", "final_score": 2.0, "consensus": 0.5, "raw_score": None,
+                 "tf": "4h"}
+    assert [h["symbol"][0] for h in ds.rank([uncounted, counted])] == ["C", "A"]
+
+
+def test_every_hit_unscored_is_no_figure_for_any_of_them():
+    hits = [{"symbol": "A"}, {"symbol": "B", "score": None}]
+    ds.normalize(hits)
+    assert [h["score_norm"] for h in hits] == [None, None]
+
+
 # ── levels, and when there are none ─────────────────────────────────────
 
 
@@ -209,6 +235,25 @@ def test_the_two_pass_mode_is_asked_for(scan_cfg):
     cfg = scan_cfg(deepscan_90m_enabled=True)
     assert ds.deepscan_timeframes("4h", cfg) == ["90m", "4h"]
     assert ds.deepscan_timeframes("1h", cfg) is None
+
+
+def test_a_pass_nobody_scored_is_not_weighed_against_the_other():
+    slow = ds.stamp_levels(_hit("A/USDT", [_cp("bullish"), _cp("bullish")], tf="4h"), atr=2.0)
+    fast = ds.stamp_levels(_hit("A/USDT", [_cp("bullish", 0.6)], tf="90m", price=101.0), atr=0.8)
+    # The 90m pass lost its score: the 4h hit stands as it was, unmerged. It
+    # used to be merged as "agreeing, with a score of zero".
+    (kept,) = ds.merge_timeframes([dict(fast, final_score=None), dict(slow)])
+    assert kept == slow and kept["tf"] == "4h" and "tf_scores" not in kept
+    # The 4h pass lost its score: the scored 90m hit is the one that stands.
+    (kept,) = ds.merge_timeframes([dict(fast), dict(slow, final_score=None)])
+    assert kept == fast and kept["tf"] == "90m"
+    # Both arms still merge when both are scored.
+    (both,) = ds.merge_timeframes([dict(fast), dict(slow)])
+    assert both["tf"] == "90m+4h"
+    assert both["raw_score"] == slow["raw_score"] + fast["raw_score"]
+    # A count one pass did not write is not summed as zero.
+    (odd,) = ds.merge_timeframes([dict(fast, raw_score=None), dict(slow)])
+    assert odd["tf"] == "90m+4h" and odd["raw_score"] is None
 
 
 def test_a_symbol_on_both_timeframes_the_same_way_becomes_one_stronger_hit():

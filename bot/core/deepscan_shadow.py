@@ -51,6 +51,11 @@ def record_hits(hits: Sequence[dict], *, book: Optional[ShadowBook] = None,
             continue
         if any(h.get(k) is None for k in ("entry", "stop_loss", "tp1")):
             continue
+        # The price the levels were placed against. Levels with no price
+        # beside them are a malformed hit, not a hit priced at zero.
+        price = h.get("price")
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not price > 0:
+            continue
         if book.has_live_row(symbol, side):
             continue
         idea = SimpleNamespace(
@@ -60,7 +65,7 @@ def record_hits(hits: Sequence[dict], *, book: Optional[ShadowBook] = None,
         tf = str(h.get("tf") or "")
         row = book.record_rejection(
             idea, [f"DEEPSCAN:{tf}"], "deep scan hit",
-            ref_price=float(h.get("price") or 0.0), now_ts=now_ts,
+            ref_price=float(price), now_ts=now_ts,
             scope=DEEPSCAN_SOURCE, source=DEEPSCAN_SOURCE)
         if row is not None:
             written += 1

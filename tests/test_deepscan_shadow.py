@@ -62,6 +62,19 @@ def test_a_hit_with_no_levels_writes_nothing(book):
     assert book.counts() == ShadowBook(state_file=book.state_file + ".none").counts()
 
 
+def test_a_hit_with_levels_and_no_price_writes_nothing(book):
+    # The row records the price the levels were placed against. Levels with
+    # no price beside them are a malformed hit, not a hit priced at zero.
+    for junk in (None, 0, -1.0, "100", float("nan"), True):
+        assert dsh.record_hits([dict(_hit(), price=junk)], book=book, now_ts=T0) == 0, junk
+    gone = _hit()
+    del gone["price"]
+    assert dsh.record_hits([gone], book=book, now_ts=T0) == 0
+    assert book.counts() == ShadowBook(state_file=book.state_file + ".none").counts()
+    # And the same hit with its price is written.
+    assert dsh.record_hits([_hit()], book=book, now_ts=T0) == 1
+
+
 def test_one_standing_signal_is_one_row_however_often_it_is_swept(book):
     assert dsh.record_hits([_hit()], book=book, now_ts=T0) == 1
     assert dsh.record_hits([_hit()], book=book, now_ts=T0 + 900) == 0
