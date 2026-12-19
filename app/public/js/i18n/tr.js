@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Motordan işlem güncellemesi."],
   ["dd.t_need_coin", "Önce bir coin yaz."],
   ["dd.t_need_symbol", "Önce bir sembol yaz."],
+  ["dd.t_ticket_unreadable", "Bu bilet açılamadı. Trade sayfasını aç ve piyasayı orada gir."],
   ["dd.t_wallet_linked_phone", "Cüzdan telefonundan bağlandı."],
   ["dd.t_wallet_link_cancelled", "Cüzdan bağlama iptal edildi."],
   ["dd.t_wl_capped", "İzleme listesi en fazla 20 sembol."],

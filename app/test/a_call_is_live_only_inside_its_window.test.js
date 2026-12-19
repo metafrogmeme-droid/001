@@ -174,6 +174,10 @@ function streamRows(rows) {
     fetchJSON: async () => ({ ok: true, data: { signals: rows } }), mustRead: () => {},
     dirChip: (d) => `[${d}]`, fmtPrice: (p) => String(p), fmtAgo: () => 'now', rrCell: () => '',
     dsBase: (s) => String(s), dsContract: (s) => String(s),
+    // The member's own paper-trade door for a call whose window has closed
+    // (open_paper_trade_buttons.test.js drives the real one). A marker here,
+    // so this file can say which rows were handed to it.
+    paperDoorButton: (m) => `<i data-own-door="${m.symbol}"></i>`,
   });
   ctx.self.RCConfidenceScore = { text: () => '70' };
   return vm.runInContext(`(${body})`, ctx)();
@@ -194,6 +198,10 @@ test('the stream offers Trade and Paper only inside the window, each carrying it
   const papers = [...html.matchAll(/data-parena="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(trades, ['AAA'], 'a call past its window, or with none, was offered');
   assert.deepEqual(papers, ['live']);
+  // The own-trade door is the other half: never beside a live call, whose
+  // two buttons above are the call's own.
+  const own = [...html.matchAll(/data-own-door="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(own, ['BBB', 'CCC']);
   const until = String(Date.parse(call({}).expires_at)).slice(0, 8);
   for (const b of html.match(/<button[^>]*data-p(trade|arena)[^>]*>/g)) {
     assert.match(b, new RegExp(`data-live-until="${until}\\d+"`), b);

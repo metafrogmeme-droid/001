@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "엔진에서 온 거래 업데이트입니다."],
   ["dd.t_need_coin", "먼저 코인을 입력하세요."],
   ["dd.t_need_symbol", "먼저 심볼을 입력하세요."],
+  ["dd.t_ticket_unreadable", "해당 티켓을 열 수 없습니다. Trade 페이지를 열고 거기서 마켓을 입력하세요."],
   ["dd.t_wallet_linked_phone", "휴대폰에서 지갑을 연결했습니다."],
   ["dd.t_wallet_link_cancelled", "지갑 연결이 취소되었습니다."],
   ["dd.t_wl_capped", "관심목록은 최대 20개입니다."],

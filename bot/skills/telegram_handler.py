@@ -1237,6 +1237,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             ("portfolio", self._cmd_portfolio), ("trade", self._cmd_trade),
             ("arbpair", self._cmd_arbpair),
             ("paper", self._cmd_paper),
+            ("paper_reset", self._cmd_paper_reset),
             ("risk", self._cmd_risk), ("status", self._cmd_status),
             ("enforcing", self._cmd_enforcing),
             ("rejected", self._cmd_rejected), ("halt", self._cmd_halt),

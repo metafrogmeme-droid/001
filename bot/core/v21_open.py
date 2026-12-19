@@ -2,8 +2,13 @@
 ``/v21open`` and the card that asks for the OK.
 
 The owner asked for it on 7 December 2026 ("We need to be able to open these
-trades in telegram"). It is off unless ``V21_OPEN_ENABLED`` is set, and only an
-admin in a private chat sees it. ``bot/skills/v21_open_commands.py`` is the
+trades in telegram"), and on 19 December 2026 for every admitted user to open
+the same signals on paper. It is off unless ``V21_OPEN_ENABLED`` is set and
+works only in a private chat. An admin gets the card of whichever mode their
+confirm lands in. Everyone else who may trade (the ``trade`` permission: the
+``paper`` and ``trader`` roles) gets a PAPER card or no card at all
+(``card_refusal``): a LIVE card is drawn and placed for an admin who holds the
+live permission and for nobody else. ``bot/skills/v21_open_commands.py`` is the
 door; this module holds the rules, and it places nothing. The order is
 placed, or refused, by ``engine.confirm_trade``, the call the existing Confirm
 button makes, so the risk re-check, the compliance locks, the SIMULATION_MODE
@@ -29,8 +34,13 @@ What a card binds, and what the OK is for:
   Neither is refused up front: that confirm would place nothing. The engine
   is asked again at the confirm with the card's mode, and refuses a confirm
   that would land in the other one.
+* **Who.** PAPER: anyone the door admitted. LIVE: an admin who holds the
+  live permission, asked at the board, at the draw and again at the moment of
+  placing (``card_refusal``). A caller who is not an admin and whose confirm
+  would not be a paper fill gets no card: this door never places a live order
+  for them, whatever ``LIVE_ADMIN_ONLY`` says.
 * **Sixty seconds, once.** A card lives as long as a v2.1 ticket
-  (``CONFIRM_TIMEOUT_S``) and is taken once, by the admin who drew it. A
+  (``CONFIRM_TIMEOUT_S``) and is taken once, by the person who drew it. A
   drift past 0.5% or a mode that moved draws a new card instead of placing.
 """
 from __future__ import annotations
@@ -68,12 +78,19 @@ STOP_MAX_FRACTION = Decimal("0.08")
 DRIFT_MAX_FRACTION = Decimal("0.005")
 
 ADMIN_FOOTER = "<i>Tap Open to place a trade.</i>"
+#: Under a board whose buttons open PAPER cards. The button says PAPER too
+#: (``open_label``): the mode is on the button, the footer and the card.
+PAPER_FOOTER = ("<i>Tap a Paper button to open a practice position on your own paper "
+                "book. Nothing reaches the exchange.</i>")
 NO_ENTRY_FOOTER = (
     "<i>No signal is open for entry now: Open appears on a crypto signal for "
     f"{recipe.describe_recipe()['stale_flip_max_age_minutes']} minutes after its flip.</i>")
 OFF_TEXT = blocked(f"v2.1 Open is off on this bot (<code>{FLAG}</code>).")
 PRIVATE_ONLY_TEXT = blocked("v2.1 Open works only in a private chat with the bot.")
-ADMIN_ONLY_TEXT = blocked("v2.1 Open is for admins only.")
+#: A caller who is not an admin, whose confirm would not be a paper fill.
+MEMBER_LIVE_TEXT = blocked(
+    "a LIVE v2.1 open is for admins only, and a confirm of yours would not be a "
+    "paper fill right now, so no card is drawn and nothing is placed.")
 NEITHER_TEXT = blocked(
     "live is not armed and your confirms are not paper, so a confirm would place "
     "nothing. <code>/golive CONFIRM</code> arms live; <code>/golive OFF</code> makes "
@@ -343,6 +360,39 @@ def mode_for(engine: Any, user_id: str) -> Optional[str]:
         return "LIVE" if CONFIG.is_live() is True else None
     except Exception:
         return None
+
+
+def card_refusal(mode: Optional[str], *, admin: object,
+                 may_trade_live: object) -> Optional[str]:
+    """Why no card of ``mode`` is drawn or placed for this caller, or None.
+
+    THE ONE RULE OF WHO GETS WHICH CARD, asked at the board, at the draw and
+    at the moment of placing. PAPER is refused to nobody the door admitted. A
+    LIVE card needs an admin (a real ``True`` from the handler's admin check)
+    AND the live permission (a real ``True`` from ``_can_trade_live``): either
+    one missing, unread or merely truthy is a refusal. No mode is a refusal
+    for everyone, since that confirm would place nothing.
+    """
+    if mode == "PAPER":
+        return None
+    if mode != "LIVE":
+        return NEITHER_TEXT
+    if admin is not True:
+        return MEMBER_LIVE_TEXT
+    if may_trade_live is not True:
+        return LIVE_NOT_PERMITTED_TEXT
+    return None
+
+
+def open_label(row: Mapping, mode: str) -> str:
+    """The board button for ``row``: a PAPER open says so on the button."""
+    words = f"{row['base']} {str(row['side']).upper()}"
+    return f"📝 Paper {words}" if mode == "PAPER" else f"Open {words}"
+
+
+def board_footer(mode: str) -> str:
+    """The line under a board that carries buttons of ``mode``."""
+    return PAPER_FOOTER if mode == "PAPER" else ADMIN_FOOTER
 
 
 async def listing(engine: Any, pair: str) -> Optional[bool]:

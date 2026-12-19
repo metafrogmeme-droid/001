@@ -928,8 +928,9 @@ class CallbackHandler:
 
         if data.startswith("v21o:"):
             # v2.1 Open: a board's Open button, or a card's Confirm or Cancel.
-            # Role-gated above (`admin`); the branch asks the flag, a private
-            # chat and `_is_admin` again, and finds a card only under the
+            # Role-gated above (`trade`); the branch asks the flag and a
+            # private chat again, keeps a LIVE card an admin's (`_is_admin`
+            # and the live permission), and finds a card only under the
             # presser's own id. Confirm is `engine.confirm_trade`.
             await self._v21open_tap(update, data)
             return

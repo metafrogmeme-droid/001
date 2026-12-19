@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Mise à jour de transaction depuis le moteur."],
   ["dd.t_need_coin", "Saisissez d’abord une pièce."],
   ["dd.t_need_symbol", "Saisissez d’abord un symbole."],
+  ["dd.t_ticket_unreadable", "Impossible d’ouvrir ce ticket. Ouvrez la page Trade et saisissez-y le marché."],
   ["dd.t_wallet_linked_phone", "Portefeuille associé depuis votre téléphone."],
   ["dd.t_wallet_link_cancelled", "L’association du portefeuille a été annulée."],
   ["dd.t_wl_capped", "La liste de suivi est limitée à 20 symboles."],

@@ -120,6 +120,7 @@ open_positions guard
 optimize guard
 orders guard
 paper guard
+paper_reset guard
 parity is_admin
 patterns guard
 pause guard
@@ -188,7 +189,7 @@ unstake guard
 upgrade guard
 users is_admin
 v21 guard
-v21open guard+is_admin
+v21open guard
 v21trade guard+is_admin
 vault is_admin
 venue is_admin

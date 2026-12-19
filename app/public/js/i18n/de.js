@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Trade-Update von der Engine."],
   ["dd.t_need_coin", "Gib zuerst eine Coin ein."],
   ["dd.t_need_symbol", "Gib zuerst ein Symbol ein."],
+  ["dd.t_ticket_unreadable", "Dieses Ticket konnte nicht geöffnet werden. Öffne die Trade-Seite und gib den Markt dort ein."],
   ["dd.t_wallet_linked_phone", "Wallet vom Telefon verknüpft."],
   ["dd.t_wallet_link_cancelled", "Das Verknüpfen des Wallets wurde abgebrochen."],
   ["dd.t_wl_capped", "Die Watchlist ist auf 20 Symbole begrenzt."],

@@ -28,6 +28,15 @@ _OK, _NO = "ok", "no"
 COMMAND = "/v21trade"
 OFF_TEXT = "v2.1 admin trading is off on this bot."
 ADMIN_ONLY_TEXT = "\U0001f512 v2.1 trading is for allowlisted admins only."
+#: What `/v21trade` with no market tells someone who is not an admin: which
+#: part is an admin's, and the paper door they do have.
+MEMBER_TEXT = (
+    "\U0001f512 v2.1 trading on a Bitget key, and its kill switch, are for "
+    "allowlisted admins only.\n\n"
+    "\U0001f4dd You can open a v2.1 signal on <b>paper</b>: <code>/v21</code> shows "
+    "the board with a Paper button on each signal open for entry, and "
+    "<code>/v21trade BTC</code> or <code>/v21open BTC</code> draws one card. A "
+    "paper open fills your own practice book and nothing reaches an exchange.")
 PRIVATE_ONLY_TEXT = "Use /v21trade in a private chat with the bot. It shows your own account."
 PLACING_TEXT = ("Your OK arrived. Every check runs again now, and an entry then rests for "
                 "up to 20 seconds.\nThis card changes when the outcome is known.")

@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Trade-update van de engine."],
   ["dd.t_need_coin", "Typ eerst een coin."],
   ["dd.t_need_symbol", "Typ eerst een symbool."],
+  ["dd.t_ticket_unreadable", "Dat ticket kon niet worden geopend. Open de Trade-pagina en voer de markt daar in."],
   ["dd.t_wallet_linked_phone", "Wallet gekoppeld via je telefoon."],
   ["dd.t_wallet_link_cancelled", "Het koppelen van de wallet is geannuleerd."],
   ["dd.t_wl_capped", "De watchlist is beperkt tot 20 symbolen."],

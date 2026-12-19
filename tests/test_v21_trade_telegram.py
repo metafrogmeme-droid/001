@@ -6,8 +6,10 @@ What is pinned:
 
 * off by default: with the switch unset the command and a tap both answer
   "off" and nothing is read;
-* admin only, at the command guard, at the button's permission row, in the
-  branch, and again at the desk's own allowlist;
+* the desk is admin only: in the command's branch, at the button's
+  permission row and its branch, and again at the desk's own allowlist. A
+  caller who is not an admin is handed to the PAPER card of v2.1 Open for a
+  market and refused every other word (``close``, ``kill``, ``resume``);
 * private chat only: a group never sees a ticket, a limit or a position;
 * nothing is placed by the command; one tap of OK places one order, once;
 * another admin's tap does not confirm a ticket and does not burn it;
@@ -150,14 +152,17 @@ def test_a_real_handler_with_no_desk_handed_in_makes_the_default_one_and_it_is_o
 # --- who may use it ----------------------------------------------------------------------------
 
 
-async def test_the_command_is_registered_on_the_handler_and_guarded_as_admin():
+async def test_the_command_is_registered_on_the_handler_and_guarded():
     assert issubclass(TelegramHandler, door.V21TradeCommands)
     assert TelegramHandler._cmd_v21trade is door.V21TradeCommands._cmd_v21trade
     # `@guard` wraps the body: the function a caller reaches is the wrapper.
     assert TelegramHandler._cmd_v21trade.__wrapped__.__name__ == "_cmd_v21trade"
 
 
-async def test_a_role_without_the_admin_permission_is_refused_at_the_guard(handler, world):
+async def test_a_role_without_the_admin_permission_never_reaches_the_desk(handler, world):
+    """A trader passes the command's guard (`trade`) and is turned away in
+    the branch: no ticket, no button, and the desk is never asked. With v2.1
+    Open off, the paper card the branch offers instead says it is off."""
     update, ctx = typed(TRADER, "BTC")
     await handler._cmd_v21trade(update, ctx)
     said = " ".join(replies(update))
@@ -165,6 +170,43 @@ async def test_a_role_without_the_admin_permission_is_refused_at_the_guard(handl
     assert world.read == [], "the desk was never asked"
     assert not handler.users.has_permission(TRADER, "admin")
     assert handler.users.has_permission(ALICE, "admin")
+    assert handler.users.has_permission(TRADER, "trade")
+    from bot.core import v21_open
+    assert replies(update) == [v21_open.OFF_TEXT]
+
+
+@pytest.mark.parametrize("args", [("kill",), ("stop",), ("halt",), ("resume",), ("release",),
+                                  ("unkill",), ("close", "BTC"), ("close",)])
+async def test_the_kill_switch_its_release_and_close_stay_an_admin_s(handler, world, args):
+    """Both arms: a trader's word changes nothing and is answered as an
+    admin's; the same word from an admin is carried out."""
+    releasing = args[0] in ("resume", "release", "unkill")
+    if releasing:
+        assert kill.engage(ALICE, world.clock.now_ms(), path=world.kill_path)
+    before = kill.engaged(world.kill_path)
+    assert before is releasing
+    update, ctx = typed(TRADER, *args)
+    await handler._cmd_v21trade(update, ctx)
+    assert replies(update) == [cards.ADMIN_ONLY_TEXT]
+    assert keyboard(update) == []
+    assert world.read == [] and world.placed() == []
+    assert kill.engaged(world.kill_path) is before, "a trader's word moved the kill switch"
+    update, ctx = typed(ALICE, *args)
+    await handler._cmd_v21trade(update, ctx)
+    assert replies(update) != [cards.ADMIN_ONLY_TEXT]
+    if args[0] != "close":
+        assert kill.engaged(world.kill_path) is not before, "an admin's word did not"
+
+
+async def test_with_no_market_a_trader_is_told_which_part_is_theirs(handler, world):
+    for args in ((), ("status",), ("help",)):
+        update, ctx = typed(TRADER, *args)
+        await handler._cmd_v21trade(update, ctx)
+        assert replies(update) == [cards.MEMBER_TEXT]
+        assert keyboard(update) == []
+    said = visible(cards.MEMBER_TEXT)
+    assert "admins only" in said and "paper" in said and "/v21open BTC" in said
+    assert world.read == []
 
 
 async def test_someone_who_never_registered_is_refused_and_nothing_is_read(handler, world):
@@ -204,14 +246,22 @@ async def test_a_host_whose_admin_check_fails_or_answers_oddly_admits_nobody(wor
         async def _send(self, update, text, reply_markup=None, edit=False):
             self.sent.append(text)
 
+        async def _v21open_offer(self, update, market):
+            # What a caller who is not an admin is handed instead of the desk.
+            return f"paper card for {market}", None
+
     for answer in (False, None, 1, "yes"):
         host = Host(answer)
         update, ctx = typed(ALICE, "BTC")
         await host._cmd_v21trade(update, ctx)
-        assert host.sent == [cards.ADMIN_ONLY_TEXT], repr(answer)
+        assert host.sent == ["paper card for BTC"], repr(answer)
+        update, ctx = typed(ALICE, "kill")
+        await host._cmd_v21trade(update, ctx)
+        assert host.sent[1:] == [cards.ADMIN_ONLY_TEXT], repr(answer)
         update, ctx = tapped(ALICE, cards.ok_data("aaaaaaaa"))
         await host._v21trade_tap(update, cards.ok_data("aaaaaaaa"))
-        assert host.sent == [cards.ADMIN_ONLY_TEXT] * 2, repr(answer)
+        assert host.sent[1:] == [cards.ADMIN_ONLY_TEXT] * 2, repr(answer)
+        assert world.read == [] and world.placed() == [], "the desk was never asked"
     # An admin check that fails ends the command there: nothing is answered and
     # the desk is never asked.
     host = Host(RuntimeError("store is down"))

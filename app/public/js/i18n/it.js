@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Aggiornamento dell’operazione dal motore."],
   ["dd.t_need_coin", "Scrivi prima una moneta."],
   ["dd.t_need_symbol", "Scrivi prima uno strumento."],
+  ["dd.t_ticket_unreadable", "Impossibile aprire quel ticket. Apri la pagina Trade e inserisci lì il mercato."],
   ["dd.t_wallet_linked_phone", "Wallet collegato dal tuo telefono."],
   ["dd.t_wallet_link_cancelled", "Il collegamento del wallet è stato annullato."],
   ["dd.t_wl_capped", "La lista è limitata a 20 strumenti."],

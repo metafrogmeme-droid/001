@@ -54,6 +54,9 @@ test('the deep-scan card prints the score, a legend, and a dash for an unread on
   const ctx = vm.createContext({
     self: { RCConfidenceScore: CS }, esc, fmt: (v) => String(v), fmtPrice: (v) => String(v),
     _dsSigCol: () => 'var(--x)', _dsArrow: () => '', dsBase: (s) => String(s).replace(/\/?USDT.*/, ''),
+    // A visitor's card: no paper-trade door (open_paper_trade_buttons.test.js
+    // drives the signed-in card with the real one).
+    paperDoorButton: () => '',
   });
   vm.runInContext(`${block}\nthis.deepScanCard = deepScanCard;`, ctx);
   const html = ctx.deepScanCard({ symbol: 'ETH/USDT', price: 1582.5, chg: -0.04, rsi: 51,

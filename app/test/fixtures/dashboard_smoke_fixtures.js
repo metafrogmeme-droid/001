@@ -189,6 +189,15 @@ module.exports = [
       ['/api/v21-90m/stats', { state: made.board.state, as_of_ms: made.board.as_of_ms, record }],
     ];
   })(),
+  // The caller's own paper book as the bot's gateway answers GET
+  // /paper/book (bot/core/practice_reset.py::PaperBookRisk.book_payload),
+  // relayed by routes/webtrade.js: the reported case, a FLAT book under an
+  // old high, locked by its drawdown gate. The Trade view's card throws on a
+  // body with no read book, so the generic stub landed it in its error state.
+  ['/api/trade/paper-book', { paper_book: { readable: true, open_positions: 0, resting_limits: 0,
+    balance_usd: 9342.59, peak_equity_usd: 10777.4, drawdown_pct: 13.31, limit_pct: 10,
+    breaker_active: true, breaker_cause: 'drawdown', error: '',
+    flat: true, drawdown_locked: true, can_rebaseline: true } }],
   ['/api/reputation', { score: null, grade: null, unrated: true,
     subscores: { performance: null, risk_discipline: null, cost_efficiency: null, consistency: null },
     metrics: { trades: 0, win_rate: null, profit_factor: null, expectancy_r: null, max_drawdown_pct: null, fee_drag_pct: null },

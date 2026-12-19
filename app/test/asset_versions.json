@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 274,
-    "sha": "77ac9e800396888e"
+    "v": 276,
+    "sha": "d295079eacaa65bd"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -236,8 +236,8 @@
     "sha": "173436196745d52c"
   },
   "js/i18n-core.js": {
-    "v": 224,
-    "sha": "cec61fc6fc8232ca"
+    "v": 225,
+    "sha": "462aa241563035d9"
   },
   "js/icons.js": {
     "v": 7,
@@ -294,6 +294,10 @@
   "js/panic.js": {
     "v": 2,
     "sha": "47fdece4720a8b2c"
+  },
+  "js/paper-ticket-model.js": {
+    "v": 1,
+    "sha": "27ab67d68df6f6ed"
   },
   "js/pattern-cards.js": {
     "v": 4,
@@ -508,12 +512,12 @@
     "sha": "3e1511caf11b13ff"
   },
   "js/v21-90m-view.js": {
-    "v": 1,
-    "sha": "d27099702a5a1499"
+    "v": 2,
+    "sha": "56045560ce348a7d"
   },
   "js/v21-board-model.js": {
-    "v": 5,
-    "sha": "9aef6e724be15b91"
+    "v": 6,
+    "sha": "aa3e38d87329ec8c"
   },
   "js/v21-receipts-model.js": {
     "v": 2,

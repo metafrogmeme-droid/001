@@ -495,6 +495,7 @@ python -m bot.main --mode scan
 |---|---|
 | `/trade` | 下單 — /trade buy SOL 71.42 sl 70.05 tp 76.42 |
 | `/paper` | 用虛擬資金無風險練習 |
+| `/paper_reset` | 解除模擬回撤鎖定 — 把你自己（無持倉）模擬帳本的高點重設為目前餘額；不影響任何實盤 |
 | `/mystrategy` | 選擇你的機器人採用哪個策略預設 |
 | `/venues` | 選擇你已連接的哪些交易所實際下單 |
 | `/arbpair` | 在你已連結的交易所試算 delta 中性資金費率配對 — /arbpair BTC [usd]；只提案，絕不下單 |
@@ -503,6 +504,8 @@ python -m bot.main --mode scan
 | `/livepositions` | 交易所實盤持倉與掛單 |
 | `/orders` | 你的掛單 |
 | `/latest_signal` | 待處理訊號與操作按鈕 |
+| `/v21open` | 以模擬方式開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 經機器人自己的確認與檢查，成交在你自己的模擬帳本（LIVE 卡僅限管理員，且需 /golive 啟用）；預設關閉 |
+| `/v21trade` | v2.1 交易 — /v21trade BTC 產生與 /v21open 相同的模擬確認卡，成交在你自己的模擬帳本（Bitget 交易台及其 kill、resume、close 僅限管理員）；預設關閉 |
 | `/emergency_stop` | 緊急停止（會先確認） |
 | `/pause` | 暫停交易（啟動熔斷） |
 | `/resume` | 恢復交易 |
@@ -669,8 +672,6 @@ python -m bot.main --mode scan
 | `/drawdownlimit` | 覆寫回撤上限 |
 | `/leverage` | 標準槓桿 |
 | `/venue` | 顯示或切換交易場所 |
-| `/v21trade` | 管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉 |
-| `/v21open` | 開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 走機器人自己的確認與檢查（/golive 啟用時為 LIVE，/golive OFF 後為 PAPER）；預設關閉 |
 
 ### 👥 使用者與權限（操作員） — *僅限操作員*
 

@@ -553,6 +553,38 @@
     return null;
   }
 
+  // ── the "Open paper trade" door: start
+  // One button for every surface that shows a market a member may want to
+  // paper trade: the v2.1 board, the 90m board, the pattern and Deep Scan
+  // cards, the symbol lookup, and a signal whose window has closed. The model
+  // (js/paper-ticket-model.js) decides what the button carries and says.
+  // Signed out it draws nothing; a model that did not load draws nothing, so
+  // no surface names a door that is not there. The mode is this account's
+  // own, as last read: only a mode READ as LIVE turns the paper button into
+  // the ordinary ticket's, and an unread mode is not LIVE.
+  function paperDoorButton(input, cls) {
+    const M = self.PaperTicketModel;
+    if (!M) return '';
+    return M.buttonHtml(input, { loggedIn: !!LOGGED_IN, mode: readMode(cache.portfolio), esc, cls });
+  }
+  // The click: read the button's payload back, strictly, and open the Trade
+  // view, which applies it on mount. A payload nobody can read opens nothing.
+  function openPaperTicket(btn) {
+    const M = self.PaperTicketModel;
+    const p = M ? M.prefillOf(btn.getAttribute(M.ATTR)) : null;
+    if (!p) { toast(T('dd.t_ticket_unreadable', 'That ticket could not be opened. Open the Trade page and enter the market there.')); return; }
+    tradePrefill = p;
+    closeSymModal();
+    if (location.hash.slice(1) === 'trade') showView('trade'); else location.hash = '#trade';
+  }
+  // The mode is read off /api/portfolio, which the Signals and Deep Scan
+  // views do not otherwise ask for. Warmed in the background: the panels
+  // redraw on their own timers and read it then.
+  function warmPaperDoorMode() {
+    if (LOGGED_IN && !cache.portfolio) getPortfolio().catch(() => null);
+  }
+  // ── the "Open paper trade" door: end
+
   function updateModeChip(pf) {
     const el = document.getElementById('modeChip');
     if (!el || !pf) return;
@@ -1144,7 +1176,13 @@
   // after the panel stopped listening; and more than a starting website may
   // hold a call, or a held call could never be answered.
   function mountV21Board(el) {
-    const boardLoader = self.V21BoardModel ? self.V21BoardModel.panelLoader() : null;
+    // Signed in, the board's rows carry the door to a paper trade of that
+    // market and side; the levels are drafted on the ticket from the live
+    // price. A visitor's board is the model's own, with no column for it.
+    const doors = LOGGED_IN
+      ? { paperButton: (m) => paperDoorButton({ symbol: m.symbol, side: m.side, src: 'v21' }) }
+      : undefined;
+    const boardLoader = self.V21BoardModel ? self.V21BoardModel.panelLoader(doors) : null;
     function drawV21Board() {
       renderPanel(el, async () => {
         // A missing model is a script that did not load, not a board with no rows.
@@ -1181,7 +1219,9 @@
       // The record has its own door; a failed read of it is said on the board, never a blank record.
       const stats = await fetchJSON('/api/v21-90m/stats', { timeoutMs: 7000 })
         .catch(() => ({ ok: false, status: 0, data: null }));
-      return View.boardHtml(data, stats);
+      return View.boardHtml(data, stats, LOGGED_IN ? {
+        paperButton: (m) => paperDoorButton({ symbol: m.symbol, side: m.side, src: 'v21-90m' }, 'rc90-view'),
+      } : undefined);
     }
     function drawBoard() { renderPanel(el, loadBoard); }
     el.addEventListener('click', (ev) => {
@@ -3263,6 +3303,7 @@
 
   /* ═══════════════ SIGNALS ═══════════════ */
   async function renderSignals() {
+    warmPaperDoorMode();
     container.innerHTML = viewHead('Signals', 'Every setup the engine generates — taken or not');
     container.insertAdjacentHTML('beforeend', `
       <div class="stack">
@@ -3365,6 +3406,19 @@
             const arenaBtn = live && s.signal_key
               ? `<button class="btn btn--ghost btn--sm" data-live-until="${esc(until)}" data-parena="${esc(s.signal_key)}" title="${esc(T('dd.arena_t', 'Open this call in your paper Arena account — filled at the live mark, never the signal price'))}">${esc(T('dd.b_arena', '🏟 Paper'))}</button>`
               : '';
+            // THE WINDOW IS FIVE MINUTES, and both buttons above leave with
+            // it, so a member who opened the page six minutes after a call
+            // found no way to paper trade a signal that was still open. Past
+            // the window the call's own levels are no longer the bot's to
+            // confirm, so this door carries the market and the side only: the
+            // ticket drafts its levels from the live price, and the trade is
+            // the member's own (`ownable`: pending, no outcome, not locked,
+            // window closed or never stated). It carries no `data-live-until`
+            // because it does not expire with the window; an ended call
+            // offers nothing.
+            const ownBtn = (SS && SS.ownable(s))
+              ? paperDoorButton({ symbol: s.symbol, side: s.direction, src: 'stream' })
+              : '';
             // Opens the thesis page. The cell itself still opens the symbol
             // chart: the click handler ignores anchors, and the <b> stays the
             // chart control. The verify link below needs no stopPropagation
@@ -3386,7 +3440,7 @@
               <td data-label="R:R" class="r num">${rrCell(s.rr, s, 1)}</td>
               <td data-label="Status">${status}</td>
               <td data-label="Age" class="r muted small">${fmtAgo(s.created_at)}</td>
-              <td data-label="" class="r">${liveLeft(s)}${tradeBtn}${arenaBtn}</td>
+              <td data-label="" class="r">${liveLeft(s)}${tradeBtn}${arenaBtn}${ownBtn}</td>
             </tr>`;
           }).join('')}</tbody></table></div>${r.data?.teaser?.locked > 0 ? teaserCta(r.data.teaser.locked) : ''}`;
       }, { empty: { icon: 'icon-radar', text: 'No signals yet. They stream in as the engine scans the market.' } })
@@ -3548,6 +3602,11 @@
          <div class="muted small" style="display:flex;justify-content:space-between;margin-top:4px;pointer-events:none">
            <span>4h · swing range</span><span style="color:${bias === 'bull' ? 'var(--up)' : bias === 'bear' ? 'var(--down)' : 'var(--text-3)'}">${top ? esc(top.name || '') : 'last price'}</span></div>`
       : '';
+    // The door to a paper trade of this market, leaning the way the card's
+    // top pattern leans (neither way for a neutral one). A <button>: the
+    // card's own click-to-open ignores buttons, so the two do not collide.
+    const door = paperDoorButton({ symbol: String(h.symbol || ''), price: h.price, src: 'deepscan',
+      side: bias === 'bull' ? 'LONG' : bias === 'bear' ? 'SHORT' : null });
     return `<div class="ds-card" data-sym="${esc(String(h.symbol || ''))}" role="button" tabindex="0" title="Open ${sym} detail" style="border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3) var(--s4);margin-bottom:var(--s3);cursor:pointer">
       <div class="row" style="justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap">
         <span style="display:flex;gap:8px;align-items:center">${_dsArrow(chg)} <b>${sym}</b> ${priceHtml} ${chgHtml}</span>
@@ -3555,6 +3614,7 @@
       </div>
       ${pats ? `<div class="mt-2">${pats}${patsLegend}</div>` : '<p class="muted small mt-1">No chart patterns.</p>'}
       ${chips ? `<div class="mt-2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted">🕯</span> ${chips}</div>` : ''}
+      ${door ? `<div class="mt-2" style="display:flex;justify-content:flex-end">${door}</div>` : ''}
       ${mini}
     </div>`;
   }
@@ -4156,6 +4216,7 @@
   }
 
   async function renderDeepScan() {
+    warmPaperDoorMode();
     container.innerHTML = viewHead('Deep Scan', 'The engine\'s per-symbol pattern read — chart & candlestick');
     container.insertAdjacentHTML('beforeend', `
       <div class="stack">
@@ -4206,8 +4267,11 @@
         candle_patterns: d.candlestick_patterns || d.candle_patterns || {},
       };
       const empty = !hit.chart_patterns.length && !Object.keys(hit.candle_patterns).length;
+      // A lookup with no pattern still names a market the visitor chose, so
+      // the door stays: the ticket opens on that market with no side picked.
+      const lookDoor = empty ? paperDoorButton({ symbol: hit.symbol, price: hit.price, src: 'lookup' }) : '';
       if (out) out.innerHTML = empty
-        ? `<p class="muted small">No patterns detected on ${esc(sym)} (${esc(tf)}) right now.</p>`
+        ? `<p class="muted small">No patterns detected on ${esc(sym)} (${esc(tf)}) right now.</p>${lookDoor ? `<div class="mt-2">${lookDoor}</div>` : ''}`
         : deepScanCard(hit);
       if (!empty) mountDeepScanMinis();
     }
@@ -4275,6 +4339,9 @@
           <section class="panel panel--primary" id="p-ticket">
             <h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg><span data-i18n="dp.ticket">Order ticket</span></h2>
             <form id="ticketForm" class="stack" novalidate>
+              <p id="tPaperNote" class="small" role="note" hidden><span class="chip chip--paper">PAPER ONLY</span>
+                <span id="tPaperNoteText"></span>
+                <button class="btn btn--ghost btn--sm" type="button" id="tPaperOff">Use the ordinary ticket</button></p>
               <div class="form-row">
                 <div class="field"><label for="tDir">Direction</label>
                   <select class="input" id="tDir"><option value="LONG">▲ Long</option><option value="SHORT">▼ Short</option></select></div>
@@ -4315,6 +4382,11 @@
             </div>
           </section>
         </div>
+        <section class="panel" id="p-paperbook">
+          <h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><span>Your paper book</span>
+            <span class="badge" style="margin-left:auto" title="Your own paper book and its drawdown gate. Nothing here reads or changes a live account.">paper only</span></h2>
+          <div id="c-paperbook"><div class="skel"></div></div>
+        </section>
         <section class="panel" id="p-tinsight">
           <h2 class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg><span data-i18n="dp.tinsight">Decision picture</span>
             <span class="badge" style="margin-left:auto" title="The engine's live directional read for this symbol — the same confluence and voters behind the market view. Read-only context, not an instruction.">the why</span></h2>
@@ -4584,6 +4656,45 @@
       out.innerHTML = copilotReviewHtml(d);
     });
 
+    // ── the paper-only ticket ─────────────────────────────────────────
+    // Set by a prefill that came from an "Open paper trade" button, and
+    // dropped by the member (the note's own button), by the bot refusing it,
+    // or by the view being drawn again. While it is set the proposal carries
+    // `paper_only: true`, and the note above the form says so.
+    let ticketPaperOnly = false;
+    function setPaperOnly(on) {
+      ticketPaperOnly = on === true;
+      const note = $('tPaperNote');
+      if (!note) return;
+      note.hidden = !ticketPaperOnly;
+      const M = self.PaperTicketModel;
+      const text = document.getElementById('tPaperNoteText');
+      if (text) text.textContent = M ? M.TICKET_NOTE : '';
+    }
+    if ($('tPaperOff')) $('tPaperOff').addEventListener('click', () => setPaperOnly(false));
+    // A prefill from the paper door. Levels from a call ride on the button;
+    // otherwise they are drafted from the live price, and when no live price
+    // can be read, from the price the card printed, said as that.
+    function applyPaperDoor(p) {
+      const M = self.PaperTicketModel;
+      setPaperOnly(p.paper === true);
+      try { drawTicketInsight(); } catch (e) { /* insight is best-effort */ }
+      const say = (how) => {
+        const m = $('tMsg');
+        if (m && M) m.innerHTML = `<span class="${how === 'none' ? 'muted' : 'pos'}">${esc(M.prefillMessage(p, how))}</span>`;
+      };
+      if (!p.draft) { say('levels'); return; }
+      prefillFromLive(false).then((px) => {
+        if (px) { say('live'); return; }
+        const d = p.px ? draftLevels(p.px, NaN, NaN, $('tDir').value) : null;
+        if (!d) { say('none'); return; }
+        const setIf = (id, v) => { const el = $(id); if (el && !el.value) el.value = v; };
+        setIf('tEntry', d.entry); setIf('tSl', d.sl); setIf('tTp', d.tp);
+        try { $('tEntry').dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* preview is best-effort */ }
+        say('reference');
+      });
+    }
+
     document.getElementById('ticketForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = $('tMsg');
@@ -4598,8 +4709,19 @@
       const marginRaw = $('tMargin').value.trim();
       if (marginRaw !== '') body.margin = Number(marginRaw);
       if (!body.symbol || !body.entry || !body.sl || !body.tp) { msg.innerHTML = '<span class="neg">Symbol, entry, stop, and target are required.</span>'; return; }
+      // A ticket opened from an "Open paper trade" button is PAPER ONLY: the
+      // bot stages and confirms it only as a paper fill.
+      if (ticketPaperOnly) body.paper_only = true;
       msg.textContent = 'Checking…';
       const r = await fetchJSON('/api/trade/propose', { method: 'POST', body, timeoutMs: 15000 }).catch(() => ({ ok: false, data: null }));
+      if (!r.ok && r.data?.error === 'paper_only_not_paper') {
+        // The bot would place this account's confirm live, so it refused the
+        // paper ticket and staged nothing. The form becomes the ordinary
+        // ticket, whose confirm card names its own mode.
+        setPaperOnly(false);
+        msg.innerHTML = `<span class="neg">${esc(r.data.detail || 'This account cannot open a paper-only ticket right now. Nothing was staged or placed.')}</span> <span class="muted">This is now the ordinary ticket: press Review trade again to see its mode.</span>`;
+        return;
+      }
       if (!r.ok) { msg.innerHTML = `<span class="neg">${esc(r.data?.detail || r.data?.error || 'Proposal rejected.')}</span>`; return; }
       msg.textContent = '';
       openTradeModal(r.data.pending_trade, () => drawPositions());
@@ -4630,8 +4752,42 @@
         const tk = document.getElementById('p-ticket');
         if (tk) tk.scrollIntoView({ behavior: 'smooth', block: 'start' });
         $('tMsg').innerHTML = '<span class="pos">Prefilled from the signal — review, then place your paper trade.</span>';
+        // The paper door's prefill says whether it is paper-only and whether
+        // its levels still have to be drafted; a Trade button's says neither.
+        if (typeof p.paper === 'boolean') applyPaperDoor(p);
       } catch (_) { /* prefill is best-effort; the form still works empty */ }
     }
+
+    // ── the paper book: its drawdown gate, and the way out of a lock ──
+    // The caller's own paper book (GET /api/trade/paper-book). One source, so
+    // the read is guarded: a book the bot could not read paints the error
+    // state, never a flat or an unlocked book. The button re-baselines a
+    // FLAT book (POST /api/trade/paper-reset); the answer is read strictly
+    // (PaperTicketModel.resetNotice) and the card is drawn again either way.
+    function drawPaperBook(notice) {
+      return renderPanel(C('paperbook'), async () => {
+        const M = self.PaperTicketModel;
+        if (!M) throw new Error('paper-ticket-model.js did not load');
+        const r = await fetchJSON('/api/trade/paper-book', { timeoutMs: 7000 });
+        mustRead(r);
+        return M.bookHtml(r.data, esc, fmtMoney);
+      }).then(() => {
+        const m = document.getElementById('paperResetMsg');
+        if (m && notice) { m.textContent = notice[1]; m.className = 'small mt-2 ' + (notice[0] ? 'pos' : 'neg'); }
+      });
+    }
+    drawPaperBook();
+    C('paperbook').addEventListener('click', async (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-paper-reset]') : null;
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      const r = await fetchJSON('/api/trade/paper-reset', { method: 'POST', body: {}, timeoutMs: 15000 })
+        .catch(() => null);
+      const M = self.PaperTicketModel;
+      const notice = M ? M.resetNotice(r) : [false, 'The re-baseline could not be confirmed, so treat it as not done.'];
+      toast(notice[1]);
+      drawPaperBook(notice);
+    });
 
     async function drawPositions() {
       renderPanel(C('tpos'), async () => {
@@ -11426,6 +11582,10 @@
   // Drill-down: click (or Enter/Space) any [data-sym] card opens the symbol
   // detail modal. Delegated on body so it survives every view re-render.
   document.body.addEventListener('click', (e) => {
+    // First, because a pattern card inside the symbol modal carries the door
+    // too, and the next line returns on everything inside the modal.
+    const ppaper = e.target.closest('[data-ppaper]');
+    if (ppaper) { openPaperTicket(ppaper); return; }
     if (e.target.closest('#symModal .modal-card')) return;      // inside the modal
     if (e.target.closest('#symModal')) { closeSymModal(); return; } // backdrop
     // UX-4: one-tap paper-trade — stash the signal geometry and jump to the

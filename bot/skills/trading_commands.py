@@ -42,6 +42,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from bot.config import CONFIG
+from bot.core import practice_reset
 from bot.core.live_executor import display_symbol as pair_symbol
 from bot.core.live_executor import take_profit_note
 from bot.core.open_orders import (
@@ -1329,6 +1330,29 @@ class TradingCommands:
             "To close a futures position, open it on <code>/positions</code> "
             "and tap <b>Close</b>.")
 
+    @guard("trade")
+    async def _cmd_paper_reset(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """/paper_reset — re-baseline YOUR OWN practice book when it is flat.
+
+        The way out of a paper drawdown lock (`bot/core/practice_reset.py`):
+        a practice book that fell past the drawdown cap and then went flat
+        refused every further practice confirm, and nothing its owner could
+        do moved the high-water mark the gate measures from. This moves that
+        mark to the current paper balance and closes a practice breaker that
+        is open for drawdown.
+
+        Guarded by `trade`, the permission a practice confirm needs, so
+        whoever may open a paper trade may clear their own paper lock; it is
+        not `/reset`, which stops and starts engines and stays the
+        operator's. The book and the breaker are looked up by the caller's
+        own id and by nothing they typed: arguments are ignored, so no
+        spelling of this command reaches another person's book, a live
+        engine or the shared one.
+        """
+        tg_id = self._get_tg_id(update)
+        result = practice_reset.rebaseline(self.engine, tg_id)
+        await self._send(update, practice_reset.card_text(result))
+
     @guard("portfolio")
     async def _cmd_paper(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """/paper [on|off] — toggle risk-free PAPER practice mode for YOUR trades.
@@ -1601,6 +1625,12 @@ class TradingCommands:
         risk, scope = self._control_scope(update)
         if risk is None:
             await self._refuse_shared_control(update, "reset")
+            # The one reset a member does have: their own flat practice
+            # book's drawdown lock. Named only when that is the state the
+            # book is in, so the line is never a guess.
+            way_out = practice_reset.lock_hint(self.engine, self._get_tg_id(update))
+            if way_out:
+                await self._send(update, way_out.strip())
             return
         was_active = risk.circuit_breaker_active
         streak_before = risk.consecutive_losses

@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "تحديث صفقة من المحرّك."],
   ["dd.t_need_coin", "اكتب عملة أولًا."],
   ["dd.t_need_symbol", "اكتب رمزًا أولًا."],
+  ["dd.t_ticket_unreadable", "تعذّر فتح هذه التذكرة. افتح صفحة Trade وأدخل السوق هناك."],
   ["dd.t_wallet_linked_phone", "تم ربط المحفظة من هاتفك."],
   ["dd.t_wallet_link_cancelled", "أُلغي ربط المحفظة."],
   ["dd.t_wl_capped", "قائمة المتابعة محدودة بـ 20 رمزًا."],
