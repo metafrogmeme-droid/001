@@ -284,6 +284,178 @@ test('an account read as LIVE gets the ordinary ticket: the button does not say 
     } finally { await browser.close(); server.close(); }
   });
 
+// ── a hit the sweep PRICED: its own levels, all the way to the proposal ─────
+//
+// Every drive above uses a hit nobody ranked, whose ticket drafts its levels
+// from the live price. A hit the sweep priced (side by consensus, a limit
+// entry 0.15 ATR back, a capped stop, a target) puts those levels on the
+// button, and the renderer tests read them there. What only the page can
+// answer is whether they ARRIVE: that the Trade view keeps them rather than
+// drafting over them, that the order type is the scan's limit, and that the
+// proposal the bot receives is those numbers and the paper-only mark.
+
+/** A priced SHORT, and a priced LONG under a card whose top pattern is bearish. */
+const PRICED = (() => {
+  const base = fixtureFor('/api/bot/sync/scan');
+  const hit = (over) => Object.assign({
+    price: 1582.5, chg: -0.4, rsi: 44.1, vol_spike: true, score: 0.8824, tf: '4h',
+    chart_patterns: [{ name: 'Double Top', signal: 'bearish', confidence: 0.74 }],
+    candle_patterns: { shooting_star: 'bearish' },
+    raw_score: 4, score_norm: 0.8824, vol_ratio: 1.63,
+    entry_offset_atr: 0.15, sl_pct: 1.633, sl_basis: 'cap_pct', tp_basis: 'r_multiple',
+  }, over);
+  return {
+    scan: Object.assign({}, base.scan, {
+      deepscan: {
+        generated_at: new Date(Date.now() - 600e3).toISOString(), tf: '4h', count: 2,
+        hits: [
+          hit({ symbol: 'ETH/USDT', direction: 'SHORT', consensus: -0.71,
+            entry: '1586.1', stop_loss: '1612.0', tp1: '1540.2', tp2: '1520.0', rr: '1.77' }),
+          hit({ symbol: 'SOL/USDT', price: 150, direction: 'LONG', consensus: 0.4,
+            entry: '149.2', stop_loss: '146.5', tp1: '154.6', tp2: '157.0', rr: '2.00', sl_basis: 'swing', sl_pct: 1.81 }),
+        ],
+      },
+    }),
+  };
+})();
+
+/** The ticket's order type beside the rest of it. */
+function pricedTicket() {
+  const v = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
+  const note = document.getElementById('tPaperNote');
+  return {
+    hash: location.hash, sym: v('tSym'), dir: v('tDir'), entry: v('tEntry'), sl: v('tSl'), tp: v('tTp'),
+    ot: v('tOrderType'), note: note ? !note.hidden : null,
+    msg: (document.getElementById('tMsg') || {}).textContent || '',
+  };
+}
+
+test('a priced Deep Scan hit sends the sweep\'s own levels, as a limit, on a paper-only proposal',
+  SKIP ? { skip: SKIP } : {}, async () => {
+    const { server, base } = await serve();
+    const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const { page, calls, errors } = await open(browser, base, 'deepscan', {
+        '/api/bot/sync/scan': PRICED,
+        '/api/trade/propose': () => ({ status: 400, body: { error: 'rejected', detail: 'Rejected by the fixture.' } }),
+      });
+      await page.waitForSelector('#c-dscards .ds-card [data-ppaper]', { timeout: 15000 });
+      const cards = await page.evaluate(() => [...document.querySelectorAll('#c-dscards .ds-card')].map((c) => ({
+        sym: c.getAttribute('data-sym'),
+        buttons: [...c.querySelectorAll('button')].map((b) => b.textContent.trim()),
+        ptrade: c.querySelectorAll('[data-ptrade]').length,
+        spec: JSON.parse(c.querySelector('[data-ppaper]').getAttribute('data-ppaper')),
+      })));
+      // One door a card, the paper one, carrying the sweep's side and levels.
+      // SOL's side is the consensus (LONG), not its top pattern's lean.
+      assert.deepEqual(cards, [
+        { sym: 'ETH/USDT', buttons: ['Open paper trade'], ptrade: 0,
+          spec: { sy: 'ETH', d: 'SHORT', e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit',
+            how: { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 }, src: 'deepscan', p: 1 } },
+        { sym: 'SOL/USDT', buttons: ['Open paper trade'], ptrade: 0,
+          spec: { sy: 'SOL', d: 'LONG', e: 149.2, sl: 146.5, tp: 154.6, ot: 'limit',
+            how: { entry_offset_atr: 0.15, sl_basis: 'swing', sl_pct: 1.81 }, src: 'deepscan', p: 1 } },
+      ]);
+
+      await page.click('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+      const want = { hash: '#trade', sym: 'ETH', dir: 'SHORT', entry: '1586.1', sl: '1612', tp: '1540.2', ot: 'limit', note: true };
+      const same = (s) => Object.keys(want).every((k) => s[k] === want[k]);
+      const t = await until(page, pricedTicket, (s) => same(s) && /scan's levels/.test(s.msg), 'the ticket holds the scan\'s levels');
+      assert.match(t.msg, /^ETH SHORT filled in from the scan's levels as a limit order \(.*0\.15.*1\.63%.*\)\. Review, then place your paper trade\. Nothing is placed yet\.$/);
+      // They are still the scan's a moment later: the live-price draft that
+      // fills an EMPTY ticket has had time to answer, and did not write here.
+      await page.waitForTimeout(1500);
+      const later = await page.evaluate(pricedTicket);
+      assert.ok(same(later), JSON.stringify(later));
+      assert.deepEqual(proposals(calls), [], 'opening the ticket proposed nothing');
+
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
+      assert.deepEqual(proposals(calls).map((c) => c.body), [
+        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true },
+      ]);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); server.close(); }
+  });
+
+test('an account read as LIVE takes a priced hit\'s levels to the ordinary ticket, and its proposal is not marked paper',
+  SKIP ? { skip: SKIP } : {}, async () => {
+    const { server, base } = await serve();
+    const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const live = Object.assign({}, fixtureFor('/api/portfolio'), { mode: 'LIVE' });
+      const { page, calls } = await open(browser, base, 'trade', {
+        '/api/portfolio': live, '/api/bot/sync/scan': PRICED,
+        '/api/trade/propose': () => ({ status: 400, body: { error: 'rejected', detail: 'Rejected by the fixture.' } }),
+      });
+      await page.waitForSelector('#p-tpos', { timeout: 15000 });
+      await page.waitForTimeout(600);
+      await page.evaluate(() => { location.hash = '#deepscan'; });
+      await page.waitForSelector('#c-dscards .ds-card [data-ppaper]', { timeout: 15000 });
+      const door = await page.evaluate(() => {
+        const b = document.querySelector('#c-dscards .ds-card[data-sym="SOL/USDT"] [data-ppaper]');
+        return { label: b.textContent.trim(), spec: JSON.parse(b.getAttribute('data-ppaper')) };
+      });
+      assert.equal(door.label, 'Open trade ticket');
+      assert.deepEqual(door.spec, { sy: 'SOL', d: 'LONG', e: 149.2, sl: 146.5, tp: 154.6, ot: 'limit',
+        how: { entry_offset_atr: 0.15, sl_basis: 'swing', sl_pct: 1.81 }, src: 'deepscan', p: 0 });
+      await page.click('#c-dscards .ds-card[data-sym="SOL/USDT"] [data-ppaper]');
+      const t = await until(page, pricedTicket, (s) => s.hash === '#trade' && s.sym === 'SOL' && s.entry === '149.2', 'the ticket holds the scan\'s levels');
+      assert.deepEqual([t.dir, t.sl, t.tp, t.ot, t.note], ['LONG', '146.5', '154.6', 'limit', false]);
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
+      assert.deepEqual(proposals(calls).map((c) => c.body), [
+        { direction: 'LONG', symbol: 'SOL', entry: 149.2, sl: 146.5, tp: 154.6, order_type: 'limit' },
+      ]);
+    } finally { await browser.close(); server.close(); }
+  });
+
+test('in another language the door is drawn in that language, and still opens a paper-only ticket on the scan\'s levels',
+  SKIP ? { skip: SKIP } : {}, async () => {
+    const { server, base } = await serve();
+    const browser = await pw.chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const i18n = require('../public/js/i18n.js');
+      const want = i18n.STRINGS['dd.pd_open_paper'].it;
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+      await ctx.addCookies([{ name: 'rc_auth', value: '1', url: base }]);
+      await ctx.addInitScript(() => { try { localStorage.setItem('rc_lang', 'it'); } catch (e) { /* no storage */ } });
+      const sent = [];
+      await ctx.route('**/api/**', (route) => {
+        const req = route.request();
+        const u = new URL(req.url());
+        if (u.pathname === '/api/trade/propose') {
+          sent.push(JSON.parse(req.postData() || 'null'));
+          return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'rejected', detail: 'Rejected by the fixture.' }) });
+        }
+        const body = u.pathname === '/api/bot/sync/scan' ? PRICED : fixtureFor(u.pathname);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      });
+      await ctx.route('**/api/stream*', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': ok\n\n' }));
+      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+      const page = await ctx.newPage();
+      await page.goto(`${base}/dashboard#deepscan`, { waitUntil: 'load' });
+      // The language file is fetched after the page; the cards are drawn
+      // again on their own timer, so the Italian button arrives, not maybe.
+      const door = await until(page, () => {
+        const b = document.querySelector('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+        return b ? { label: b.textContent.trim(), title: b.getAttribute('title'), spec: JSON.parse(b.getAttribute('data-ppaper')) } : null;
+      }, (d) => d.label === want, 'the door is drawn in Italian', undefined, 30000);
+      assert.notEqual(want, 'Open paper trade');
+      assert.equal(door.title, i18n.STRINGS['dd.pd_title_paper'].it);
+      // The words changed; the payload is the one the English page carries.
+      assert.deepEqual(door.spec, { sy: 'ETH', d: 'SHORT', e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit',
+        how: { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 }, src: 'deepscan', p: 1 });
+      await page.click('#c-dscards .ds-card[data-sym="ETH/USDT"] [data-ppaper]');
+      await until(page, pricedTicket, (s) => s.hash === '#trade' && s.sym === 'ETH' && s.entry === '1586.1' && s.note === true, 'the paper-only ticket opens');
+      await page.click('#ticketForm button[type="submit"]');
+      await until(page, ticket, (s) => /Rejected by the fixture/.test(s.msg), 'the proposal was sent');
+      assert.deepEqual(sent, [
+        { direction: 'SHORT', symbol: 'ETH', entry: 1586.1, sl: 1612, tp: 1540.2, order_type: 'limit', paper_only: true },
+      ]);
+    } finally { await browser.close(); server.close(); }
+  });
+
 /** The paper book card on the Trade view. */
 function bookCard() {
   const el = document.getElementById('c-paperbook');

@@ -33507,3 +33507,67 @@ and its read-back, the ticket's sentence and the view module's door option.
 (`app/test/scan_cards_draw_levels_and_gates.test.js`,
 `app/test/scan_levels_view.test.js`,
 `app/test/open_paper_trade_buttons.test.js`).
+
+## THE PAPER DOOR SPOKE ENGLISH IN FOURTEEN LANGUAGES, AND NO BROWSER HAD CARRIED A PRICED HIT'S LEVELS TO THE PROPOSAL
+
+After the two Deep Scan slices merged, the owner asked whether the card's
+button was wired to the paper-order door and whether anything was still
+missing. Checked on main at `94f77717`, 19 December 2026.
+
+**IT IS WIRED.** A priced hit's one button is the paper door. It carries
+the sweep's side, limit entry, stop and target; the Trade view applies them
+and the order type; the proposal goes to `POST /api/trade/propose` with
+`paper_only: true`, and the bot refuses to stage or confirm it for a caller
+whose confirm would be live. Nothing in that chain was missing.
+
+**WHAT NOBODY HAD DRIVEN.** The browser suite
+(`app/test/open_paper_trade.smoke.test.js`) drove the door only on hits
+nobody ranked, whose ticket drafts its levels from the live price. The
+priced path was asserted on the renderer and the model, and by reading the
+Trade view's source. Whether the scan's numbers ARRIVE (that the live-price
+draft, which fills an empty ticket, does not write over them, and that the
+proposal the bot receives is those numbers as a limit) is a question only
+the page answers. It is driven now, both arms: a paper account's proposal
+is `{SHORT, ETH, 1586.1, 1612, 1540.2, limit, paper_only: true}`, and an
+account read as LIVE sends the same levels with no paper mark. Both passed
+against the code as it stood; the tests are the addition.
+
+**WHAT WAS MISSING.** The first slice drew its "Open Trade" button through
+the page's translator, in all fourteen languages. The door that replaced it
+wrote its label and tooltip in English only, so the row
+`dd.sl_open_trade` was reachable only where the paper model failed to load,
+and a reader in any other language got an English button beside a
+translated sentence about it, on all six surfaces that carry the door.
+`PaperTicketModel.WORDS` now names the four words with their keys
+(`dd.pd_open_paper`, `dd.pd_open_ticket`, `dd.pd_title_paper`,
+`dd.pd_title_ticket`), `buttonHtml` takes the page's translator as `opts.T`,
+and `paperDoorButton`, the one call site, hands it in.
+
+**A TRANSLATED PROMISE CAN BREAK IN WAYS AN ENGLISH TEST CANNOT SEE.** The
+word on the button is the promise that the ticket can only fill a paper
+book. Which pair of rows is asked for is decided by the mode, never by the
+language, and a test drives both modes with a translator that answers a
+different token for every key, so the paper row on a LIVE account's button
+is a failure. A translator that answers nothing, a non-string, or throws
+leaves the English: a row nobody wrote is not an empty button. The payload
+is the same bytes in every language. In every language the two labels
+differ, the ordinary ticket's tooltip names LIVE and the paper one does
+not.
+
+**WHAT IS STILL ENGLISH.** The ticket's own sentences on the Trade view
+(`TICKET_NOTE`, `prefillMessage`) and the paper book card, like most of
+that view. Only the button a reader meets on a card was brought back to
+what the first slice shipped.
+
+**WHAT IS STILL NOT DONE, AND WHY.** A paper limit opened from the website
+ticket still rests on the typed ticket's 24h horizon, not the bar-tied
+clock the 19 December replay measured and a scan card's own confirm gets.
+Closing that needs the scan's identity carried through the propose route
+and the gateway that live tickets share, which the scanner work was told
+not to touch. It is the owner's call, not a follow-up to slip in.
+
+Mutation, 19 December 2026: 15 mutants across the page's call site, the
+row chosen for each mode, the fallback, the escaping and the rows
+themselves. 15 killed, none survived, none refused
+(`app/test/paper_door_words.test.js`,
+`app/test/open_paper_trade.smoke.test.js`).

@@ -17,7 +17,8 @@
  *
  *   - `buttonHtml` draws the button for a market (and a side, and levels, when
  *     the surface has them). Signed out, or with no market it can name, it
- *     draws nothing.
+ *     draws nothing. Its label and tooltip are said in the reader's language
+ *     (`WORDS`, through the page's translator); what it carries is not.
  *   - THE WORD ON THE BUTTON IS KEPT. A button that says "paper" opens a
  *     PAPER-ONLY ticket (`p: 1`): the page sends `paper_only: true` with the
  *     proposal and the bot refuses to stage or confirm it for anyone whose
@@ -53,6 +54,27 @@
     + 'Nothing is placed until you review and confirm.';
   const TITLE_TICKET = 'Opens the trade ticket with this market filled in. Your account is in LIVE '
     + 'mode: the confirm card says which mode it places in. Nothing is placed until you confirm.';
+  // The button's four words, each with its i18n key. The page hands its
+  // translator to `buttonHtml`; the English here is what it falls back to.
+  const WORDS = {
+    paper: { key: 'dd.pd_open_paper', en: LABEL_PAPER },
+    ticket: { key: 'dd.pd_open_ticket', en: LABEL_TICKET },
+    titlePaper: { key: 'dd.pd_title_paper', en: TITLE_PAPER },
+    titleTicket: { key: 'dd.pd_title_ticket', en: TITLE_TICKET },
+  };
+
+  /**
+   * One of the button's words in the reader's language. The English when
+   * there is no translator, when it throws, and when it answers anything but
+   * a string with something in it: a row nobody wrote is not an empty button.
+   */
+  function word(T, w) {
+    if (typeof T !== 'function') return w.en;
+    let said = null;
+    try { said = T(w.key, w.en); } catch (_) { return w.en; }
+    return typeof said === 'string' && said.trim() !== '' ? said : w.en;
+  }
+
   // The website's own symbol rule (routes/webtrade.js SYMBOL_RE).
   const SYMBOL_RE = /^[A-Z0-9]{1,15}$/;
   const SOURCES = ['v21', 'v21-90m', 'pattern', 'stream', 'deepscan', 'lookup'];
@@ -173,8 +195,11 @@
   function paperFor(mode) { return mode !== 'LIVE'; }
 
   /**
-   * The button. `opts`: { loggedIn, mode, esc, cls? }.
+   * The button. `opts`: { loggedIn, mode, esc, cls?, T? }.
    * '' for a visitor who is not signed in, and for a market with no name.
+   * `T` is the page's translator, `(key, english) => words`. It changes the
+   * label and the tooltip and nothing the button carries; which pair of rows
+   * it is asked for is decided by the mode, never by the language.
    */
   function buttonHtml(input, opts) {
     if (!isObject(opts) || opts.loggedIn !== true) return '';
@@ -185,8 +210,8 @@
     spec.p = paper ? 1 : 0;
     const cls = typeof opts.cls === 'string' && /^[a-z0-9 _-]*$/i.test(opts.cls) ? opts.cls : 'btn btn--sm';
     return '<button type="button" class="' + cls + '" ' + ATTR + '="' + opts.esc(JSON.stringify(spec)) + '"'
-      + ' title="' + opts.esc(paper ? TITLE_PAPER : TITLE_TICKET) + '">'
-      + opts.esc(paper ? LABEL_PAPER : LABEL_TICKET) + '</button>';
+      + ' title="' + opts.esc(word(opts.T, paper ? WORDS.titlePaper : WORDS.titleTicket)) + '">'
+      + opts.esc(word(opts.T, paper ? WORDS.paper : WORDS.ticket)) + '</button>';
   }
 
   /**
@@ -443,6 +468,7 @@
 
   return {
     ATTR: ATTR, LABEL_PAPER: LABEL_PAPER, LABEL_TICKET: LABEL_TICKET, TICKET_NOTE: TICKET_NOTE,
+    WORDS: WORDS,
     SOURCES: SOURCES,
     baseOf: baseOf, directionOf: directionOf, biasDirection: biasDirection,
     levelsOf: levelsOf, specOf: specOf, paperFor: paperFor,
