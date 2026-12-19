@@ -3613,19 +3613,35 @@
          <div class="muted small" style="display:flex;justify-content:space-between;margin-top:4px;pointer-events:none">
            <span>4h · swing range</span><span style="color:${bias === 'bull' ? 'var(--up)' : bias === 'bear' ? 'var(--down)' : 'var(--text-3)'}">${top ? esc(top.name || '') : 'last price'}</span></div>`
       : '';
-    // The door to a paper trade of this market, leaning the way the card's
-    // top pattern leans (neither way for a neutral one). A <button>: the
-    // card's own click-to-open ignores buttons, so the two do not collide.
-    const door = paperDoorButton({ symbol: String(h.symbol || ''), price: h.price, src: 'deepscan',
-      side: bias === 'bull' ? 'LONG' : bias === 'bear' ? 'SHORT' : null });
     // The ranked sweep's reading (scan-levels-view.js): the side the patterns
     // agree on, how far, the timeframe(s), then the levels and a button that
     // fills the trade ticket, or why there are no levels. Nothing for a hit
-    // nobody ranked (an older bot, the live lookup below). The button sits
-    // inside a card that is itself a button; the body click handler reads
-    // `[data-ptrade]` first, so it opens the ticket and not the detail.
+    // nobody ranked (an older bot, the live lookup below).
+    //
+    // ONE DOOR PER CARD, and it is the paper door. Where the sweep priced the
+    // hit, the reading's button IS the "Open paper trade" door, carrying the
+    // sweep's own side, limit entry, stop and target, the order type, and how
+    // the entry and stop were placed: a member's ticket then opens paper-only
+    // on the scan's levels. An account read as LIVE gets the ordinary ticket
+    // with the same levels (the model decides). If the paper model did not
+    // load, the reading draws the `data-ptrade` button it always drew.
+    // Buttons, both: the card's own click-to-open ignores buttons, and the
+    // body click handler reads `[data-ppaper]` and `[data-ptrade]` first.
     const SLV = self.RCScanLevels;
-    const read = SLV ? SLV.deepScanReadHtml(h, { T, fmtPrice, base: dsBase }) : '';
+    const symbol = String(h.symbol || '');
+    const ranked = !!SLV && SLV.ranked(h);
+    const priced = ranked ? SLV.offer(h, dsBase) : null;
+    const levelDoor = (pt) => paperDoorButton({ symbol, side: pt.d, entry: pt.e, stop: pt.sl, target: pt.tp,
+      orderType: pt.ot, placement: h, src: 'deepscan' }, 'btn btn--sm btn--primary');
+    const read = SLV ? SLV.deepScanReadHtml(h, { T, fmtPrice, base: dsBase,
+      ...(self.PaperTicketModel ? { door: levelDoor } : {}) }) : '';
+    // No priced plan on the card: the door opens the ticket on the market
+    // alone, and the ticket drafts levels from the live price. A hit nobody
+    // ranked leans the way its top pattern leans (neither way for a neutral
+    // one). A ranked hit the sweep refused to price carries no side: the scan
+    // gave no plan for one, and the page does not propose what it withheld.
+    const door = priced ? '' : paperDoorButton({ symbol, price: h.price, src: 'deepscan',
+      side: ranked ? null : (bias === 'bull' ? 'LONG' : bias === 'bear' ? 'SHORT' : null) });
     return `<div class="ds-card" data-sym="${esc(String(h.symbol || ''))}" role="button" tabindex="0" title="Open ${sym} detail" style="border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3) var(--s4);margin-bottom:var(--s3);cursor:pointer">
       <div class="row" style="justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap">
         <span style="display:flex;gap:8px;align-items:center">${_dsArrow(chg)} <b>${sym}</b> ${priceHtml} ${chgHtml}</span>
@@ -4718,9 +4734,13 @@
       const M = self.PaperTicketModel;
       setPaperOnly(p.paper === true);
       try { drawTicketInsight(); } catch (e) { /* insight is best-effort */ }
+      // How the scan placed the levels the button carried, in the scan
+      // view's own words; nothing for a button that carried no such thing.
+      const SLV = self.RCScanLevels;
+      const placed = (SLV && p.how) ? [SLV.entryNote(p.how, T), SLV.stopNote(p.how, T)].filter(Boolean).join(' · ') : '';
       const say = (how) => {
         const m = $('tMsg');
-        if (m && M) m.innerHTML = `<span class="${how === 'none' ? 'muted' : 'pos'}">${esc(M.prefillMessage(p, how))}</span>`;
+        if (m && M) m.innerHTML = `<span class="${how === 'none' ? 'muted' : 'pos'}">${esc(M.prefillMessage(p, how, placed))}</span>`;
       };
       if (!p.draft) { say('levels'); return; }
       prefillFromLive(false).then((px) => {

@@ -107,6 +107,42 @@ test('levels ride only as a complete, correctly ordered set', () => {
   assert.equal(M.levelsOf(null, 100, 95, 110), null);
 });
 
+test('an order type and a placement ride only with a whole set of levels', () => {
+  const LEVELS = { symbol: 'ETH/USDT', side: 'SHORT', entry: 1586.1, stop: 1612, target: 1540.2, src: 'deepscan' };
+  const ROW = { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633, tp_basis: 'r_multiple', rr: '1.77', symbol: 'x' };
+  assert.deepEqual(M.specOf({ ...LEVELS, orderType: 'limit', placement: ROW }),
+    { sy: 'ETH', d: 'SHORT', e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit',
+      how: { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 }, src: 'deepscan' });
+  assert.equal(M.specOf({ ...LEVELS, orderType: 'market' }).ot, 'market');
+  // A word that is not an order type is not carried, and neither is guessed.
+  for (const ot of ['stop', 'LIMIT', '', null, undefined, 1, true]) {
+    assert.equal('ot' in M.specOf({ ...LEVELS, orderType: ot }), false, JSON.stringify(ot));
+  }
+  // No levels on the button (no side, or a stop on the wrong side): the
+  // ticket drafts its own, so nothing describing the scan's levels rides.
+  for (const input of [{ ...LEVELS, side: null }, { ...LEVELS, stop: 1500 }, { ...LEVELS, target: undefined }]) {
+    const spec = M.specOf({ ...input, orderType: 'limit', placement: ROW });
+    assert.equal('ot' in spec, false, JSON.stringify(input));
+    assert.equal('how' in spec, false, JSON.stringify(input));
+    assert.equal('e' in spec, false, JSON.stringify(input));
+  }
+});
+
+test('a placement is only what was measured: a numeric string, a negative, or an unknown basis is not', () => {
+  assert.deepEqual(M.placementOf({ entry_offset_atr: 0.15, sl_basis: 'swing', sl_pct: 1.2 }),
+    { entry_offset_atr: 0.15, sl_basis: 'swing', sl_pct: 1.2 });
+  // Zero is a measurement (an entry at the scan price), not an absence.
+  assert.deepEqual(M.placementOf({ entry_offset_atr: 0, sl_pct: 0 }), { entry_offset_atr: 0, sl_pct: 0 });
+  for (const basis of ['swing', 'cap_atr', 'cap_pct']) assert.deepEqual(M.placementOf({ sl_basis: basis }), { sl_basis: basis });
+  // Each field stands or falls alone.
+  assert.deepEqual(M.placementOf({ entry_offset_atr: '0.15', sl_basis: 'cap_atr', sl_pct: -1 }), { sl_basis: 'cap_atr' });
+  assert.deepEqual(M.placementOf({ entry_offset_atr: 0.3, sl_basis: '<b>', sl_pct: NaN }), { entry_offset_atr: 0.3 });
+  for (const none of [null, undefined, 'x', [], {}, { sl_basis: 'structure' }, { entry_offset_atr: Infinity },
+    { entry_offset_atr: -0.1 }, { sl_pct: '2' }, { sl_pct: true }]) {
+    assert.equal(M.placementOf(none), null, JSON.stringify(none));
+  }
+});
+
 test('signed out, or with no market it can name, there is no button', () => {
   assert.equal(M.buttonHtml({ symbol: 'BTCUSDT', side: 'long' }, { loggedIn: false, mode: 'PAPER', esc }), '');
   for (const notTrue of [undefined, null, 1, 'yes', {}]) {
@@ -189,12 +225,55 @@ test('it is paper unless the payload says a literal p:0, and unreadable opens no
   assert.equal('e' in forged, false);
 });
 
+test('an order type and a placement read back with the levels they describe, and never without', () => {
+  const wire = (o) => JSON.parse(JSON.stringify(M.prefillOf(JSON.stringify(o))));
+  const base = { sy: 'ETH', d: 'SHORT', e: 1586.1, sl: 1612, tp: 1540.2, src: 'deepscan', p: 1 };
+  const how = { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 };
+  assert.deepEqual(wire({ ...base, ot: 'limit', how }),
+    { sy: 'ETH', d: 'SHORT', paper: true, src: 'deepscan', draft: false, px: null,
+      e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit', how });
+  // A payload that says neither carries neither: the form keeps its own order type.
+  const plain = wire(base);
+  assert.equal('ot' in plain, false);
+  assert.equal('how' in plain, false);
+  // Forged or unreadable words are dropped one by one, and the levels stay.
+  const forged = wire({ ...base, ot: 'stop-market', how: { entry_offset_atr: '9', sl_basis: '"><script>', sl_pct: 2 } });
+  assert.equal('ot' in forged, false);
+  assert.deepEqual(forged.how, { sl_pct: 2 });
+  assert.equal(forged.e, 1586.1);
+  assert.equal('how' in wire({ ...base, how: 'swing' }), false);
+  // Levels in the wrong order are dropped, and what described them goes too.
+  const drafted = wire({ ...base, sl: 1500, ot: 'limit', how });
+  assert.equal(drafted.draft, true);
+  assert.equal('ot' in drafted, false);
+  assert.equal('how' in drafted, false);
+  // p:0 (an account read as LIVE) carries the same levels to the ordinary ticket.
+  assert.deepEqual(wire({ ...base, p: 0, ot: 'limit', how }),
+    { sy: 'ETH', d: 'SHORT', paper: false, src: 'deepscan', draft: false, px: null,
+      e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit', how });
+});
+
 test('the ticket says what it did with the prefill, and that nothing is placed', () => {
   const p = { sy: 'ETH', d: 'SHORT', paper: true, draft: true };
   assert.match(M.prefillMessage(p, 'live'), /^ETH SHORT drafted at the live price\..*paper trade\. Nothing is placed yet\.$/);
   assert.match(M.prefillMessage(p, 'reference'), /price on the card: no live price could be read/);
   assert.match(M.prefillMessage(p, 'none'), /No live price could be read: set entry, stop and target/);
   assert.match(M.prefillMessage({ ...p, draft: false }, 'levels'), /filled in from the call/);
+  // A call's levels read exactly as before, whatever else is handed in.
+  assert.equal(M.prefillMessage({ ...p, draft: false, src: 'stream' }, 'levels'),
+    'ETH SHORT filled in from the call. Review, then place your paper trade. Nothing is placed yet.');
+  // A scan's levels say they are the scan's, the order type they came with,
+  // and how they were placed when the page has the words.
+  const scan = { ...p, draft: false, src: 'deepscan', ot: 'limit' };
+  assert.equal(M.prefillMessage(scan, 'levels', 'Limit, 0.15×ATR back · Swing stop, 1.20% away'),
+    'ETH SHORT filled in from the scan\'s levels as a limit order (Limit, 0.15×ATR back · Swing stop, 1.20% away). '
+    + 'Review, then place your paper trade. Nothing is placed yet.');
+  assert.equal(M.prefillMessage(scan, 'levels', ''),
+    'ETH SHORT filled in from the scan\'s levels as a limit order. Review, then place your paper trade. Nothing is placed yet.');
+  assert.equal(M.prefillMessage({ ...scan, ot: undefined, paper: false }, 'levels'),
+    'ETH SHORT filled in from the scan\'s levels. Review, then place your trade. Nothing is placed yet.');
+  // A drafted ticket has no scan levels to describe, so it says nothing of them.
+  assert.ok(!/ATR/.test(M.prefillMessage({ ...p, src: 'deepscan' }, 'live', 'Limit, 0.15×ATR back')));
   assert.match(M.prefillMessage({ sy: 'ETH', d: null, paper: false, draft: true }, 'live'), /^ETH drafted.*review your trade\./);
   assert.match(M.TICKET_NOTE, /can only fill your own paper book/);
 });

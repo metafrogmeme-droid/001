@@ -961,3 +961,11 @@ about to change before changing it.
 - L33420: WHAT THE EXISTING TESTS SAID
 - L33432: WHAT THIS DID NOT CHANGE
 - L33439: ONE CONSEQUENCE TO KNOW — `app/test/paper_rows_beside_positions.test.js`, `tests/test_paper_books_are_never_hidden.py`
+
+## ONE CARD HAD TWO DOORS TO THE SAME TICKET, AND ONLY ONE KNEW THE LEVELS (line 33451)
+
+- L33466: THE CARD HAS ONE DOOR NOW
+- L33477: WHERE THE SWEEP PRICED NOTHING
+- L33484: THE FALLBACKS ARE THE OLD PAGES
+- L33489: WHAT RIDES ONLY WITH LEVELS
+- L33496: WHAT THIS DOES NOT DO — `app/test/open_paper_trade_buttons.test.js`, `app/test/scan_cards_draw_levels_and_gates.test.js`, `app/test/scan_levels_view.test.js`

@@ -108,10 +108,43 @@
     return ordered ? { e: e, sl: sl, tp: tp } : null;
   }
 
+  /** `limit` or `market`, or null for a word that is neither. */
+  function orderTypeOf(v) {
+    return v === 'limit' || v === 'market' ? v : null;
+  }
+
+  // How the scan placed a stop (bot/core/scan_levels.py `sl_basis`).
+  const STOP_BASES = ['swing', 'cap_atr', 'cap_pct'];
+
+  /** A measured figure at or above zero, or null. A numeric STRING is not a
+   *  reading here, the same rule the scan's own view applies. */
+  function measured(v) {
+    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+  }
+
+  /**
+   * How a scan placed the levels a button carries, from the scan's own row:
+   * `{ entry_offset_atr?, sl_basis?, sl_pct? }` with only the fields that
+   * read, or null when none does. The ticket prints these beside the levels
+   * (scan-levels-view.js words them), so what the card said of an entry and a
+   * stop is still said where they are reviewed.
+   */
+  function placementOf(row) {
+    if (!isObject(row)) return null;
+    const out = {};
+    const off = measured(row.entry_offset_atr);
+    if (off !== null) out.entry_offset_atr = off;
+    if (STOP_BASES.indexOf(row.sl_basis) !== -1) out.sl_basis = row.sl_basis;
+    const pct = measured(row.sl_pct);
+    if (pct !== null) out.sl_pct = pct;
+    return Object.keys(out).length ? out : null;
+  }
+
   /**
    * What a button carries, from what a surface knows about a market.
-   * `input`: { symbol, side?, entry?, stop?, target?, price?, src }.
-   * null when the market cannot be named.
+   * `input`: { symbol, side?, entry?, stop?, target?, orderType?, placement?,
+   * price?, src }. null when the market cannot be named. The order type and
+   * the placement describe the levels, so they ride only with a whole set.
    */
   function specOf(input) {
     if (!isObject(input)) return null;
@@ -121,7 +154,13 @@
     const d = directionOf(input.side);
     if (d !== null) spec.d = d;
     const levels = levelsOf(d, input.entry, input.stop, input.target);
-    if (levels !== null) { spec.e = levels.e; spec.sl = levels.sl; spec.tp = levels.tp; }
+    if (levels !== null) {
+      spec.e = levels.e; spec.sl = levels.sl; spec.tp = levels.tp;
+      const ot = orderTypeOf(input.orderType);
+      if (ot !== null) spec.ot = ot;
+      const how = placementOf(input.placement);
+      if (how !== null) spec.how = how;
+    }
     // A reference price the surface printed (a scan's last price). The ticket
     // uses it only when no live price can be read, and says so.
     const px = positive(input.price);
@@ -172,7 +211,13 @@
       draft: levels === null,
       px: levels === null ? positive(raw.px) : null,
     };
-    if (levels !== null) { out.e = levels.e; out.sl = levels.sl; out.tp = levels.tp; }
+    if (levels !== null) {
+      out.e = levels.e; out.sl = levels.sl; out.tp = levels.tp;
+      const ot = orderTypeOf(raw.ot);
+      if (ot !== null) out.ot = ot;
+      const how = placementOf(raw.how);
+      if (how !== null) out.how = how;
+    }
     return out;
   }
 
@@ -180,12 +225,20 @@
   const TICKET_NOTE = 'Paper trade ticket: this ticket can only fill your own paper book. '
     + 'If your account would place it live, the bot refuses it and nothing is placed.';
 
-  /** What the ticket says once a prefill landed. */
-  function prefillMessage(prefill, drafted) {
+  /**
+   * What the ticket says once a prefill landed. `placed` is how the scan
+   * placed the levels, already in words (the page asks scan-levels-view.js),
+   * or nothing.
+   */
+  function prefillMessage(prefill, drafted, placed) {
     const what = prefill.d ? prefill.sy + ' ' + prefill.d : prefill.sy;
     const kind = prefill.paper ? 'paper trade' : 'trade';
     if (!prefill.draft) {
-      return what + ' filled in from the call. Review, then place your ' + kind + '. Nothing is placed yet.';
+      const scan = prefill.src === 'deepscan';
+      const as = prefill.ot ? ' as a ' + prefill.ot + ' order' : '';
+      const how = typeof placed === 'string' && placed !== '' ? ' (' + placed + ')' : '';
+      return what + ' filled in from the ' + (scan ? 'scan\'s levels' : 'call') + as + how
+        + '. Review, then place your ' + kind + '. Nothing is placed yet.';
     }
     if (drafted === 'live') {
       return what + ' drafted at the live price. Edit the stop and target, then review your '
@@ -394,6 +447,7 @@
     baseOf: baseOf, directionOf: directionOf, biasDirection: biasDirection,
     levelsOf: levelsOf, specOf: specOf, paperFor: paperFor,
     buttonHtml: buttonHtml, prefillOf: prefillOf, prefillMessage: prefillMessage,
+    placementOf: placementOf,
     lockState: lockState, canReset: canReset, bookHtml: bookHtml, resetNotice: resetNotice,
     PAPER_TAG: PAPER_TAG, paperBesideHtml: paperBesideHtml,
   };

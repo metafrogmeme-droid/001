@@ -33447,3 +33447,63 @@ orders reading and its renderer, `/positions`, the two button handlers, the
 gateway door, the website model and its two panels. 45 killed, none
 survived, none refused (`tests/test_paper_books_are_never_hidden.py`,
 `app/test/paper_rows_beside_positions.test.js`).
+
+## ONE CARD HAD TWO DOORS TO THE SAME TICKET, AND ONLY ONE KNEW THE LEVELS
+
+Two slices landed on the Deep Scan card within a day. One priced a ranked
+hit (side by consensus, a limit entry 0.15 ATR back, a capped stop, a
+target) and drew an "Open Trade" button that carried those levels to the
+ticket (`data-ptrade`). The other drew an "Open paper trade" door on every
+card, which opens a ticket that can only fill the caller's paper book, but
+knew nothing of the sweep's levels: it leaned the way the card's top
+pattern leaned and drafted levels from the live price. After the merge a
+priced card showed both. The button with the levels could not promise
+paper, and the button that promised paper did not have the levels. Worse,
+the two could disagree on the side: the sweep's consensus could read LONG
+on a card whose top pattern is bearish, so one card offered a LONG plan and
+a SHORT paper door.
+
+**THE CARD HAS ONE DOOR NOW.** `deepScanReadHtml` (scan-levels-view.js)
+takes `opts.door`, a function of the ticket and the hit that answers the
+button's markup. The dashboard hands in the paper door, so a priced hit's
+one button is "Open paper trade" carrying the sweep's side, entry, stop and
+target, `ot: "limit"`, and how the entry and stop were placed
+(`entry_offset_atr`, `sl_basis`, `sl_pct`). An account read as LIVE gets
+the ordinary ticket with the same levels, which is what "Open Trade" was.
+The ticket applies the order type and words the placement with the scan
+view's own sentences, so what the card said of the levels is still said
+where they are reviewed.
+
+**WHERE THE SWEEP PRICED NOTHING.** A hit nobody ranked (an older bot, the
+live lookup) keeps the door it had, leaning its top pattern. A ranked hit
+the sweep refused to price (no side, RSI past the limit, thin volume, no
+ATR, levels on the wrong side of the entry) keeps a door on the market
+alone, with no side: the scan gave no plan for one, and the page does not
+propose what the scanner withheld.
+
+**THE FALLBACKS ARE THE OLD PAGES.** With no paper model on the page the
+reading draws the `data-ptrade` button it always drew. With no view module
+every hit is treated as unranked. A door that answers nothing (a visitor)
+draws no button and no sentence about one.
+
+**WHAT RIDES ONLY WITH LEVELS.** The order type and the placement describe
+a set of levels, so `specOf` and `prefillOf` carry them only beside a whole,
+correctly ordered set. A payload whose levels are dropped drafts its own,
+and what described the dropped ones goes with them. A placement field is a
+measurement or it is absent: a numeric string, a negative, or a basis word
+outside the scan's three is not carried.
+
+**WHAT THIS DOES NOT DO.** A paper limit placed from the website ticket is a
+typed ticket: it rests on live's 24h horizon for a typed ticket, not on the
+bar-tied clock a scan card's own confirm gets (`paper_limit_horizon` asks
+for `source == "scan_skill"`). The Deep Scan card does not print a "rests
+until" time, so nothing on the page claims otherwise; carrying the scan's
+identity through the propose route would be a change to the confirm path
+and is not made here. The Setups table has no button from either slice.
+
+Mutation, 19 December 2026: 32 mutants across the card, the door's payload
+and its read-back, the ticket's sentence and the view module's door option.
+32 killed, none survived, none refused
+(`app/test/scan_cards_draw_levels_and_gates.test.js`,
+`app/test/scan_levels_view.test.js`,
+`app/test/open_paper_trade_buttons.test.js`).

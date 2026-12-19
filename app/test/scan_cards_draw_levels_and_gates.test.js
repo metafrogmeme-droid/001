@@ -20,6 +20,7 @@ const RAW = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'dashboar
 const EC = require('../public/js/entry-cards-model.js');
 const SL = require('../public/js/scan-levels-view.js');
 const CS = require('../public/js/confidence-score.js');
+const PT = require('../public/js/paper-ticket-model.js');
 
 const esc = (v) => String(v == null ? '' : v)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -49,21 +50,38 @@ function panel({ withModule }) {
   return ctx.out.ecPanelHtml;
 }
 
-/** `deepScanCard`, with or without the view module on the page. */
-function dsCard({ withModule }) {
+/**
+ * `deepScanCard`, with or without the view module on the page, and with or
+ * without the paper door's model. The door and the mode reading are the
+ * dashboard's own (`paperDoorButton`, `readMode`), lifted as written: with no
+ * paper model on the page the door draws nothing, which is the page #857
+ * shipped, and with one the card's button is the paper door.
+ * `paper`: false (no model), or the account mode as last read
+ * ('PAPER', 'LIVE', or null for a mode nobody read).
+ */
+function dsCard({ withModule, paper = false, loggedIn = true }) {
   const END = '${mini}\n    </div>`;\n  }';
+  const MODE_END = "if (pf.mode === 'PAPER') return 'PAPER';\n    return null;\n  }";
   const ctx = vm.createContext({
-    self: { RCConfidenceScore: CS, ...(withModule ? { RCScanLevels: SL } : {}) },
+    self: { RCConfidenceScore: CS, ...(withModule ? { RCScanLevels: SL } : {}),
+      ...(paper === false ? {} : { PaperTicketModel: PT }) },
     esc, T: (k, en) => en, fmt: (v) => String(v), fmtPrice: (v) => String(v),
     _dsSigCol: () => 'var(--x)', _dsArrow: () => '',
     dsBase: (s) => String(s || '').toUpperCase().replace('/USDT', '').replace(/USDT$/, ''),
-    // The card also carries the paper door (open_paper_trade_buttons.test.js
-    // drives the real one). A marker here, never a <button>: these tests
-    // count the card's buttons, and the door is not theirs to count.
-    paperDoorButton: (m) => `<i data-own-door="${m.symbol}|${m.side}"></i>`,
+    LOGGED_IN: loggedIn, cache: { portfolio: paper ? { mode: paper } : null },
+    toast: () => {}, closeSymModal: () => {}, showView: () => {}, location: { hash: '' },
+    getPortfolio: () => Promise.resolve(null),
   });
-  vm.runInContext(`${between('function deepScanCard(h) {', END)}\nthis.deepScanCard = deepScanCard;`, ctx);
+  vm.runInContext(`${between('function readMode(pf) {', MODE_END)}
+    ${between('// ── the "Open paper trade" door: start', '// ── the "Open paper trade" door: end')}
+    ${between('function deepScanCard(h) {', END)}\nthis.deepScanCard = deepScanCard;`, ctx);
   return ctx.deepScanCard;
+}
+
+/** Every paper door in a card: `{ label, cls, spec }`. */
+function paperDoors(html) {
+  return [...String(html).matchAll(/<button type="button" class="([^"]*)" data-ppaper="([^"]*)"[^>]*>([^<]*)<\/button>/g)]
+    .map((m) => ({ cls: m[1], label: m[3], spec: JSON.parse(m[2].replace(/&quot;/g, '"')) }));
 }
 
 const AT = '2026-12-19T12:00:00.000Z';
@@ -175,6 +193,8 @@ test('the deep-scan card shows consensus, side, timeframe badge and levels', () 
 });
 
 test('Open Trade on the card carries the hit\'s levels to the ticket', () => {
+  // The page with no paper model on it (the script did not load): the
+  // reading's own button is still there, with the sweep's levels.
   const html = dsCard({ withModule: true })(HIT);
   const m = /<button[^>]*data-ptrade='([^']*)'/.exec(html);
   assert.ok(m, html);
@@ -198,17 +218,104 @@ test('the page hands that payload to the ticket, and to nothing that places an o
   assert.match(block, /return;\s*\}\s*$/);
 });
 
-test('the paper door sits beside the levels button, under the reading, and replaces neither', () => {
-  // Two doors on one ranked card: Open Trade carries the sweep's own levels
-  // to the ticket, and the paper door opens the paper-only ticket for the
-  // same market. Neither is drawn in place of the other.
-  const html = dsCard({ withModule: true })(HIT);
-  assert.match(html, /<button[^>]*data-ptrade=/);
-  assert.match(html, /data-own-door="[^"|]+\|(LONG|SHORT|null)"/);
-  assert.ok(html.indexOf('ds-read') < html.indexOf('data-own-door'), html);
-  // ...and a hit nobody ranked still gets the paper door.
-  assert.match(dsCard({ withModule: true })(OLD_HIT), /data-own-door="BTC\/USDT\|/);
-  assert.match(dsCard({ withModule: false })(HIT), /data-own-door=/);
+// ── the sweep's levels on the paper door ──────────────────────────────────
+
+const LEVELS = { e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit' };
+const PLACED = { entry_offset_atr: 0.15, sl_basis: 'cap_pct', sl_pct: 1.633 };
+
+test('a priced hit has ONE door, the paper door, and it carries the sweep\'s levels as a limit', () => {
+  const html = dsCard({ withModule: true, paper: 'PAPER' })(HIT);
+  const doors = paperDoors(html);
+  assert.equal(doors.length, 1, html);
+  assert.deepEqual(doors[0].spec,
+    { sy: 'ETH', d: 'SHORT', ...LEVELS, how: PLACED, src: 'deepscan', p: 1 });
+  assert.equal(doors[0].label, 'Open paper trade');
+  assert.equal(doors[0].cls, 'btn btn--sm btn--primary');
+  // It is the reading's button, not a second one: no `data-ptrade` beside it,
+  // and no other button anywhere on the card.
+  assert.ok(!/data-ptrade/.test(html), 'the ordinary ticket button is not drawn beside the paper door');
+  assert.equal((html.match(/<button/g) || []).length, 1);
+  // Under the levels, with the sentence that nothing is placed.
+  assert.ok(html.indexOf('ds-levels') < html.indexOf('data-ppaper'), html);
+  assert.match(text(html), /Open paper trade Opens the trade ticket with these levels\. Nothing is placed until you review and confirm there\./);
+  // What the card says of the levels is what the button carries.
+  const t = text(html);
+  assert.match(t, /Entry 1586\.1/);
+  assert.match(t, /Limit, 0\.15×ATR back · Percent-capped stop, 1\.63% away/);
+});
+
+test('the side on the door is the sweep\'s consensus side, not the top pattern\'s lean', () => {
+  // A LONG the sweep priced, under a card whose top pattern is bearish.
+  const long = { ...HIT, direction: 'LONG', consensus: 0.4, entry: '1580', stop_loss: '1560', tp1: '1620' };
+  const [door] = paperDoors(dsCard({ withModule: true, paper: 'PAPER' })(long));
+  assert.equal(long.chart_patterns[0].signal, 'bearish', 'the fixture must be able to tell the two apart');
+  assert.deepEqual([door.spec.d, door.spec.e, door.spec.sl, door.spec.tp], ['LONG', 1580, 1560, 1620]);
+});
+
+test('an account read as LIVE gets the ordinary ticket with the same levels, and an unread mode gets paper', () => {
+  const [live] = paperDoors(dsCard({ withModule: true, paper: 'LIVE' })(HIT));
+  assert.equal(live.label, 'Open trade ticket');
+  assert.deepEqual(live.spec, { sy: 'ETH', d: 'SHORT', ...LEVELS, how: PLACED, src: 'deepscan', p: 0 });
+  const [unread] = paperDoors(dsCard({ withModule: true, paper: null })(HIT));
+  assert.equal(unread.label, 'Open paper trade');
+  assert.equal(unread.spec.p, 1);
+});
+
+test('a hit the sweep did not price keeps one door, on the market alone', () => {
+  const card = dsCard({ withModule: true, paper: 'PAPER' });
+  // Ranked, no side.
+  const mixed = paperDoors(card({ ...OLD_HIT, tf: '4h', direction: null, consensus: 0.05, no_levels: 'mixed' }));
+  assert.deepEqual(mixed.map((d) => d.spec), [{ sy: 'BTC', px: 65000, src: 'deepscan', p: 1 }]);
+  // Ranked WITH a side, refused levels (RSI past the limit): the door does
+  // not propose the side the sweep declined to plan.
+  const refused = paperDoors(card({ ...OLD_HIT, tf: '4h', direction: 'SHORT', consensus: -0.8, no_levels: 'rsi' }));
+  assert.deepEqual(refused.map((d) => d.spec), [{ sy: 'BTC', px: 65000, src: 'deepscan', p: 1 }]);
+  // Levels on the wrong side of the entry are not a plan either.
+  const wrong = paperDoors(card({ ...HIT, stop_loss: '1500' }));
+  assert.deepEqual(wrong.map((d) => d.spec), [{ sy: 'ETH', px: 1582.5, src: 'deepscan', p: 1 }]);
+  assert.equal(wrong[0].cls, 'btn btn--sm');
+  // A hit nobody ranked leans the way its top pattern leans, as before.
+  assert.deepEqual(paperDoors(card(OLD_HIT)).map((d) => d.spec),
+    [{ sy: 'BTC', d: 'SHORT', px: 65000, src: 'deepscan', p: 1 }]);
+  // ...and so does every hit when the view module did not load.
+  assert.deepEqual(paperDoors(dsCard({ withModule: false, paper: 'PAPER' })(HIT)).map((d) => d.spec),
+    [{ sy: 'ETH', d: 'SHORT', px: 1582.5, src: 'deepscan', p: 1 }]);
+});
+
+test('a visitor\'s card has no door and no sentence about one', () => {
+  const html = dsCard({ withModule: true, paper: 'PAPER', loggedIn: false })(HIT);
+  assert.ok(!/<button|data-ppaper|data-ptrade/.test(html), html);
+  assert.ok(!/Opens the trade ticket/.test(text(html)));
+  // The reading itself is still drawn.
+  assert.match(text(html), /Entry 1586\.1/);
+  // A sample card (a visitor's) is never priced into a door, signed in or not.
+  const sample = paperDoors(dsCard({ withModule: true, paper: 'PAPER' })({ ...HIT, teaser: true }));
+  assert.deepEqual(sample.map((d) => d.spec), [{ sy: 'ETH', px: 1582.5, src: 'deepscan', p: 1 }]);
+});
+
+test('the door\'s payload reads back as the ticket\'s prefill: levels, limit, and how they were placed', () => {
+  const html = dsCard({ withModule: true, paper: 'PAPER' })(HIT);
+  const attr = /data-ppaper="([^"]*)"/.exec(html)[1].replace(/&quot;/g, '"');
+  const p = PT.prefillOf(attr);
+  assert.deepEqual(JSON.parse(JSON.stringify(p)),
+    { sy: 'ETH', d: 'SHORT', paper: true, src: 'deepscan', draft: false, px: null, ...LEVELS, how: PLACED });
+  // The ticket words the placement with the scan view's own sentences.
+  const placed = [SL.entryNote(p.how, null), SL.stopNote(p.how, null)].filter(Boolean).join(' · ');
+  assert.equal(PT.prefillMessage(p, 'levels', placed),
+    'ETH SHORT filled in from the scan\'s levels as a limit order '
+    + '(Limit, 0.15×ATR back · Percent-capped stop, 1.63% away). '
+    + 'Review, then place your paper trade. Nothing is placed yet.');
+});
+
+test('the Trade view applies the order type and says how the levels were placed', () => {
+  const a = RAW.indexOf('function applyPaperDoor(p) {');
+  const fn = RAW.slice(a, RAW.indexOf("document.getElementById('ticketForm').addEventListener('submit'", a));
+  assert.ok(a > 0 && fn.length > 0);
+  assert.match(fn, /const placed = \(SLV && p\.how\) \? \[SLV\.entryNote\(p\.how, T\), SLV\.stopNote\(p\.how, T\)\]\.filter\(Boolean\)\.join\(' · '\) : '';/);
+  assert.match(fn, /M\.prefillMessage\(p, how, placed\)/);
+  // One prefill block applies both doors' payloads, the order type included.
+  assert.equal(RAW.split("if (p.ot && $('tOrderType'))").length - 1, 1);
+  assert.match(RAW, /if \(p\.ot && \$\('tOrderType'\)\) \{ \$\('tOrderType'\)\.value = \(String\(p\.ot\)\.toLowerCase\(\) === 'market' \? 'market' : 'limit'\); _relabelEntry\(\); \}/);
 });
 
 test('a hit with mixed patterns shows no side, no levels and no button', () => {

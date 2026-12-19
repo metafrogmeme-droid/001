@@ -128,8 +128,8 @@
     "sha": "062325eb3c39125a"
   },
   "js/dashboard.js": {
-    "v": 278,
-    "sha": "ccee676ceca46615"
+    "v": 279,
+    "sha": "ae3580ef0b402336"
   },
   "js/decision-court-model.js": {
     "v": 3,
@@ -296,8 +296,8 @@
     "sha": "47fdece4720a8b2c"
   },
   "js/paper-ticket-model.js": {
-    "v": 2,
-    "sha": "da67b3d9541b3be1"
+    "v": 3,
+    "sha": "9ac8ff0133221325"
   },
   "js/pattern-cards.js": {
     "v": 4,
@@ -416,8 +416,8 @@
     "sha": "5bff2adecf965e04"
   },
   "js/scan-levels-view.js": {
-    "v": 1,
-    "sha": "4d896653cd09dd3c"
+    "v": 2,
+    "sha": "5583fc66cf88093e"
   },
   "js/setup-cell-reading.js": {
     "v": 3,
