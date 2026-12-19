@@ -210,10 +210,13 @@ CALLBACK_PERMISSION: dict[str, str] = {
     "v21t:": "admin",
     # v2.1 Open: a board's Open button and a card's Confirm and Cancel. Confirm
     # hands an idea to `engine.confirm_trade`, so the tap places an order.
-    # `admin` is the permission `/v21open` itself asks; the branch asks the
-    # flag, a private chat and `_is_admin` again, and finds a card only under
-    # the presser's own id.
-    "v21o:": "admin",
+    # `trade` is the permission `/v21open` itself asks (the `paper` and
+    # `trader` roles hold it; a viewer does not). The branch asks the flag and
+    # a private chat again, draws and places a LIVE card only for an admin who
+    # holds the live permission (`v21_open.card_refusal`), and finds a card
+    # only under the presser's own id. Everyone else's card is PAPER, and the
+    # engine refuses a PAPER card whose confirm would be live.
+    "v21o:": "trade",
     # The first minute's signal and alert taps (`StartCommands`): `scan` is
     # what `/v21` and `/watch` each ask at their `@guard`, so a role that
     # cannot run the command cannot press the button that stands for it.

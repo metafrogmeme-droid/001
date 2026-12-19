@@ -768,6 +768,34 @@ class PortfolioTracker:
             if current_dd > self._max_drawdown_ever:
                 self._max_drawdown_ever = current_dd
 
+    def rebaseline_peak_when_flat(self) -> Optional[tuple[float, float]]:
+        """Move the drawdown high-water mark to the current balance, on a FLAT
+        book only. Returns ``(peak_before, peak_after)``, or ``None`` when a
+        position is open, in which case nothing changed.
+
+        The peak only ever rises (`_update_peak`), so a book that lost money
+        and went flat measures its drawdown against a high it left behind:
+        driven from production, a $9,342.59 practice balance against a
+        $10,777.40 peak read 13.3% with no position open, over a 10% cap, and
+        every later idea tripped the breaker before anything was opened. With
+        no position the equity IS the balance, so the new mark is a
+        measurement and not a guess; with one open the mark would depend on
+        an unrealized figure, so that is refused here, under the same lock a
+        fill takes. The balance, the history and `_max_drawdown_ever` (the
+        record of how deep the book has been) are kept.
+
+        This is the paper book's own mark. A live drawdown is measured
+        against the live equity peak on the risk engine, which this never
+        reads or writes.
+        """
+        with self._lock:
+            if self._positions:
+                return None
+            before = float(self._peak_equity)
+            self._peak_equity = float(self.balance)
+            self._auto_save()
+            return before, float(self._peak_equity)
+
     # -- Persistence --
 
     def save_state(self, path: Optional[str] = None) -> None:

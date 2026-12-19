@@ -48,6 +48,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from bot.skills.telegram_handler import TelegramHandler
 
 from bot.core.confirm_result import outcome_unverified, placed_nothing
+from bot.core.paper_book_view import book_view
 from bot.core.signal_confidence import displayed_confidence
 from bot.core.trade_costs import idea_rr_fields
 from bot.nlp.skill_memory import (
@@ -2309,6 +2310,36 @@ def _remember_proposer(app, trade_id: str, tg_id: str) -> None:
     proposers[trade_id] = tg_id
 
 
+#: What a paper-only ticket answers a caller whose confirm would not be a
+#: paper fill. The website's "Open paper trade" buttons ask for such a
+#: ticket, so the button's word holds for whoever presses it.
+PAPER_ONLY_NOT_PAPER = (
+    "This ticket was opened as a paper trade, and a confirm of yours would not "
+    "be a paper fill right now, so nothing was staged or placed. Use the plain "
+    "trade ticket instead: its confirm card says which mode it places in.")
+
+
+def _remember_paper_only(app, trade_id: str) -> None:
+    """Mark a ticket PAPER ONLY: its confirm is refused unless it would be a
+    paper fill, at this door and again by the engine (``expect_live=False``).
+    Bounded like the proposer map; an entry outlives its idea by at most that
+    bound, and an id is never reused."""
+    held: dict = app["paper_only"]
+    if len(held) >= _MAX_PROPOSERS:
+        for k in list(held)[: _MAX_PROPOSERS // 5]:
+            held.pop(k, None)
+    held[trade_id] = True
+
+
+def _is_paper_only(app, trade_id: str) -> bool:
+    """Whether this ticket was staged PAPER ONLY. A caller with no gateway
+    app (a card drawn outside it) has staged none."""
+    try:
+        return app["paper_only"].get(trade_id) is True
+    except (KeyError, AttributeError, TypeError):
+        return False
+
+
 def _web_envelope_enforcing(app, tg_id: str) -> bool:
     """Is a bound Authority Envelope in ENFORCE mode for this web user?
 
@@ -2544,6 +2575,15 @@ def _confirm_is_practice(app, tg_handler, tg_id: str) -> bool:
     return self_admitted_paper_caller(tg_handler.users, tg_id)
 
 
+def _confirm_would_be_live(app, tg_handler, tg_id: str) -> bool:
+    """Whether a confirm by this caller would be placed LIVE: the engine's
+    own `_live_fill` (`CONFIG.is_live() and not confirm_is_practice`). On a
+    bot that is not live nothing is; on a live one, anyone whose confirm is
+    not read as practice is, an unreadable practice reading included. A
+    PAPER-ONLY ticket is refused to exactly these callers."""
+    return bool(CONFIG.is_live()) and not _confirm_is_practice(app, tg_handler, tg_id)
+
+
 def _trade_mode(app, tg_handler, tg_id: str) -> tuple[str, bool, str]:
     """(mode, live_allowed, reason) — the live-execution decision.
 
@@ -2578,6 +2618,8 @@ def _idea_payload(app, tg_handler, tg_id: str, idea, margin_usd,
     entry, sl, tp = idea.entry_price, idea.stop_loss, idea.take_profit
     mode, live_allowed, live_reason = _trade_mode(app, tg_handler, tg_id)
     return {
+        # True for a ticket whose confirm can only be a paper fill.
+        "paper_only": _is_paper_only(app, idea.id),
         # THE SECOND OPINION RIDES ON THE PROPOSAL. It used to live behind
         # `POST /trade/copilot`, whose only caller is the dashboard ticket's
         # Review BUTTON -- so the review was a property of one client's preview
@@ -2609,7 +2651,8 @@ def _idea_payload(app, tg_handler, tg_id: str, idea, margin_usd,
 
 
 async def _propose_from_text(app, tg_handler, engine, tg_id: str, text: str,
-                             name: str = "", order_type: str = "limit") -> web.Response:
+                             name: str = "", order_type: str = "limit",
+                             paper_only: bool = False) -> web.Response:
     """Register a manual idea and answer the Confirm card, WITH its review.
 
     Async because the review reads the caller's own book. That is the whole
@@ -2623,6 +2666,12 @@ async def _propose_from_text(app, tg_handler, engine, tg_id: str, text: str,
     err = _guard_user(tg_handler, tg_id, command="trade", name=name)
     if err is not None:
         return err
+    # A PAPER-ONLY ticket is staged only for a caller whose confirm would
+    # not be live (the engine's one reading). Asked before anything is
+    # registered: a ticket that could only be refused is not offered.
+    if paper_only and _confirm_would_be_live(app, tg_handler, tg_id):
+        return web.json_response({"error": "paper_only_not_paper",
+                                  "detail": PAPER_ONLY_NOT_PAPER}, status=409)
     parsed = parse_manual_trade(text)
     if isinstance(parsed, str):
         return web.json_response({"error": "invalid_trade", "detail": parsed},
@@ -2636,11 +2685,13 @@ async def _propose_from_text(app, tg_handler, engine, tg_id: str, text: str,
                                   "detail": _html.escape(str(e))}, status=400)
     register_manual_idea(engine, idea, margin_usd)
     _remember_proposer(app, idea.id, tg_id)
+    if paper_only:
+        _remember_paper_only(app, idea.id)
     audit(system_log,
           f"Web manual trade created: {idea.id} {direction} {symbol}/USDT "
           f"entry={entry} sl={sl} tp={tp}",
           action="web_manual_trade_created", result="PENDING",
-          data={"user": tg_id})
+          data={"user": tg_id, "paper_only": bool(paper_only)})
     from bot.core.copilot_context import review_ticket
     rev = await review_ticket(engine, tg_id, {
         "direction": direction, "symbol": symbol,
@@ -2688,8 +2739,10 @@ async def handle_trade_propose(request: web.Request) -> web.Response:
                 {"error": "invalid_trade", "detail": "direction must be LONG or SHORT"},
                 status=400)
         text = f"{direction} {symbol} {entry} sl {sl} tp {tp}{margin_txt}"
+    # Only a real JSON `true` asks for a paper-only ticket.
     return await _propose_from_text(request.app, tg_handler, engine, tg_id, text,
-                                    name=name, order_type=order_type)
+                                    name=name, order_type=order_type,
+                                    paper_only=body.get("paper_only") is True)
 
 
 async def handle_trade_stage(request: web.Request) -> web.Response:
@@ -2758,6 +2811,18 @@ async def handle_trade_confirm(request: web.Request) -> web.Response:
     # same one `_trade_mode` answers PAPER from). The live gates below stay
     # in force for everyone else, including a web id whose store says admin.
     _practice_caller = _confirm_is_practice(request.app, tg_handler, tg_id)
+    # A PAPER-ONLY ticket (the website's "Open paper trade") is confirmed
+    # only as a paper fill. Refused here when this caller's confirm would be
+    # anything else, before any live gate is asked; and the engine is handed
+    # the ticket's mode below, so a mode that moves after this line still
+    # places nothing live.
+    _paper_only = _is_paper_only(request.app, trade_id)
+    if _paper_only and _confirm_would_be_live(request.app, tg_handler, tg_id):
+        audit(system_log, f"Web paper-only confirm REFUSED: {trade_id}",
+              action="web_trade_confirm", result="REFUSED",
+              data={"user": tg_id, "reason": "paper_only_not_paper"})
+        return web.json_response({"error": "paper_only_not_paper",
+                                  "detail": PAPER_ONLY_NOT_PAPER}, status=409)
     if CONFIG.is_live() and _is_web_id(tg_id) and not _practice_caller:
         dec = _web_live_decision(request.app, tg_handler, tg_id)
         if not dec.allowed:
@@ -2799,7 +2864,11 @@ async def handle_trade_confirm(request: web.Request) -> web.Response:
           and not _is_admin_id(tg_handler, tg_id)):
         if not tg_handler._can_trade_live(tg_id):
             return web.json_response({"error": "live_not_enabled"}, status=403)
-    result = await engine.confirm_trade(trade_id, user_id=tg_id)
+    if _paper_only:
+        # The ticket's mode rides to the one reading the placement acts on.
+        result = await engine.confirm_trade(trade_id, user_id=tg_id, expect_live=False)
+    else:
+        result = await engine.confirm_trade(trade_id, user_id=tg_id)
     # A REFUSAL IS NOT A CONFIRMED TRADE, and this handler used to answer
     # every sentence `confirm_trade` can write with a 200 `{result_html}` and
     # an audit line reading OK -- the risk gate's refusal, the duplicate skip,
@@ -2834,6 +2903,8 @@ async def handle_trade_confirm(request: web.Request) -> web.Response:
     # fill), so asking the book answers both cases with one reading.
     if trade_id not in getattr(engine, "_pending_ideas", {}):
         request.app["proposers"].pop(trade_id, None)
+        if _paper_only:
+            request.app["paper_only"].pop(trade_id, None)
     if placed is None:
         audit(system_log, f"Web trade confirm UNVERIFIED: {trade_id}",
               action="web_trade_confirm", result="UNVERIFIED",
@@ -2848,7 +2919,8 @@ async def handle_trade_confirm(request: web.Request) -> web.Response:
     # `practice` rides beside `placed`: a practice fill IS placed, on the
     # practice book, and the browser must not paint it as a live order.
     return web.json_response({"result_html": result, "placed": placed,
-                              "practice": bool(_practice_caller)})
+                              "practice": bool(_practice_caller),
+                              "paper_only": bool(_paper_only)})
 
 
 def _refusal_line(result) -> str:
@@ -2884,6 +2956,58 @@ async def handle_trade_live_mode(request: web.Request) -> web.Response:
         "mode": mode, "live_allowed": bool(live_allowed),
         "practice": _confirm_is_practice(request.app, tg_handler, tg_id),
         "reason": reason})
+
+
+# ── The caller's own practice book: its drawdown gate, and the way out ───────
+#
+# Both routes act on `engine.user_portfolios.get(<the caller>)` and on that
+# caller's PRACTICE risk engine, and on nothing else: the id is the one the
+# website resolved for its signed-in account, there is no parameter that
+# names another person's book, and `bot/core/practice_reset.py` never reaches
+# the shared engine, a live engine or a live peak.
+
+_PAPER_RESET_STATUS = {"rebaselined": 200, "not_flat": 409, "unreadable": 503,
+                       "no_book": 400}
+
+
+async def handle_paper_book(request: web.Request) -> web.Response:
+    """GET /gateway/paper/book?telegram_id= — the caller's own practice book
+    as its drawdown gate reads it: open positions, balance, the high-water
+    mark, the drawdown against the cap, and whether the practice breaker is
+    open and for what. Read-only. A book that cannot be read is a 503, never
+    a flat book."""
+    engine = request.app["engine"]
+    tg_handler = request.app["tg_handler"]
+    tg_id = str(request.query.get("telegram_id") or "").strip()
+    err: Optional[web.Response] = _guard_user(tg_handler, tg_id)
+    if err is not None:
+        return err
+    from bot.core import practice_reset
+    seen = practice_reset.read(engine, tg_id)
+    if not seen.readable:
+        return web.json_response({"error": "paper_book_unreadable",
+                                  "detail": seen.error}, status=503)
+    return web.json_response({"paper_book": seen.book_payload()})
+
+
+async def handle_paper_reset(request: web.Request) -> web.Response:
+    """POST /gateway/paper/reset — re-baseline the caller's own practice book
+    when it is flat. Body: {telegram_id}. The website's door of
+    `/paper_reset`: same permission (`trade`), same one function."""
+    engine = request.app["engine"]
+    tg_handler = request.app["tg_handler"]
+    body = await _json_body(request)
+    tg_id = str(body.get("telegram_id") or "").strip()
+    err: Optional[web.Response] = _guard_user(tg_handler, tg_id, command="trade")
+    if err is not None:
+        return err
+    from bot.core import practice_reset
+    result = practice_reset.rebaseline(engine, tg_id)
+    audit(system_log, f"Web paper book re-baseline: {result.status}",
+          action="web_paper_reset", result=result.status.upper(),
+          data={"user": tg_id})
+    return web.json_response({"paper_reset": result.reset_payload()},
+                             status=_PAPER_RESET_STATUS.get(result.status, 500))
 
 
 async def handle_trade_copilot(request: web.Request) -> web.Response:
@@ -3167,7 +3291,17 @@ async def handle_positions(request: web.Request) -> web.Response:
     places, moves, sizes, or closes an order.
 
     Live users read from their own executor (protection truth = pos.sl_order_id);
-    paper/web-only users read the in-sim tracker (stops are bot-managed)."""
+    paper/web-only users read the in-sim tracker (stops are bot-managed).
+
+    TWO BOOKS, AND NEITHER HIDES THE OTHER (`bot/core/paper_book_view.py`, the
+    reading Telegram's /positions and /orders share). ``positions`` is the
+    caller's main book: the live one when ``live``, else their practice book.
+    Beside a live book, ``paper_positions`` carries the practice positions
+    this door used to leave out, and ``paper_pending`` the resting paper
+    limits it never listed in either state. ``paper_read`` is False when that
+    practice read failed: the lists are then unknown, not empty.
+    ``venue_not_asked`` marks a caller whose confirms are paper and for whom
+    the bot tracks nothing live: their executor was not read."""
     engine = request.app["engine"]
     tg_handler = request.app["tg_handler"]
     tg_id = str(request.query.get("telegram_id") or "").strip()
@@ -3185,6 +3319,10 @@ async def handle_positions(request: web.Request) -> web.Response:
     # FLAG says which, and the client's empty state is reachable only when
     # it is True. Absent is never a measurement.
     book_read = True
+    paper_positions: list[dict] = []
+    paper_pending: list[dict] = []
+    paper_read: Optional[bool] = None
+    venue_not_asked = False
     try:
         # The executor this caller may VIEW, never the one an order would be
         # PLACED on. `_executor_for` falls back to the operator's executor for
@@ -3195,6 +3333,9 @@ async def handle_positions(request: web.Request) -> web.Response:
         # that caller is shown their own PRACTICE book below.
         executor = (engine.viewer_executor(tg_id)
                     if CONFIG.is_live() and not _is_web_id(tg_id) else None)
+        if executor is not None and not book_view(engine, tg_id, executor)[1]:
+            venue_not_asked = True
+            executor = None
         if executor is not None:
             book = getattr(executor, "open_positions", None)
             if book is None:
@@ -3206,16 +3347,39 @@ async def handle_positions(request: web.Request) -> web.Response:
             live = True
         else:
             tracker = engine.user_portfolios.get(tg_id)
-            rows = [_paper_position_row(t) for t in tracker.open_positions]
+            rows = [dict(_paper_position_row(t), paper=True)
+                    for t in tracker.open_positions]
     except Exception as exc:
         audit(system_log, f"Web positions read failed for {tg_id}: {exc}",
               action="web_positions", result="ERROR")
         return web.json_response({"error": "positions_unavailable"}, status=503)
+    # The caller's own practice book beside the main one: its positions when
+    # the main book is the live one, and its resting limits always. Its own
+    # try, so a practice book that will not open is SAID (`paper_read` False)
+    # and never takes the main listing down or reads as an empty book.
+    try:
+        from bot.core.paper_limits import practice_pending_rows
+        _book = engine.user_portfolios.get(tg_id)
+        if live:
+            paper_positions = [dict(_paper_position_row(t), paper=True)
+                               for t in _book.open_positions]
+        paper_pending = [dict(r, paper=True) for r in practice_pending_rows(
+            _book.pending_limits, _book._last_prices)]
+        paper_read = True
+    except Exception as exc:
+        paper_positions, paper_pending, paper_read = [], [], False
+        audit(system_log,
+              f"Web positions: practice book unread for {tg_id}: {type(exc).__name__}",
+              action="web_positions", result="PAPER_UNREAD")
     return web.json_response({
         "live": live,
         "read_only": True,
         "book_read": book_read,
         "positions": rows,
+        "paper_positions": paper_positions,
+        "paper_pending": paper_pending,
+        "paper_read": paper_read,
+        "venue_not_asked": venue_not_asked,
         "count": len(rows),
         "protected_count": sum(1 for r in rows if r.get("sl_protected")),
         # `is True` / `is None`, not truthiness: `unprotected` is three-valued
@@ -6133,6 +6297,7 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app["engine"] = engine
     app["tg_handler"] = tg_handler
     app["proposers"] = {}
+    app["paper_only"] = {}
     app.router.add_get("/health", handle_health)
     # Admin v2.1 trading: status, a ticket for Telegram, the kill switch. No
     # route here confirms, closes or releases; see the handlers.
@@ -6216,6 +6381,10 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app.router.add_post("/trade/propose", handle_trade_propose)
     app.router.add_post("/trade/stage", handle_trade_stage)
     app.router.add_post("/trade/confirm", handle_trade_confirm)
+    # The caller's own practice book: its drawdown gate and the flat-only
+    # re-baseline (`bot/core/practice_reset.py`).
+    app.router.add_get("/paper/book", handle_paper_book)
+    app.router.add_post("/paper/reset", handle_paper_reset)
     app.router.add_get("/trade/live_mode", handle_trade_live_mode)
     app.router.add_post("/trade/cancel", handle_trade_cancel)
     app.router.add_post("/trade/copilot", handle_trade_copilot)

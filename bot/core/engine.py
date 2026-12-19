@@ -40,6 +40,7 @@ from bot.core.live_book import live_book_open
 from bot.core.signal_path_errors import note_signal_path_error
 from bot.core.live_executor import LiveExecutor, committed_margin, display_symbol, normalize_symbol
 from bot.core import live_executor as _live_executor_mod
+from bot.core import practice_reset
 from bot.core import size_bounds
 from bot.core.exchange_sync import sync_portfolio_with_exchange, get_exchange_position_count, invalidate_position_count_cache
 from bot.core.limit_entry import levels_as_shown, limit_crosses_market
@@ -68,7 +69,7 @@ from bot.core.dashboard_pusher import (
 from bot.utils.audit_chain import AuditChain, DecisionRecord
 from bot.utils.durable_io import fsync_dir
 from bot.utils.paths import env_repo_path, env_state_path, repo_path, state_path
-from bot.utils.logger import audit, system_log, trade_log, scan_log
+from bot.utils.logger import audit, risk_log, system_log, trade_log, scan_log
 
 #: Stages of one analysis, in the order they run. Module-level, not a class
 #: attribute reached through `self`: _analyze_signals_batched is exercised
@@ -4100,11 +4101,44 @@ class RuneClawEngine:
             logger.error("Resume: shared risk engine reset failed: %s", exc)
         for uid, eng in list(self._user_risk.items()):
             try:
+                self._rebaseline_practice_book_before_reset(str(uid), eng)
                 eng.reset_circuit_breaker()
                 reset += 1
             except Exception as exc:
                 logger.error("Resume: user %s risk engine reset failed: %s", uid, exc)
         return reset
+
+    def _rebaseline_practice_book_before_reset(self, key: str, eng) -> None:
+        """Make the operator's reset of a PRACTICE drawdown trip hold.
+
+        `reset_circuit_breaker` re-seeds the live peak and the person-level
+        one, and the practice gate reads neither first: it reads the paper
+        book's own high-water mark, which only rises. So a practice breaker
+        the operator reset re-tripped on that person's next confirm (the
+        owner's report of 19 December 2026). Before the reset, a practice
+        engine that is open for DRAWDOWN has its book's mark moved to the
+        balance, and only when that book is flat
+        (`PortfolioTracker.rebaseline_peak_when_flat` refuses otherwise).
+
+        Practice engines only (their key is ``practice:<user>``): a live
+        engine's peak is re-seeded by the reset itself, from the venue.
+        """
+        prefix = "practice:"
+        if not key.startswith(prefix):
+            return
+        try:
+            if not (eng.circuit_breaker_active and eng.circuit_trip_cause == "drawdown"):
+                return
+            moved = self.user_portfolios.get(key[len(prefix):]).rebaseline_peak_when_flat()
+        except Exception as exc:
+            logger.error("Resume: practice book re-baseline failed for %s: %s",
+                         key, type(exc).__name__)
+            return
+        if moved is not None:
+            audit(risk_log, f"Practice book re-baselined by operator reset: {key}",
+                  action="practice_rebaseline", result="REBASELINED",
+                  data={"user": key[len(prefix):], "peak_before": moved[0],
+                        "peak_after": moved[1], "by": "operator_reset"})
 
     def clear_governor_pauses(self) -> dict[str, dict]:
         """Clear the live-performance governor's PAUSE on the shared engine and
@@ -9891,7 +9925,12 @@ class RuneClawEngine:
             )))
             self._emit_policy_decision(recheck, trade_id, idea.asset, user_id)
             self._sync_flight_records()
-            return f"Trade REJECTED on re-check: {recheck.reason}{seal_note}"
+            # A PRACTICE confirm refused by a flat practice book's own
+            # drawdown gate has one way out, and the refusal names it. Said
+            # for the caller's own book only, and only when the book and its
+            # breaker were both read (`practice_reset.lock_hint`).
+            _way_out = practice_reset.lock_hint(self, user_id) if _practice else ""
+            return f"Trade REJECTED on re-check: {recheck.reason}{seal_note}{_way_out}"
 
         # The idea's own signal reduction (v2.1's trend multiplier), applied to
         # the size the re-check chose and so to BOTH branches below: the paper

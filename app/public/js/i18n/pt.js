@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Atualização de negociação do motor."],
   ["dd.t_need_coin", "Escreva primeiro uma moeda."],
   ["dd.t_need_symbol", "Escreva primeiro um símbolo."],
+  ["dd.t_ticket_unreadable", "Não foi possível abrir esse ticket. Abra a página Trade e introduza o mercado lá."],
   ["dd.t_wallet_linked_phone", "Carteira ligada a partir do seu telemóvel."],
   ["dd.t_wallet_link_cancelled", "A ligação da carteira foi cancelada."],
   ["dd.t_wl_capped", "A lista está limitada a 20 símbolos."],

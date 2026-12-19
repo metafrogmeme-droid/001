@@ -394,13 +394,33 @@
     return 'not on record';
   }
 
+  /**
+   * The cell a page's own paper-trade door sits in, when the page gave one
+   * (`opts.paperButton`, a function of `{ symbol, side }` that answers the
+   * button's markup, or '' for a visitor it offers nothing). The board itself
+   * places nothing and knows nothing of the ticket: it hands over the market
+   * and the side it printed, and only for a row it READ on a board that is
+   * CURRENT. A side on a reading that is not current is not a claim about
+   * now, so no door is drawn beside it.
+   */
+  function paperCell(row, ctx) {
+    if (typeof ctx.paperButton !== 'function') return '';
+    let button = '';
+    if (ctx.live && isReadRow(row) && (row.side === 'long' || row.side === 'short')) {
+      const drawn = ctx.paperButton({ symbol: row.symbol, side: row.side });
+      button = typeof drawn === 'string' ? drawn : '';
+    }
+    return '<td data-label="" class="r">' + button + '</td>';
+  }
+
   function boardRow(row, ctx) {
     const name = '<b>' + esc(row.base) + '</b>';
     // The one-market door is a member's, so only a member is sent to it.
     const market = ctx.member ? '<a href="' + esc(href(row.base)) + '">' + name + '</a>' : name;
     const open = '<tr data-v21="' + esc(row.symbol) + '"><td data-label="Market">' + market + '</td>';
     if (!isReadRow(row)) {
-      return open + '<td colspan="5" class="muted">not read: ' + esc(unreadReason(row)) + '</td></tr>';
+      return open + '<td colspan="5" class="muted">not read: ' + esc(unreadReason(row)) + '</td>'
+        + paperCell(row, ctx) + '</tr>';
     }
     const crypto = row.tier === TIER_CRYPTO;
     const factor = multiplierOf(row);
@@ -412,6 +432,7 @@
       + '<td data-label="Trend">' + esc(trendWord(row)) + '</td>'
       + '<td data-label="Multiplier" class="r num">' + multiplier + '</td>'
       + '<td data-label="Entry" class="small">' + esc(boardEntry(row, ctx.live, ctx.facts.minutes)) + '</td>'
+      + paperCell(row, ctx)
       + '</tr>';
   }
 
@@ -458,7 +479,9 @@
       live: reading.state === 'read' && !refreshFailed,
       member: board.calls_locked !== true,
       facts: facts,
+      paperButton: isObject(opts) && typeof opts.paperButton === 'function' ? opts.paperButton : null,
     };
+    const columns = ctx.paperButton ? 7 : 6;
     const rows = board.rows;
     const drawn = rows.filter(function (r) { return r.locked !== true; });
     const locked = rows.filter(function (r) { return r.locked === true; });
@@ -490,13 +513,14 @@
     let body = '';
     groups.forEach(function (group) {
       if (!group[0].length) return;
-      body += '<tr><td colspan="6" class="muted small">' + esc(group[1]) + '</td></tr>';
+      body += '<tr><td colspan="' + columns + '" class="muted small">' + esc(group[1]) + '</td></tr>';
       body += group[0].map(function (r) { return boardRow(r, ctx); }).join('');
     });
     if (body) {
       html += '<div class="tbl-wrap"><table class="tbl tbl--collapse"><thead><tr>'
         + '<th>Market</th><th>Side</th><th class="r">Close</th>'
         + '<th>' + esc(labels.trend_bar) + ' trend</th><th class="r">Multiplier</th><th>Entry</th>'
+        + (ctx.paperButton ? '<th class="r"></th>' : '')
         + '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
     return html + lockedHtml(board, locked)
@@ -514,8 +538,11 @@
    * as it was: a coloured side and an entry window are claims about now.
    * With no board held, the failure is the caller's to show.
    */
-  function panelLoader() {
+  function panelLoader(doors) {
     let held = null;
+    // The page's paper-trade door, drawn on a current board only (paperCell).
+    const paperButton = isObject(doors) && typeof doors.paperButton === 'function'
+      ? doors.paperButton : null;
     return async function load(read) {
       let payload;
       let reading;
@@ -524,10 +551,10 @@
         reading = readingOf(payload);
       } catch (err) {
         if (held === null) throw err;
-        return boardHtml(held, { refreshFailed: true });
+        return boardHtml(held, { refreshFailed: true, paperButton: paperButton });
       }
       held = reading.state === 'absent' ? null : payload;
-      return boardHtml(payload);
+      return boardHtml(payload, { paperButton: paperButton });
     };
   }
 

@@ -30,6 +30,14 @@
  * only for a whole set of levels on the right sides of the entry, and not on
  * a visitor's sample, who has no ticket.
  *
+ * THE PAGE MAY HAND IN ITS OWN DOOR. `deepScanReadHtml` takes `opts.door`, a
+ * function of the ticket and the hit that answers the button's markup. The
+ * dashboard passes the "Open paper trade" door (js/paper-ticket-model.js), so
+ * a member's button carries the same levels to a ticket that can only fill
+ * their paper book, and there is one button on the card, not two. A door that
+ * answers nothing draws no button and no sentence about one. With no door
+ * handed in, the `data-ptrade` button is drawn as before.
+ *
  * A pure module: it reads a row and returns words or markup, and reaches for
  * no document, clock or network, so every sentence here can be driven.
  */
@@ -238,6 +246,17 @@
     return { d: d, sy: sy, e: lv.e, sl: lv.sl, tp: lv.tp, ot: 'limit' };
   }
 
+  /** Was this hit ranked by the sweep? An older bot, and the live lookup,
+   *  send no `direction` key at all; a ranked hit with no side sends null. */
+  function ranked(hit) {
+    return isRow(hit) && Object.prototype.hasOwnProperty.call(hit, 'direction');
+  }
+
+  /** The ticket a card may OFFER: `ticket`, and never on a visitor's sample. */
+  function offer(hit, base) {
+    return isRow(hit) && hit.teaser !== true ? ticket(hit, base) : null;
+  }
+
   function signed(n) {
     return (n > 0 ? '+' : '') + n.toFixed(2);
   }
@@ -248,7 +267,7 @@
    * '' for a hit nobody ranked (an older bot, or the live lookup).
    */
   function deepScanReadHtml(hit, opts) {
-    if (!isRow(hit) || !Object.prototype.hasOwnProperty.call(hit, 'direction')) return '';
+    if (!ranked(hit)) return '';
     const o = opts || {};
     const T = o.T;
     const fmt = typeof o.fmtPrice === 'function' ? o.fmtPrice : String;
@@ -279,12 +298,17 @@
       + (lv.rr === null ? '' : cell('R:R', lv.rr.toFixed(2))) + '</div>';
     const notes = [entryNote(hit, T), stopNote(hit, T)].filter(Boolean);
     if (notes.length) html += '<div class="muted small">' + esc(notes.join(' · ')) + '</div>';
-    const pt = hit.teaser === true ? null : ticket(hit, o.base);
+    const pt = offer(hit, o.base);
     if (pt) {
-      html += '<div class="mt-2" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-        + '<button class="btn btn--sm btn--primary" type="button" data-ptrade=\'' + esc(JSON.stringify(pt)) + '\'>'
-        + esc(word(T, W.openTrade)) + '</button>'
-        + '<span class="muted small">' + esc(word(T, W.openNote)) + '</span></div>';
+      // The page's own door when it handed one in (markup it built and
+      // escaped itself), else the ticket button this module always drew.
+      const button = typeof o.door === 'function' ? String(o.door(pt, hit) || '')
+        : '<button class="btn btn--sm btn--primary" type="button" data-ptrade=\'' + esc(JSON.stringify(pt)) + '\'>'
+          + esc(word(T, W.openTrade)) + '</button>';
+      if (button) {
+        html += '<div class="mt-2" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+          + button + '<span class="muted small">' + esc(word(T, W.openNote)) + '</span></div>';
+      }
     }
     return html;
   }
@@ -294,6 +318,7 @@
     say: say, gates: gates, verdict: verdict, gateRowHtml: gateRowHtml,
     entryNote: entryNote, stopNote: stopNote, restsNote: restsNote,
     cardNotesHtml: cardNotesHtml, levels: levels, ticket: ticket,
+    ranked: ranked, offer: offer,
     deepScanReadHtml: deepScanReadHtml,
   };
 }));

@@ -55,6 +55,10 @@ GROUPS: List[Group] = [
     ("📈 Trading", "user", [
         ("trade", "place a trade — /trade buy SOL 71.42 sl 70.05 tp 76.42"),
         ("paper", "practise risk-free with virtual funds"),
+        # The caller's own practice book only, and only while it is flat
+        # (`bot/core/practice_reset.py`). Not `/reset`, which is the operator's.
+        ("paper_reset", "clear a paper drawdown lock — moves YOUR flat practice book's "
+                        "high-water mark to its balance; nothing live is touched"),
         ("mystrategy", "choose which strategy preset YOUR confirms run through"),
         ("venues", "choose which of your connected venues actually trade"),
         ("arbpair", "size a delta-neutral funding pair over your linked venues — "
@@ -64,6 +68,20 @@ GROUPS: List[Group] = [
         ("livepositions", "live exchange positions and pending orders"),
         ("orders", "your open/pending orders"),
         ("latest_signal", "pending signals with action buttons"),
+        # The engine's own confirm and checks, from a card its owner confirms.
+        # A member's card is PAPER and fills their own practice book; a LIVE
+        # card is drawn for an admin alone. Off unless V21_OPEN_ENABLED is set
+        # (`bot/core/v21_open.py`).
+        ("v21open", "open a v2.1 signal on paper — /v21open BTC draws a card; Confirm fills "
+                    "your own practice book through the bot's own confirm and checks (a "
+                    "LIVE card is an admin's alone, while /golive is armed); off by default"),
+        # A member's /v21trade <market> draws the same PAPER card as /v21open.
+        # The desk behind it (each admin's OWN Bitget key and book, off
+        # unless ADMIN_V21_TRADE_ENABLED is set, `bot/core/v21_trade/flags.py`)
+        # and its kill, resume and close are an admin's alone.
+        ("v21trade", "v2.1 trade — /v21trade BTC draws a paper card for your own practice "
+                     "book, the same one /v21open draws (the Bitget desk and its kill, "
+                     "resume and close are an admin's alone); off by default"),
         ("emergency_stop", "stop everything (asks to confirm)"),
         ("pause", "pause trading (circuit breaker on)"),
         ("resume", "resume trading"),
@@ -236,16 +254,6 @@ GROUPS: List[Group] = [
         ("drawdownlimit", "override the drawdown limit"),
         ("leverage", "the standard leverage"),
         ("venue", "show or switch the trading venue"),
-        # Each admin's OWN Bitget key and book, never the operator's. Off
-        # unless ADMIN_V21_TRADE_ENABLED is set, and paper until a second
-        # switch says otherwise (`bot/core/v21_trade/flags.py`).
-        ("v21trade", "admin v2.1 trading on your own Bitget key — /v21trade BTC draws a "
-                     "ticket, your OK places it; off by default"),
-        # The engine's own confirm and checks, from a card the admin confirms.
-        # Off unless V21_OPEN_ENABLED is set (`bot/core/v21_open.py`).
-        ("v21open", "open a v2.1 signal — /v21open BTC draws a card; Confirm runs the bot's "
-                    "own confirm and checks (LIVE while /golive is armed, PAPER after "
-                    "/golive OFF); off by default"),
     ]),
     ("👥 Users & access (operator)", "admin", [
         ("users", "list registered users"),
@@ -505,6 +513,7 @@ DESC_ZH: Dict[str, str] = {
     "lang": "切換語言", "version": "機器人版本與模式",
     "health": "系統健康狀態", "status": "引擎目前狀態",
     "trade": "下單 — /trade buy SOL 71.42 sl 70.05 tp 76.42", "paper": "用虛擬資金無風險練習",
+    "paper_reset": "解除模擬回撤鎖定 — 把你自己（無持倉）模擬帳本的高點重設為目前餘額；不影響任何實盤",
     "golive": "啟用實盤交易（需二次確認）", "open_positions": "你的持倉",
     "positions": "你的持倉（等同 /open_positions）",
     "livepositions": "交易所實盤持倉與掛單", "orders": "你的掛單",
@@ -515,9 +524,10 @@ DESC_ZH: Dict[str, str] = {
     "scan": "掃描市場尋找機會 — /scan hyperliquid 讀取單一交易所自己的清單",
     "fullscan": "完整掃描整個交易宇宙", "deepscan": "含形態的深度掃描",
     "v21": "實盤 v2.1 訊號：看板、/v21 BTC 單一市場、/v21 recipe 規則（不下單）",
-    "v21trade": "管理員 v2.1 交易（使用你自己的 Bitget 金鑰）— /v21trade BTC 產生單據，你按 OK 才下單；預設關閉",
-    "v21open": ("開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 走機器人自己的確認與檢查"
-                "（/golive 啟用時為 LIVE，/golive OFF 後為 PAPER）；預設關閉"),
+    "v21trade": ("v2.1 交易 — /v21trade BTC 產生與 /v21open 相同的模擬確認卡，成交在你自己的模擬帳本"
+                 "（Bitget 交易台及其 kill、resume、close 僅限管理員）；預設關閉"),
+    "v21open": ("以模擬方式開啟一筆 v2.1 訊號 — /v21open BTC 產生確認卡；按 Confirm 經機器人自己的確認與檢查，"
+                "成交在你自己的模擬帳本（LIVE 卡僅限管理員，且需 /golive 啟用）；預設關閉"),
     "quant": "統計解讀 — 市場狀態、波動率、Hurst、優勢門檻 — /quant SOL 4h",
     "forcescan": "立即掃描，略過冷卻", "analyze": "深入分析單一幣種 — /analyze SOL",
     "alpha": "每日 alpha 洞察卡", "research": "附出處的研究報告", "whynot": "為何某筆交易被拒",

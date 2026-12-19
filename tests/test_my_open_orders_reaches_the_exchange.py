@@ -415,6 +415,13 @@ def _handler(executor):
     from bot.core.engine import RuneClawEngine
     h = th.TelegramHandler(RuneClawEngine())
     h.engine.viewer_executor = lambda uid: executor if uid == "op" else None
+    # "op" IS an operator, by the reading `confirm_is_practice` asks. On a
+    # bare engine nobody is, so every caller's confirms are paper, and a
+    # caller whose confirms are paper and for whom the bot tracks nothing
+    # live is shown their practice book and the venue is not asked
+    # (`bot/core/paper_book_view.py`; tests/test_paper_books_are_never_hidden.py
+    # drives that arm). These tests are about the arm that does ask.
+    h.engine.live_admin_only_refuses = lambda uid: uid != "op"
     sent: list = []
 
     async def _send(update, text, *a, **k):

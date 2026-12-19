@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "engine से ट्रेड अपडेट।"],
   ["dd.t_need_coin", "पहले कोई coin टाइप करें।"],
   ["dd.t_need_symbol", "पहले कोई symbol टाइप करें।"],
+  ["dd.t_ticket_unreadable", "वह टिकट नहीं खुल सका। Trade पेज खोलें और वहाँ मार्केट दर्ज करें।"],
   ["dd.t_wallet_linked_phone", "आपके फ़ोन से वॉलेट लिंक हो गया।"],
   ["dd.t_wallet_link_cancelled", "वॉलेट लिंक करना रद्द कर दिया गया।"],
   ["dd.t_wl_capped", "Watchlist की सीमा 20 symbols है।"],

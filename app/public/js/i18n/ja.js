@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "エンジンからの取引更新です。"],
   ["dd.t_need_coin", "先にコインを入力してください。"],
   ["dd.t_need_symbol", "先にシンボルを入力してください。"],
+  ["dd.t_ticket_unreadable", "そのチケットを開けませんでした。Trade ページを開いて、そこで銘柄を入力してください。"],
   ["dd.t_wallet_linked_phone", "スマートフォンからウォレットを連携しました。"],
   ["dd.t_wallet_link_cancelled", "ウォレットの連携はキャンセルされました。"],
   ["dd.t_wl_capped", "ウォッチリストは20銘柄までです。"],

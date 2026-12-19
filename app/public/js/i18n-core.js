@@ -820,6 +820,7 @@
     "dd.t_trade_update": { en: "Trade update from the engine." },
     "dd.t_need_coin": { en: "Type a coin first." },
     "dd.t_need_symbol": { en: "Type a symbol first." },
+    "dd.t_ticket_unreadable": { en: "That ticket could not be opened. Open the Trade page and enter the market there." },
     "dd.t_wallet_linked_phone": { en: "Wallet linked from your phone." },
     "dd.t_wallet_link_cancelled": { en: "Wallet linking was cancelled." },
     "dd.t_wl_capped": { en: "Watchlist is capped at 20 symbols." },
@@ -2799,7 +2800,7 @@
   // source builds. Under SPLIT=false the chunk loader is never reached, so
   // the tests boot exactly the monolith they always did.
   var SPLIT = true;
-  var CHUNKS = {"es":"c8b77278","zh":"1cc4aa76","pt":"e1af37a8","fr":"2e12c69d","de":"4fb4eb4a","nl":"244632c2","ja":"8988ec23","ko":"96641575","ru":"cdd1b4ca","tr":"f970c8b2","it":"07acbddb","hi":"81b96082","ar":"2b532ac3"};
+  var CHUNKS = {"es":"c30492a5","zh":"a86fb54a","pt":"77846708","fr":"6a31152d","de":"380dd145","nl":"bb2c00fa","ja":"f7605b5a","ko":"33cff00f","ru":"129df2e1","tr":"be0211d8","it":"67cfd867","hi":"0bdeac21","ar":"e1fc5e13"};
   // The loaded chunks, keyed by language. The chunk assigns into the same
   // object on `window`, so a chunk that lands after this script ran is seen.
   var DICTS = root.RCI18N_DICTS = root.RCI18N_DICTS || {};

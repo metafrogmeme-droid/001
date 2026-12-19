@@ -5527,6 +5527,46 @@ class RiskEngine:
                   action="circuit_breaker", result="RESET")
             self._save_state()
 
+    def clear_drawdown_trip(self) -> str:
+        """Close a breaker that is open for DRAWDOWN, and only that one.
+
+        For a PRACTICE book whose own peak was just re-baselined while flat
+        (`bot/core/practice_reset.py`): the drawdown the trip measured is
+        gone, so the trip is cleared and the person-level peak is forgotten
+        beside it (`_reseed_person_peak`), or the tighten-only person
+        drawdown would re-trip on the next evaluation off the old high.
+
+        Returns ``"cleared"``, ``"not_tripped"`` or ``"kept:<cause>"``. It is
+        narrower than `reset_circuit_breaker` on purpose, because its caller
+        is the book's owner and not the operator:
+
+        * a ``manual`` trip stays. The operator's kill switch halts every
+          per-user engine, a practice one included, and a member's own reset
+          must not lift it;
+        * a ``streak``, a ``daily_loss`` trip and an unreadable state stay,
+          with the loss streak, its cool-off and the daily-loss budget as
+          they were;
+        * the live peaks and the live daily accumulator are not touched.
+        """
+        with self._lock:
+            if not self._circuit_open:
+                self._reseed_person_peak()
+                return "not_tripped"
+            cause = self._circuit_trip_cause or "circuit"
+            if cause != "drawdown":
+                return f"kept:{cause}"
+            self._record_breaker_clear("manual")
+            self._circuit_open = False
+            self._circuit_trip_cause = ""
+            self._circuit_trip_day = ""
+            self._circuit_trip_at = None
+            self._reseed_person_peak()
+            audit(risk_log,
+                  "Drawdown trip cleared after the book's peak was re-baselined flat",
+                  action="circuit_breaker", result="DRAWDOWN_CLEARED")
+            self._save_state()
+            return "cleared"
+
     def reset_performance_window(self) -> None:
         """Clear the live-performance governor's rolling realized-PnL window.
 

@@ -41,6 +41,8 @@ from bot.core.limit_entry import (
     placement_price,
     resting_limit_drift,
 )
+from bot.core.live_executor import display_symbol
+from bot.core.position_telemetry import price_on_record
 
 #: Where the bot records the first paper confirm made under this fill model.
 #: Addendum 2 of the equal-sizing forward test
@@ -233,3 +235,39 @@ def event_sentence(ev: dict) -> str:
         return (f"{head} reached its price, but the practice book refused the fill "
                 f"({ev.get('error')}). Nothing opened.")
     return f"{head}: {kind}."
+
+
+def practice_pending_rows(rows: list, marks: dict, now: Optional[float] = None) -> list[dict]:
+    """A practice book's resting paper limits as pending-order rows, the
+    shape `pending_order_card` reads. The mark is the book's last price for
+    the symbol, None when it has none; every figure comes off the row."""
+    now = time.time() if now is None else now
+    out: list[dict] = []
+    for r in rows:
+        idea = r["idea"]
+        entry = price_on_record(idea.get("entry_price"))
+        lev = int(r["leverage"])
+        size = float(r["size_usd"])
+        mark = price_on_record(marks.get(idea.get("asset")))
+        out.append({
+            "pair": display_symbol(idea.get("asset", "")),
+            "asset": idea.get("asset"),
+            "direction": idea.get("direction"),
+            "entry": entry,
+            "current": mark,
+            "sl": price_on_record(idea.get("stop_loss")),
+            "tp": price_on_record(idea.get("take_profit")),
+            "size_usd": round(size, 2),
+            "notional_usd": round(size * lev, 2),
+            "leverage": lev,
+            "quantity": (size * lev / entry) if entry else 0,
+            "hold_hours": round(max(0.0, now - float(r["placed_at"])) / 3600, 1),
+            "order_type": "limit",
+            "status": "pending_fill",
+            "trade_id": r["trade_id"],
+            "sl_order": "",
+            "tp_order": "",
+            # When the sweep drops it unfilled; None when the row states none.
+            "expires_at": r.get("expires_at"),
+        })
+    return out

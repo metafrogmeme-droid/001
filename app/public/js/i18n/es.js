@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "Actualización de operación desde el motor."],
   ["dd.t_need_coin", "Primero escribe una moneda."],
   ["dd.t_need_symbol", "Primero escribe un símbolo."],
+  ["dd.t_ticket_unreadable", "No se pudo abrir ese ticket. Abre la página Trade e introduce el mercado allí."],
   ["dd.t_wallet_linked_phone", "Cartera vinculada desde tu teléfono."],
   ["dd.t_wallet_link_cancelled", "Se canceló la vinculación de la cartera."],
   ["dd.t_wl_capped", "La lista de seguimiento tiene un límite de 20 símbolos."],

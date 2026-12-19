@@ -5,7 +5,9 @@ The owner asked for it on 7 December 2026: "We need to be able to open these
 trades in telegram." It is off unless ``V21_OPEN_ENABLED`` is set. With it on,
 an admin in a private chat sees an Open button on each board row that v2.1
 itself would enter now and that Bitget lists as a USDT-M perpetual. A tap
-draws a card. Its Confirm hands one manual idea to ``engine.confirm_trade``,
+draws a card. (Since 19 December 2026 everyone who may trade gets the PAPER
+card of the same door; ``tests/test_v21_paper_open_for_members.py`` drives
+that, and this file keeps the admin's.) Its Confirm hands one manual idea to ``engine.confirm_trade``,
 the call the existing Confirm button makes, so every gate of that path is
 asked: the risk re-check (MAX_POSITIONS, SYMBOL_EXPOSURE, MARGIN_RISK), the
 compliance locks, the SIMULATION_MODE veto and the executor's own checks.
@@ -41,6 +43,7 @@ from tests.test_v21_trade_desk import NOW, reading, row
 
 ADMIN = "6307156912"      # seeded admin by `_make_handler`, the operator of `env_live`
 TRADER = "2002"
+VIEWER = "3003"
 ON = {v21_open.FLAG: "1"}
 
 
@@ -342,6 +345,7 @@ def handler(monkeypatch):
     ETH (fresh flip, against it), SOL (stale) and NVDA (non-crypto)."""
     held = _make_handler()
     held.users.authorize(TRADER, role="trader", by=ADMIN)
+    held.users.authorize(VIEWER, role="viewer", by=ADMIN)
     snap = reading(
         row(),
         row("ETHUSDT", side="short", trend="up", trend_multiplier="0.5"),
@@ -423,12 +427,18 @@ class TestTheBoard:
         assert replies(update) == [v21_cards.render_board(handler._snap, NOW)]
         assert keyboard(update) == []
 
-    def test_a_member_keeps_the_signals_only_board_with_the_flag_on(self, handler, monkeypatch):
+    @pytest.mark.usefixtures("suspended_file")
+    def test_a_viewer_keeps_the_signals_only_board_with_the_flag_on(self, handler, monkeypatch):
+        """A viewer reads the board (`scan`) and may not trade: a button there
+        would be one their role cannot press. Live is off, so a trader beside
+        them is offered Paper buttons: the fixture can produce the buttons."""
         monkeypatch.setenv(v21_open.FLAG, "1")
-        update = _run(_board(handler, who=TRADER))
+        RUNTIME.set_live_suspended(True)
+        update = _run(_board(handler, who=VIEWER))
         assert replies(update) == [v21_cards.render_board(handler._snap, NOW)]
         assert keyboard(update) == []
         assert v21_cards.PLACES_NOTHING in replies(update)[0]
+        assert keyboard(_run(_board(handler, who=TRADER))) != []
 
     def test_an_admin_in_a_group_keeps_it_too(self, handler, monkeypatch):
         monkeypatch.setenv(v21_open.FLAG, "1")
@@ -493,8 +503,11 @@ class TestTheBoard:
         monkeypatch.setenv(v21_open.FLAG, "1")
         RUNTIME.set_live_suspended(True)
         update = _run(_board(handler))
-        assert [label for label, _ in keyboard(update)] == ["Open BTC LONG", "Open ETH SHORT"]
-        assert replies(update)[0].rstrip().endswith(v21_open.ADMIN_FOOTER)
+        # The button says the mode it opens in, and so does the footer.
+        assert keyboard(update) == [("📝 Paper BTC LONG", "v21o:o:BTC"),
+                                    ("📝 Paper ETH SHORT", "v21o:o:ETH")]
+        assert replies(update)[0].rstrip().endswith(v21_open.PAPER_FOOTER)
+        assert v21_open.ADMIN_FOOTER not in replies(update)[0]
 
     @pytest.mark.usefixtures("suspended_file")
     def test_neither_live_nor_paper_the_board_says_so_and_has_no_button(
@@ -662,9 +675,13 @@ class TestTheBoardButtonDrawsTheSameCard:
         assert [label for label, _ in buttons] == ["✅ Confirm", "Cancel"]
         assert edits(update) == [], "the board stays as it was"
 
-    def test_a_member_s_tap_is_refused_by_the_role_gate(self, handler, monkeypatch):
+    @pytest.mark.usefixtures("suspended_file")
+    def test_a_viewer_s_tap_is_refused_by_the_role_gate(self, handler, monkeypatch):
+        """`trade` is the tap's permission. Live is off, so the same tap from
+        a trader draws a PAPER card: the refusal is the role's."""
         monkeypatch.setenv(v21_open.FLAG, "1")
-        update, _ = tapped(TRADER, "v21o:o:BTC")
+        RUNTIME.set_live_suspended(True)
+        update, _ = tapped(VIEWER, "v21o:o:BTC")
         _run(handler._handle_callback(update, MagicMock()))
         assert "cannot perform this action" in _plain(edits(update)[-1])
         assert not any("Needs your OK" in said for said in edits(update) + beside(update))

@@ -1207,6 +1207,10 @@ function mountedBoard({ model = M } = {}) {
     asked: [],
     panels: [],
     timers: [],
+    // A visitor's page: the board is the model's own, with no paper-trade
+    // door. The signed-in arm, with the real door, is driven in
+    // open_paper_trade_buttons.test.js.
+    LOGGED_IN: false,
   };
   page.fetchJSON = async (url, opts) => {
     page.asked.push({ url, opts: wire(opts === undefined ? null : opts) });

@@ -251,6 +251,61 @@ test('the button is offered only for a whole set of levels on a known side', () 
   assert.match(text(sample), /Entry 1586\.1/);
 });
 
+test('the page may hand in its own door, and it is drawn in place of the button', () => {
+  const calls = [];
+  const door = (pt, hit) => { calls.push([pt, hit]); return '<button type="button" data-own="1">Own door</button>'; };
+  const html = V.deepScanReadHtml(HIT, { ...OPTS, door });
+  // Handed the ticket this module would have put on its own button, and the hit.
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0][0], { d: 'SHORT', sy: 'ETH', e: 1586.1, sl: 1612, tp: 1540.2, ot: 'limit' });
+  assert.equal(calls[0][1], HIT);
+  // Its markup is used as given, beside the same sentence; the module's own
+  // button is not drawn as a second one.
+  assert.match(html, /<button type="button" data-own="1">Own door<\/button><span class="muted small">Opens the trade ticket/);
+  assert.ok(!/data-ptrade/.test(html));
+  assert.equal((html.match(/<button/g) || []).length, 1);
+  // Everything above the button is what it was without a door.
+  const plain = V.deepScanReadHtml(HIT, OPTS);
+  assert.equal(html.slice(0, html.indexOf('<div class="mt-2" style="display:flex;gap:8px')),
+    plain.slice(0, plain.indexOf('<div class="mt-2" style="display:flex;gap:8px')));
+});
+
+test('a door that answers nothing draws no button and no sentence about one', () => {
+  for (const nothing of ['', null, undefined]) {
+    const html = V.deepScanReadHtml(HIT, { ...OPTS, door: () => nothing });
+    assert.ok(!/<button|data-ptrade/.test(html), String(nothing));
+    assert.ok(!/Opens the trade ticket/.test(text(html)), String(nothing));
+    assert.match(text(html), /Entry 1586\.1/, 'the reading is still there');
+  }
+  // Something that is not a function is no door: the module's button stays.
+  assert.match(V.deepScanReadHtml(HIT, { ...OPTS, door: 'x' }), /data-ptrade=/);
+});
+
+test('the door is asked only where the module would have offered its own button', () => {
+  let asked = 0;
+  const door = () => { asked += 1; return '<button type="button">x</button>'; };
+  for (const hit of [{ ...HIT, direction: null }, { ...HIT, no_levels: 'rsi' }, { ...HIT, stop_loss: '1500' },
+    { ...HIT, teaser: true }, { ...HIT, symbol: '' }]) {
+    assert.ok(!/<button/.test(V.deepScanReadHtml(hit, { ...OPTS, door })), JSON.stringify(hit));
+  }
+  assert.equal(asked, 0);
+});
+
+test('a ranked hit is one the sweep gave a direction key, and an offer is never a sample\'s', () => {
+  assert.equal(V.ranked(HIT), true);
+  assert.equal(V.ranked({ ...HIT, direction: null }), true, 'ranked, with no side');
+  const { direction, ...older } = HIT;
+  assert.equal(direction, 'SHORT');
+  assert.equal(V.ranked(older), false);
+  for (const junk of [null, undefined, 'x', []]) assert.equal(V.ranked(junk), false);
+  assert.deepEqual(V.offer(HIT, OPTS.base), V.ticket(HIT, OPTS.base));
+  assert.notEqual(V.offer(HIT, OPTS.base), null);
+  assert.equal(V.offer({ ...HIT, teaser: true }, OPTS.base), null);
+  assert.notEqual(V.ticket({ ...HIT, teaser: true }, OPTS.base), null, 'the levels themselves are a ticket');
+  assert.equal(V.offer({ ...HIT, no_levels: 'rsi' }, OPTS.base), null);
+  assert.equal(V.offer(null, OPTS.base), null);
+});
+
 test('a hit with no levels says why, in the sweep\'s own four reasons', () => {
   const say = (why) => text(V.deepScanReadHtml({ symbol: 'ADA/USDT', tf: '4h', direction: null,
     consensus: 0.05, no_levels: why }, OPTS));

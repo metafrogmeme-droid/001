@@ -568,6 +568,7 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 |---|---|
 | `/trade` | place a trade — /trade buy SOL 71.42 sl 70.05 tp 76.42 |
 | `/paper` | practise risk-free with virtual funds |
+| `/paper_reset` | clear a paper drawdown lock — moves YOUR flat practice book's high-water mark to its balance; nothing live is touched |
 | `/mystrategy` | choose which strategy preset YOUR confirms run through |
 | `/venues` | choose which of your connected venues actually trade |
 | `/arbpair` | size a delta-neutral funding pair over your linked venues — /arbpair BTC [usd]; a proposal that places nothing |
@@ -576,6 +577,8 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/livepositions` | live exchange positions and pending orders |
 | `/orders` | your open/pending orders |
 | `/latest_signal` | pending signals with action buttons |
+| `/v21open` | open a v2.1 signal on paper — /v21open BTC draws a card; Confirm fills your own practice book through the bot's own confirm and checks (a LIVE card is an admin's alone, while /golive is armed); off by default |
+| `/v21trade` | v2.1 trade — /v21trade BTC draws a paper card for your own practice book, the same one /v21open draws (the Bitget desk and its kill, resume and close are an admin's alone); off by default |
 | `/emergency_stop` | stop everything (asks to confirm) |
 | `/pause` | pause trading (circuit breaker on) |
 | `/resume` | resume trading |
@@ -742,8 +745,6 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/drawdownlimit` | override the drawdown limit |
 | `/leverage` | the standard leverage |
 | `/venue` | show or switch the trading venue |
-| `/v21trade` | admin v2.1 trading on your own Bitget key — /v21trade BTC draws a ticket, your OK places it; off by default |
-| `/v21open` | open a v2.1 signal — /v21open BTC draws a card; Confirm runs the bot's own confirm and checks (LIVE while /golive is armed, PAPER after /golive OFF); off by default |
 
 ### 👥 Users & access (operator) — *operator only*
 

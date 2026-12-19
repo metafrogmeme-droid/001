@@ -778,6 +778,7 @@
   ["dd.t_trade_update", "來自引擎的交易更新。"],
   ["dd.t_need_coin", "請先輸入幣種。"],
   ["dd.t_need_symbol", "請先輸入標的代號。"],
+  ["dd.t_ticket_unreadable", "無法開啟該委託單。請開啟 Trade 頁面並在那裡輸入市場。"],
   ["dd.t_wallet_linked_phone", "已從你的手機連結錢包。"],
   ["dd.t_wallet_link_cancelled", "錢包連結已取消。"],
   ["dd.t_wl_capped", "關注清單上限為 20 個標的。"],

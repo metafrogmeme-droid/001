@@ -512,14 +512,15 @@ def test_the_door_table_paragraph_names_numbers_a_drive_returns():
     assert left <= routed_skill_names(), left - routed_skill_names()
     assert (two | left) <= {t.name for t in CHAT_TOOLS}
 
-    # "ten catalogue commands carry one" — the underscore commands the
+    # "eleven catalogue commands carry one" — the underscore commands the
     # slash extractor used to truncate (seven until the website's venue
     # router and meme radar became commands under their intent names, nine
-    # until the price alert did).
+    # until the price alert did, ten until the practice re-baseline,
+    # `/paper_reset`, did).
     from bot.skills.command_catalog import all_entries
     under = sorted(c for c in all_entries() if "_" in c)
-    assert "ten catalogue commands carry one" in flat
-    assert len(under) == 10, under
+    assert "eleven catalogue commands carry one" in flat
+    assert len(under) == 11, under
     for name in under:
         assert f"`{name}`" in DOC, name
 

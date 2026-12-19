@@ -833,7 +833,13 @@ def test_the_telegram_card_would_be_a_mostly_false_answer_here():
     # And again for /chartpatterns (13 Dec 2026): a bare "chartpatterns"
     # reaches no rule, so the paper pattern feed is a command a caller types;
     # the web's door to the same cards is the dashboard's Patterns tab.
-    assert (named, nothing, len(hits)) == (115, 106, 9), (named, nothing, hits)
+    # And again for /paper_reset, /v21open and /v21trade (19 Dec 2026): a
+    # member's /help names all three now (their own practice book's
+    # re-baseline, and the two spellings of the v2.1 PAPER open). Typed bare
+    # on the web none reaches a rule, so all three land on the model; the
+    # web's doors are the Trade page's paper book card and the "Open paper
+    # trade" buttons.
+    assert (named, nothing, len(hits)) == (118, 109, 9), (named, nothing, hits)
     # The sharpest one: the universe sweep answered by a single-asset read.
     assert hits.get("scan") == "analyze_asset", hits
 

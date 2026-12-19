@@ -41,7 +41,11 @@ function finitePositive(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-// POST /api/trade/propose  body: { direction, symbol, entry, sl, tp, margin? }
+// POST /api/trade/propose  body: { direction, symbol, entry, sl, tp, margin?, paper_only? }
+// `paper_only: true` (the "Open paper trade" buttons) asks the bot for a
+// ticket that can only ever be confirmed as a paper fill: the bot refuses to
+// stage it for a caller whose confirm would be live, and refuses the confirm
+// if the mode moved. Only a JSON `true` is forwarded; the bot decides.
 router.post('/propose', tradeLimit, async (req, res) => {
   try {
     if (!gateway.isConfigured()) {
@@ -75,6 +79,7 @@ router.post('/propose', tradeLimit, async (req, res) => {
       name: String(ident.email || '').split('@')[0],
       direction, symbol, entry, sl, tp, order_type: orderType,
       ...(margin !== undefined ? { margin } : {}),
+      ...(b.paper_only === true ? { paper_only: true } : {}),
     });
     return gateway.relay(res, r);
   } catch (err) {
@@ -226,6 +231,56 @@ router.post('/cancel', tradeLimit, async (req, res) => {
   } catch (err) {
     console.error('Trade cancel proxy error:', err.stack || err.message);
     return res.status(502).json({ error: 'Trading unavailable' });
+  }
+});
+
+// ── The caller's own paper book: its drawdown lock, and the way out ─────────
+//
+// Both routes act on ONE identity: the one `resolveBotIdentity` builds from
+// this session (the linked Telegram id, else `web:<user_id>`). Nothing in the
+// query or the body names a book, so no request reaches another person's.
+// The bot scopes the action to that identity's PRACTICE book and practice
+// breaker; nothing live is read or written (bot/core/practice_reset.py).
+
+const paperResetLimit = rateLimit({ name: 'webtrade.paper_reset', windowMs: 60000, max: 5, key: userKey });
+
+// GET /api/trade/paper-book — open positions, balance, the drawdown mark and
+// whether the paper drawdown gate is refusing. A book the bot could not read
+// is an error here (502), never a flat or an unlocked book.
+router.get('/paper-book', async (req, res) => {
+  try {
+    if (!gateway.isConfigured()) {
+      return res.status(503).json({ error: 'Web trading not configured' });
+    }
+    const ident = await resolveBotIdentity(req);
+    const r = await gateway.getGateway(
+      `/paper/book?telegram_id=${encodeURIComponent(ident.id)}`, 8000);
+    return gateway.relay(res, r);
+  } catch (err) {
+    console.error('Paper book proxy error:', err.stack || err.message);
+    return res.status(502).json({ error: 'Paper book unavailable' });
+  }
+});
+
+// POST /api/trade/paper-reset — re-baseline the caller's own FLAT paper book
+// (the drawdown mark moves to the current paper balance; the balance and the
+// history are kept). The body is not read.
+router.post('/paper-reset', paperResetLimit, async (req, res) => {
+  try {
+    if (!gateway.isConfigured()) {
+      return res.status(503).json({ error: 'Web trading not configured' });
+    }
+    const ident = await resolveBotIdentity(req);
+    // Same subject or refuse, as on the confirm: the action is performed as
+    // `ident.id`, which must be this account's own identity.
+    const mism = await foreignIdentityBlock(ident.id, req.user.user_id);
+    if (mism) { secLog('WEB_PAPER_RESET_IDENTITY_MISMATCH', req); return res.status(mism.status).json(mism.body); }
+    secLog('WEB_PAPER_RESET', req);
+    const r = await gateway.postGateway('/paper/reset', { telegram_id: ident.id }, 12000);
+    return gateway.relay(res, r);
+  } catch (err) {
+    console.error('Paper reset proxy error:', err.stack || err.message);
+    return res.status(502).json({ error: 'Paper book unavailable' });
   }
 });
 

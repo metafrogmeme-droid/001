@@ -269,7 +269,20 @@
       + `<div class="rc90-wins">${cols}</div>${extra}</div>`;
   }
 
-  function boardRowHtml(row, boardState, labels, cards) {
+  /**
+   * The page's own paper-trade door for a row, when the page gave one
+   * (`opts.paperButton`, a function of `{ symbol, side }` answering markup).
+   * Only beside a side that was read on a board that is current: this view
+   * is read-only and places nothing, and a side on a stale reading is not a
+   * claim about now.
+   */
+  function paperDoor(row, boardState, paperButton) {
+    if (typeof paperButton !== 'function' || boardState !== 'read') return '';
+    const drawn = paperButton({ symbol: row.symbol, side: row.side });
+    return typeof drawn === 'string' ? drawn : '';
+  }
+
+  function boardRowHtml(row, boardState, labels, cards, paperButton) {
     if (!isObject(row)) return '';
     const name = esc(typeof row.base === 'string' ? row.base : row.symbol);
     if (row.locked === true) {
@@ -285,7 +298,7 @@
       + `<td><span class="rc90-tag rc90-tone-${STATE_TONE[state] || 'muted'}">${esc(stateChip(row, state, labels))}</span></td>`
       + `<td>${esc(trendText(row))} ${esc(multiplierText(row))}</td>`
       + `<td><span class="rc90-tag rc90-tone-${gateTone(gate.pass)}">${esc(gate.text)}</span></td>`
-      + (cards ? `<td><button type="button" class="rc90-view" data-rc90-symbol="${esc(row.symbol)}">Card</button></td>` : '<td></td>')
+      + (cards ? `<td><button type="button" class="rc90-view" data-rc90-symbol="${esc(row.symbol)}">Card</button>${paperDoor(row, boardState, paperButton)}</td>` : '<td></td>')
       + '</tr>';
   }
 
@@ -293,8 +306,9 @@
    * The board panel from the /board answer and the /stats fetch result.
    * Throws for a board answer it cannot read, so the panel paints its error.
    */
-  function boardHtml(answer, statsResult) {
+  function boardHtml(answer, statsResult, opts) {
     if (!isObject(answer)) throw new Error('v2.1 90m board answer unreadable');
+    const paperButton = isObject(opts) && typeof opts.paperButton === 'function' ? opts.paperButton : null;
     if (answer.code === OFF_CODE) return `<p class="rc90-muted">${esc(answer.note || '')}</p>`;
     const record = recordFromAnswer(statsResult);
     if (answer.state === 'absent') {
@@ -318,7 +332,7 @@
     const rest = board.rows.filter((r) => !fresh.includes(r));
     html += '<div class="rc90-scroll"><table class="rc90-board"><thead><tr><th>Pair</th><th>Side</th><th>State</th>'
       + '<th>Trend</th><th>Chop gate</th><th></th></tr></thead><tbody>'
-      + fresh.concat(rest).map((r) => boardRowHtml(r, boardState, labels, board.calls_locked !== true)).join('')
+      + fresh.concat(rest).map((r) => boardRowHtml(r, boardState, labels, board.calls_locked !== true, paperButton)).join('')
       + '</tbody></table></div>';
     if (isObject(board.counts)) {
       html += `<p class="rc90-muted">Read ${esc(board.counts.read)} of ${esc(board.counts.symbols)}.</p>`;

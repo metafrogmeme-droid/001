@@ -1314,9 +1314,9 @@ that as help, but that tool is not available on this bot right now"* — and
 model's own history, so the NEXT turn was answered by a model that had been told
 the product has no help. Both statements are false about the product; the
 capability had no door on that surface. **Reusing the Telegram card would have
-replaced a false refusal with a mostly-false answer**: `_cmd_help` names 115 slash
+replaced a false refusal with a mostly-false answer**: `_cmd_help` names 118 slash
 commands for a non-admin and the web has no slash handling at all, so driven,
-typed as the card prints them, 106 of the 115 reach the tool-less chat model and 9
+typed as the card prints them, 109 of the 118 reach the tool-less chat model and 9
 reach a skill by incidental word matching — `/scan`, whose whole job is the
 universe sweep, lands on `analyze_asset`, a read of ONE asset. A card that names
 a command is claiming the command does something, at ninety times the `/vault`
@@ -3179,10 +3179,11 @@ driven off `SCAN_DISPATCH` now, which is the question it was really asking.
 > just as easy to do to yourself in the dev loop.
 
 **And one regex acquitted every command with an underscore.** `_SLASH_COMMAND`
-was `/[a-z]{2,}`, which stops at the underscore: ten catalogue commands
+was `/[a-z]{2,}`, which stops at the underscore: eleven catalogue commands
 carry one (`emergency_stop`, `open_positions`, `grant_live`, `revoke_live`,
-`set_tier`, `daily_report`, `latest_signal`, and since the website's cards
-became commands `venue_router`, `meme_radar` and `price_alert`), so `/emergency_stop` was checked
+`set_tier`, `daily_report`, `latest_signal`, since the website's cards
+became commands `venue_router`, `meme_radar` and `price_alert`, and since the
+practice re-baseline `paper_reset`), so `/emergency_stop` was checked
 as the string `/emergency`, which is not a command — a false ACQUITTAL in the
 web card's no-slash check and in `test_no_phrase_names_a_command`. A false
 accusation is loud; that one just sat there.
@@ -33267,3 +33268,242 @@ Mutation, website half: 8 mutants (an unread gate read as a pass, the ticket
 button on a visitor's sample, no side check on the ticket's levels, each list
 sent without its allowlist, an unknown gate or state sent, the badge row and
 the deep-scan reading never drawn). All 8 killed.
+
+## A MEMBER COULD READ A SIGNAL AND NOT PAPER-TRADE IT, AND A FLAT PAPER BOOK LOCKED ITSELF
+
+**FOUR REPORTS FROM PRODUCTION, 19 DECEMBER 2026, ONE CAUSE BEHIND THREE OF
+THEM.** A member could read the v2.1 board, the 90m board, a Deep Scan card
+and a signal whose five-minute entry window had closed, on the website, and
+none of them led to a paper trade. In Telegram `/v21open` and `/v21trade`
+answered a member "admin only", though the fill a member's confirm makes is a
+practice one. And a practice book at $9,342.59 under a $10,777.40 high read
+13.3% drawdown against a 10% cap with no position open, so every practice
+idea tripped `risk_state_<uid>_practice.json` and nothing its owner could do
+moved the mark. In each of the first three the gate was drawn around the
+door (the board, the command) and not around the act (a LIVE order). Paper
+was shut because live had to be.
+
+**THE GATE BELONGS ON THE MODE, AND THE MODE IS ASKED WHERE THE ORDER IS.**
+`card_refusal` in `bot/core/v21_open.py` is the one rule of who gets which
+card: PAPER is refused to nobody the door admitted, LIVE needs a real `True`
+from the admin check and a real `True` from `_can_trade_live`, and it is
+asked at the board, at the draw and again at the tap. `/v21open` and
+`/v21trade` are guarded by `trade` (which `paper` and `trader` hold and
+`viewer` does not). A member's `/v21trade <market>` draws the PAPER card of
+v2.1 Open; `kill`, `resume`, `close` and the desk's own tickets (`v21t:`)
+stay the admin's. `V21_OPEN_ENABLED` is still the one switch for the door.
+`tests/test_v21_paper_open_for_members.py` drives both arms for each role.
+
+**"OPEN PAPER TRADE" IS A CLAIM THE SERVER HAS TO KEEP.** The website's
+button opens the ordinary ticket prefilled, and a prefill is client state. A
+button that says paper over a ticket whose confirm places live would be the
+worst sentence on the page. So the proposal carries `paper_only: true`
+(`app/routes/webtrade.js` forwards only a JSON `true`), the gateway refuses
+to stage it for a caller whose confirm would be live
+(`_confirm_would_be_live` in `bot/web/user_gateway.py`: the engine's own
+`_live_fill`, `CONFIG.is_live() and not confirm_is_practice`), refuses the
+confirm again if the mode moved, and hands the engine `expect_live=False`,
+which is the engine's existing refusal for a card drawn in one mode and
+confirmed in another. The first version of the gate was `not
+confirm_is_practice`, which refuses every vouched trader on a bot that is
+not live at all, where nothing is live. A reading that is true of one bot
+mode was written as if it were true of both;
+`tests/test_a_paper_only_ticket_is_only_ever_paper.py` pins the table. An
+account whose mode was READ as LIVE gets a button that says "Open trade
+ticket" and the ordinary ticket, whose confirm card names its own mode. An
+unread mode gets the paper button, and the server refuses it if it was
+wrong: the ticket then says it is the ordinary one.
+
+**A PEAK THAT ONLY RISES IS A LOCK ON A FLAT BOOK.** The paper drawdown gate
+reads the paper book's own high-water mark first, and that mark only rises.
+The operator's `/reset` re-seeded the live peak and the person-level one and
+never that mark, so a practice breaker the operator reset tripped again on
+the next confirm. `PortfolioTracker.rebaseline_peak_when_flat` moves the
+mark to the balance under the book's lock and refuses with a position open:
+with none the equity is the balance, so the new mark is a measurement.
+`RiskEngine.clear_drawdown_trip` then closes a trip whose cause is
+`drawdown` and no other. A `manual` trip is the operator's halt, and a
+member's own reset must not lift it; `streak`, `daily_loss` and
+`state_unreadable` stay with their budgets as they were.
+`bot/core/practice_reset.py` is the one function behind three doors:
+`/paper_reset` (guard `trade`, arguments ignored), `POST
+/gateway/paper/reset` and the website's `POST /api/trade/paper-reset`, whose
+body is not read. The book is found by the caller's own id, never `""` or
+`"auto"`, and a risk engine that is the shared one is refused. The
+operator's `/reset` now re-baselines a flat practice book before it resets a
+practice drawdown trip, so its reset holds
+(`tests/test_a_flat_paper_book_can_be_rebaselined.py` drives the production
+figures: refused before, filled after, through the real `confirm_trade` on a
+live engine, with the venue never called).
+
+**WHAT THIS DID NOT CHANGE.** No live rule moved. `LIVE_ADMIN_ONLY`,
+`confirm_is_practice`, the risk gate's thresholds, the live peaks, the daily
+budget and the shared engine are as they were. `paper` did not gain `reset`.
+The v2.1 admin desk and its Bitget door are untouched.
+
+**THREE THINGS THE TESTS SAID FIRST.** The unreachable-methods ambiguity
+count went 53 to 56 on a new dataclass with members named `flat`, `ok` and
+`as_dict`: the names were changed, not the baseline. Four lifted-function
+harnesses in `app/test/` threw on the new `paperDoorButton` global, which
+is the "hand-written stand-in forgets the next attribute" lesson from the
+other side. And the first assertion that a LIVE button "does not say paper"
+matched the button's own attribute name, `data-ppaper`: asserting a short
+string is absent misfired again, and the assertion now reads the label and
+the tooltip (`app/test/open_paper_trade_buttons.test.js`). The page itself
+is driven in a browser by `app/test/open_paper_trade.smoke.test.js`.
+
+**AND THE FULL GATE SAID TWO MORE.** Every suite the slice named was green
+when the full gate ran, and it failed on two tests none of them had run.
+The command catalogue still listed `/v21trade` in an operator group while
+its guard was now `trade`
+(`tests/test_command_audience_matches_permission.py`): the catalogue is a
+second surface making the same claim as the guard, and it was moved to the
+member group in every locale. And `_idea_payload` is called with no gateway
+app by a card drawn outside it, where the new paper-only lookup raised
+(`tests/test_the_website_is_sent_what_the_fees_leave_of_a_ratio.py`).
+
+Mutation, 19 December 2026: 33 mutants across the rule, the member's
+`/v21trade`, the book's mark, the breaker, the reset's three doors, the
+gateway's two paper-only gates, the website route and its model. 32 were
+killed in the first round. One survivor, the operator's reset moving the
+mark for any trip cause, named a missing arm and is killed now
+(`test_the_operators_reset_moves_the_mark_for_a_drawdown_trip_and_no_other`).
+
+## A PAPER ORDER RESTED ON THE BOOK AND TWO COMMANDS SAID THERE WAS NONE
+
+The owner's report, 19 December 2026, on a resting paper limit
+`TI-15b817c9`: an admin with `/paper on` asked `/orders` and was told "No
+pending orders on Bitget right now", asked `/positions` and was told "No
+open positions or pending orders right now". The order was on their own
+practice book the whole time.
+
+**THE QUESTION BOTH COMMANDS ASKED WAS "IS THERE AN EXECUTOR?".** `/orders`
+(`open_orders_for`), `/positions` (`_cmd_open_positions`) and the website's
+`GET /gateway/positions` each asked whether the bot is live and the caller
+resolves to an executor, and on yes read the exchange and nothing else. That
+question is about the account a caller may VIEW. It is not the question
+"where do this caller's confirms land", which `confirm_is_practice` answers,
+and an admin with `/paper on` answers the two differently: an executor to
+view, and every confirm a paper fill. A member with no account was the
+mirror: `/orders` told them only to link one, over their own resting paper
+limit.
+
+**TWO BOOKS, AND NEITHER HIDES THE OTHER.** `bot/core/paper_book_view.py` is
+the one reading (`book_view`) behind the three doors. The caller's practice
+book is read for every person, in every state. The venue is asked unless the
+caller's confirms are paper AND the bot's own records track nothing live for
+them (`tracks_nothing_live`, where a record that cannot be read is not
+"nothing"). A caller with both is shown both, each under its own heading:
+a live-mode caller's `[PAPER]` rows follow their live book, and a practice
+caller the bot still tracks a live trade for sees the paper book first and
+the live one after it. The second half is the same defect reversed: `/paper
+on` with a trade open must not make that trade disappear from `/positions`.
+
+**A BUTTON ON A `[PAPER]` CARD NAMES THE PAPER BOOK.** Showing paper cards to
+a caller who has an executor made a door matter that never had. A paper
+position's Close button carried its pair, and the close handler tries the
+caller's live executor by pair, then the venue's own positions by pair. So
+"Close" on a `[PAPER]` ETHUSDT card, tapped by somebody holding ETHUSDT
+live, would have closed the live one. `paper_ident` marks the ident
+(`paper.ETHUSDT`), and `pos_close_` and `pos_details_` reach no executor and
+no venue for a marked one. An unmarked ident is handled as before, so cards
+already sent keep working. "A card that names a door claims it works" was
+the habit that found this, before any test did.
+
+**UNREADABLE IS STILL NEVER ZERO, ON BOTH SIDES.** Beside a live book, a
+practice book that will not open is said (`[PAPER] Practice book: COULD NOT
+BE READ`, with the exception class) and the live listing stands. And the
+old "no positions" over a venue that did not answer is now `Live positions:
+COULD NOT BE READ`: `/positions` swallowed the orphan fallback's exception
+and printed the plain none.
+
+**WHAT THE EXISTING TESTS SAID.** Three fixtures named a state they did not
+hold. `test_my_open_orders_reaches_the_exchange.py` drove "the operator" as
+an id no engine calls an operator, so on the real `confirm_is_practice` its
+caller was a paper member; the fixture now says who the operator is.
+`test_everyone_but_the_operator_sees_their_own_book.py` asserted that an
+operator's practice position is NOT listed, which is the report, written
+down as a requirement. And the first draft of this slice's own fixture
+registered its admin with a bare `register`, which admits a self-admitted
+paper account: the fixture's self-check (`confirm_is_practice(ADMIN) is
+False` before `/paper on`) failed before any test ran, which is what a
+fixture that asserts the state it names is for.
+
+**WHAT THIS DID NOT CHANGE.** Nothing places, sizes or closes a live order
+differently. `confirm_is_practice`, `viewer_executor` and `LIVE_ADMIN_ONLY`
+are read, never written. A caller is never shown another person's book or
+the operator's: the practice book is found by the caller's own id, and the
+system contexts `""` and `"auto"` read none. `/portfolio` and the website's
+`/api/portfolio` were not touched.
+
+**ONE CONSEQUENCE TO KNOW.** A person with a linked account of their own
+whose confirms are paper, and for whom the bot tracks nothing, is no longer
+shown their exchange's own orders by `/orders`: the exchange is not asked.
+That is the rule as the owner stated it ("instead of querying Bitget
+live"); the exception for tracked live exposure is this slice's addition.
+
+Mutation, 19 December 2026: 45 mutants across the reading, the marker, the
+orders reading and its renderer, `/positions`, the two button handlers, the
+gateway door, the website model and its two panels. 45 killed, none
+survived, none refused (`tests/test_paper_books_are_never_hidden.py`,
+`app/test/paper_rows_beside_positions.test.js`).
+
+## ONE CARD HAD TWO DOORS TO THE SAME TICKET, AND ONLY ONE KNEW THE LEVELS
+
+Two slices landed on the Deep Scan card within a day. One priced a ranked
+hit (side by consensus, a limit entry 0.15 ATR back, a capped stop, a
+target) and drew an "Open Trade" button that carried those levels to the
+ticket (`data-ptrade`). The other drew an "Open paper trade" door on every
+card, which opens a ticket that can only fill the caller's paper book, but
+knew nothing of the sweep's levels: it leaned the way the card's top
+pattern leaned and drafted levels from the live price. After the merge a
+priced card showed both. The button with the levels could not promise
+paper, and the button that promised paper did not have the levels. Worse,
+the two could disagree on the side: the sweep's consensus could read LONG
+on a card whose top pattern is bearish, so one card offered a LONG plan and
+a SHORT paper door.
+
+**THE CARD HAS ONE DOOR NOW.** `deepScanReadHtml` (scan-levels-view.js)
+takes `opts.door`, a function of the ticket and the hit that answers the
+button's markup. The dashboard hands in the paper door, so a priced hit's
+one button is "Open paper trade" carrying the sweep's side, entry, stop and
+target, `ot: "limit"`, and how the entry and stop were placed
+(`entry_offset_atr`, `sl_basis`, `sl_pct`). An account read as LIVE gets
+the ordinary ticket with the same levels, which is what "Open Trade" was.
+The ticket applies the order type and words the placement with the scan
+view's own sentences, so what the card said of the levels is still said
+where they are reviewed.
+
+**WHERE THE SWEEP PRICED NOTHING.** A hit nobody ranked (an older bot, the
+live lookup) keeps the door it had, leaning its top pattern. A ranked hit
+the sweep refused to price (no side, RSI past the limit, thin volume, no
+ATR, levels on the wrong side of the entry) keeps a door on the market
+alone, with no side: the scan gave no plan for one, and the page does not
+propose what the scanner withheld.
+
+**THE FALLBACKS ARE THE OLD PAGES.** With no paper model on the page the
+reading draws the `data-ptrade` button it always drew. With no view module
+every hit is treated as unranked. A door that answers nothing (a visitor)
+draws no button and no sentence about one.
+
+**WHAT RIDES ONLY WITH LEVELS.** The order type and the placement describe
+a set of levels, so `specOf` and `prefillOf` carry them only beside a whole,
+correctly ordered set. A payload whose levels are dropped drafts its own,
+and what described the dropped ones goes with them. A placement field is a
+measurement or it is absent: a numeric string, a negative, or a basis word
+outside the scan's three is not carried.
+
+**WHAT THIS DOES NOT DO.** A paper limit placed from the website ticket is a
+typed ticket: it rests on live's 24h horizon for a typed ticket, not on the
+bar-tied clock a scan card's own confirm gets (`paper_limit_horizon` asks
+for `source == "scan_skill"`). The Deep Scan card does not print a "rests
+until" time, so nothing on the page claims otherwise; carrying the scan's
+identity through the propose route would be a change to the confirm path
+and is not made here. The Setups table has no button from either slice.
+
+Mutation, 19 December 2026: 32 mutants across the card, the door's payload
+and its read-back, the ticket's sentence and the view module's door option.
+32 killed, none survived, none refused
+(`app/test/scan_cards_draw_levels_and_gates.test.js`,
+`app/test/scan_levels_view.test.js`,
+`app/test/open_paper_trade_buttons.test.js`).
