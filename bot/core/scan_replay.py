@@ -34,7 +34,7 @@ R is (exit - entry) / (entry - stop), signed by direction: no size, no fee.
 from __future__ import annotations
 
 import math
-from typing import Mapping, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from bot.core.bar_expiry import BAR_TIED, bar_tied_expiry_ts
 from bot.core.limit_shadow import FillSpec
@@ -105,7 +105,7 @@ def replay_row(row: Mapping, bars: Optional[Sequence[Sequence[float]]],
 
     ``bars`` are the symbol's 15m rows ``[ts_seconds, o, h, l, c]`` ascending.
     """
-    out = {"status": NO_BARS, "r": None, "exit": None, "entry": None}
+    out: dict[str, Any] = {"status": NO_BARS, "r": None, "exit": None, "entry": None}
     created = _num(row.get("created_ts"))
     sl, tp = _num(row.get("sl")), _num(row.get("tp"))
     side = row.get("direction")
