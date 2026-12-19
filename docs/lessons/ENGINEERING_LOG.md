@@ -33132,3 +33132,123 @@ passing `admin=True` for everyone (a member's fold reads the member's scope,
 which the helper never exempts), and an anonymous turn choosing the chat
 scope when `is_admin` is set (`_llm_chat` clears `is_admin` for a public
 turn before the scope is chosen).
+
+## THE SHADOW LEDGER SAID WHICH GATES SAVE MONEY, AND THE REQUEST READ ITS SIGN BACKWARDS
+
+*(19 Dec 2026. The scanner slice: `/scan` and `/fullscan` cards, Deep Scan,
+the paper gate, the public scan payload. Paper and website only. Nothing in
+`bot/core/live_executor.py` or `bot/core/v21_trade/` changed.)*
+
+**A ROW IN THE SHADOW LEDGER IS A TRADE A GATE REFUSED.** `bot/core/shadow_book.py`
+shadow-trades every refusal and reports mean R per gate, and its own docstring
+gives the sign: positive means the gate blocked trades that would have made
+money, negative means it blocked trades that would have lost. The request that
+opened this slice quoted the 19 Dec figures (LIQUIDITY +0.347R, MTF_ALIGNMENT
++0.04R, RISK_REWARD -0.258R, CONFIDENCE -0.164R, BID_DOMINANCE -0.147R,
+TAKER_3BAR -0.313R over 877 closed rows) and asked for the two most negative
+gates to be made soft and the two positive ones hard. Read with the ledger's
+sign that is the wrong way round: TAKER_3BAR and BID_DOMINANCE are the gates
+whose refusals were right, and LIQUIDITY is the one whose refusals cost money.
+
+The mechanism was built as asked (a mode per gate, a penalty, a boost, all in
+`ScanSetupConfig`) and the DEFAULTS follow the ledger: the three gates stay
+hard, both boosts are 0.0, and the scan's bid-dominance ratio stays at the
+house 1.2. `tests/test_scan_gate_defaults_follow_the_ledger.py` holds each
+default to the sign of the figure it was chosen from, so flipping one is a
+decision somebody makes in an env file and not a default nobody examined. A
+figure with a sign needs its sign convention read from the code that produced
+it before it is turned into a setting.
+
+**THE PER-GATE COUNTS SUM TO MORE THAN THE ROWS.** 128 + 274 + 92 + 267 + 475 +
+482 is 1,718 against 877 closed rows. A row refused by three gates is counted
+under each. The ledger's own report says only the sole-cause subset is
+evidence about one gate; the overlapping means are not six independent
+measurements.
+
+**WHAT IS ON BY DEFAULT, IN SCOPE.** The scope is `in_scope` in
+`bot/risk/scan_gate_scope.py`: the evaluation is not live, the idea's source
+is the scan card's, and the switch is on. In it, CONFIDENCE is held to the
+strategy type's floor once and no longer to the global floor as well; MTF
+reads the scan's own 4h trend, carried on the idea as a tag; and LIQUIDITY is
+read at the tap and refuses on a thin book. The ledger's +0.347R for LIQUIDITY
+comes from a fill model with no depth in it (a ticker touch fills), so a thin
+book is where that figure is least able to speak. A live evaluation is never
+in scope: the confirm path passes its own `live_mode`, and
+`tests/test_scan_gate_weights.py` drives both arms.
+
+**THE PULLBACK WAS A LITERAL WRITTEN TWICE, AND A THIRD COPY LIVED IN THE IDEA.**
+Both card sites wrote `0.3 * atr`, a 2.5 ATR stop and a ratio that was always
+1.5, and `scan_row_idea` carried the same numbers as text. `bot/core/scan_levels.py`
+is now the one reading: the entry 0.15 ATR back, the stop the tighter of the
+last swing and min(3 ATR, 2% of entry), the target at structure or an R
+multiple. The card, the button's idea and Deep Scan ask it. An AST test
+forbids the old literals in the three functions that held them.
+
+**"THE NEXT 4H BAR" HAS TWO READINGS.** A resting limit now expires at the close
+of the first full 4h bar that opens at or after the signal
+(`bot/core/bar_expiry.py`), so between four and eight hours later and always on
+a bar close. The other reading (the close of the bar the signal formed in)
+would give a signal in a bar's last minute a one-minute limit. Paper limits
+from a scan card and new shadow rows use it; a row written before it keeps
+the 4h wall clock it was recorded under, and the live executor's limit timeout
+is untouched.
+
+**A COUNT OF PATTERNS TIED A LONG AND A SHORT.** Deep Scan ranked by how many
+detectors fired. Two symbols with opposite readings both counted 15 against
+a best of 17 and printed the same 0.8824, and a symbol with eight patterns
+each way outranked one with ten all pointing the same way. `bot/core/deepscan_score.py` ranks by the weight of
+agreement: consensus is (bull - bear) / (bull + bear) over confidence-weighted
+patterns, the score is strength times |consensus| less a penalty for the
+minority side, and ties break on agreement, count, symbol and timeframe. The
+old count travels beside it as `raw_score`. A hit gets levels only with a
+side, an RSI inside that side's limit, volume at or above the filter and a
+readable ATR; otherwise it carries the reason.
+
+**THE PUBLIC SCAN ECHOED ITS CARDS.** `scanFor` scrubbed the account block for
+everyone but the operator and sent a setup card and a deep-scan hit as they
+arrived, so every key added to a card here would have been public by default,
+and a card's `margin` (a placeholder amount) already was. Both lists now go
+through `app/lib/scan_public.js`, an allowlist, and
+`tests/test_the_website_lists_every_scan_field.py` builds a card and a hit
+with the bot's builders and holds every key against it, both ways.
+
+**AN UNREAD GATE IS NOT "ALLOWED".** A card carries six badges and one of
+three sentences. The scan takes no order-book reading, so LIQUIDITY and
+BID_DOMINANCE are unread on almost every card. Five passes and an unread gate
+read "Needs your OK", and only a measured state has a colour
+(`app/public/js/scan-levels-view.js`). The first draft of the verdict had two
+arms, pass and fail; the third value was a test before it was a branch.
+
+**THE HONESTY GATE FOUND EIGHT `or 0` IN THE CODE THIS SLICE WROTE.** The rank's
+sort key read a missing score as 0.0, so a hit nobody scored tied with a
+measured zero; the timeframe merge would have summed an unwritten count as
+zero; and a hit with levels and no price would have been recorded against a
+reference of zero. Each is now a named third value: unscored sorts last and
+gets no normalised figure, an unwritten count is `None`, and a priceless hit
+is not written. The gate is run before the commit, not after the push.
+
+**WHAT THE REPLAY IN THIS REPO IS, AND IS NOT.** `bot/core/scan_replay.py` and
+`scripts/scan_replay.py` replay ledger rows against 15m bars with the
+bar-tied rule at 0.30, 0.25 and 0.15 ATR. The committed fixture
+(`tests/fixtures/scan_replay/synthetic_rows_and_bars.json`) is CONSTRUCTED: three
+symbols, eight signals each, built by `tests/scan_replay_fixture.py` so that
+a shallower pullback fills more often and each arm of the replay is reached.
+It proves the replay's arithmetic and ordering. It is not the 2,300-row
+ledger, and its `baseline_19dec2026` block is the owner's reported figures
+copied in and labelled as such. The live ledger never left the bot's host.
+The stop and target rule above was not part of the 19 Dec replay, which kept
+each row's recorded stop and target; its effect is unmeasured until the
+ledger has rows written under it.
+
+Mutation, bot half: 20 mutants across the scope test and its hook in the
+risk engine, the two RSI limits and their boundary, both wrong readings of
+the bar-tied deadline, the paper horizon's source check, the entry offset,
+the stop's cap and swing rules, the structure target, Deep Scan's volume
+filter, the timeframe merge, the two tie-breaks, and the shadow recorder's
+standing-signal and price checks. All 20 killed, each by a test that names
+the rule.
+
+Mutation, website half: 8 mutants (an unread gate read as a pass, the ticket
+button on a visitor's sample, no side check on the ticket's levels, each list
+sent without its allowlist, an unknown gate or state sent, the badge row and
+the deep-scan reading never drawn). All 8 killed.
