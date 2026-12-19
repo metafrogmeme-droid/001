@@ -10,7 +10,8 @@ Now a paper limit rests on the book (`PortfolioTracker.rest_limit`) and this
 sweep, run on every paper monitoring pass, decides it on live's rules:
 
   * **expiry**: `limit_expiry_seconds`, live's own horizon (the engine's
-    ideas 4h, a hand-typed ticket 24h);
+    ideas 4h, a hand-typed ticket 24h). One exception, `paper_limit_horizon`:
+    a scan card's limit ends on a 4h bar close;
   * **fill**: when the last price reaches the limit (a buy limit at or
     below, a sell limit at or above), at the limit price;
   * **drift**: once the market has moved `LIMIT_DRIFT_CANCEL_PCT` away since
@@ -67,6 +68,29 @@ def mark_fill_model_start(now: Optional[float] = None) -> None:
     when = datetime.fromtimestamp(time.time() if now is None else now, tz=timezone.utc)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_json(path, {"model": FILL_MODEL, "since": when.isoformat()})
+
+
+def _scan_cfg():
+    return CONFIG.scan
+
+
+def paper_limit_horizon(idea, *, wall_clock: float, now: Optional[float] = None) -> float:
+    """Seconds a PAPER limit for ``idea`` rests before it expires.
+
+    ``wall_clock`` is live's own horizon for this idea (`limit_expiry_seconds`:
+    an engine idea 4h, a typed ticket 24h), and every idea but one keeps it,
+    because paper rests the way live rests. The one is a scan card's idea
+    (``source == "scan_skill"``): its limit ends at the close of the first
+    full 4h bar after it is placed (`bot/core/bar_expiry.py`), between four
+    and eight hours. The live executor does not ask this and a scan card
+    placed live keeps live's wall-clock horizon.
+    """
+    if getattr(idea, "source", None) != "scan_skill":
+        return float(wall_clock)
+    if _scan_cfg().limit_expiry_bar_tied is not True:
+        return float(wall_clock)
+    from bot.core.bar_expiry import bar_tied_horizon_sec
+    return bar_tied_horizon_sec(time.time() if now is None else now)
 
 
 #: What a sweep reports for each row it decided.

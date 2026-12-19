@@ -113,8 +113,14 @@ class TestFills:
 
     def test_untouched_entry_becomes_never_filled_after_window(self, tmp_path):
         sb = _book(tmp_path)
-        sb.record_rejection(_idea(), ["G"], "x", ref_price=101.0, now_ts=T0)
-        sb.update(_tick(101.0), now_ts=T0 + FILL_WINDOW_SEC + 1)
+        row = sb.record_rejection(_idea(), ["G"], "x", ref_price=101.0, now_ts=T0)
+        # The window is the row's own deadline: the close of the first full
+        # 4h bar after it was made (tests/test_bar_tied_expiry.py), which is
+        # never before the old 4h wall-clock window ended.
+        assert row["expires_ts"] >= T0 + FILL_WINDOW_SEC
+        sb.update(_tick(101.0), now_ts=row["expires_ts"] - 1)
+        assert sb.counts() == {"pending": 1}
+        sb.update(_tick(101.0), now_ts=row["expires_ts"] + 1)
         assert sb.counts() == {"never_filled": 1}
         # never_filled is excluded from the scoreboard
         assert sb.gate_report() == {}

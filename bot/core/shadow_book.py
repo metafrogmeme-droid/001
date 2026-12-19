@@ -42,12 +42,34 @@ logger = logging.getLogger(__name__)
 _STATE_DIR = os.environ.get("RUNECLAW_STATE_DIR", "data")
 DEFAULT_STATE_FILE = os.path.join(_STATE_DIR, "shadow_book.json")
 
-# Mirror live limit-entry expiry (4h) and a hard trade horizon (7d).
+# The fill window of a row that carries no deadline of its own: the live
+# limit-entry expiry (4h wall clock). A row recorded since 19 Dec 2026 carries
+# `expires_ts`, the close of the first full 4h bar after it was made
+# (bot/core/bar_expiry.py), and is held to that instead. Hard horizon: 7d.
 FILL_WINDOW_SEC = 14400.0
 TRADE_HORIZON_SEC = 7 * 86400.0
 
 _MAX_LIVE = 300      # pending + open cap (newest kept)
 _MAX_CLOSED = 2000   # closed-history cap
+
+
+def _scan_cfg():
+    from bot.config import CONFIG
+    return CONFIG.scan
+
+
+def fill_deadline(trade: dict) -> float:
+    """The epoch second a PENDING row stops waiting for its fill.
+
+    The row's own `expires_ts` when it carries a readable one, otherwise the
+    4h wall-clock window it was recorded under. A row written before the
+    bar-tied rule has no deadline and is not re-read under a rule it was not
+    recorded with.
+    """
+    raw = trade.get("expires_ts")
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and math.isfinite(raw):
+        return float(raw)
+    return float(trade["created_ts"]) + FILL_WINDOW_SEC
 
 
 def _base(symbol: str) -> str:
@@ -324,6 +346,10 @@ class ShadowBook:
                 "fill_ts": None, "exit_ts": None,
                 "exit_price": None, "outcome": None, "r": None,
             }
+            if _scan_cfg().limit_expiry_bar_tied is True:
+                from bot.core.bar_expiry import BAR_TIED, bar_tied_expiry_ts
+                trade["expires_ts"] = bar_tied_expiry_ts(now)
+                trade["expiry_basis"] = BAR_TIED
             # Marketable at record time (entry at/through the current price)
             # fills immediately — mirrors a market/instantly-fillable limit.
             if ref_price > 0:
@@ -362,7 +388,7 @@ class ShadowBook:
                 last = last_by_base.get(_base(tr["symbol"]))
                 is_long = tr["direction"] == "LONG"
                 if tr["status"] == "pending":
-                    if now - tr["created_ts"] > FILL_WINDOW_SEC:
+                    if now > fill_deadline(tr):
                         tr["status"] = "never_filled"
                         tr["exit_ts"] = now
                         changed += 1
