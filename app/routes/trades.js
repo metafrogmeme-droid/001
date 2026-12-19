@@ -48,7 +48,7 @@ router.get('/stats', async (req, res) => {
 
     // Use latest synced equity snapshot if available
     const [snapRows] = await pool.execute(
-      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
       [uid]
     );
     // No snapshot yet -> equity is genuinely unknown; return null so the UI
@@ -195,7 +195,7 @@ router.get('/breakdown', async (req, res) => {
     );
     // Seed drawdown % against the latest equity snapshot if we have one.
     const [snap] = await pool.execute(
-      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+      'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
       [uid]
     );
     // See deriveStartEquity: the basis was summed over ALL rows while
@@ -219,10 +219,14 @@ router.get('/breakdown', async (req, res) => {
 router.get('/equity-curve', async (req, res) => {
   try {
     const uid = req.user.user_id;
-    const [rows] = await pool.execute(
-      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at ASC LIMIT 365',
+    // The NEWEST readings, then oldest first. `ORDER BY snapshot_at ASC
+    // LIMIT 365` served the oldest 365, so a curve that kept growing (the
+    // bot sync appends now, lib/bot_record.js) stopped at its 365th point.
+    const [newest] = await pool.execute(
+      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 2000',
       [uid]
     );
+    const rows = newest.slice().reverse();
     const [closed] = await pool.execute(
       "SELECT pnl, closed_at FROM trades WHERE user_id = ? AND status = 'CLOSED' AND closed_at IS NOT NULL ORDER BY closed_at ASC",
       [uid]

@@ -44,6 +44,7 @@ DOCUMENTED_ENV = [
     ("TOP_MOVERS_COUNT", "bot/config.py"),
     ("PUBLIC_GATEWAY_URL", "bot/config.py"),
     ("GATEWAY_CONNECT_TIMEOUT_MS", "app/lib/gateway.js"),
+    ("BOT_RECORD_SOURCE", "app/lib/bot_record.js"),
 ]
 
 

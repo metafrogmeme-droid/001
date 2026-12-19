@@ -24,9 +24,10 @@
  * between a number a reader can weigh and one they cannot — `sync.js` has
  * carried `scored_trades`/`unpriced_trades` for the same reason.
  *
- * The `10000` fallback is declared too: a book with no equity snapshot has no
- * measured basis at all, so every percentage against it is a ratio to a
- * number nobody observed.
+ * The `10000` fallback is gone: a book with no positive equity snapshot has
+ * no measured basis at all, so the basis is null, its source is `unmeasured`,
+ * and no percentage is computed against it
+ * (a_zero_equity_reading_is_not_a_basis.test.js).
  */
 process.env.JWT_SECRET = 'j'.repeat(64);
 delete process.env.DATABASE_URL;
@@ -55,12 +56,12 @@ test('an unpriced close makes the basis an estimate and says how many', () => {
     'a basis derived without a trade it could not read claimed to be measured');
 });
 
-test('no equity snapshot is an estimate, not a measured 10,000', () => {
-  // The neutral default is a guess. Presenting it as a basis makes every
+test('no equity snapshot is unmeasured, not a 10,000 default', () => {
+  // The neutral default was a guess. Presenting it as a basis made every
   // percentage a ratio to a number nobody observed.
   const b = deriveStartEquity([t('100')], null);
-  assert.strictEqual(b.start_equity, 10000);
-  assert.strictEqual(b.basis_source, 'default');
+  assert.strictEqual(b.start_equity, null);
+  assert.strictEqual(b.basis_source, 'unmeasured');
   assert.strictEqual(b.basis_is_estimate, true);
 });
 
@@ -161,23 +162,23 @@ test('one unpriced close is singular', () => {
     /1 of 4 closed trade had/);
 });
 
-test('a defaulted basis says the percentages are ratios to a guess', () => {
+test('an unmeasured basis says the drawdown percentage is not measured', () => {
   const note = coverageNote({
-    basis_source: 'default', scored_trades: 4,
+    basis_source: 'unmeasured', scored_trades: 4,
     unpriced_trades: 0, basis_is_estimate: true,
   });
-  assert.match(note, /No equity snapshot/);
-  assert.match(note, /default starting balance/);
+  assert.match(note, /No equity reading above zero/);
+  assert.match(note, /not measured/);
   assert.ok(!/closed trade/.test(note),
     'nothing was unpriced; inventing a coverage gap is the mirror defect');
 });
 
 test('both faults at once are both reported', () => {
   const note = coverageNote({
-    basis_source: 'default', scored_trades: 1,
+    basis_source: 'unmeasured', scored_trades: 1,
     unpriced_trades: 2, basis_is_estimate: true,
   });
-  assert.match(note, /No equity snapshot/);
+  assert.match(note, /No equity reading above zero/);
   assert.match(note, /2 of 3 closed trades/);
 });
 
@@ -196,7 +197,7 @@ test('isEstimate reads the flag the route computed, not its own re-derivation', 
   assert.strictEqual(isEstimate({ basis_is_estimate: false, unpriced_trades: 5 }), false);
   // Absent flag: fall back to the counts rather than answering "measured".
   assert.strictEqual(isEstimate({ unpriced_trades: 5 }), true);
-  assert.strictEqual(isEstimate({ basis_source: 'default' }), true);
+  assert.strictEqual(isEstimate({ basis_source: 'unmeasured' }), true);
   assert.strictEqual(isEstimate({ basis_source: 'equity_snapshot' }), false);
 });
 

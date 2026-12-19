@@ -33645,3 +33645,73 @@ row. 36 killed, none survived, none refused
 `app/test/deepscan_ticket_says_its_clock.test.js`,
 `app/test/webtrade_paper_book_is_the_callers_own.test.js`,
 `app/test/open_paper_trade.smoke.test.js`).
+
+## AN EQUITY OF 0 WAS A BASIS, SO A LOSS WAS 100% OF IT, AND EVERY SYNC DELETED THE CURVE
+
+Two defects on the agent's website record, driven 19 December 2026 against
+the in-memory database.
+
+**A STARTING BALANCE DERIVED FROM THE LOSS.** `deriveStartEquity` rebuilds
+the starting equity as the latest snapshot minus the realized net. With a
+snapshot of 0 and one close of -12.43 that is `0 - (-12.43) = 12.43`: the
+basis was the loss, so `/api/trades/breakdown` and `/api/reputation` sent a
+100% max drawdown and the leaderboard ranked the member at -100%, whatever
+the account held. No snapshot at all divided by a 10,000 nobody observed. A
+snapshot that is absent, unreadable, zero or negative is now `basis_source:
+'unmeasured'` with `start_equity: null`, `computePerformance` returns
+`max_pct: null` over it (the amount stays), and the reputation, the
+leaderboard return and the readiness axis follow. The public track record
+already dropped non-positive readings from its curve. A reading of 629.95
+after a -30 close keeps its 659.95 basis and its 4.5%.
+
+**THE SYNC REPLACED THE CURVE.** `POST /api/bot/sync` ran `DELETE FROM
+equity_snapshots` before writing the one reading it was sent, which the
+chapter on the record's window filed as a product decision. The owner
+decided: a sync appends (`app/lib/bot_record.js`). Only a number above zero
+is stored, a repeat of the last reading inside five minutes and within 0.01
+is skipped, and readings older than thirty days thin to the last of each
+UTC day inside the sync's transaction. `/trade-event` appends under the same
+rules. `/api/trades/equity-curve` read `ORDER BY snapshot_at ASC LIMIT 365`,
+the OLDEST 365, which a curve that only ever held a few rows never showed;
+it reads the newest 2,000 now.
+
+**"THE LAST READING" HAD NO TIE-BREAK.** `snapshot_at` is a `TIMESTAMP`, one
+second wide, and "the last reading" was `ORDER BY snapshot_at DESC LIMIT 1`.
+Two readings inside a second tie, and either may answer. While a sync left
+one row for the agent that could not matter; with a curve it can. CI found
+it on this change's first push: two syncs landed in one millisecond, the
+in-memory database answered the older row, and a repeat of 610 was compared
+with 600 and stored again. The test had passed on every local run. Every
+ordered read of the table now adds `, id DESC` or `, id ASC`, a scan in the
+sync suite refuses one that does not, and the in-memory database breaks the
+tie by id only where the statement says so. The driving test freezes the
+clock so the tie happens every run.
+
+**WHICH ACCOUNT THE RECORD IS.** A push may name a `record_source` (1 to 40
+characters), stored in `trades.source`. `BOT_RECORD_SOURCE` on the website
+pins one: a push naming another, or none, is answered 409 `stale_source`
+and writes nothing. `record_reset: true` clears the curve only on the sync
+whose source differs from the rows it replaces. Rows that never named a
+source count as another account; a row a trade event added without one,
+beside named rows, does not.
+
+**WHAT THIS DOES NOT DO.** The bot sends no `record_source` yet, so setting
+`BOT_RECORD_SOURCE` today refuses every sync. A basis at its floor of 1 (a
+snapshot at or below the realized gain) is still a number: the leaderboard
+refuses it, the drawdown readers do not. `routes/portfolio.js` still writes
+through whatever equity the gateway sent, 0 included; the readers drop it.
+
+Mutation, 19 December 2026: 48 mutants across the basis, the two readers,
+the card's sentence, the reading rule, the dedupe window and tolerance, the
+retention window and which reading a day keeps, the source's length and
+type, the pin, the reset rule, both routes and the migration's two lists.
+46 were killed the first time they ran. Two survived on fixtures that could
+not produce the state they named (a string equity reaches the helper only
+through a trade event; one undated row cannot be another's surplus) and
+were killed once the fixtures could. Five more for the tie-break (the two
+statements in `bot_record.js`, the in-memory comparator, one reader with the
+clause removed and one with it reversed) were killed. None refused
+(`app/test/a_zero_equity_reading_is_not_a_basis.test.js`,
+`app/test/a_sync_appends_to_the_equity_curve.test.js`,
+`app/test/start_equity_basis_coverage.test.js`,
+`app/test/fast_path_reconciles_every_later_column.test.js`).

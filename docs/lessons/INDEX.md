@@ -987,3 +987,11 @@ about to change before changing it.
 - L33617: THE WORD IS THE PAGE'S, SO IT IS TRUSTED FOR ONE THING
 - L33628: THE DEADLINE IS THE BAR CLOSE PLUS A MOMENT
 - L33634: WHAT THIS DOES NOT DO — `app/test/deepscan_ticket_says_its_clock.test.js`, `app/test/open_paper_trade.smoke.test.js`, `app/test/webtrade_paper_book_is_the_callers_own.test.js`, `tests/test_a_deepscan_paper_ticket_rests_bar_tied.py`
+
+## AN EQUITY OF 0 WAS A BASIS, SO A LOSS WAS 100% OF IT, AND EVERY SYNC DELETED THE CURVE (line 33649)
+
+- L33654: A STARTING BALANCE DERIVED FROM THE LOSS
+- L33667: THE SYNC REPLACED THE CURVE
+- L33678: "THE LAST READING" HAD NO TIE-BREAK
+- L33690: WHICH ACCOUNT THE RECORD IS
+- L33698: WHAT THIS DOES NOT DO — `app/test/a_sync_appends_to_the_equity_curve.test.js`, `app/test/a_zero_equity_reading_is_not_a_basis.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/start_equity_basis_coverage.test.js`

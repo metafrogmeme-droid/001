@@ -884,6 +884,41 @@ apparent trading outage. The vocabulary:
 `ENGINE STATUS UNKNOWN` is a **website** symptom. Check `/readyz` — not the
 bot.
 
+## The agent's record on the website: the equity curve and `BOT_RECORD_SOURCE`
+
+`POST /api/bot/sync` replaces the agent's trades with what the bot sends and
+**appends** its equity reading to the curve. Until 19 Dec 2026 it deleted the
+curve on every sync, so `/track` never held two points. The rules are in
+`app/lib/bot_record.js`:
+
+- Only a number above zero is stored. A reading of 0, a negative one or a
+  missing one is an account nobody read. Where no positive reading exists,
+  the drawdown % and return % are sent as null and print as `—` (the
+  reputation card adds "not measured"), never as 100%.
+- A repeat of the last reading inside five minutes, within 0.01, is skipped.
+- Readings older than 30 days thin to the last one of each UTC day, in the
+  same transaction as the sync.
+
+A sync or a trade event may carry `record_source`: a label of 1 to 40
+characters for the account the record comes from, stored on each trade row
+(`trades.source`). **The bot does not send one yet.**
+
+| web setting (`~/runeclaw-persist/web.env`) | effect |
+|---|---|
+| `BOT_RECORD_SOURCE` unset (the default) | every sync is accepted |
+| `BOT_RECORD_SOURCE=<label>` | a sync or trade event naming another label, **or none**, is answered `409 stale_source` and writes nothing |
+
+Do not set `BOT_RECORD_SOURCE` before the bot sends that label: every sync
+would be refused, and the bot does not retry a 409. The site logs each
+refusal as `Bot sync refused`.
+
+To move the record to another account, once: send one sync with the new
+`record_source` and `record_reset: true`. The curve is cleared only when the
+trade rows being replaced carry another source (rows written before the
+column existed count as another source), and the response then says
+`synced.record_reset: true`. The same flag on a later sync clears nothing. A
+record with no trade rows has no source to change from, so it is not cleared.
+
 ## There are TWO processes, and one of them was never being started
 
     python -m bot.main    Telegram + engine. Also serves the GATEWAY on :8080
