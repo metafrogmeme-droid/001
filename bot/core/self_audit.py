@@ -861,7 +861,7 @@ def costliest_gate_line(gates: Optional[dict]) -> Optional[str]:
     if established is not None:
         key, g = established
         return (f"Shadow book: <code>{_clip_gate(key)}</code> is the costliest "
-                f"gate ({_gate_stat(g)}, 95% lower bound "
+                f"gate ({_gate_stat(g)}, 95% lower bound after fees "
                 f"{g['lower_r']:+.2f}R/trade)."
                 f"{_unrecoverable_clause(g)}")
     net = _num(top.get("net_r"))
@@ -915,7 +915,7 @@ def costliest_gate_line(gates: Optional[dict]) -> Optional[str]:
         # here for the same reason it is guarded above. Indexing it directly
         # would be a KeyError on the card rather than a wrong line on it.
         tail = (" — <b>not distinguishable from noise</b> (95% interval "
-                f"{lo:+.2f} to {hi:+.2f}R/trade)")
+                f"after fees {lo:+.2f} to {hi:+.2f}R/trade)")
     elif sole_n < MIN_GATE_TRADES:
         # NO BOUND IS QUOTED HERE, deliberately. Three blocked trades that all
         # took profit at exactly +1.8R have a sample sd of 0 and therefore a

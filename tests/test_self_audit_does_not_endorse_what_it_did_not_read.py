@@ -421,10 +421,16 @@ class TestGateReportCarriesTheVerdict:
             # under a full risk evaluation — the case these intervals are
             # about. A row that does not say reads `unknown` and is scored by
             # nothing, which is the point of the field.
+            # The levels, times and outcome are what `record_rejection` and
+            # `update` write on every real row: the verdict is judged on R
+            # after fees (`r_after_fees`), on 4h decision bars, and a row with
+            # neither cannot be priced. One bar a row, as a ledger over time.
             {"status": "closed", "r": r, "gate": f"{gate}: reading",
              "gates": [f"{gate}: reading"], "scope": SCOPE_ALL_CHECKS,
-             "symbol": "BTC/USDT", "regime": "TREND"}
-            for gate, r in rows]
+             "symbol": "BTC/USDT", "regime": "TREND",
+             "entry": 100.0, "sl": 98.0, "outcome": "tp" if r > 0 else "sl",
+             "created_ts": 14400.0 * i + 60.0, "fill_ts": 14400.0 * i + 120.0}
+            for i, (gate, r) in enumerate(rows)]
         return book
 
     def test_a_large_total_of_small_effects_is_undistinguished(self, tmp_path):

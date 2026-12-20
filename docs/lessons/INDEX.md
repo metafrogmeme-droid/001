@@ -995,3 +995,13 @@ about to change before changing it.
 - L33678: "THE LAST READING" HAD NO TIE-BREAK
 - L33690: WHICH ACCOUNT THE RECORD IS
 - L33698: WHAT THIS DOES NOT DO — `app/test/a_sync_appends_to_the_equity_curve.test.js`, `app/test/a_zero_equity_reading_is_not_a_basis.test.js`, `app/test/fast_path_reconciles_every_later_column.test.js`, `app/test/start_equity_basis_coverage.test.js`
+
+## THE /FULLSCAN CARD'S MEASUREMENTS DISAGREED WITH THEIR OWN DEFINITIONS, AND A SCAN COULD LIST FIVE LONGS (line 33719)
+
+- L33727: THE "REALISTIC" REPLAY FILLED ON A TOUCH (M1)
+- L33743: R WAS GROSS (M2)
+- L33756: A GATE WAS FLAGGED OFF A NORMAL INTERVAL ON CORRELATED ROWS, ONE LOOK AT A TIME (M3)
+- L33774: THREE FLOORS ON ONE SCORE, A REGIME THAT JUMPED, A GROSS BADGE (M4)
+- L33786: A FALLBACK SCORE WAS SILENT (M5)
+- L33793: A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6)
+- L33801: FIVE LONGS ON ONE CARD (V4) — `tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`, `tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`, `tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`

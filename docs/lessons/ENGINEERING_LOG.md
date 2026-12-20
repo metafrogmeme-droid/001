@@ -33715,3 +33715,106 @@ clause removed and one with it reversed) were killed. None refused
 `app/test/a_sync_appends_to_the_equity_curve.test.js`,
 `app/test/start_equity_basis_coverage.test.js`,
 `app/test/fast_path_reconciles_every_later_column.test.js`).
+
+## THE /FULLSCAN CARD'S MEASUREMENTS DISAGREED WITH THEIR OWN DEFINITIONS, AND A SCAN COULD LIST FIVE LONGS
+
+The 20 Dec 2026 `/fullscan` math review found six measurement defects (M1 to
+M6) and kept one strategy change (V4). Nothing here changes a stop cap
+(`SCAN_SL_CAP_PCT` stays 2.0), a target refusal or a gate: counter-trend
+cards stay blocked exactly as before, and the only behaviour change is that a
+scan shows at most three cards a side.
+
+**THE "REALISTIC" REPLAY FILLED ON A TOUCH (M1).** `bot/core/scan_replay.py`
+replayed a ledger under a `FillSpec` and read only its offset and its expiry,
+so every spec filled when a 15m low printed the limit. A spec carrying the
+resting-fill knobs now asks `decide_resting_fill`
+(`bot/backtest/limit_fill.py`), the function `limit_shadow.simulate` asks: there is one reading of
+`REALISTIC` (5 bp through qualifies a bar, 10 bp fills it whatever the queue,
+the seeded draw decides between, and a bar that opened before the order
+existed cannot fill it). `limit_shadow.realistic_fill` builds such a spec
+from `REALISTIC`'s own knobs, and `scripts/scan_replay.py` reports the three
+bar-tied offsets both ways. A realistic fill is a touch first, so it can fill
+no more. The live ledger still fills on a ticker touch: the 877 closed rows
+the owner reported on 19 Dec 2026 (the replay fixture's recorded baseline,
+not re-derived) are touch fills, and mixing two fill models would split one
+gate figure in two. It says so (`gate_fill_report`, `fill_model: "touch"`), and `/shadow`
+prints each gate's fill rate with no rate, never 0%, while a limit rests.
+
+**R WAS GROSS (M2).** A replayed trade and a ledger row are scored after fees
+now: `trade_costs.net_r_multiple`, ``(R - c_x - f/rho) / (1 + c_l)`` with
+``c_x = (f_in + f_exit) / rho`` and ``c_l = (f_in + f_sl) / rho``. A resting
+fill pays maker in and a fill at the signal close taker. The stop leg was
+already taker; it is `STOP_LIQUIDITY` now, apart from `EXIT_LIQUIDITY`, so
+the day a target rests as maker the stop is not repriced with it. The review
+asked for a maker target; it stays taker, because live targets are market
+triggers (`EXIT_LIQUIDITY`'s own comment) and the paper book's default
+`commission_pct` is the taker rate, and pricing the target as maker would
+flatter every card. Funding is priced only from prints
+that bracket the trade (`limit_shadow.funding_bp`, `price_funding`'s rule for
+one trade); without them a trade is `"unpriced"`, never zero.
+
+**A GATE WAS FLAGGED OFF A NORMAL INTERVAL ON CORRELATED ROWS, ONE LOOK AT A
+TIME (M3).** `bot/core/scan_stats.py` holds the three corrections. The
+quantile is Student's t (the incomplete beta function, since scipy is not in
+the lock). The sample is effective, ``n / (1 + (m_bar - 1) rho_hat)`` over
+4h decision bars, so rows one sweep refused on one bar are one look at the
+market, and a sample from one bar has no interval at all. And a verdict is
+flagged only where Benjamini-Hochberg at q = 0.10 keeps it across its family:
+every gate for `gate_report`, every gate x regime cell for
+`gate_regime_report`. A cell under `MIN_GATE_TRADES` is not a test and does
+not dilute the others. The sample judged is the sole subset after fees; the
+gross and charged figures are unchanged. The verdicts ask
+`mean_r_interval` for t by name (`student_t=True`); its default stays the
+normal interval. A first cut moved the default, and the web app's suite
+caught it: `app/lib/inference.js` is the website setup scoreboard's
+cross-runtime twin of that default, and `poc_retest_record` reads it too, so
+moving it changed two surfaces this review did not judge. Moving them to t is
+a change made with their twin.
+
+**THREE FLOORS ON ONE SCORE, A REGIME THAT JUMPED, A GROSS BADGE (M4).** A
+row at 0.57 was a SETUP card (floor 0.55) beside a red mark on Telegram (75)
+and an ALERT in the symbols table (0.60). `score_status` is the one reading,
+and the PNG card's pill reads the same floor. The BTC regime score was
+`(RSI - 50) / 50` inside 40..60 and `/ 30` outside, so it jumped from 0.20 to
+0.33 at RSI 60; it is ``clip((RSI - 50) / 30, -1, 1)``, labelled at a third.
+The RISK_REWARD badge reads the ratio after fees and stays honest about the
+paper gate, which reads it before them: under the minimum before fees is
+`fail`, over it before and under it after is `soft`. The card's margin read
+5 ("at 20x") beside a configured 10x; it reads the configured leverage, which
+Telegram states once, with targets as +R and the stop as -1.0R.
+
+**A FALLBACK SCORE WAS SILENT (M5).** `_scan_symbol` swallowed an analyzer
+exception and scored the row by the momentum heuristic, indistinguishable
+from an analyzer read. Each row now carries `scored_by` and
+`fallback_reason`, a debug line names the exception class only, the process
+counts both paths (`SCORING_TALLY`), and a scan counts them in
+`entry_cards_read` and in a line under the Telegram card.
+
+**A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6).**
+`ScanLevels.tp1_past_extreme` tags a first target past the extreme of the
+`tp_structure_bars` window (None with no bars). It refuses nothing: the card
+carries it, Telegram prints it, a Deep Scan shadow row carries
+`tags: ["tp1_past_extreme"]`, and `ShadowBook.tag_report` (a `/shadow` line)
+measures the two groups apart. It is kept back from the website's public
+lists until a page draws it.
+
+**FIVE LONGS ON ONE CARD (V4).** At most `SCAN_MAX_SAME_DIRECTION` (3,
+1-8) cards a side a scan, strongest first, counted under the card and in
+`entry_cards_read`. It only removes rows.
+
+Mutation, 20 December 2026: 39 mutants across the fill rule, the placement
+bar, the entry leg, unpriced funding, the per-gate counts, the three cost
+terms, the stop leg, the after-fees basis, the quantile, the standard error,
+the decision bars, BH and its two families, the floor, the leaf, one floor,
+the regime, the badge, the margin, the leverage, R, the scoring path, the
+tag and the cap. 36 were killed the first time they ran. Three survived: a
+loss leg charged at the exit leg (equal by default, so the fixture could not
+tell them apart), an interval that read `n_eff` in its quantile but `n` in
+its standard error, and thin cells counted in the BH family; each was killed
+once a test could produce the state
+(`tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`,
+`tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`,
+`tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`).
+Three more after the full gate, each killed: a row whose creation time is
+unread priced at the maker entry, a verdict reading the normal default, and
+the default moved back to t (which the JS twin's own test also refuses).

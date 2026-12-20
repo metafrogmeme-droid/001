@@ -27,6 +27,10 @@ CARD_KEPT_BACK = {
     # A placeholder amount ("$5 per $100") that no page reads. An amount on a
     # public card is the rule this list exists for.
     "margin",
+    # The M6 tag (the first target past the bars its structure target reads,
+    # `ScanLevels.tp1_past_extreme`). Telegram prints it and the Deep Scan
+    # ledger measures it apart; no page draws it yet, so it is not sent.
+    "tp1_past_extreme",
 }
 
 

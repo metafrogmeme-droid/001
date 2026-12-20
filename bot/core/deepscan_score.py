@@ -201,12 +201,13 @@ def stamp_levels(hit: dict, *, atr, highs=None, lows=None, cfg=None) -> dict:
         return hit
     hit.update(entry=levels.entry, stop_loss=levels.stop, tp1=levels.tp1, tp2=levels.tp2,
                rr=round(levels.rr, 2), sl_basis=levels.sl_basis, tp_basis=levels.tp_basis,
-               entry_offset_atr=levels.offset_atr, sl_pct=round(levels.stop_pct, 3))
+               entry_offset_atr=levels.offset_atr, sl_pct=round(levels.stop_pct, 3),
+               tp1_past_extreme=levels.tp1_past_extreme)
     return hit
 
 
 LEVEL_KEYS = ("entry", "stop_loss", "tp1", "tp2", "rr", "sl_basis", "tp_basis",
-              "entry_offset_atr", "sl_pct")
+              "entry_offset_atr", "sl_pct", "tp1_past_extreme")
 
 
 def deepscan_timeframes(timeframe: str, cfg=None) -> Optional[list[str]]:

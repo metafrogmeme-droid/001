@@ -2593,6 +2593,10 @@ class ScanSetupConfig:
     # or above it, a SHORT the mirror. Off by default. A row whose SMA50 was
     # not read is counted apart and is not dropped by this.
     trend_align_enabled: bool = _env_bool("SCAN_TREND_ALIGN_ENABLED", False)
+    # At most this many cards a side a scan, the strongest first: risk
+    # clustering hygiene (the 20 Dec 2026 /fullscan review, V4). Removes
+    # cards only; the filters above, and the gates, are unchanged.
+    max_same_direction: int = int(_env_float_bounded("SCAN_MAX_SAME_DIRECTION", 3, 1, 8))
     # Deep Scan's volume filter: levels are offered only when the last closed
     # bar traded at least this multiple of its 20-bar mean, or spiked.
     deepscan_min_vol_ratio: float = _env_float_bounded("DEEPSCAN_MIN_VOL_RATIO", 1.2, 0.0, 10.0)

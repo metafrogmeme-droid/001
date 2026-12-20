@@ -383,7 +383,7 @@ def taker_badge(order_flow, symbol: str, direction: str, cfg=None) -> dict:
     return _badge(TAKER_3BAR, state, "the last three taker bars do not confirm")
 
 
-def card_gate_badges(*, direction: str, score, rr, htf_trend: str,
+def card_gate_badges(*, direction: str, score, costed, htf_trend: str,
                      symbol: str, order_flow=None, strategy_type: str = "swing",
                      cfg=None) -> list[dict]:
     """The six badges for one scan card, in `CARD_GATES` order.
@@ -391,6 +391,14 @@ def card_gate_badges(*, direction: str, score, rr, htf_trend: str,
     What the PAPER gate would say of this card as it stands, from what the
     scan itself read. LIQUIDITY and BID_DOMINANCE need an order-book reading
     the scan does not take, so they are UNREAD here and read at the tap.
+
+    ``costed`` is the card's `trade_costs.NetRewardRisk` (None when a level
+    could not be read). The RISK_REWARD badge reads the ratio AFTER FEES, the
+    one the card prints, and stays honest about the gate, which reads the
+    ratio before them: under the minimum before fees is ``fail`` (the gate
+    refuses it); over it before fees and under it after them, or a target
+    that does not cover the fees, is ``soft`` (the gate passes it, so it
+    needs your OK, not your rule); over it after fees is ``pass``.
     """
     from types import SimpleNamespace
 
@@ -416,10 +424,24 @@ def card_gate_badges(*, direction: str, score, rr, htf_trend: str,
     else:
         out.append(_badge(CONFIDENCE, PASS if adj >= floor else FAIL,
                           f"{adj:.2f} against a floor of {floor:g}"))
-    min_rr = float(CONFIG.strategy_types.get_min_rr(strategy_type))
-    if isinstance(rr, bool) or not isinstance(rr, (int, float)) or rr != rr:
-        out.append(_badge(RISK_REWARD, UNREAD, "the ratio could not be read"))
-    else:
-        out.append(_badge(RISK_REWARD, PASS if rr >= min_rr - 0.01 else FAIL,
-                          f"{float(rr):.2f} against a minimum of {min_rr:g}"))
+    out.append(_rr_badge(costed, float(CONFIG.strategy_types.get_min_rr(strategy_type))))
     return out
+
+
+def _rr_badge(costed, min_rr: float) -> dict:
+    """The RISK_REWARD badge off a `NetRewardRisk` (see `card_gate_badges`).
+    The 0.01 is the paper gate's own tolerance on the same comparison."""
+    gross = getattr(costed, "gross", None)
+    if costed is None or isinstance(gross, bool) or not isinstance(gross, (int, float)) \
+            or gross != gross:
+        return _badge(RISK_REWARD, UNREAD, "the ratio could not be read")
+    if gross < min_rr - 0.01:
+        return _badge(RISK_REWARD, FAIL, f"{gross:.2f} against a minimum of {min_rr:g}")
+    if costed.fee_losing:
+        return _badge(RISK_REWARD, SOFT,
+                      f"{gross:.2f} before fees; the target does not cover the fees")
+    net = float(costed.net)
+    if net >= min_rr - 0.01:
+        return _badge(RISK_REWARD, PASS, f"{net:.2f} after fees against a minimum of {min_rr:g}")
+    return _badge(RISK_REWARD, SOFT,
+                  f"{gross:.2f} before fees, {net:.2f} after, against a minimum of {min_rr:g}")
