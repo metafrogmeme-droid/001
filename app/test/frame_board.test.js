@@ -105,8 +105,8 @@ test('every sitemap URL is a real page route', () => {
     assert.ok(srv.includes(`app.get('${loc}'`) || srv.includes(`app.get('${loc}/:`),
       `${loc} is claimed but not routed`);
   }
-  const robots = buildRobots('https://pmvc58g2.mule.page');
-  assert.match(robots, /Sitemap: https:\/\/pmvc58g2\.mule\.page\/sitemap\.xml/);
+  const robots = buildRobots('https://humanoid-traders.com');
+  assert.match(robots, /Sitemap: https:\/\/humanoid-traders\.com\/sitemap\.xml/);
   // The dynamic routes are only reachable while NO static file shadows them —
   // express.static mounts first, so a hand-written sitemap.xml/robots.txt
   // silently disconnects the per-agent sitemap (that regression shipped once).

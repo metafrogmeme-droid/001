@@ -57,9 +57,9 @@ test('the font draws real pixels; unknown characters draw none', () => {
 
 test('meta injection: valid keys only, configured origin only, attributes escaped', () => {
   const html = '<html><head><title>x</title></head><body></body></html>';
-  const out = injectCallMeta(html, 'sig:abc-123', 'https://pmvc58g2.mule.page');
+  const out = injectCallMeta(html, 'sig:abc-123', 'https://humanoid-traders.com');
   assert.match(out, /fc:frame" content="vNext"/);
-  assert.match(out, /fc:frame:image" content="https:\/\/pmvc58g2\.mule\.page\/api\/frame\/call\/sig%3Aabc-123\/image"/);
+  assert.match(out, /fc:frame:image" content="https:\/\/humanoid-traders\.com\/api\/frame\/call\/sig%3Aabc-123\/image"/);
   assert.match(out, /og:image/);
   assert.equal(injectCallMeta(html, '<script>', 'https://x.io'), html,
     'a malformed key serves the untouched page');
@@ -161,8 +161,8 @@ test('trader cards: a real handle renders; no account renders the truth, not -10
 test('trader meta: injected for valid handles, untouched otherwise, static og:image yields', () => {
   const { injectTraderMeta } = require('../lib/frame_meta');
   const html = '<html><head><t></t></head><body></body></html>';
-  const out = injectTraderMeta(html, 'FrameFox', 'https://pmvc58g2.mule.page');
-  assert.match(out, /fc:frame:image" content="https:\/\/pmvc58g2\.mule\.page\/api\/frame\/trader\/FrameFox\/image"/);
+  const out = injectTraderMeta(html, 'FrameFox', 'https://humanoid-traders.com');
+  assert.match(out, /fc:frame:image" content="https:\/\/humanoid-traders\.com\/api\/frame\/trader\/FrameFox\/image"/);
   assert.match(out, /View the record/);
   assert.equal(injectTraderMeta(html, 'no spaces here', 'https://x.io'), html);
   assert.equal(injectTraderMeta(html, 'FrameFox', ''), html);
