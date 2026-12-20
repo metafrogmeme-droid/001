@@ -881,8 +881,11 @@ class EngineOpsCommands:
                                  f"Bounds record unavailable: {_safe_exc_text(exc)}")
             return
         try:
+            from bot.core.deepscan_shadow import tag_line
             from bot.core.shadow_book import SHADOW_BOOK
-            await self._send(update, SHADOW_BOOK.render_report() + "\n\n" + LADDER_POINTER)
+            _ds = tag_line()
+            await self._send(update, SHADOW_BOOK.render_report()
+                             + (f"\n\n{_ds}" if _ds else "") + "\n\n" + LADDER_POINTER)
         except Exception as exc:
             await self._send(update,
                              f"Shadow book unavailable: {_safe_exc_text(exc)}")

@@ -4,7 +4,8 @@ import asyncio
 import logging
 import time
 from datetime import datetime
-from typing import Optional
+from collections import Counter
+from typing import NamedTuple, Optional
 import numpy as np
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
@@ -545,6 +546,105 @@ SETUP_SCORE_FLOOR = _setup_score_floor()
 ENTRY_CARDS_SHOWN = 8
 
 
+class ScoreStatus(NamedTuple):
+    """What a scan score is called: the symbols table's status and label, and
+    the mark the Telegram card prints beside it."""
+
+    status: str
+    label: str
+    mark: str
+
+
+#: Under the setup floor, the symbols table's two older steps.
+_ALERT_SCORE, _WATCH_SCORE = 0.4, 0.2
+
+
+def score_status(score) -> ScoreStatus:
+    """One reading of a scan score, keyed off `SETUP_SCORE_FLOOR`.
+
+    A row at 0.57 was a SETUP card (floor 0.55) beside a \u274c on Telegram
+    (\u2705 was 75) and an ALERT in the website's symbols table (SETUP was
+    0.60): three floors on one number (the 20 Dec 2026 /fullscan review, M4).
+    """
+    s = float(score)
+    if s >= SETUP_SCORE_FLOOR:
+        return ScoreStatus("setup", "SETUP", "\u2705")
+    if s >= _ALERT_SCORE:
+        return ScoreStatus("alert", "ALERT", "\u26a0\ufe0f")
+    if s >= _WATCH_SCORE:
+        return ScoreStatus("watch", "WATCH", "\u274c")
+    return ScoreStatus("skip", "SKIP", "\u274c")
+
+
+#: Which path scored a scan row (`_scan_symbol`), and why the fallback did.
+SCORED_ANALYZER, SCORED_FALLBACK = "analyzer", "fallback"
+FALLBACK_NO_ANALYZER = "no_analyzer"          # no analyzer was handed in
+FALLBACK_ANALYZER_OFF = "analyzer_off"        # `scan_use_analyzer_engine` is off
+FALLBACK_ANALYZER_RAISED = "analyzer_raised"  # its read raised
+FALLBACK_NO_DIRECTION = "no_direction"        # its read named no side
+
+#: Rows scored by each path since the process started, and each fallback's
+#: reason (``"fallback:<reason>"``). Read by nobody that decides anything.
+SCORING_TALLY: Counter = Counter()
+
+
+def scoring_counts(rows: list[dict]) -> dict:
+    """``{"analyzer", "fallback", "unrecorded"}``: how many of ``rows`` each
+    path scored. A row that does not say is ``unrecorded``, never either."""
+    out = {SCORED_ANALYZER: 0, SCORED_FALLBACK: 0, "unrecorded": 0}
+    for r in rows:
+        by = r.get("scored_by")
+        out[by if by in (SCORED_ANALYZER, SCORED_FALLBACK) else "unrecorded"] += 1
+    return out
+
+
+def scoring_note(counts: dict) -> str:
+    """The line under a scan saying the fallback scored some rows, or ``""``.
+    ``counts`` is `scoring_counts`'s, which writes all three keys."""
+    fb = counts[SCORED_FALLBACK]
+    if not fb:
+        return ""
+    total = counts[SCORED_ANALYZER] + fb + counts["unrecorded"]
+    return (f"\n\n<i>{fb} of {total} rows were scored by the momentum heuristic, "
+            "not the analyzer.</i>")
+
+
+def cap_same_direction(rows: list[dict]) -> tuple[list[dict], dict]:
+    """``(kept, capped)``: at most ``CONFIG.scan.max_same_direction`` rows a
+    side, in the order given (strongest first), and how many each side lost.
+
+    Risk-clustering hygiene (the 20 Dec 2026 /fullscan review, V4): it only
+    REMOVES rows. A row without a side passes through to be counted where it
+    always was, and nothing a filter or a gate refused comes back. The cap is
+    read from the config here and in `direction_cap_note`, never handed in,
+    so the line under a card cannot name a cap other than the one applied.
+    """
+    from bot.config import CONFIG
+    cap = int(CONFIG.scan.max_same_direction)
+    shown = {"LONG": 0, "SHORT": 0}
+    capped = {"LONG": 0, "SHORT": 0}
+    kept: list[dict] = []
+    for r in rows:
+        side = r.get("dir")
+        if side in shown:
+            if shown[side] >= cap:
+                capped[side] += 1
+                continue
+            shown[side] += 1
+        kept.append(r)
+    return kept, capped
+
+
+def direction_cap_note(capped: dict) -> str:
+    """The line under a scan card saying what the side cap left out, or ``""``."""
+    from bot.config import CONFIG
+    parts = [f"{n} more {side}" for side, n in capped.items() if n]
+    if not parts:
+        return ""
+    return (f"\n\n<i>Not shown: {' and '.join(parts)} setup(s), past the cap of "
+            f"{int(CONFIG.scan.max_same_direction)} cards a side a scan.</i>")
+
+
 #: Why a row above the score floor gets no card.
 FILTER_RSI, FILTER_TREND = "rsi", "trend"
 
@@ -619,13 +719,15 @@ def row_levels(r: dict) -> Optional[ScanLevels]:
                        highs=r.get("bar_highs"), lows=r.get("bar_lows"))
 
 
-def _card_gates(r: dict, levels: ScanLevels, engine) -> list[dict]:
+def _card_gates(r: dict, costed, engine) -> list[dict]:
     """The six gate badges for a card (`card_gate_badges`), or [] when they
-    could not be built: a card without badges, never a card that is not sent."""
+    could not be built: a card without badges, never a card that is not sent.
+    ``costed`` is the card's own `net_reward_risk`, so the R:R badge reads
+    the ratio after fees the card prints."""
     try:
         from bot.risk.scan_gate_scope import card_gate_badges
         return card_gate_badges(
-            direction=r["dir"], score=_num(r.get("score")), rr=levels.rr,
+            direction=r["dir"], score=_num(r.get("score")), costed=costed,
             htf_trend=row_trend(r), symbol=r["sym"],
             order_flow=getattr(getattr(engine, "risk", None), "_order_flow", None))
     except Exception as exc:  # noqa: BLE001 -- badges are a reading beside the card
@@ -680,15 +782,18 @@ def _build_scan_payload(results: list[dict], engine=None,
     regime = {"label": "NEUTRAL", "score": 0.0, "gate": 0, "long_short": "", "funding": ""}
     if btc and btc_rsi is not None:
         regime["gate"] = btc["price"]
-        if btc_rsi > 60 and btc["dir"] == "LONG":
+        # ONE continuous, monotone score, g = clip((RSI - 50) / 30, -1, 1).
+        # It used to be (RSI - 50) / 50 inside 40..60 and (RSI - 50) / 30
+        # outside, so it jumped from 0.20 to 0.33 at RSI 60 (and back at 40).
+        # The label is the outer thirds of that scale, on the row's own side.
+        g = max(-1.0, min(1.0, (btc_rsi - 50.0) / 30.0))
+        regime["score"] = g
+        if g >= 1.0 / 3.0 and btc["dir"] == "LONG":
             regime["label"] = "BULLISH"
-            regime["score"] = min((btc_rsi - 50) / 30, 1.0)
-        elif btc_rsi < 40 and btc["dir"] == "SHORT":
+        elif g <= -1.0 / 3.0 and btc["dir"] == "SHORT":
             regime["label"] = "BEARISH"
-            regime["score"] = -min((50 - btc_rsi) / 30, 1.0)
         else:
             regime["label"] = "NEUTRAL"
-            regime["score"] = (btc_rsi - 50) / 50
 
     # ── Circuit breaker from engine + real exchange data ──
     cb_rules = []
@@ -905,14 +1010,8 @@ def _build_scan_payload(results: list[dict], engine=None,
     for r in results:
         sym_key = r["sym"].replace("/", "")
         score = r["score"]
-        if score >= 0.6:
-            status, label = "setup", "SETUP"
-        elif score >= 0.4:
-            status, label = "alert", "ALERT"
-        elif score >= 0.2:
-            status, label = "watch", "WATCH"
-        else:
-            status, label = "skip", "SKIP"
+        # The card floor, not a second one: a row with a card is a SETUP here.
+        status, label, _mark = score_status(score)
 
         # Book ratio from vol_ratio. None when nobody measured one: `or 1.0`
         # read an absent ratio -- and a measured 0.0 -- as exactly average.
@@ -942,6 +1041,8 @@ def _build_scan_payload(results: list[dict], engine=None,
     # The RSI ceiling and floor, and the optional trend filter. Counted, so
     # the panel can say a row was filtered rather than that none qualified.
     eligible, filtered = split_setups(setups)
+    # At most `max_same_direction` cards a side, counted (V4).
+    eligible, side_capped = cap_same_direction(eligible)
     no_atr = no_direction = 0
     from bot.config import CONFIG as _CFG
     _rests_until = None
@@ -989,8 +1090,11 @@ def _build_scan_payload(results: list[dict], engine=None,
         pat_names = [p["name"] for p in r.get("patterns", [])[:2]]
         trigger = ", ".join(pat_names) if pat_names else f"RSI {_rsi_s}, Vol {_vol_s}"
 
-        # Margin: ~5% of a $100 notional position
-        margin = round(100 * 0.05, 2)  # $5 margin per $100 at 20x
+        # The margin per $100 notional at the configured leverage, the one
+        # leverage the Telegram card states. It read 5 ("at 20x") beside a
+        # default of 10x.
+        margin = round(100.0 / float(_CFG.exchange.default_leverage), 2)
+        costed = net_reward_risk(entry, sl, tp1, order_type="limit")
 
         entry_cards.append({
             "symbol": r["sym"].replace("/USDT", ""),
@@ -1005,7 +1109,7 @@ def _build_scan_payload(results: list[dict], engine=None,
             # What the fees leave of it. The card's entry is a pullback below
             # (above) the market, a resting limit, so it is priced at the
             # maker rate, as the scan message prices it.
-            **rr_fields(net_reward_risk(entry, sl, tp1, order_type="limit")),
+            **rr_fields(costed),
             "book_ratio": None if vr is None else round(vr, 2),
             "trigger": trigger,
             "thesis": f"{r['dir']} bias | RSI {_rsi_s} | Score {r['score']:.0%} | Vol {_vol_s} avg",
@@ -1016,13 +1120,16 @@ def _build_scan_payload(results: list[dict], engine=None,
             "sl_basis": levels.sl_basis,
             "tp_basis": levels.tp_basis,
             "sl_pct": round(levels.stop_pct, 3),
+            # The first target sits past the extreme of the bars its
+            # structure target reads: tagged, never refused (M6).
+            "tp1_past_extreme": levels.tp1_past_extreme,
             "rsi": _num(r.get("rsi")),
             # When a paper limit placed now would stop resting, and by which
             # rule. Omitted with the bar-tied rule off.
             **({"limit_rests_until": _rests_until, "expiry_basis": "bar_tied"}
                if _rests_until else {}),
             # What the paper gate would say of this card as it stands.
-            "gates": _card_gates(r, levels, engine),
+            "gates": _card_gates(r, costed, engine),
         })
 
     # ── Key call narrative ──
@@ -1101,6 +1208,11 @@ def _build_scan_payload(results: list[dict], engine=None,
             "trend_filtered": filtered[FILTER_TREND],
             "floor": SETUP_SCORE_FLOOR,
             "shown_max": ENTRY_CARDS_SHOWN,
+            # Setups past the cap a side, and the cap (V4).
+            "direction_capped": sum(side_capped.values()),
+            "same_direction_max": int(_CFG.scan.max_same_direction),
+            # Which path scored the scanned rows (M5).
+            "scored_by": scoring_counts(results),
         }} if scanned else {}),
         "key_call": key_call,
         "features": _build_features_block(engine),
@@ -1670,9 +1782,16 @@ async def _scan_symbol(exchange, symbol: str, analyzer=None) -> Optional[dict]:
     trend_s = min(abs(price - sma50) / sma50 * 10, 1.0) if sma50 > 0 else 0
     score = round(mom * 0.4 + trend_s * 0.3 + min(vol_ratio / 3, 1.0) * 0.3, 3)
     engine_dir = None
+    # Which path scored this row, and why the heuristic did when it did. Said
+    # on the row and counted (`SCORING_TALLY`): a fallback used to be silent,
+    # so a scan scored by the heuristic read exactly like one the engine made.
+    scored_by = SCORED_FALLBACK
+    fallback_reason: Optional[str] = FALLBACK_NO_ANALYZER
     # ── Unify with the real analyzer (default ON) ──────────────────────
     from bot.config import CONFIG
-    if analyzer is not None and getattr(CONFIG.analyzer, "scan_use_analyzer_engine", True):
+    if analyzer is not None and not getattr(CONFIG.analyzer, "scan_use_analyzer_engine", True):
+        fallback_reason = FALLBACK_ANALYZER_OFF
+    elif analyzer is not None:
         try:
             change_now = (((price - float(c[-7])) / float(c[-7])) * 100.0
                           if len(c) >= 7 and c[-7] > 0 else 0.0)
@@ -1685,8 +1804,19 @@ async def _scan_symbol(exchange, symbol: str, analyzer=None) -> Optional[dict]:
                 direction = read["direction"]
                 score = round(float(read.get("score", score)), 3)
                 engine_dir = read.get("regime")
-        except Exception:
-            pass
+                scored_by, fallback_reason = SCORED_ANALYZER, None
+            else:
+                fallback_reason = FALLBACK_NO_DIRECTION
+        except Exception as exc:  # noqa: BLE001 -- the heuristic scores it, said below
+            fallback_reason = FALLBACK_ANALYZER_RAISED
+            # The class, never the message: an exception's text can carry a
+            # venue's response, and this line reaches a log.
+            log.debug("scan_read raised for %s: %s", symbol, type(exc).__name__)
+    SCORING_TALLY[scored_by] += 1
+    if fallback_reason is not None:
+        SCORING_TALLY[f"{SCORED_FALLBACK}:{fallback_reason}"] += 1
+    log.debug("scan row %s scored by %s%s", symbol, scored_by,
+              f" ({fallback_reason})" if fallback_reason else "")
     patterns = scan_all_chart_patterns(o, h, l, c, volumes=v)
     # 24h change (~6 bars of 4h) for the scan display. The formatters already
     # read "change_pct"; without this it was always 0 → the %-change was never
@@ -1700,6 +1830,7 @@ async def _scan_symbol(exchange, symbol: str, analyzer=None) -> Optional[dict]:
             # to the SMA20 for the heuristic, which is not a fifty-bar reading.
             "sma50": round(sma50, 4) if len(c) >= 50 else None,
             "change_pct": round(change_pct, 2), "regime": engine_dir,
+            "scored_by": scored_by, "fallback_reason": fallback_reason,
             "patterns": patterns,
             # The closed bars the card's swing stop and structure target are
             # read from (`row_levels`). Tuples: the row is copied shallowly
@@ -1799,7 +1930,13 @@ async def _fullscan_rows(engine):
         async def _one(sym):
             async with _sem:
                 return await _scan_symbol(exchange, sym, _analyzer)
-        return await asyncio.gather(*[_one(sym) for sym in UNIVERSE])
+        rows = await asyncio.gather(*[_one(sym) for sym in UNIVERSE])
+        # Which path scored this read, once per read (M5); each row says too.
+        _by = scoring_counts([r for r in rows if r])
+        log.info("fullscan read %d of %d symbols: %d scored by the analyzer, "
+                 "%d by the fallback", sum(1 for r in rows if r), len(UNIVERSE),
+                 _by[SCORED_ANALYZER], _by[SCORED_FALLBACK])
+        return rows
 
     _shared = await FLIGHTS.run(("fullscan", id(engine)), _read,
                                 ttl_s=FULLSCAN_TTL_S, keep=lambda rows: any(rows))
@@ -1870,9 +2007,11 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
     # ── Top setups with details ──
     from bot.config import CONFIG
     leverage = CONFIG.exchange.default_leverage
-    # The floor the website's cards use, then the same filters, then six.
+    # The floor the website's cards use, then the same filters, then at most
+    # `max_same_direction` a side (V4), then six.
     _above = [r for r in results if r["score"] >= SETUP_SCORE_FLOOR]
     _eligible, _filtered = split_setups(_above)
+    _eligible, _side_capped = cap_same_direction(_eligible)
     top_setups = _eligible[:6]  # Max 6 setups
     # Build the website payload NOW, before the message is rendered, so each
     # setup can carry the REAL verify key the record will be sealed under.
@@ -1913,6 +2052,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
         r["entry"], r["sl"], r["tp"] = lv.entry, lv.stop, lv.tp1
         r["rr"] = lv.rr
         r["sl_basis"], r["tp_basis"] = lv.sl_basis, lv.tp_basis
+        r["tp1_past_extreme"] = lv.tp1_past_extreme
         r["levels_words"] = f"{stop_words(lv)}, {target_words(lv)}"
         # A pullback limit: the fee reading prices its entry at the maker rate.
         r["order_type"] = "limit"
@@ -1935,7 +2075,8 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
             }
         card_png = render_scan_results_card(
             top_setups, btc_gate=btc_gate_data,
-            scan_label="LIVE SCAN", timestamp=now_str)
+            scan_label="LIVE SCAN", timestamp=now_str,
+            setup_floor=SETUP_SCORE_FLOOR)
         if card_png:
             import io as _io
             buf = _io.BytesIO(card_png)
@@ -1950,6 +2091,7 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
                     chat_id=chat_id, photo=buf,
                     caption=(live_scan_title(now_str)
                              + coverage_note(len(UNIVERSE), _readable) + no_direction_note(_no_direction)
+                             + direction_cap_note(_side_capped)
                              + (f"\n<i>{_shared_line}</i>" if _shared_line else "")),
                     parse_mode="HTML")
                 card_sent = True
@@ -1984,28 +2126,41 @@ async def _scan_batch(update: Update, context: ContextTypes.DEFAULT_TYPE,
         sl_dist = abs(entry - sl) / entry * 100 if entry > 0 else 0
         tp_dist = abs(tp - entry) / entry * 100 if entry > 0 else 0
 
-        # Score threshold display
+        # The mark off the card floor (`score_status`): every row listed here
+        # cleared it, and it used to print \u274c under 60.
         score_pct = int(r["score"] * 100)
-        score_icon = "\u2705" if score_pct >= 75 else "\u26a0\ufe0f" if score_pct >= 60 else "\u274c"
+        score_icon = score_status(r["score"]).mark
+        # A first target past the bars it reads: said, never refused (M6).
+        _past = ""
+        if r.get("tp1_past_extreme") is True:
+            _past = (f"\n  <i>TP is past the {int(CONFIG.scan.tp_structure_bars)}-bar "
+                     f"{'high' if direction == 'LONG' else 'low'}</i>")
 
         setup_lines.append(
             f"<b>#{i} — {sym}USDT</b>  {_dir_emoji(direction)} {direction}\n"
             f"  Entry: <code>${entry:,.6g}</code>  (limit, on a pullback)\n"
-            f"  TP:    <code>${tp:,.6g}</code>  (+{tp_dist:.1f}%)\n"
-            f"  SL:    <code>${sl:,.6g}</code>  (-{sl_dist:.1f}%, "
+            f"  TP:    <code>${tp:,.6g}</code>  (+{tp_dist:.1f}%, +{float(r['rr']):.2f}R)\n"
+            f"  SL:    <code>${sl:,.6g}</code>  (-{sl_dist:.1f}%, -1.0R, "
             f"{'swing' if r.get('sl_basis') == 'swing' else 'capped'})\n"
             f"  R:R:   {rr_text}  |  RSI {r['rsi']}  |  Vol {r['vol_ratio']}x\n"
-            f"  Score: {score_icon} {score_pct}/100"
+            f"  Score: {score_icon} {score_pct}/100" + _past
             + (f"\n  \U0001f512 <a href=\"{_verify[(sym, direction)]}\">verify this call</a>"
                if (sym, direction) in _verify else "")
         )
 
     body = "\n\n".join(setup_lines) if setup_lines else "No setups above threshold."
+    if setup_lines:
+        # The one leverage the scan states, the configured default; R does
+        # not move with it, so the targets and the stop are in R.
+        body += (f"\n\n<i>Leverage: {float(leverage):g}x (the configured default). "
+                 "Targets and the stop are in R, the stop's distance.</i>")
 
     if skipped:
         body += f"\n\n<i>{len(skipped)} symbols below gate threshold</i>"
     # What the filters and an unreadable ATR dropped: counted, not hidden.
     body += filter_note(_filtered)
+    body += direction_cap_note(_side_capped)
+    body += scoring_note(scoring_counts(results))
     if _no_levels:
         body += (f"\n\n<i>{len(_no_levels)} setup(s) not shown: no volatility "
                  f"reading to place their levels from.</i>")

@@ -128,6 +128,19 @@ def bar_tied_spec(offset_atr: float) -> FillSpec:
     raise KeyError(offset_atr)
 
 
+def realistic_fill(spec: FillSpec) -> FillSpec:
+    """``spec`` with `REALISTIC`'s resting fill: its three knobs, read from it.
+
+    The /fullscan card's specs above fill on a touch. This is the same limit,
+    offset and expiry filled as the forward test fills: 5 bp of trade-through
+    qualifies a bar, the seeded queue fills half the qualified bars, and 10 bp
+    fills whatever the queue (`bot/backtest/limit_fill.py`). Not a member of
+    either forward test, for the reason `BAR_TIED` gives.
+    """
+    return replace(spec, name=f"{spec.name}_realistic", through_bp=REALISTIC.through_bp,
+                   queue_p=REALISTIC.queue_p, queue_sure_bp=REALISTIC.queue_sure_bp)
+
+
 def wall_clock_spec(offset_atr: Optional[float]) -> FillSpec:
     """The same touch fill held to the 4h wall clock: the replay's control.
     ``None`` is the entry on the record."""
@@ -588,7 +601,7 @@ def price_funding(trades: Sequence[dict], prints: Mapping[str, Sequence[tuple]],
     out = []
     for trade in trades:
         row = dict(trade)
-        cost = _funding_bp(trade, prints.get(trade["symbol"]), max_gap_ms)
+        cost = funding_bp(trade, prints.get(trade["symbol"]), max_gap_ms=max_gap_ms)
         if cost is not None:
             row["funding"] = "priced"
             row["funding_bp"] = cost
@@ -597,7 +610,14 @@ def price_funding(trades: Sequence[dict], prints: Mapping[str, Sequence[tuple]],
     return out
 
 
-def _funding_bp(trade: Mapping, series: Optional[Sequence[tuple]], max_gap_ms: int) -> Optional[float]:
+def funding_bp(trade: Mapping, series: Optional[Sequence[tuple]], *,
+               max_gap_ms: int = FUNDING_MAX_GAP_MS) -> Optional[float]:
+    """One trade's funding in bp of its entry notional, or None when the prints
+    do not bracket it without a gap (`price_funding`'s rule, for one trade).
+
+    ``trade`` carries ``side``, ``fill_ms``, ``exit_ms`` and ``exits``
+    (``[[exit_ms, share], ...]``); ``series`` is ``(time_ms, rate)`` pairs.
+    """
     fill, left, exits = trade.get("fill_ms"), trade.get("exit_ms"), trade.get("exits")
     if not series or fill is None or left is None or not exits:
         return None

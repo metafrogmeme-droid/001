@@ -74,12 +74,13 @@ def _engine(**kw):
     return e
 
 
-def _drive_batch(monkeypatch, engine, *, blocked=False):
-    """The real `_scan_batch`, text path, over a one-symbol universe."""
+def _drive_batch(monkeypatch, engine, *, blocked=False, universe=("SOL/USDT",)):
+    """The real `_scan_batch`, text path, over a one-symbol universe (or the
+    ``universe`` given: every symbol reads the same bars)."""
     import bot.core.trade_gate as trade_gate
     import bot.formatters.signal_card as signal_card
 
-    monkeypatch.setattr(scan_skill, "UNIVERSE", ["SOL/USDT"])
+    monkeypatch.setattr(scan_skill, "UNIVERSE", list(universe))
     monkeypatch.setattr(scan_skill, "_push_scan_to_dashboard", lambda *a, **k: None)
     monkeypatch.setattr(scan_skill, "_build_scan_payload", lambda *a, **k: {})
     monkeypatch.setattr(

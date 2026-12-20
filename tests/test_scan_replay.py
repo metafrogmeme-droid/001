@@ -195,7 +195,10 @@ def test_the_stop_is_read_before_the_target_and_the_fill_bar_reads_no_target():
     spec = ls.wall_clock_spec(None)
     # One bar through the entry, the stop AND the target: a stop.
     both = _after(base, (100.0, 101.5, 98.5, 100.0), (100.0, 100.1, 99.95, 100.0))
-    assert replay_row(row, both, spec) == {"status": CLOSED, "r": -1.0, "exit": "sl", "entry": 99.9}
+    # A full stop is -1 R net as well: the risk leg carries its own fees.
+    assert replay_row(row, both, spec) == {
+        "status": CLOSED, "r": -1.0, "exit": "sl", "entry": 99.9, "entry_liquidity": "maker",
+        "net_r": pytest.approx(-1.0), "funding": "unpriced", "funding_r": None}
     # The bar that fills also prints the target: not counted, it may have
     # come first. The next bar's target is.
     fill_then_tp = _after(base, (100.0, 101.5, 99.8, 100.0), (100.0, 101.2, 99.95, 101.0))
@@ -312,6 +315,14 @@ def test_the_script_reports_the_fixture_as_the_module_does(tmp_path, capsys):
     assert out["wall_clock"]["0.15"]["filled"] == 18
     assert out["recorded_entry_wall_clock"]["closed"] == out["ledger"]["closed"] == 9
     assert "forecast" in out["note"]
+    # The same offsets filled as REALISTIC fills: a realistic fill is always a
+    # touch first, so it can fill no more, and on this fixture it fills fewer.
+    real = out["bar_tied_realistic"]
+    assert set(real) == set(out["bar_tied"])
+    for o in real:
+        assert real[o]["fill_model"] == "resting" and out["bar_tied"][o]["fill_model"] == "touch"
+        assert real[o]["filled"] <= out["bar_tied"][o]["filled"], o
+    assert sum(v["filled"] for v in real.values()) < sum(v["filled"] for v in out["bar_tied"].values())
     # The book's own file shape, and a file that is neither.
     book = tmp_path / "book.json"
     book.write_text(json.dumps({"trades": ROWS[:3]}), encoding="utf-8")

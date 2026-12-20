@@ -63,6 +63,7 @@ a different term, with no caller today. It arrives with the code that reads it.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -79,7 +80,14 @@ TAKER = "taker"
 #: Every LIVE exit is a taker leg -- the stop and the take-profit are both
 #: placed as ``type="market"`` trigger orders. Named rather than inlined so the
 #: day one of them starts resting, this constant is the one thing to change.
+#: It is the TAKE-PROFIT's leg: the stop has its own, below.
 EXIT_LIQUIDITY = TAKER
+
+#: The STOP's leg, and it is TAKER whatever the take-profit does: a stop is a
+#: trigger that crosses the book when it fires. It was the same constant as
+#: the target's, so the day a take-profit rested as maker, the stop would have
+#: been priced maker with it (the 20 Dec 2026 `/fullscan` math review, M2).
+STOP_LIQUIDITY = TAKER
 
 
 def leg_rate_pct(liquidity: str) -> float:
@@ -203,7 +211,7 @@ def net_reward_risk(entry: object, stop: object, target: object, *,
     er = entry_rate_pct(order_type)
     xr = exit_rate_pct()
     entry_fee = fee_usd(e, er)
-    stop_fee = fee_usd(s, xr)
+    stop_fee = fee_usd(s, leg_rate_pct(STOP_LIQUIDITY))
     target_fee = fee_usd(t, xr)
 
     reward = abs(t - e) - entry_fee - target_fee
@@ -216,6 +224,40 @@ def net_reward_risk(entry: object, stop: object, target: object, *,
         entry_rate_pct=er,
         exit_rate_pct=xr,
     )
+
+
+def net_r_multiple(gross_r, risk_frac, *, entry_liquidity: str, exit_liquidity: str,
+                   funding_frac: float = 0.0) -> Optional[float]:
+    """A trade's R after its fees (and its funding), in units of its NET risk.
+
+    The 20 Dec 2026 `/fullscan` math review's formula, with every rate taken
+    as a fraction of the entry notional and ``rho`` the stop's distance as a
+    fraction of the entry::
+
+        c_x = (f_in + f_exit) / rho     the leg it left on
+        c_l = (f_in + f_sl) / rho       the leg the risk is measured on
+        R_net = (R - c_x - funding / rho) / (1 + c_l)
+
+    For a take-profit that is the card's ``(RR - c_w) / (1 + c_l)``, which
+    `net_reward_risk` prices leg by leg at each leg's own price; and a full
+    stop is exactly ``-1``, because the risk leg already carries its fees.
+    ``funding_frac`` is the funding PAID as a fraction of the entry notional
+    (received is negative). A caller whose funding was not read passes
+    nothing and says "unpriced": the figure is then after fees only.
+
+    None when the risk or the R could not be read: never a zero.
+    """
+    if isinstance(gross_r, bool) or not isinstance(gross_r, (int, float)):
+        return None
+    if isinstance(risk_frac, bool) or not isinstance(risk_frac, (int, float)):
+        return None
+    r, rho = float(gross_r), float(risk_frac)
+    if not (math.isfinite(r) and math.isfinite(rho) and rho > 0):
+        return None
+    f_in = leg_rate_pct(entry_liquidity) / 100.0
+    c_x = (f_in + leg_rate_pct(exit_liquidity) / 100.0) / rho
+    c_l = (f_in + leg_rate_pct(STOP_LIQUIDITY) / 100.0) / rho
+    return (r - c_x - float(funding_frac) / rho) / (1.0 + c_l)
 
 
 def rr_words(costed: Optional[NetRewardRisk], *, places: int = 1, suffix: str = "x",
