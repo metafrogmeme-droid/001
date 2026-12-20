@@ -203,7 +203,8 @@
     "postmortem": "Post-mortem eines geschlossenen Trades — /postmortem [SYMBOL oder Trade-ID]",
     "incidentpack": "schreibgeschütztes Vorfallpaket für eine Adresse und ein Zeitfenster, Testnet, nur Admin",
     "sigdecode": "eine Signaturanfrage in öffentliche Signale decodieren, kein Urteil",
-    "chartpatterns": "Chartmuster-Signale als Papierkarten — /chartpatterns <symbol>, /chartpatterns alerts on; platziert nichts, standardmäßig aus"
+    "chartpatterns": "Chartmuster-Signale als Papierkarten — /chartpatterns <symbol>, /chartpatterns alerts on; platziert nichts, standardmäßig aus",
+    "strategies": "kanonisches Top-10-Strategieregister — Statuskarten aus register.json"
   },
   "menu": {
     "start": "Registrieren und sehen, wie es steht",

@@ -856,6 +856,22 @@ class StartCommands:
         except Exception as exc:
             await self._send_error(update, "the arena", exc)
 
+    @guard("dashboard")
+    async def _cmd_strategies(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """/strategies — canonical Top-10 Strategy Register cards from register.json."""
+        try:
+            from bot.strategies_register import (
+                render_strategies_summary,
+                render_strategy_detail,
+            )
+            args = list(getattr(ctx, "args", None) or [])
+            if args:
+                await self._send(update, render_strategy_detail(" ".join(args)))
+            else:
+                await self._send(update, render_strategies_summary())
+        except Exception as exc:
+            await self._send_error(update, "the strategy register", exc)
+
     def _viewer_board_handle(self, tg_id: str) -> tuple[Optional[str], Optional[bool]]:
         """This viewer's leaderboard handle, and whether that is a MEASUREMENT.
 

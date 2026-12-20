@@ -1391,6 +1391,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             ("pocshadow", self._cmd_pocshadow),
             ("leaderboard", self._cmd_leaderboard),
             ("arena", self._cmd_arena),
+            ("strategies", self._cmd_strategies),
             ("zones", self._cmd_zones),
             ("squeeze", self._cmd_squeeze),
             ("holdtime", self._cmd_holdtime),

@@ -31,6 +31,7 @@ GROUPS: List[Group] = [
         ("duel", "call the market before the agent does — free, no stake"),
         ("leaderboard", "the verified board — ratios and counts, re-derivable"),
         ("arena", "paper arena — season standings and the live tape"),
+        ("strategies", "canonical Top-10 strategy register — status cards from register.json"),
         ("dashboard", "open the web dashboard"),
         # Registered as module-level functions from user_middleware, which the
         # catalogue check could not see for as long as it required `self.` —
@@ -505,7 +506,7 @@ DESC_ZH: Dict[str, str] = {
     "sync": "說明儀表板為何不需推送 — 它載入時會直接讀取你的帳號",
     "duel": "搶在代理之前判斷行情 — 免費、無賭注",
     "leaderboard": "已驗證排行榜 — 僅比率與次數，可重新驗算",
-    "arena": "模擬競技場 — 賽季排名與即時成交紀錄",
+    "strategies": "官方 Top-10 策略登錄冊 — 來自 register.json 的狀態卡（唯讀）", "arena": "模擬競技場 — 賽季排名與即時成交紀錄",
     "connect": "連結你自己的交易所帳戶", "exchange": "你的帳戶連結狀態（永不顯示金鑰）",
     "disconnect": "移除已連結的憑證",
     "linkwallet": "連結 Solana 錢包（唯讀）以取得 $RCLAW 等級權限",

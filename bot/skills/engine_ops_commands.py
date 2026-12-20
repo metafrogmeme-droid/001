@@ -1825,10 +1825,22 @@ class EngineOpsCommands:
         return str(getattr(self.engine.risk, "_current_regime", "UNKNOWN") or "UNKNOWN")
 
     async def _cmd_strategy(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-        """Show active strategy and regime-based routing."""
+        """Show active strategy and regime-based routing, or a register card for /strategy <ID>."""
         if not self._is_admin(update):
             return
         chat_id = update.effective_chat.id
+        args = list(getattr(ctx, "args", None) or [])
+        if args:
+            try:
+                from bot.strategies_register import render_strategy_detail
+                await ctx.bot.send_message(
+                    chat_id=chat_id,
+                    text=render_strategy_detail(" ".join(args)),
+                    parse_mode="HTML",
+                )
+            except Exception as exc:
+                await self._send_error(update, "the strategy card", exc)
+            return
         try:
             from bot.core.strategy_router import select_strategy
             regime = self._representative_regime()
