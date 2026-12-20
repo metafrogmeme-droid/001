@@ -1005,3 +1005,10 @@ about to change before changing it.
 - L33786: A FALLBACK SCORE WAS SILENT (M5)
 - L33793: A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6)
 - L33801: FIVE LONGS ON ONE CARD (V4) — `tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`, `tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`, `tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`
+
+## THE GUARDRAIL WRAPPER READ A PHRASE TABLE, AND A MODEL THAT HELD THE BOARD SAID IT COULD NOT SEE IT (line 33822)
+
+- L33832: THE BLOCK IS READ WHERE THE BUILDER PUT IT, AND NOWHERE ELSE
+- L33841: FOUR TESTS COULD NOT FAIL — `tests/test_llm_guardrails_v2.py`
+- L33851: A COST THAT ONLY SHOWED AT THE CAP
+- L33860: TWO FIXES MET ON ONE REPLY

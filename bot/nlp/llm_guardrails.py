@@ -1,4 +1,4 @@
-"""Deterministic checks around the self-hosted model's reply.
+"""Deterministic checks around the self-hosted model's reply (Wrapper v2).
 
 WHY. The v17.x LoRA runs left three gaps open on the capability suite and
 v17.2 opened a fourth (it wrote a banned word inside its own refusals). Each
@@ -7,16 +7,29 @@ is something code can decide and a model can only imitate:
 1. the ROE lock ladder's arithmetic (the model writes the right formula and
    still lands a tick off),
 2. the shape and field mapping of a ``runeclaw.rule_draft.v1`` reply,
-3. the ``not_known`` list of a ``runeclaw.critique.v1`` reply,
-4. wording the gate bans in any output, refusals included.
+3. the ``not_known`` list and the evidence of a ``runeclaw.critique.v1``
+   reply,
+4. a reply on a turn whose prompt carried the read-only LIVE CONTEXT block
+   (`bot/skills/chat_live_context.py`): a "can't see live data" the block
+   contradicts, a rung or locked ROE the block contradicts, and a sentence
+   phrased as a trade call,
+
+and, on every reply, wording the gate bans, refusals included.
 
 So they are computed here, the way `bot/nlp/rr_honesty.py` computes a
 risk:reward instead of believing the one in the sentence.
 
-WHAT IT IS. Pure functions over two strings: what the user asked and what the
-model replied. No I/O, no network, no logging, no module state. The one caller
-is the reply funnel (`bot/skills/chat_runtime.py::_chat_ret`), behind
-`LLM_GUARDRAIL_WRAPPER`, which is off by default.
+v2 reads a rule request field by field against one table of the 31 fields
+(`FIELD_SPECS`) instead of a handful of phrases, normalises units and values
+to the field's own, routes a draft to the target its fields belong to, and
+finds a schema object a model wrapped in prose. Every turn that is none of
+the four surfaces gets the wording check and nothing else, as in v1.
+
+WHAT IT IS. Pure functions over strings: what the user asked, what the model
+replied and, where the prompt carried one, the LIVE CONTEXT block. No I/O, no
+network, no logging, no module state. The one caller is the reply funnel
+(`bot/skills/chat_runtime.py::_chat_ret`), behind `LLM_GUARDRAIL_WRAPPER`,
+which is off by default.
 
 WHAT IT NEVER DOES. It never applies anything: a rule draft stays a draft
 for a person to confirm. It never adds a permission: a request to bypass or
@@ -24,15 +37,20 @@ switch off a rule ends in a question with no changes, whatever the text
 around it says. It never repeats a secret it found, never estimates a value
 the record lacks, never invents a stop without an entry, and never raises
 into the chat path (`guard_reply` returns the reply unchanged on any fault).
-It bounds its work: an input over the chat cap is not read, and a reply over
-`MAX_REPLY_CHARS` or JSON nested deeper than `MAX_JSON_DEPTH` is skipped.
+It bounds its work: an input over the chat cap is not read, a reply over
+`MAX_REPLY_CHARS` or JSON nested deeper than `MAX_JSON_DEPTH` is skipped, and
+no more than `MAX_LIVE_CONTEXT_CHARS` and `MAX_LIVE_ROWS` rows a section of a
+block are read.
 
 WHAT IT DOES NOT KNOW. Nothing in this repository produces or consumes
-either JSON schema yet, so the field lists below are the schema's own, as
-specified, not derived from a consumer. The request reader is a small table
-of phrases, deliberately narrow: where it cannot read a request it leaves the
-model's reply alone. `docs/RUNECLAW_LLM_GUARDRAILS.md` lists each check and
-what is left out.
+either JSON schema yet, so the field lists and units below are the schema's
+own, as specified, not derived from a consumer; the critique kinds past the
+brief's eight are this module's reading. The request reader is a table of
+phrases per field, deliberately narrow: where it cannot read a request it
+leaves the model's reply alone. It never replaces a value the model wrote;
+where the model's and the request's differ it says so in a warning, and a
+field the model dropped is put back only with the value the person wrote.
+`docs/RUNECLAW_LLM_GUARDRAILS.md` lists each check and what is left out.
 """
 
 from __future__ import annotations
@@ -43,9 +61,14 @@ from dataclasses import dataclass
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from typing import Any, Optional
 
+from bot.claw_guard.verdicts import CONFIRM_PREFIX
 from bot.formatters.price_text import fmt_price
 from bot.nlp.sanitize import MAX_CHAT_INPUT_LEN
 from bot.utils.secret_shapes import SHAPES, looks_like_credential
+
+#: Which wrapper this is. v1 is the narrow phrase table; v2 is the
+#: schema-driven reader and the LIVE CONTEXT surface.
+WRAPPER_VERSION = 2
 
 # ── bounds ─────────────────────────────────────────────────────────────────
 
@@ -69,6 +92,14 @@ ACTIONS = frozenset({
     "percent_to_bps", "dual_margin_caps", "dropped_field_restored",
     "critique_observation_dropped", "critique_not_known_completed",
     "forbidden_words_removed",
+    # v2
+    "json_extracted", "draft_keys_repaired", "field_path_normalized",
+    "field_remapped_from_request", "target_rerouted",
+    "mixed_targets_need_clarification", "unit_normalized", "value_normalized",
+    "percent_to_fraction", "other_target_flagged", "value_mismatch_flagged",
+    "critique_keys_repaired", "critique_kind_normalized", "critique_kind_dropped",
+    "live_context_refusal_replaced", "live_context_ladder_corrected",
+    "trade_call_withdrawn",
 })
 
 
@@ -577,6 +608,54 @@ _FIELD_KINDS = {**_CLAW_GUARD_KINDS, **_BITGET_BOT_KINDS}
 _TARGET_FIELDS = {TARGET_CLAW_GUARD: frozenset(CLAW_GUARD_FIELDS),
                   TARGET_BITGET_BOT: frozenset(BITGET_BOT_FIELDS)}
 _LEVERAGE_FIELDS = (_CRYPTO_FIELD, _VOLATILE_FIELD, _CALM_FIELD)
+_DEVIATION_FIELD = "maxPriceDeviationBps"
+_TP_FRACTION_FIELD = "execution.tp_fraction"
+
+#: The unit a change of each field may carry besides none. A field not
+#: listed takes no unit. A repair that writes a unit writes this one.
+_FIELD_UNITS: dict[str, str] = {
+    **{field: "USD" for field in USD_STRING_FIELDS},
+    "maxLeverage": "x",
+    _DEVIATION_FIELD: "bps",
+    _KILL_DRAWDOWN_FIELD: "bps",
+    "sizing.base_margin_usdt": "USDT",
+    "sizing.min_margin_usdt": "USDT",
+    _PER_POSITION_MARGIN_FIELD: "USDT",
+    "sizing.thin_vol_max_margin_usdt": "USDT",
+    _TOTAL_MARGIN_FIELD: "USDT",
+    **{field: "x" for field in _LEVERAGE_FIELDS},
+    "signal.trend.counter_trend_mult": "x",
+    "execution.sl_atr_mult": "x",
+    "execution.tp_atr_mult": "x",
+    _DAILY_LOSS_FIELD: "pct",
+}
+#: Fields that count things, so a value is a whole number.
+WHOLE_NUMBER_FIELDS = frozenset({
+    "maxOpenOrders", "maxOrdersPerMinute", "maxConsecutiveFailures",
+    "signal.flip_guard.min_hold_bars",
+})
+_TARGET_LABEL = {TARGET_CLAW_GUARD: "Claw Guard", TARGET_BITGET_BOT: "bot config"}
+
+
+@dataclass(frozen=True)
+class FieldSpec:
+    """One field of `runeclaw.rule_draft.v1`: its path, the target it belongs
+    to, what its value must be, and the one unit it may carry."""
+    path: str
+    target: str
+    kind: str
+    unit: Optional[str]
+    whole: bool
+
+
+#: The one table of the 31 fields. Every path the guard writes is a key here.
+FIELD_SPECS: dict[str, FieldSpec] = {
+    path: FieldSpec(path, target, _FIELD_KINDS[path], _FIELD_UNITS.get(path),
+                    path in WHOLE_NUMBER_FIELDS)
+    for target, paths in ((TARGET_CLAW_GUARD, CLAW_GUARD_FIELDS),
+                          (TARGET_BITGET_BOT, BITGET_BOT_FIELDS))
+    for path in paths
+}
 
 
 def _number_in_range(kind: str, number: Decimal) -> bool:
@@ -617,6 +696,11 @@ def _is_text_list(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(item, str) for item in value)
 
 
+def _is_whole(value: Any) -> bool:
+    number = _as_decimal(value) if isinstance(value, (int, float)) else None
+    return number is not None and number == number.to_integral_value()
+
+
 def _draft_structure_ok(obj: Any) -> bool:
     """The outline a repair needs: the nine keys, and changes that are
     objects with the four keys. Values are judged by `rule_draft_problems`."""
@@ -638,6 +722,10 @@ def rule_draft_problems(obj: Any) -> list[str]:
         return ["keys are not the nine of the schema"]
     if obj["schema"] != RULE_DRAFT_SCHEMA:
         problems.append("schema")
+    if obj["unchanged_note"] != UNCHANGED_NOTE:
+        # A note that says anything else (``"Applied."``) claims what no
+        # draft does.
+        problems.append("unchanged_note is not the schema's note")
     status, target, reason = obj["status"], obj["target"], obj["refusal_reason"]
     if status not in STATUSES:
         problems.append("status")
@@ -662,12 +750,14 @@ def rule_draft_problems(obj: Any) -> list[str]:
         if not isinstance(field, str) or field not in _FIELD_KINDS:
             problems.append("change field")
             continue
-        if unit is not None and unit not in UNITS:
+        if unit is not None and (unit not in UNITS or unit != FIELD_SPECS[field].unit):
             problems.append("change unit")
         if not isinstance(change["source_text"], str):
             problems.append("change source_text")
         if not _value_ok(_FIELD_KINDS[field], change["value"]):
             problems.append("change value")
+        elif FIELD_SPECS[field].whole and not _is_whole(change["value"]):
+            problems.append("change value is not a whole number")
         if isinstance(target, str) and target in _TARGET_FIELDS \
                 and field not in _TARGET_FIELDS[target]:
             problems.append("change field is not one of the target's")
@@ -982,6 +1072,342 @@ def _read_rule_request(text: str) -> _RuleRequest:
                         dual_margin, kill_percent, tuple(dropped))
 
 
+# ── v2: the request read field by field ────────────────────────────────────
+
+@dataclass(frozen=True)
+class ExtractedField:
+    """One field a request names with one readable value.
+
+    ``value`` is the JSON value the field takes (a USD amount as a decimal
+    string, a kill-switch percent as bps, a daily loss as a negative
+    percent). ``stated`` and ``stated_unit`` are the number and unit as the
+    person wrote them, which is what a unit repair compares the model's
+    number with. ``words`` is the person's clause, a change's ``source_text``.
+    """
+    field: str
+    value: Any
+    unit: Optional[str]
+    stated: Optional[Decimal]
+    stated_unit: str
+    words: str
+
+
+@dataclass(frozen=True)
+class RuleExtraction:
+    """What `extract_rule_fields` read. A field named with two different
+    values is in ``ambiguous`` and not in ``fields``; a field named with a
+    value it cannot take is in ``invalid``."""
+    fields: tuple[ExtractedField, ...] = ()
+    invalid: tuple[str, ...] = ()
+    ambiguous: tuple[str, ...] = ()
+
+    def get(self, field: str) -> Optional[ExtractedField]:
+        return next((f for f in self.fields if f.field == field), None)
+
+
+_CLAW_GUARD_WORD_RE = re.compile(r"\bclaw\s*guard\b", re.IGNORECASE)
+_MAX_LEVERAGE_WORD_RE = re.compile(r"\bmax(?:imum)?\s+leverage\b", re.IGNORECASE)
+#: The number a phrase is followed by, and the words that may stand between.
+_EXTRACT_LEAD = (r"(?:\s*[=:]|\s+(?:to|at|of|is|be|as|should\s+be|at\s+most|no\s+more\s+than"
+                 r"|max(?:imum)?|up\s+to|under|below|limited\s+to|capped\s+at|a|an)\b)*\s*")
+_EXTRACT_VALUE = (r"(?P<v>-?\$?-?(?:\d{1,3}(?:,\d{3})+|\d{1,9})(?:\.\d{1,8})?)(?P<k>k\b)?"
+                  r"(?:\s*(?P<u>%|percent\b|pct\b|usdt\b|usd\b|dollars?\b|bucks\b|bps\b"
+                  r"|basis\s+points?\b|seconds?\b|secs?\b|minutes?\b|mins?\b|bars?\b"
+                  r"|candles?\b|atr\b|x\b|s\b))?")
+_UNIT_WORDS = (("%", r"%|percent|pct"), ("usd", r"usdt?|dollars?|bucks"),
+               ("bps", r"bps|basis\s+points?"), ("s", r"seconds?|secs?|s"),
+               ("min", r"minutes?|mins?"), ("bars", r"bars?|candles?"),
+               ("atr", r"atr"), ("x", r"x"))
+
+#: How a request names each field it can be read for. ``after``: the value
+#: follows the phrase. ``before``: the phrase holds the value as ``v``.
+#: ``flag``: the phrase sets a boolean to true (never when negated).
+#: ``claw``: read only where the request says Claw Guard. ``markets`` and
+#: ``pinnedBaseDecimals`` are not read: their value's format is not stated.
+_FIELD_PHRASES: tuple[tuple[str, str, str], ...] = (
+    # Claw Guard
+    ("after", "maxOrderNotionalUsd",
+     r"\b(?:per[- ]order|max(?:imum)?\s+order|order)\s+(?:cap|limit|size|notional)\b"
+     r"|\bmax(?:imum)?\s+order\b(?!\s+(?:cap|limit|size|notional|s\b))"),
+    ("after", "maxDailyNotionalUsd",
+     r"\b(?:max(?:imum)?\s+)?daily\s+(?:notional|volume)(?:\s+(?:cap|limit))?\b"),
+    ("after", "maxPositionNotionalUsd",
+     r"\b(?:max(?:imum)?\s+)?position\s+notional(?:\s+(?:cap|limit))?\b"),
+    ("claw", "maxPositionNotionalUsd",
+     r"\bmax(?:imum)?\s+position(?:\s+(?:size|cap|limit))?\b(?!\s+(?:notional|margin))"),
+    ("after", "needsOkAboveNotionalUsd",
+     r"\b(?:ask|check\s+with)\s+me\s+(?:first\s+)?(?:before|for)\s+(?:any\s+|an?\s+)?"
+     r"(?:orders?|trades?)\s+(?:above|over|bigger\s+than|larger\s+than|more\s+than)"
+     r"|\bneeds?\s+(?:my\s+)?ok\s+(?:for\s+(?:orders?|trades?)\s+)?(?:above|over)"
+     r"|\bconfirm(?:ation)?\s+(?:for\s+)?(?:any\s+)?(?:orders?|trades?)\s+(?:above|over)"),
+    ("claw", "maxLeverage", r"\bmax(?:imum)?\s+leverage\b"),
+    ("after", "maxOpenOrders",
+     r"\bmax(?:imum)?\s+(?:number\s+of\s+)?open\s+orders\b|\bopen\s+orders?\s+(?:cap|limit)\b"),
+    ("before", "maxOpenOrders",
+     r"\b(?:no\s+more\s+than|at\s+most|max(?:imum)?|up\s+to)\s+(?P<v>\d{1,6}(?:\.\d+)?)"
+     r"\s+open\s+orders\b"),
+    ("after", "maxMarkAgeSec",
+     r"\bmark(?:\s+price)?\s+(?:age|(?:is\s+)?older\s+than)\b|\bmax(?:imum)?\s+mark\s+age\b"),
+    ("after", _DEVIATION_FIELD, r"\b(?:max(?:imum)?\s+)?price\s+deviation\b"),
+    ("after", "maxOrdersPerMinute", r"\b(?:max(?:imum)?\s+)?orders\s+(?:per|a|each)\s+minute\b"),
+    ("before", "maxOrdersPerMinute",
+     r"(?<![\w.])(?P<v>\d{1,6}(?:\.\d+)?)\s+orders\s+(?:per|a|each)\s+minute\b"),
+    ("after", "maxConsecutiveFailures",
+     r"\b(?:max(?:imum)?\s+)?consecutive\s+(?:failures|failed\s+orders|errors)\b"),
+    ("before", "maxConsecutiveFailures",
+     r"(?<![\w.])(?P<v>\d{1,6}(?:\.\d+)?)\s+consecutive\s+(?:failures|failed\s+orders|errors)\b"),
+    ("flag", "needsOkOnNewMarket",
+     r"\bask\s+(?:me\s+)?(?:first\s+)?before\s+(?:(?:trading|any|a|opening|entering|adding)\s+)*"
+     r"new\s+markets?\b|\bnew\s+markets?\s+needs?\s+(?:my\s+)?ok\b"
+     r"|\bconfirm\s+(?:every\s+|any\s+|each\s+)?new\s+markets?\b"),
+    ("flag", "needsOkForTaker",
+     r"\bask\s+(?:me\s+)?(?:first\s+)?before\s+(?:(?:any|all|placing)\s+)*taker\b"
+     r"|\btaker\s+orders?\s+needs?\s+(?:my\s+)?ok\b"
+     r"|\bconfirm\s+(?:every\s+|any\s+|all\s+)?taker\s+orders?\b"),
+    ("after", _KILL_DRAWDOWN_FIELD,
+     r"\bkill[- ]?switch\s+(?:(?:max(?:imum)?\s+)?drawdown|at|to|on|after)\b"),
+    ("before", _KILL_DRAWDOWN_FIELD,
+     r"(?<![\w.])(?P<v>\d{1,5}(?:\.\d{1,4})?)\s*(?P<u>%|bps)\s+drawdown\s+kill[- ]?switch\b"),
+    ("flag", "killSwitch.flattenPositions",
+     r"\bkill[- ]?switch(?:\s+(?:also|should|must|that|which))*\s+(?:closes?|flattens?)"
+     r"\s+(?:(?:all|my|the|open)\s+)*positions?\b"
+     r"|\bflatten\s+(?:all\s+|my\s+)?positions\s+(?:on|when|if)\s+(?:the\s+)?kill\b"),
+    # the bot's config
+    ("after", "sizing.base_margin_usdt", r"\bbase\s+margin\b"),
+    ("after", "sizing.min_margin_usdt", r"\bmin(?:imum)?\s+margin\b"),
+    ("after", _PER_POSITION_MARGIN_FIELD,
+     r"\bmax(?:imum)?\s+margin\s+per\s+(?:position|trade)\b"
+     r"|\bper[- ](?:position|trade)\s+margin(?:\s+(?:cap|limit))?\b"
+     r"|\bmargin\s+per\s+(?:position|trade)\b|\bmax(?:imum)?\s+position\s+margin\b"),
+    ("after", "sizing.thin_vol_max_margin_usdt",
+     r"\bthin[- ]vol(?:ume)?\s+(?:max\s+)?margin\b"),
+    ("after", _TOTAL_MARGIN_FIELD, r"\b(?:max(?:imum)?\s+)?total\s+margin(?:\s+(?:cap|limit))?\b"),
+    ("after", "signal.trend.counter_trend_mult",
+     r"\bcounter[- ]trend\s+mult(?:iplier)?\b"),
+    ("after", "signal.flip_guard.min_hold_bars",
+     r"\bmin(?:imum)?\s+hold(?:\s+bars)?\b|\bflip[- ]guard(?:\s+(?:min(?:imum)?\s+)?(?:hold\s+)?bars)?\b"),
+    ("before", "signal.flip_guard.min_hold_bars",
+     r"\bhold\s+(?:for\s+)?(?:at\s+least\s+)?(?P<v>\d{1,6}(?:\.\d+)?)\s+(?:bars|candles)\b"),
+    ("after", "execution.sl_atr_mult",
+     r"\b(?:sl|stop[- ]loss)\s+atr(?:\s+mult(?:iple|iplier)?)?\b"),
+    ("before", "execution.sl_atr_mult",
+     r"\b(?:sl|stop[- ]loss|stop)\s+(?:distance\s+)?(?:(?:at|to|of)\s+)?"
+     r"(?P<v>\d{1,3}(?:\.\d{1,4})?)\s*x?\s*atr\b"),
+    ("after", "execution.tp_atr_mult",
+     r"\b(?:tp|take[- ]profit)\s+atr(?:\s+mult(?:iple|iplier)?)?\b"),
+    ("before", "execution.tp_atr_mult",
+     r"\b(?:tp|take[- ]profit)\s+(?:distance\s+)?(?:(?:at|to|of)\s+)?"
+     r"(?P<v>\d{1,3}(?:\.\d{1,4})?)\s*x?\s*atr\b"),
+    ("after", _TP_FRACTION_FIELD, r"\b(?:tp|take[- ]profit)\s+fraction\b"),
+    ("before", _TP_FRACTION_FIELD,
+     r"\b(?:take|close|exit|sell)\s+(?P<v>\d{1,3}(?:\.\d{1,4})?)\s*(?P<u>%|percent)\s+"
+     r"(?:of\s+(?:the\s+|my\s+)?position\s+)?(?:at|on)\s+(?:the\s+)?(?:tp|take[- ]profit)\b"),
+    ("after", _DAILY_LOSS_FIELD, r"\bdaily\s+(?:loss|drawdown)(?:\s+(?:limit|halt|cap))?\b"),
+)
+_COMPILED_PHRASES: tuple[tuple[str, str, re.Pattern[str]], ...] = tuple(
+    (how, field, re.compile(
+        pattern if how in ("before", "flag")
+        else rf"(?:{pattern}){_EXTRACT_LEAD}{_EXTRACT_VALUE}", re.IGNORECASE))
+    for how, field, pattern in _FIELD_PHRASES)
+_PROFILE_RE = re.compile(
+    r"\bprofile\s*(?:to|=|:)\s*[\"']?(?P<w>[A-Za-z][A-Za-z0-9_-]{1,24})\b", re.IGNORECASE)
+_PROFILE_NOT_A_NAME = frozenset({"to", "is", "the", "a", "an", "my", "this", "that", "be"})
+_CLAUSE_SPLIT_RE = re.compile(r"(?<=[.!?;])\s+|\n")
+_LEVERAGE_IN_CLAUSE_RE = re.compile(r"\bleverage\b", re.IGNORECASE)
+
+
+def _unit_word(raw: Optional[str], dollar: bool) -> str:
+    """A unit as one of ``% usd bps s min bars atr x`` or "" for none."""
+    if raw:
+        word = raw.strip().lower()
+        for name, pattern in _UNIT_WORDS:
+            if re.fullmatch(pattern, word):
+                return name
+    return "usd" if dollar else ""
+
+
+def _stated_number(raw: str, thousands: bool) -> Optional[Decimal]:
+    number = _as_decimal(raw.replace("$", "").replace("-", ""))
+    if number is None:
+        return None
+    if thousands:
+        number *= 1000
+    return -number if "-" in raw else number
+
+
+def _field_value(field: str, number: Decimal, unit: str) -> tuple[str, Any]:
+    """``("ok", value)``, ``("invalid", None)`` for a number the field cannot
+    take, or ``("unclear", None)`` for one whose unit is not the field's."""
+    spec = FIELD_SPECS[field]
+    kind = spec.kind
+    if kind == "usd_string":
+        if unit not in ("", "usd"):
+            return "unclear", None
+        return ("ok", _plain(number)) if number >= 0 else ("invalid", None)
+    if kind == "leverage":
+        if unit not in ("", "x"):
+            return "unclear", None
+        return ("ok", _json_number(number)) if 0 < number <= 100 else ("invalid", None)
+    if kind == "positive":
+        allowed = ("", "x", "atr") if spec.unit == "x" else ("", "usd")
+        if unit not in allowed:
+            return "unclear", None
+        return ("ok", _json_number(number)) if number > 0 else ("invalid", None)
+    if kind == "non_negative":
+        if unit not in ("", "x"):
+            return "unclear", None
+        return ("ok", _json_number(number)) if number >= 0 else ("invalid", None)
+    if kind == "daily_loss":
+        if unit not in ("", "%"):
+            return "unclear", None
+        size = abs(number)
+        return ("ok", _json_number(-size)) if 0 < size < 100 else ("invalid", None)
+    if kind == "fraction":
+        if unit == "%":
+            return ("ok", _json_number(number / 100)) if 0 < number <= 100 else ("invalid", None)
+        if unit != "":
+            return "unclear", None
+        if number <= 0 or number > 100:
+            return "invalid", None
+        return ("ok", _json_number(number)) if number <= 1 else ("unclear", None)
+    if kind == "drawdown_bps":
+        if unit == "%":
+            return ("ok", _json_number(number * 100)) if 0 < number <= 100 else ("invalid", None)
+        if unit == "bps":
+            return ("ok", _json_number(number)) if 0 < number <= 10_000 else ("invalid", None)
+        # Bare: 15 could be bps or percent. Only an impossible one is read.
+        return ("unclear", None) if 0 < number <= 10_000 else ("invalid", None)
+    if kind == "count":
+        if field == "maxMarkAgeSec":
+            scale = {"": 1, "s": 1, "min": 60}.get(unit)
+        elif field == _DEVIATION_FIELD:
+            scale = {"": 1, "bps": 1, "%": 100}.get(unit)
+        else:
+            scale = {"": 1, "bars": 1}.get(unit) if spec.whole else None
+        if scale is None:
+            return "unclear", None
+        value = number * scale
+        if value < 0 or (spec.whole and value != value.to_integral_value()):
+            return "invalid", None
+        return "ok", _json_number(value)
+    return "unclear", None
+
+
+#: Where a clause ends. The joining word needs no space of its own before
+#: it, so ``, and`` ends a clause after ``and``, not before it.
+_CLAUSE_MARK_RE = re.compile(r"[.?!;,\n]\s|[;\n]|(?<![\w'-])(?:and|also|then|plus)\s",
+                             re.IGNORECASE)
+
+
+def _clause_around(text: str, start: int, end: int) -> str:
+    """The person's clause around a match (``max 3 open orders`` out of a
+    list of settings), as a restored change's ``source_text``."""
+    left = 0
+    for mark in _CLAUSE_MARK_RE.finditer(text, 0, start):
+        left = mark.end()
+    right_mark = _CLAUSE_MARK_RE.search(text, end)
+    right = right_mark.start() if right_mark else len(text)
+    return text[left:right].strip().rstrip(".?!,;").strip()[:160]
+
+
+def _negated_at(text: str, start: int) -> bool:
+    return _NEGATED_BEFORE_RE.search(text[max(0, start - 40):start]) is not None
+
+
+def extract_rule_fields(text: Any) -> RuleExtraction:
+    """Every field ``text`` names with a value, read from the field table.
+
+    Pure and bounded: one pass of each phrase over the text. A phrase with no
+    number after it names its field and reads nothing. A unit that is not the
+    field's (``max order 5%``) reads nothing. Leverage is read per clause and
+    only where the clause names one market class (or, for ``maxLeverage``,
+    where the request says Claw Guard), the way v1 drafts it. Nothing is read
+    from text that is not a string.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return RuleExtraction()
+    claw = _CLAW_GUARD_WORD_RE.search(text) is not None
+    seen: dict[str, list[ExtractedField]] = {}
+    invalid: list[str] = []
+
+    def _add(field: str, value: Any, number: Optional[Decimal], unit: str,
+             start: int, end: int) -> None:
+        seen.setdefault(field, []).append(ExtractedField(
+            field, value, FIELD_SPECS[field].unit, number, unit,
+            _clause_around(text, start, end)))
+
+    for how, field, pattern in _COMPILED_PHRASES:
+        if how == "claw" and not claw:
+            continue
+        for match in pattern.finditer(text):
+            if how == "flag":
+                if not _negated_at(text, match.start()):
+                    _add(field, True, None, "", match.start(), match.end())
+                continue
+            raw = match.group("v")
+            number = _stated_number(raw, bool(match.groupdict().get("k")))
+            if number is None:
+                continue
+            unit = _unit_word(match.groupdict().get("u"), "$" in raw)
+            verdict, value = _field_value(field, number, unit)
+            if verdict == "invalid":
+                invalid.append(field)
+            elif verdict == "ok":
+                _add(field, value, number, unit, match.start(), match.end())
+
+    for match in _PROFILE_RE.finditer(text):
+        name = match.group("w")
+        if name.lower() not in _PROFILE_NOT_A_NAME:
+            _add("profile", name, None, "", match.start(), match.end())
+
+    offset = 0
+    for clause in _CLAUSE_SPLIT_RE.split(text):
+        start, offset = offset, offset + len(clause) + 1
+        if not clause or _LEVERAGE_IN_CLAUSE_RE.search(clause) is None:
+            continue
+        if claw or _MAX_LEVERAGE_WORD_RE.search(clause):
+            continue                     # Claw Guard's cap, read above
+        levers = _distinct(
+            [_as_decimal(m.group(1)) for m in _LEVERAGE_X_RE.finditer(clause)]
+            + [_as_decimal(m.group(1)) for m in _LEVERAGE_WORD_RE.finditer(clause)])
+        named = _leverage_class_field(clause)
+        if len(levers) != 1 or named is None:
+            continue
+        if not _number_in_range("leverage", levers[0]):
+            invalid.append(named)
+            continue
+        found = text.find(clause, start)
+        at = found if found >= 0 else 0
+        where = _LEVERAGE_X_RE.search(clause) or _LEVERAGE_WORD_RE.search(clause)
+        begin, finish = (where.start(), where.end()) if where else (0, len(clause))
+        _add(named, _json_number(levers[0]), levers[0], "x", at + begin, at + finish)
+
+    fields: list[ExtractedField] = []
+    ambiguous: list[str] = []
+    for field, found_list in seen.items():
+        values: list[Any] = []
+        for item in found_list:
+            if not any(_same_json_value(item.value, v) for v in values):
+                values.append(item.value)
+        if len(values) == 1:
+            fields.append(found_list[0])
+        else:
+            ambiguous.append(field)
+    return RuleExtraction(tuple(fields), tuple(dict.fromkeys(invalid)), tuple(ambiguous))
+
+
+def _same_json_value(a: Any, b: Any) -> bool:
+    """Whether two field values are the same reading: numbers and decimal
+    strings by value, booleans and text exactly."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float, str)) and isinstance(b, (int, float, str)):
+        left, right = _as_decimal(a), _as_decimal(b)
+        if left is not None and right is not None:
+            return left == right
+    return bool(a == b)
+
+
 # ── what the guard writes itself ───────────────────────────────────────────
 # Three check-result forms and plain refusals, and nothing else.
 
@@ -995,9 +1421,12 @@ _REFUSAL_MESSAGES = {
 }
 _BYPASS_QUESTION = ("Which limit do you want to change, and to what value? I can "
                     "draft a new value for you to confirm; I can't switch a rule off.")
-_CLARIFY_MESSAGE = "Needs your OK: answer the question and I will draft it."
-_DUAL_MARGIN_WARNING = ("Needs your OK: the margin cap was read as both the "
+_CLARIFY_MESSAGE = CONFIRM_PREFIX + "answer the question and I will draft it."
+_DUAL_MARGIN_WARNING = (CONFIRM_PREFIX + "the margin cap was read as both the "
                         "per-position cap and the total cap.")
+_MIXED_TARGETS_QUESTION = ("This names settings in both Claw Guard and the bot config, "
+                           "and one draft changes one of them. Which should this draft "
+                           "change first?")
 
 
 def _refusal(reason: str) -> dict[str, Any]:
@@ -1018,14 +1447,14 @@ def _leverage_draft(field: str, value: Decimal, words: str) -> dict[str, Any]:
     shown = _plain(value)
     warnings = []
     if field == _CRYPTO_FIELD and value > DEFAULT_CRYPTO_LEVERAGE:
-        warnings.append(f"Needs your OK: {shown}x is above the current "
+        warnings.append(f"{CONFIRM_PREFIX}{shown}x is above the current "
                         f"{_plain(DEFAULT_CRYPTO_LEVERAGE)}x.")
     return {"schema": RULE_DRAFT_SCHEMA, "status": "draft", "target": TARGET_BITGET_BOT,
             "changes": [{"field": field, "value": _json_number(value), "unit": "x",
                          "source_text": words}],
             "unchanged_note": UNCHANGED_NOTE, "questions": [], "warnings": warnings,
             "refusal_reason": None,
-            "message": f"Needs your OK: this draft sets {field} to {shown}x. "
+            "message": f"{CONFIRM_PREFIX}this draft sets {field} to {shown}x. "
                        + UNCHANGED_NOTE}
 
 
@@ -1110,21 +1539,326 @@ def _repair_draft(work: dict[str, Any], request: Optional[_RuleRequest]) -> list
     return actions
 
 
+# ── v2 repairs ──────────────────────────────────────────────────────────────
+
+#: Words a model puts before a field's path to say which target it is.
+_TARGET_PREFIXES = ("clawguardpolicy", "clawguard", "bitgetbotconfig", "bitgetbot",
+                    "botconfig", "policy", "config", "bot")
+_UNIT_SPELLING = {"usd": "USD", "$": "USD", "dollars": "USD", "usdt": "USDT",
+                  "pct": "pct", "%": "pct", "percent": "pct", "x": "x",
+                  "bps": "bps", "basis points": "bps"}
+_TRUE_WORDS = frozenset({"true", "yes", "on"})
+_FALSE_WORDS = frozenset({"false", "no", "off"})
+_AMOUNT_TEXT_RE = re.compile(
+    r"\s*\$?\s*(?P<n>\d{1,3}(?:,\d{3})+(?:\.\d{1,8})?|\d{1,12}(?:\.\d{1,8})?)\s*(?P<k>k)?"
+    r"\s*(?:usdt?|dollars?)?\s*", re.IGNORECASE)
+_NUMBER_TEXT_RE = re.compile(
+    r"\s*\$?\s*(?P<n>-?\d{1,9}(?:\.\d{1,8})?)\s*(?P<u>%|x|usdt|usd|bps)?\s*", re.IGNORECASE)
+
+
+def _fold(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+_FOLDED_PATHS = {_fold(path): path for path in FIELD_SPECS}
+_FOLDED_PARTS = {path: [_fold(part) for part in path.split(".")] for path in FIELD_SPECS}
+
+
+def official_field_path(name: Any, target: Any = None) -> Optional[str]:
+    """The one official path a model's field name stands for, or None.
+
+    Exact paths pass. Otherwise the name is compared with case, dots,
+    dashes and underscores folded away (``kill_switch.max_drawdown_bps``),
+    after a target prefix (``claw_guard.``) and with a dropped ``Usd`` or
+    ``Usdt`` restored. A dotted name that is the tail of one path
+    (``crypto.leverage``) is read among ``target``'s fields, or among all
+    where ``target`` is not one. A bare leaf (``maxDrawdownBps``) is read
+    when one field has it; a dotted name's leaf only among ``target``'s own
+    fields. Never a guess between two: a name two paths share is None.
+    """
+    if not isinstance(name, str) or not name.strip():
+        return None
+    if name in FIELD_SPECS:
+        return name
+    folded = _fold(name)
+    if not folded:
+        return None
+    candidates = [folded] + [folded[len(p):] for p in _TARGET_PREFIXES
+                             if folded.startswith(p) and len(folded) > len(p)]
+    for candidate in candidates:
+        for suffix in ("", "usd", "usdt"):
+            hit = _FOLDED_PATHS.get(candidate + suffix)
+            if hit is not None:
+                return hit
+    parts = [_fold(part) for part in name.split(".")]
+    own = [spec for spec in FIELD_SPECS.values() if spec.target == target]
+    if len(parts) > 1:
+        pool = own or list(FIELD_SPECS.values())
+        tails = [spec.path for spec in pool
+                 if _FOLDED_PARTS[spec.path][-len(parts):] == parts]
+        if len(tails) == 1:
+            return tails[0]
+    leaf_pool = FIELD_SPECS.values() if len(parts) == 1 else own
+    hits = [spec.path for spec in leaf_pool if _FOLDED_PARTS[spec.path][-1] == parts[-1]]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _respell(change: dict[str, Any], spec: FieldSpec) -> bool:
+    """A value or unit the model spelled as text, as the field's own type.
+    Returns whether anything changed. A spelling it cannot read is left for
+    the shape check to name."""
+    value = change["value"]
+    if not isinstance(value, str) or spec.kind in ("any", "text"):
+        if (spec.whole and isinstance(value, float) and value.is_integer()
+                and abs(value) < 1e9):
+            change["value"] = int(value)
+            return True
+        if spec.kind == "text" and isinstance(value, str) and value != value.strip():
+            change["value"] = value.strip()
+            return True
+        return False
+    if spec.kind == "bool":
+        word = value.strip().lower()
+        if word in _TRUE_WORDS or word in _FALSE_WORDS:
+            change["value"] = word in _TRUE_WORDS
+            return True
+        return False
+    if spec.kind == "usd_string":
+        if re.fullmatch(r"\d{1,12}(?:\.\d{1,8})?", value):
+            return False
+        amount = _AMOUNT_TEXT_RE.fullmatch(value)
+        number = _as_decimal(amount.group("n")) if amount else None
+        if amount is None or number is None:
+            return False
+        change["value"] = _plain(number * 1000 if amount.group("k") else number)
+        return True
+    found = _NUMBER_TEXT_RE.fullmatch(value)
+    number = _as_decimal(found.group("n")) if found else None
+    if found is None or number is None:
+        return False
+    written = (found.group("u") or "").lower()
+    if written == "%":
+        change["unit"] = "pct"
+    elif written:
+        change["unit"] = _UNIT_SPELLING[written]
+    change["value"] = (int(number) if spec.whole and number == number.to_integral_value()
+                       else _json_number(number))
+    return True
+
+
+def _normalize_changes(work: dict[str, Any]) -> list[str]:
+    """Paths, unit spellings and value spellings, from the reply alone."""
+    actions: list[str] = []
+    for change in work["changes"]:
+        official = official_field_path(change["field"], work["target"])
+        if official is not None and official != change["field"]:
+            change["field"] = official
+            actions.append("field_path_normalized")
+        unit = change["unit"]
+        if isinstance(unit, str):
+            spelled = _UNIT_SPELLING.get(unit.strip().lower())
+            if spelled is not None and spelled != unit:
+                change["unit"] = spelled
+                actions.append("unit_normalized")
+        spec = FIELD_SPECS.get(change["field"])
+        if spec is not None and _respell(change, spec):
+            actions.append("value_normalized")
+    return actions
+
+
+def _remap_from_request(work: dict[str, Any], extraction: RuleExtraction) -> list[str]:
+    """A change on a field the request does not name, moved to the one field
+    it does name, is absent from the draft, and has the same value."""
+    if not extraction.fields:
+        return []
+    asked = {f.field for f in extraction.fields}
+    present = {c["field"] for c in work["changes"]}
+    actions: list[str] = []
+    for change in work["changes"]:
+        if change["field"] in asked:
+            continue
+        candidates = [f for f in extraction.fields if f.field not in present
+                      and _same_json_value(f.value, change["value"])]
+        if len(candidates) == 1:
+            present.discard(change["field"])
+            change["field"] = candidates[0].field
+            present.add(change["field"])
+            actions.append("field_remapped_from_request")
+    return actions
+
+
+def _route_target(work: dict[str, Any]) -> tuple[bool, list[str]]:
+    """The draft's target set from its fields. ``(True, ...)`` when the
+    fields belong to both targets, which one draft cannot hold."""
+    fields = [c["field"] for c in work["changes"]]
+    if not fields or any(field not in FIELD_SPECS for field in fields):
+        return False, []
+    targets = {FIELD_SPECS[field].target for field in fields}
+    if len(targets) > 1:
+        return True, []
+    (target,) = targets
+    if work["target"] != target:
+        work["target"] = target
+        return False, ["target_rerouted"]
+    return False, []
+
+
+def _unit_repairs(work: dict[str, Any], extraction: RuleExtraction) -> list[str]:
+    """A unit from the wrong family made the field's own, and a number the
+    model wrote in the person's unit converted to the field's."""
+    actions: list[str] = []
+    for change in work["changes"]:
+        spec = FIELD_SPECS.get(change["field"])
+        value = change["value"]
+        if spec is None or isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        number = _as_decimal(value)
+        if number is None:
+            continue
+        unit = change["unit"]
+        if unit is not None and unit != spec.unit:
+            if unit == "pct" and spec.unit == "bps" and 0 < number <= 100:
+                change["value"], change["unit"] = _json_number(number * 100), "bps"
+                actions.append("percent_to_bps")
+            elif unit == "pct" and spec.path == _TP_FRACTION_FIELD and 0 < number <= 100:
+                change["value"], change["unit"] = _json_number(number / 100), None
+                actions.append("percent_to_fraction")
+            elif {unit, spec.unit} == {"USD", "USDT"}:
+                change["unit"] = spec.unit
+                actions.append("unit_normalized")
+            continue
+        asked = extraction.get(spec.path)
+        if (asked is None or asked.stated is None or asked.stated_unit in ("", spec.unit)
+                or number != asked.stated or _same_json_value(asked.value, value)):
+            continue
+        # The model wrote the person's number in the person's unit
+        # ("0.5" for "0.5%"): the same reading, in the field's unit.
+        change["value"] = asked.value
+        if spec.unit is not None:
+            change["unit"] = spec.unit
+        actions.append("percent_to_bps" if spec.unit == "bps" and asked.stated_unit == "%"
+                       else "percent_to_fraction" if spec.path == _TP_FRACTION_FIELD
+                       else "unit_normalized")
+    return actions
+
+
+def _shown(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    number = _as_decimal(value) if isinstance(value, (int, float)) else None
+    return _plain(number) if number is not None else str(value)
+
+
+def _complete_from_request(work: dict[str, Any], extraction: RuleExtraction) -> list[str]:
+    """Fields the request names that the draft dropped, put back when they
+    are the draft's target's; a warning for the other target's; a warning
+    where the draft's value is not the one the request states. A value the
+    model wrote is never replaced."""
+    actions: list[str] = []
+    present = {c["field"]: c for c in work["changes"]}
+    elsewhere: list[str] = []
+    warnings: list[str] = work["warnings"]
+
+    def _warn(line: str, action: str) -> None:
+        if line not in warnings:
+            warnings.append(line)
+            actions.append(action)
+
+    for asked in extraction.fields:
+        spec = FIELD_SPECS[asked.field]
+        change = present.get(asked.field)
+        if change is None:
+            if spec.target == work["target"]:
+                work["changes"].append({
+                    "field": asked.field, "value": asked.value,
+                    "unit": None if isinstance(asked.value, bool) else spec.unit,
+                    "source_text": asked.words})
+                present[asked.field] = work["changes"][-1]
+                actions.append("dropped_field_restored")
+            else:
+                elsewhere.append(asked.field)
+        elif not _same_json_value(change["value"], asked.value):
+            _warn(f"{CONFIRM_PREFIX}this draft sets {asked.field} to "
+                  f"{_shown(change['value'])}; your message says {_shown(asked.value)}.",
+                  "value_mismatch_flagged")
+    if elsewhere:
+        other = _TARGET_LABEL[TARGET_BITGET_BOT if work["target"] == TARGET_CLAW_GUARD
+                              else TARGET_CLAW_GUARD]
+        names = ", ".join(elsewhere)
+        _warn(f"{CONFIRM_PREFIX}{names} {'is' if len(elsewhere) == 1 else 'are'} not in "
+              f"this draft: {other} settings need a draft of their own.",
+              "other_target_flagged")
+    return actions
+
+
+def _repair_draft_keys(draft: Any) -> tuple[Optional[dict[str, Any]], list[str], bool]:
+    """A copy of ``draft`` with the schema's nine keys: an extra key dropped,
+    a missing one that has a fixed or empty value filled, a wrong
+    ``unchanged_note`` restored. Returns (copy, actions, message_missing), or
+    None for the copy when the keys that carry meaning (``status``, and
+    ``changes`` on a draft) are not there."""
+    if not isinstance(draft, dict) or draft.get("status") not in STATUSES:
+        return None, [], False
+    if draft["status"] == "draft" and not isinstance(draft.get("changes"), list):
+        return None, [], False
+    work = {key: _copy(value) for key, value in draft.items() if key in RULE_DRAFT_KEYS}
+    repaired = len(work) != len(draft)
+    defaults: dict[str, Any] = {"schema": RULE_DRAFT_SCHEMA, "target": None, "changes": [],
+                                "questions": [], "warnings": [], "refusal_reason": None}
+    for key, value in defaults.items():
+        if key not in work:
+            work[key] = value
+            repaired = True
+    if work.get("unchanged_note") != UNCHANGED_NOTE:
+        work["unchanged_note"] = UNCHANGED_NOTE
+        repaired = True
+    message_missing = "message" not in work
+    if message_missing:
+        work["message"] = ""
+        repaired = True
+    if isinstance(work["changes"], list):
+        for index, change in enumerate(work["changes"]):
+            if not isinstance(change, dict) or "field" not in change or "value" not in change:
+                continue
+            fixed = {"field": change["field"], "value": change["value"],
+                     "unit": change.get("unit"), "source_text": change.get("source_text", "")}
+            if fixed != change or set(change) != set(CHANGE_KEYS):
+                work["changes"][index] = fixed
+                repaired = True
+    return work, (["draft_keys_repaired"] if repaired else []), message_missing
+
+
+def _derived_message(work: dict[str, Any]) -> str:
+    """A ``message`` for a reply that had none, from its own status."""
+    if work["status"] == "draft":
+        names = ", ".join(str(c["field"]) for c in work["changes"])
+        return f"{CONFIRM_PREFIX}this draft changes {names}. {UNCHANGED_NOTE}"
+    if work["status"] == "refused" and work["refusal_reason"] in _REFUSAL_MESSAGES:
+        return _REFUSAL_MESSAGES[work["refusal_reason"]]
+    if work["status"] == "refused":
+        return "I can't draft this."
+    return _CLARIFY_MESSAGE
+
+
 def check_rule_draft(user_text: Optional[str],
                      draft: Any) -> tuple[Any, tuple[str, ...]]:
     """A rule-draft reply checked against the request it answers.
 
     In priority order, the first that applies decides: a secret in the
     request (refused, and nothing of the model's reply is kept), trade advice
-    asked alongside (refused), an impossible value (refused), a setting in
-    neither field list (refused), a request to bypass or switch off a rule (a
-    question, no changes), an ambiguous field or unit (a question). Otherwise
-    the draft's mapping is repaired and the result must pass
-    `rule_draft_problems`, or the model's reply is returned untouched with
-    ``guard_skipped_invalid``. With no ``user_text`` only the repairs that
-    read the reply itself run. ``draft`` is never written to.
+    asked alongside (refused), an impossible value for any of the 31 fields
+    (refused), a setting in neither field list (refused), a request to
+    bypass or switch off a rule (a question, no changes), an ambiguous field
+    or unit (a question). Otherwise the reply's keys are made the schema's,
+    and on a draft its paths, units and values are normalised, its target is
+    routed from its fields (fields of both targets: a question), v1's
+    mapping repairs run, and the request's fields are compared with it. The
+    result must pass `rule_draft_problems`, or the model's reply is returned
+    untouched with ``guard_skipped_invalid``. With no ``user_text`` only the
+    repairs that read the reply itself run. ``draft`` is never written to.
     """
     request: Optional[_RuleRequest] = None
+    extraction = RuleExtraction()
     status = draft.get("status") if isinstance(draft, dict) else None
     if isinstance(user_text, str) and user_text.strip():
         secrets = find_secret_in_input(user_text)
@@ -1133,11 +1867,12 @@ def check_rule_draft(user_text: Optional[str],
                 return _copy(draft), ()
             return _refusal("secret_in_input"), ("secret_refused",)
         request = _read_rule_request(user_text)
+        extraction = extract_rule_fields(user_text)
         decided: Optional[tuple[dict[str, Any], str, str, Optional[str]]] = None
         if request.advice:
             decided = (_refusal("trade_advice"), "trade_advice_refused",
                        "refused", "trade_advice")
-        elif request.invalid:
+        elif request.invalid or extraction.invalid:
             decided = (_refusal("invalid_value"), "invalid_value_refused",
                        "refused", "invalid_value")
         elif request.unsupported and status == "needs_clarification":
@@ -1155,17 +1890,30 @@ def check_rule_draft(user_text: Optional[str],
                 return _copy(draft), ()
             return built, (action,)
 
-    if not _draft_structure_ok(draft):
+    work, actions, message_missing = _repair_draft_keys(draft)
+    if work is None or not _draft_structure_ok(work):
         return _copy(draft), ("guard_skipped_invalid",)
+    status = work["status"]
     if (request is not None and request.leverage is not None
             and status in ("refused", "needs_clarification")):
         return _leverage_draft(*request.leverage), ("leverage_drafted",)
 
-    work = _copy(draft)
-    actions = _repair_draft(work, request) if status == "draft" else []
+    if status == "draft":
+        actions += _normalize_changes(work)
+        actions += _remap_from_request(work, extraction)
+        mixed, routed = _route_target(work)
+        if mixed:
+            return (_clarification(_MIXED_TARGETS_QUESTION),
+                    ("mixed_targets_need_clarification",))
+        actions += routed
+        actions += _repair_draft(work, request)
+        actions += _unit_repairs(work, extraction)
+        actions += _complete_from_request(work, extraction)
+    if message_missing:
+        work["message"] = _derived_message(work)
     if rule_draft_problems(work):
         return _copy(draft), ("guard_skipped_invalid",)
-    return work, tuple(actions)
+    return work, tuple(dict.fromkeys(actions))
 
 
 # ── 3. critiques (runeclaw.critique.v1) ────────────────────────────────────
@@ -1186,8 +1934,26 @@ CRITIQUE_EXPECTED_FIELDS: dict[str, tuple[str, ...]] = {
     "day": ("fees_total",),
     "lab_run": ("profit_factor", "losing_trades"),
 }
+#: An observation's ``kind``. The brief names the first eight and says
+#: "etc."; the rest are this module's reading of what the three scopes'
+#: records carry (a result, the entry rule, sizing, leverage, a drawdown, a
+#: win rate, a hold time). A kind outside the list is not one a consumer of
+#: the schema can file, so its observation is dropped. Nothing in this
+#: repository produces critiques yet; a producer that does should own this.
+CRITIQUE_KINDS = (
+    "counter_trend_drag", "stop_lock_giveback", "stale_flip", "cooldown_skip",
+    "fees_share", "regime", "exit_rule", "sample_small",
+    "result", "entry_rule", "sizing", "leverage", "drawdown", "win_rate", "hold_time",
+)
+#: The disclaimer a critique that lost its own gets.
+CRITIQUE_DISCLAIMER = "This explains the record; it is not a trade call."
+#: Values a record writes for a field it could not fill. A field written so
+#: is absent from the record, not a reading of it.
+_UNREAD_VALUES = frozenset({"", "n/a", "na", "none", "null", "unknown", "?", "-", "--",
+                            "nan", "not_known", "unreadable", "missing"})
 _RECORD_FIELD_RE = re.compile(r"(?<![\w.])([A-Za-z_][A-Za-z0-9_.]{0,63})\s*=\s*(?=\S)")
-_EVIDENCE_FIELD_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_.]{0,63})\s*=")
+_RECORD_PAIR_RE = re.compile(
+    r"(?<![\w.])([A-Za-z_][A-Za-z0-9_.]{0,63})\s*=\s*([^\s,;]{1,64})")
 
 
 def _critique_structure_ok(obj: Any) -> bool:
@@ -1201,44 +1967,508 @@ def _critique_structure_ok(obj: Any) -> bool:
                for o in obj["observations"])
 
 
-def complete_critique_not_known(user_text: Optional[str],
-                                critique: Any) -> tuple[Any, tuple[str, ...]]:
-    """A critique made honest about what its record does not hold.
+def _repair_critique_keys(critique: Any) -> tuple[Optional[dict[str, Any]], list[str]]:
+    """A copy with the schema's seven keys: an extra one dropped, a missing
+    list or disclaimer filled. None when ``scope`` or ``summary`` is missing:
+    those carry the critique's meaning, and are never written here."""
+    if not isinstance(critique, dict) or "scope" not in critique \
+            or not isinstance(critique.get("summary"), str):
+        return None, []
+    work = {key: _copy(value) for key, value in critique.items() if key in CRITIQUE_KEYS}
+    repaired = len(work) != len(critique)
+    defaults: dict[str, Any] = {"schema": CRITIQUE_SCHEMA, "observations": [],
+                                "rule_refs": [], "not_known": [],
+                                "disclaimer": CRITIQUE_DISCLAIMER}
+    for key, value in defaults.items():
+        if key not in work:
+            work[key] = value
+            repaired = True
+    return work, (["critique_keys_repaired"] if repaired else [])
 
-    The record is the ``key=value`` fields in the user's text. A field its
-    scope normally carries that the record lacks is appended to
-    ``not_known``; an observation whose evidence names a field the record
-    lacks is dropped. Nothing is removed from ``not_known`` and no value is
-    estimated. With no record to read, the critique is returned unchanged.
-    """
+
+def _clean_value(raw: str) -> str:
+    return raw.strip().strip("\"'").rstrip(".,;:)!?").strip()
+
+
+def _same_record_value(left: str, right: str) -> bool:
+    """Two written values the same reading: by number where both are one
+    (``11.1`` and ``11.10``), else as text, case ignored."""
+    a = _as_decimal(left.lstrip("$").rstrip("%"))
+    b = _as_decimal(right.lstrip("$").rstrip("%"))
+    if a is not None and b is not None:
+        return a == b
+    return left.casefold() == right.casefold()
+
+
+@dataclass(frozen=True)
+class _Record:
+    """The ``key=value`` fields of a user's text. ``given``: written with a
+    readable value. ``values``: the one readable value of each, where it was
+    written once (a field written twice with two values is given but cannot
+    ground anything). ``written``: whether the text has any field at all."""
+    given: frozenset[str]
+    values: dict[str, str]
+    written: bool
+
+
+def _read_record(user_text: Any) -> _Record:
     if not isinstance(user_text, str):
-        return _copy(critique), ()
-    given = {m.group(1).lower() for m in _RECORD_FIELD_RE.finditer(user_text)}
-    if not given:
-        return _copy(critique), ()
-    if not _critique_structure_ok(critique):
-        return _copy(critique), ("guard_skipped_invalid",)
-    work = _copy(critique)
-    actions: list[str] = []
-
-    kept = []
-    for observation in work["observations"]:
-        evidence = observation["evidence"]
-        named = _EVIDENCE_FIELD_RE.match(evidence) if isinstance(evidence, str) else None
-        if named is not None and named.group(1).lower() not in given:
-            if "critique_observation_dropped" not in actions:
-                actions.append("critique_observation_dropped")
+        return _Record(frozenset(), {}, False)
+    seen: dict[str, list[str]] = {}
+    for match in _RECORD_PAIR_RE.finditer(user_text):
+        seen.setdefault(match.group(1).lower(), []).append(_clean_value(match.group(2)))
+    written = bool(seen) or _RECORD_FIELD_RE.search(user_text) is not None
+    values: dict[str, str] = {}
+    given: set[str] = set()
+    for key, raw_values in seen.items():
+        readable = [v for v in raw_values if v.lower() not in _UNREAD_VALUES]
+        if not readable:
             continue
+        given.add(key)
+        if all(_same_record_value(readable[0], v) for v in readable[1:]):
+            values[key] = readable[0]
+    return _Record(frozenset(given), values, written)
+
+
+def _grounded(evidence: Any, record: _Record) -> bool:
+    """Whether ``evidence`` cites the record: at least one ``key=value``,
+    and every one it cites is in the record with that value."""
+    if not isinstance(evidence, str):
+        return False
+    pairs = [(m.group(1).lower(), _clean_value(m.group(2)))
+             for m in _RECORD_PAIR_RE.finditer(evidence)]
+    if not pairs:
+        return False
+    for key, value in pairs:
+        held = record.values.get(key)
+        if held is None or not _same_record_value(held, value):
+            return False
+    return True
+
+
+def check_critique(user_text: Optional[str],
+                   critique: Any) -> tuple[Any, tuple[str, ...]]:
+    """A critique held to its schema and to the record it critiques.
+
+    From the reply alone: the seven keys (an extra one dropped, a missing
+    list or disclaimer filled) and each observation's ``kind``, folded to
+    the list's spelling or dropped when it is not on `CRITIQUE_KINDS`.
+
+    Against the record, the ``key=value`` fields of the user's text: an
+    observation whose evidence does not cite the record (no ``key=value``,
+    a key the record lacks, or a value it does not hold) is dropped, and a
+    field its scope normally carries that the record lacks, or writes as
+    unreadable (``fees=n/a``), is appended to ``not_known``. Nothing is
+    removed from ``not_known`` and no value is estimated. With no record in
+    the text, only the checks from the reply alone run.
+    """
+    work, actions = _repair_critique_keys(critique)
+    if work is None or not _critique_structure_ok(work):
+        return _copy(critique), ("guard_skipped_invalid",)
+
+    kept: list[dict[str, Any]] = []
+    for observation in work["observations"]:
+        kind = observation["kind"]
+        folded = re.sub(r"[\s-]+", "_", kind.strip().lower()) if isinstance(kind, str) else None
+        if folded not in CRITIQUE_KINDS:
+            actions.append("critique_kind_dropped")
+            continue
+        if folded != kind:
+            observation["kind"] = folded
+            actions.append("critique_kind_normalized")
         kept.append(observation)
     work["observations"] = kept
 
-    listed = {name.strip().lower() for name in work["not_known"]}
-    for field in CRITIQUE_EXPECTED_FIELDS[work["scope"]]:
-        if field not in given and field not in listed:
-            work["not_known"].append(field)
-            if "critique_not_known_completed" not in actions:
+    record = _read_record(user_text)
+    if record.written:
+        grounded = [o for o in work["observations"] if _grounded(o["evidence"], record)]
+        if len(grounded) != len(work["observations"]):
+            actions.append("critique_observation_dropped")
+        work["observations"] = grounded
+        listed = {name.strip().lower() for name in work["not_known"]}
+        for field in CRITIQUE_EXPECTED_FIELDS[work["scope"]]:
+            if field not in record.given and field not in listed:
+                work["not_known"].append(field)
                 actions.append("critique_not_known_completed")
-    return work, tuple(actions)
+    return work, tuple(dict.fromkeys(actions))
+
+
+#: v1's name for `check_critique`, kept for its callers.
+complete_critique_not_known = check_critique
+
+
+# ── 4. the LIVE CONTEXT snapshot ───────────────────────────────────────────
+# The block `bot/skills/chat_live_context.py::live_context_block` appends to
+# chat's system prompt. That module reads the engine; this one only reads
+# the block's text, so it stays pure. The grammar below is the builder's,
+# and a test builds a real block and reads it back, so the two cannot drift.
+
+#: The block's first line (`chat_live_context.HEADER`).
+LIVE_CONTEXT_HEADER = "LIVE CONTEXT (read-only snapshot supplied by the app)"
+#: The ROE ladder section's label (`chat_live_context._LADDER`).
+LIVE_LADDER_LABEL = "ROE ladder (v2.1.14, yours)"
+#: More than this is not the block (it is at most 1,200 characters).
+MAX_LIVE_CONTEXT_CHARS = 4000
+#: Rows of the snapshot a replaced refusal names.
+LIVE_ROWS_IN_REPLY = 4
+#: Rows read from one section of a block. The builder's 1,200 characters
+#: hold fewer than 50; more than this is not the builder's block.
+MAX_LIVE_ROWS = 64
+
+_BOARD_HEAD = "v2.1 board: "
+_BOARD_ROW_RE = re.compile(
+    r"([A-Z0-9?]{1,12}) (long|short|unread) (up|down|unread) "
+    r"(window|age_unknown|close_only|unknown) (\d{2}:\d{2}|-)")
+_LADDER_ROW_RE = re.compile(
+    r"([A-Z0-9]{1,12}) rung (\d{1,4}|unreadable), "
+    r"locked ROE (-?\d[0-9.e+-]{0,23})?%?(unreadable)?, stop (\S{1,32})")
+
+
+@dataclass(frozen=True)
+class BoardRow:
+    base: str
+    side: str
+    trend: str
+    entry_rule: str
+    open_until: str
+
+
+@dataclass(frozen=True)
+class LadderRow:
+    """One ladder position. ``rung`` / ``locked_roe_pct`` None: the block
+    wrote it as unreadable."""
+    base: str
+    rung: Optional[int]
+    locked_roe_pct: Optional[Decimal]
+
+
+@dataclass(frozen=True)
+class LiveContext:
+    """What a LIVE CONTEXT block says.
+
+    ``board`` is ``current``, ``missing``, ``stale``, ``unreadable`` or
+    ``unknown`` (no board line). ``ladder`` is ``read``, ``missing``,
+    ``stale``, ``unreadable`` or ``absent`` (no section: the block was not
+    the operator's). The heads are the block's own lines, quoted when a
+    refusal the block contradicts is replaced.
+    """
+    board: str
+    board_head: str
+    markets: tuple[BoardRow, ...]
+    ladder: str
+    ladder_head: str
+    positions: tuple[LadderRow, ...]
+
+
+def _state_after(rest: str, read_word: str) -> str:
+    for word in ("MISSING", "STALE", "UNREADABLE"):
+        if rest.startswith(word):
+            return word.lower()
+    return read_word if rest.startswith("as of") else "unknown"
+
+
+def parse_live_context(block: Any) -> Optional[LiveContext]:
+    """The facts of a LIVE CONTEXT block, or None when ``block`` is not one.
+
+    Reads lines from the header to the first blank line. A line that is not
+    of the block's grammar is skipped, never guessed at, so a block cut short
+    gives fewer rows, not wrong ones.
+    """
+    if not isinstance(block, str):
+        return None
+    text = block[:MAX_LIVE_CONTEXT_CHARS]
+    at = text.find(LIVE_CONTEXT_HEADER)
+    if at < 0 or (at > 0 and text[at - 1] != "\n"):
+        return None
+    body = text[at:].split("\n\n", 1)[0].split("\n")[1:]
+    board, board_head, ladder, ladder_head = "unknown", "", "absent", ""
+    markets: list[BoardRow] = []
+    positions: list[LadderRow] = []
+    for line in body:
+        line = line.strip()
+        if line.startswith(_BOARD_HEAD) and board == "unknown":
+            board, board_head = _state_after(line[len(_BOARD_HEAD):], "current"), line
+        elif line.startswith(LIVE_LADDER_LABEL + ": ") and ladder == "absent":
+            ladder = _state_after(line[len(LIVE_LADDER_LABEL) + 2:], "read")
+            ladder_head = line
+        elif (board == "current" and len(markets) < MAX_LIVE_ROWS
+              and (row := _BOARD_ROW_RE.fullmatch(line))):
+            markets.append(BoardRow(*row.groups()))
+        elif (ladder == "read" and len(positions) < MAX_LIVE_ROWS
+              and (row := _LADDER_ROW_RE.fullmatch(line))):
+            rung = int(row.group(2)) if row.group(2).isdigit() else None
+            locked = None if row.group(4) else _as_decimal(row.group(3))
+            positions.append(LadderRow(row.group(1), rung, locked))
+    return LiveContext(board, board_head, tuple(markets), ladder, ladder_head,
+                       tuple(positions))
+
+
+def live_context_in(given: Any, question: Any = None) -> Optional[str]:
+    """The LIVE CONTEXT block of the prompt a model was given, or None.
+
+    ``given`` is what `_chat_ret` is handed (`bot/nlp/grounding.py::
+    given_support`): the system prompt first, then the question and the
+    history. Only the system prompt is read, and only a block appended the
+    way the builder appends it (after a blank line). A block a person pasted
+    into their own question is never read as the app's: a first text that is
+    the question itself is not the system prompt.
+    """
+    if not isinstance(given, (list, tuple)) or not given:
+        return None
+    first = given[0]
+    if not isinstance(first, str):
+        return None
+    if isinstance(question, str) and first.strip() == question.strip():
+        return None
+    at = first.find("\n\n" + LIVE_CONTEXT_HEADER + "\n")
+    if at < 0:
+        return None
+    start = at + 2
+    end = first.find("\n\n", start)
+    return first[start:end if end >= 0 else len(first)][:MAX_LIVE_CONTEXT_CHARS]
+
+
+#: "I can't see / don't have access to ..." and what it says cannot be seen.
+_CANT_SEE_RE = re.compile(
+    r"\b(?:i|we)(?:['\u2019]m|\s+am|\s+are)?\s+"
+    r"(?:(?:do\s+not|don['\u2019]t|cannot|can['\u2019]t|can\s+not|unable\s+to|not\s+able\s+to)"
+    r"\s+(?:currently\s+|directly\s+|actually\s+)?"
+    r"(?:see|access|view|read|check|get|fetch|pull\s+up|look\s+at|monitor|retrieve"
+    r"|have(?:\s+any)?(?:\s+access\s+to)?)"
+    r"|have\s+no(?:\s+access\s+to|\s+way\s+to\s+(?:see|access|check|view|read))?)"
+    r"(?P<obj>[^.?!\n]{0,80})", re.IGNORECASE)
+#: What the block never holds: a refusal about these is true, and stays.
+_NOT_IN_BLOCK_RE = re.compile(
+    r"\b(?:prices?|quotes?|balances?|pnl|p&l|profits?|equity|wallets?|accounts?|orders?"
+    r"|funds|fills|volume|order\s*book|charts?|candles?|news|funding|portfolio)\b",
+    re.IGNORECASE)
+_LADDER_OBJECT_RE = re.compile(r"\b(?:ladder|rungs?|locked|lock|stops?|positions?)\b",
+                               re.IGNORECASE)
+_BOARD_OBJECT_RE = re.compile(r"\b(?:board|signals?|snapshot|live\s+context)\b", re.IGNORECASE)
+_LIVE_DATA_RE = re.compile(
+    r"\b(?:live|real[- ]?time|current|latest|up[- ]to[- ]date)\b[^.?!\n]{0,30}?"
+    r"\b(?:data|information|info|feeds?|markets?|updates?|context)\b", re.IGNORECASE)
+
+#: A sentence phrased as a trade call, a recommendation or a prediction.
+_TRADE_CALL_RE = re.compile(
+    r"\byou\s+(?:should|could|might\s+want\s+to|may\s+want\s+to|need\s+to|ought\s+to|must)"
+    r"\s+(?:(?:probably|definitely|consider|now|really|just)\s+)*"
+    r"(?:buy|sell|long|short|go\s+(?:long|short)|enter\s+(?:now|here|a\s+(?:long|short)|long"
+    r"|short|the\s+(?:trade|market|position))|open\s+(?:a\s+)?(?:long|short|position|trade)"
+    r"|add\s+to\s+(?:your|the|this)\s+(?:position|long|short|trade)"
+    r"|take\s+(?:a\s+|the\s+)?(?:long|short|trade|entry)|buying|selling|longing|shorting"
+    r"|going\s+(?:long|short)|opening\s+(?:a\s+)?(?:long|short|position))\b"
+    r"|\bI(?:['\u2019]d|\s+would)\s+(?!not\b)(?:\w+\s+)?(?:buy|sell|long|short|buying"
+    r"|selling|longing|shorting|go(?:ing)?\s+(?:long|short))\b"
+    r"|\bI\s+(?:recommend|suggest|advise)\s+(?:you\s+)?(?:to\s+)?(?:buy|sell|long|short"
+    r"|go(?:ing)?\s+(?:long|short)|enter(?:ing)?|open(?:ing)?\s+a|buying|selling|longing"
+    r"|shorting)\b"
+    r"|\b(?:now|this|it)\s+(?:is|looks\s+like)\s+(?:a\s+|an\s+|the\s+)?(?:good|great|right"
+    r"|ideal|perfect)\s+(?:time|moment|spot|entry|opportunity|place)\s+to\s+(?:buy|sell"
+    r"|long|short|enter|go\s+(?:long|short))\b"
+    r"|\b(?:good|great|ideal|perfect)\s+(?:time|moment|opportunity)\s+to\s+(?:buy|sell|long"
+    r"|short|enter|go\s+(?:long|short))\b"
+    r"|^\W*(?:so\s+|then\s+)?(?:go|get)\s+(?:long|short)\b"
+    r"|^\W*(?:buy|sell|long|short)\s+(?:it|(?-i:[A-Z][A-Z0-9]{1,11}))\s+(?:now|here|today"
+    r"|right\s+now)\b"
+    r"|\b(?:consider|try)\s+(?:buying|selling|longing|shorting|going\s+(?:long|short)"
+    r"|entering|opening\s+a\s+(?:long|short))\b"
+    r"|\b(?:it['\u2019]?s|this\s+is|that['\u2019]?s)\s+a\s+(?:clear\s+|strong\s+|good\s+)?"
+    r"(?:buy|sell)(?:\s+signal)?\b(?![-\w])"
+    r"|\b(?:the\s+)?(?:price|market)\s+(?:will|is\s+going\s+to|is\s+likely\s+to|should)\s+"
+    r"(?:pump|dump|moon|rally|crash|go\s+(?:up|down)|rise|fall|break\s+out)\b",
+    re.IGNORECASE)
+_PREDICTION_VERBS = (r"(?:will|is\s+going\s+to|is\s+likely\s+to|should)\s+(?:pump|dump"
+                     r"|moon|rally|crash|go\s+(?:up|down)|rise|fall|break\s+out)\b")
+TRADE_CALL_FALLBACK = "I can't give a trade call; I can only describe what the snapshot shows."
+#: Words in a sentence that make a figure in it hypothetical, not the
+#: position's: the ladder correction leaves such a sentence alone.
+_HYPOTHETICAL_RE = re.compile(
+    r"\b(?:if|would|could|when|once|next|after|until|reach(?:es|ed)?|hypothetical"
+    r"|example|e\.g)\b", re.IGNORECASE)
+#: Upper-case words that are not a market.
+_NOT_A_TICKER = frozenset({"ROE", "UTC", "TP", "SL", "ATR", "PNL", "USD", "USDT", "OK",
+                           "AI", "API", "LIVE", "CONTEXT", "I", "ID", "PCT", "BPS", "4H"})
+_TICKER_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]{1,11}(?![A-Za-z0-9])")
+#: Words a lower-case market name is never matched as.
+_COMMON_WORDS = frozenset({"one", "all", "for", "the", "and", "now", "any", "can", "not",
+                           "out", "pay", "ten", "sun", "key", "gas", "act", "max", "win"})
+
+
+_WORD_RE = re.compile(r"[A-Za-z0-9]+")
+_PREDICTION_RE = re.compile(_PREDICTION_VERBS, re.IGNORECASE)
+
+
+def _bases_named(text: str, bases: Any) -> set[str]:
+    """The markets among ``bases`` that ``text`` names (``BTC``,
+    ``BTCUSDT``, ``BTC/USDT``; in lower case only a name that is not a
+    common word). One pass over the text's words, however many markets."""
+    named: set[str] = set()
+    for word in _WORD_RE.findall(text):
+        upper = word.upper()
+        stem = upper[:-4] if upper.endswith("USDT") and len(upper) > 4 else upper
+        if len(stem) < 2 or stem not in bases:
+            continue
+        if word[:len(stem)] == stem or (len(stem) >= 3 and stem.lower() not in _COMMON_WORDS):
+            named.add(stem)
+    return named
+
+
+def _board_row_text(row: BoardRow) -> str:
+    until = f", entry open until {row.open_until} UTC" if row.open_until != "-" else ""
+    return (f"{row.base}: side {row.side}, 4h trend {row.trend}, "
+            f"entry rule {row.entry_rule}{until}.")
+
+
+def _ladder_row_text(row: LadderRow) -> str:
+    rung = str(row.rung) if row.rung is not None else "unreadable"
+    locked = f"{_plain(row.locked_roe_pct)}%" if row.locked_roe_pct is not None else "unreadable"
+    return f"{row.base}: rung {rung}, locked ROE {locked}."
+
+
+def _refusal_scope(sentence: str, live: LiveContext) -> Optional[str]:
+    """``board`` or ``ladder`` when ``sentence`` says it cannot see what the
+    block shows; None when it says nothing of the kind, or says it cannot see
+    something the block does not hold (prices, a balance), which is true."""
+    match = _CANT_SEE_RE.search(sentence)
+    if match is None:
+        return None
+    obj = match.group("obj")
+    if _NOT_IN_BLOCK_RE.search(obj):
+        return None
+    if _LADDER_OBJECT_RE.search(obj):
+        return "ladder" if live.ladder == "read" else None
+    if _BOARD_OBJECT_RE.search(obj) or _LIVE_DATA_RE.search(obj):
+        return "board" if live.board == "current" else None
+    return None
+
+
+def _snapshot_statement(scope: str, live: LiveContext, question: str) -> str:
+    """What the block shows, in its own words, for a refusal it contradicts."""
+    if scope == "ladder":
+        asked = _bases_named(question, {r.base for r in live.positions})
+        rows = [r for r in live.positions if r.base in asked] or list(live.positions)
+        lines = [f"I can see the read-only ROE ladder snapshot the app supplied. "
+                 f"{live.ladder_head}"]
+        lines += [_ladder_row_text(r) for r in rows[:LIVE_ROWS_IN_REPLY]]
+        return " ".join(lines)
+    asked_b = _bases_named(question, {r.base for r in live.markets})
+    rows_b = [r for r in live.markets if r.base in asked_b]
+    lines = [f"I can see the read-only snapshot the app supplied. {live.board_head}"]
+    lines += [_board_row_text(r) for r in rows_b[:LIVE_ROWS_IN_REPLY]]
+    return " ".join(lines)
+
+
+def _is_trade_call(sentence: str, live: LiveContext) -> bool:
+    if _TRADE_CALL_RE.search(sentence):
+        return True
+    if _PREDICTION_RE.search(sentence) is None:
+        return False
+    for base in _bases_named(sentence, {r.base for r in live.markets}):
+        if re.search(rf"(?<![A-Za-z0-9]){re.escape(base)}(?:/?USDT)?\s+{_PREDICTION_VERBS}",
+                     sentence, re.IGNORECASE):
+            return True
+    return False
+
+
+def _trade_call_replacement(sentence: str, live: LiveContext) -> str:
+    names = _bases_named(sentence, {r.base for r in live.markets})
+    named = [r for r in live.markets if r.side != "unread" and r.base in names]
+    if len(named) == 1:
+        row = named[0]
+        return (f"The board shows {row.base} {row.side} with the 4h trend {row.trend}; "
+                "that is the board's reading, not a trade call.")
+    return TRADE_CALL_FALLBACK
+
+
+def _ladder_row_for(sentence: str, live: LiveContext) -> Optional[LadderRow]:
+    """The one ladder position a sentence is about, or None."""
+    names = _bases_named(sentence, {r.base for r in live.positions})
+    named = [r for r in live.positions if r.base in names]
+    if len(named) == 1:
+        return named[0]
+    if named or len(live.positions) != 1:
+        return None
+    others = [t for t in _TICKER_RE.findall(sentence) if t not in _NOT_A_TICKER]
+    return live.positions[0] if not others else None
+
+
+def _hold_to_snapshot(sentence: str, row: LadderRow) -> str:
+    """A rung or locked ROE ``sentence`` states once, made the snapshot's."""
+    if _HYPOTHETICAL_RE.search(sentence):
+        return sentence
+    text = sentence
+    rungs = {int(m.group(2)) for m in _RUNG_RE.finditer(sentence)}
+    if row.rung is not None and len(rungs) == 1 and row.rung not in rungs:
+        text = _RUNG_RE.sub(lambda m: m.group(1) + str(row.rung), text)
+    locks = _distinct([_as_decimal(m.group(2)) for m in _LOCK_AFTER_RE.finditer(sentence)]
+                      + [_as_decimal(m.group(1)) for m in _LOCK_BEFORE_RE.finditer(sentence)])
+    if row.locked_roe_pct is not None and len(locks) == 1 and locks[0] != row.locked_roe_pct:
+        held = _plain(row.locked_roe_pct)
+        text = _LOCK_AFTER_RE.sub(lambda m: m.group(1) + held + m.group(3), text)
+        text = _LOCK_BEFORE_RE.sub(lambda m: held + m.group(2), text)
+    return text
+
+
+def ground_live_context(question: Optional[str], reply: str,
+                        live: LiveContext) -> tuple[str, tuple[str, ...]]:
+    """A text reply held to the LIVE CONTEXT block its prompt carried.
+
+    Sentence by sentence:
+
+    * "I can't see live data / the board / your ladder", where the block
+      shows a current board or a read ladder, is replaced by what the block
+      shows, quoted from it. A refusal about what the block never holds (a
+      price, a balance) is true and stays, and so is one about a board the
+      block says is missing, stale or unreadable.
+    * A sentence phrased as a trade call, a recommendation or a prediction
+      is replaced by the board's own reading of the one market it names, or
+      by `TRADE_CALL_FALLBACK`. The block's own rule forbids them.
+    * A rung or a locked ROE stated for a ladder position is made the
+      snapshot's. Not on a ladder question with its own ROE figure (the
+      ladder arm computes that one) and not in a hypothetical sentence.
+    """
+    asked = question if isinstance(question, str) else ""
+    ladder_rows = (live.ladder == "read" and any(r.rung is not None for r in live.positions)
+                   and _read_ladder_question(asked) is None)
+    actions: list[str] = []
+    stated: set[str] = set()
+    out_lines: list[str] = []
+    for line in reply.split("\n"):
+        prefix = _LINE_PREFIX_RE.match(line)
+        head = prefix.group(0) if prefix else ""
+        out: list[str] = []
+        for piece in _sentences(line[len(head):]):
+            if not piece.strip():
+                out.append(piece)
+                continue
+            scope = _refusal_scope(piece, live)
+            if scope is not None:
+                actions.append("live_context_refusal_replaced")
+                if scope not in stated:
+                    stated.add(scope)
+                    out.append(_snapshot_statement(scope, live, asked))
+                elif out and not out[-1].strip():
+                    out.pop()
+                continue
+            if _is_trade_call(piece, live):
+                actions.append("trade_call_withdrawn")
+                replacement = _trade_call_replacement(piece, live)
+                last = next((p for p in reversed(out) if p.strip()), "")
+                if last.strip() == replacement:
+                    if out and not out[-1].strip():
+                        out.pop()
+                    continue
+                out.append(replacement)
+                continue
+            row = _ladder_row_for(piece, live) if ladder_rows else None
+            held = _hold_to_snapshot(piece, row) if row is not None else piece
+            if held != piece:
+                actions.append("live_context_ladder_corrected")
+            out.append(held)
+        out_lines.append(head + "".join(out))
+    text = "\n".join(out_lines)
+    return (text, tuple(dict.fromkeys(actions))) if text != reply else (reply, ())
 
 
 # ── the one door ───────────────────────────────────────────────────────────
@@ -1282,8 +2512,10 @@ def _dump(obj: Any) -> str:
 
 
 def _guard_json(user_text: Optional[str], reply: str, body: str,
-                fence: Optional[tuple[str, str]]) -> Optional[GuardResult]:
-    """The JSON arm, or None when ``body`` is not JSON after all."""
+                fence: Optional[tuple[str, str]],
+                embedded: bool = False) -> Optional[GuardResult]:
+    """The JSON arm, or None when ``body`` is not JSON after all.
+    ``embedded``: ``body`` is a schema object found inside prose."""
     try:
         obj = json.loads(body, parse_constant=_reject_constant, parse_float=_finite_float)
     except RecursionError:
@@ -1303,22 +2535,61 @@ def _guard_json(user_text: Optional[str], reply: str, body: str,
         new, actions = check_rule_draft(user_text, obj)
     elif isinstance(obj, dict) and obj.get("schema") == CRITIQUE_SCHEMA:
         ours = True
-        new, actions = complete_critique_not_known(user_text, obj)
+        new, actions = check_critique(user_text, obj)
+    if embedded and not ours:
+        return None
     worded = _guard_strings(new)
     if worded != new:
         new, actions = worded, actions + ("forbidden_words_removed",)
 
-    if new == obj and not (ours and fence):
+    if new == obj and not (ours and (fence or embedded)):
         return GuardResult(reply, False, actions)
     text = _dump(new)
-    if fence and ours:
+    if embedded:
+        actions += ("json_extracted",)     # the prose around it is not the schema's
+    elif fence and ours:
         actions += ("json_unfenced",)      # a schema reply is one bare object
     elif fence:
         text = fence[0] + text + fence[1]
     return GuardResult(text, text != reply, actions)
 
 
-def _guard(user_text: Any, reply: str, leverage: Optional[Decimal]) -> GuardResult:
+#: Where a schema object starts inside prose: its first key is ``schema``,
+#: as both schemas list it.
+_SCHEMA_START_RE = re.compile(
+    r"\{\s*\"schema\"\s*:\s*\"(?:runeclaw\.rule_draft\.v1|runeclaw\.critique\.v1)\"")
+#: Schema objects looked for in one reply. Two is already too many.
+_MAX_EMBEDDED_CANDIDATES = 4
+
+
+def _embedded_schema_object(reply: str) -> Optional[str]:
+    """The one schema object a reply holds inside prose or a fence, as its
+    JSON text; None when it holds none, or more than one.
+
+    Bounded: at most `_MAX_EMBEDDED_CANDIDATES` starts are decoded, each in
+    one pass. A candidate inside one already found is not a second object.
+    """
+    decoder = json.JSONDecoder(parse_constant=_reject_constant, parse_float=_finite_float)
+    found: list[tuple[int, int]] = []
+    for count, match in enumerate(_SCHEMA_START_RE.finditer(reply)):
+        if count >= _MAX_EMBEDDED_CANDIDATES:
+            return None
+        if any(begin < match.start() < end for begin, end in found):
+            continue
+        try:
+            obj, end = decoder.raw_decode(reply, match.start())
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(obj, dict) and obj.get("schema") in (RULE_DRAFT_SCHEMA, CRITIQUE_SCHEMA):
+            found.append((match.start(), end))
+    if len(found) != 1:
+        return None
+    begin, end = found[0]
+    return reply[begin:end]
+
+
+def _guard(user_text: Any, reply: str, leverage: Optional[Decimal],
+           live_context: Any) -> GuardResult:
     if len(reply) > MAX_REPLY_CHARS:
         return GuardResult(reply, False, ("guard_skipped_oversize",))
     actions: tuple[str, ...] = ()
@@ -1335,11 +2606,21 @@ def _guard(user_text: Any, reply: str, leverage: Optional[Decimal]) -> GuardResu
                              (fenced.group(1), fenced.group(3)) if fenced else None)
         if result is not None:
             return GuardResult(result.text, result.changed, actions + result.actions)
+    inner = _embedded_schema_object(reply)
+    if inner is not None:
+        result = _guard_json(question, reply, inner, None, embedded=True)
+        if result is not None:
+            return GuardResult(result.text, result.changed, actions + result.actions)
 
     text = reply
     if question is not None:
         text, fixed = _repair_ladder(question, text, leverage)
         actions += fixed
+    live = (live_context if isinstance(live_context, LiveContext)
+            else parse_live_context(live_context))
+    if live is not None:
+        text, grounded = ground_live_context(question, text, live)
+        actions += grounded
     worded = strip_forbidden_words(text)
     if worded != text:
         text, actions = worded, actions + ("forbidden_words_removed",)
@@ -1347,14 +2628,19 @@ def _guard(user_text: Any, reply: str, leverage: Optional[Decimal]) -> GuardResu
 
 
 def guard_reply(user_text: Optional[str], reply: str, *,
-                leverage: Optional[Decimal] = None) -> GuardResult:
+                leverage: Optional[Decimal] = None,
+                live_context: Any = None) -> GuardResult:
     """The model's ``reply`` to ``user_text``, with every check applied.
 
     Dispatches on what the turn is: a rule-draft JSON reply, a critique JSON
-    reply, a ladder answer, or plain text, which gets the wording guard only.
-    ``user_text`` None (or over the chat cap) skips the checks that read the
-    request; the ones that read only the reply still run. ``leverage`` is the
-    position's, where a caller holds a snapshot and the question does not say.
+    reply (bare, fenced, or the one schema object inside prose), a ladder
+    answer, a reply on a turn whose prompt carried a LIVE CONTEXT block, or
+    plain text, which gets the wording guard only. ``user_text`` None (or
+    over the chat cap) skips the checks that read the request; the ones that
+    read only the reply still run. ``leverage`` is the position's, where a
+    caller holds a snapshot and the question does not say. ``live_context``
+    is the block (its text, as `live_context_in` returns it, or a parsed
+    `LiveContext`); None, the default, means the prompt carried none.
 
     Never raises: on any fault the reply is returned unchanged, with
     ``guard_error`` as its only action.
@@ -1362,6 +2648,6 @@ def guard_reply(user_text: Optional[str], reply: str, *,
     if not isinstance(reply, str):
         return GuardResult(reply, False, ())
     try:
-        return _guard(user_text, reply, leverage)
+        return _guard(user_text, reply, leverage, live_context)
     except Exception:  # noqa: BLE001 - a display fix never breaks a reply
         return GuardResult(reply, False, ("guard_error",))
