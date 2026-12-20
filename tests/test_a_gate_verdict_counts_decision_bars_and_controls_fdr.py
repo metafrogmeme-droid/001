@@ -11,9 +11,9 @@ ten rows up. Two things made that interval too narrow:
   average, ``rho_hat`` their intra-bar correlation (one-way ANOVA). A sample
   whose every row came from one bar is one observation of the market.
 * **A normal quantile at n = 10 is a t quantile at 9 degrees of freedom,
-  understated.** A verdict's quantile is Student's t at ``n_eff - 1``. The
-  default interval stays normal: the website scoreboard's JS twin and the
-  PoC retest read it.
+  understated.** The quantile is Student's t at ``n_eff - 1``, and that is
+  the default every reader of `mean_r_interval` gets: the ledger's verdicts,
+  the PoC retest, and the website scoreboard's JS twin.
 
 And the ledger flags many gates and many gate x regime cells at once, so a
 verdict is flagged only where Benjamini-Hochberg at ``q = 0.10`` keeps it
@@ -98,41 +98,31 @@ def test_bh_keeps_what_its_step_up_keeps():
     assert st.bh_reject([None, 0.001], q=0.10) == [False, True]
 
 
-# ── a verdict's interval is t on n_eff; the default stays the normal one ──
+# ── the interval is t on n_eff, and z only when a caller names one ──────
 
 
-def test_a_gate_verdict_reads_t_at_n_minus_one():
+def test_the_interval_is_t_at_n_minus_one_by_default():
     n, vals = 10, [0.2, 0.4] * 5
     s, s2 = sum(vals), sum(v * v for v in vals)
-    lo_t, hi_t = mean_r_interval(n, s, s2, student_t=True)
-    lo_z, hi_z = mean_r_interval(n, s, s2)
+    lo_t, hi_t = mean_r_interval(n, s, s2)
+    lo_z, hi_z = mean_r_interval(n, s, s2, z=1.96)
     assert lo_t < lo_z and hi_t > hi_z
     var = (s2 - n * (s / n) ** 2) / (n - 1)
     assert hi_t - (s / n) == pytest.approx(st.t_ppf(0.975, n - 1) * math.sqrt(var / n), abs=1e-4)
-    # The verdict's bounds ARE the t interval, not the default.
+    # A normal interval is still drawn when a caller names its z.
+    assert hi_z - (s / n) == pytest.approx(1.96 * math.sqrt(var / n), abs=1e-4)
+    # The verdict's bounds ARE the t interval.
     lo, hi, _verdict = gate_verdict(n, s, s2)
     assert (lo, hi) == (lo_t, hi_t)
-
-
-def test_the_default_interval_is_still_the_normal_one_its_twins_read():
-    """`app/lib/inference.js` (the website setup scoreboard) and
-    `poc_retest_record.shadow_verdict` read the default. M3 moves the ledger's
-    gate verdicts to t by name and leaves those two surfaces where they were."""
-    n, vals = 10, [0.2, 0.4] * 5
-    s, s2 = sum(vals), sum(v * v for v in vals)
-    var = (s2 - n * (s / n) ** 2) / (n - 1)
-    lo, hi = mean_r_interval(n, s, s2)
-    assert (lo, hi) == mean_r_interval(n, s, s2, z=1.96)
-    assert hi - (s / n) == pytest.approx(1.96 * math.sqrt(var / n), abs=1e-4)
 
 
 def test_a_smaller_effective_n_widens_it():
     vals = [0.2, 0.4] * 10
     s, s2 = sum(vals), sum(v * v for v in vals)
-    full = mean_r_interval(20, s, s2, student_t=True)
-    clustered = mean_r_interval(20, s, s2, n_eff=4.0, student_t=True)
+    full = mean_r_interval(20, s, s2)
+    clustered = mean_r_interval(20, s, s2, n_eff=4.0)
     assert clustered[0] < full[0] and clustered[1] > full[1]
-    assert mean_r_interval(20, s, s2, n_eff=1.0, student_t=True) is None
+    assert mean_r_interval(20, s, s2, n_eff=1.0) is None
     # Both the quantile AND the standard error read n_eff, not n.
     var = (s2 - 20 * (s / 20) ** 2) / 19
     assert clustered[1] - s / 20 == pytest.approx(
