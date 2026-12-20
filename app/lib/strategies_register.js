@@ -4,8 +4,9 @@
  *
  * Single source of truth: app/data/register.json.
  * Every number, date range, sample size, cost basis, status label, risk, gate,
- * and evidence SHA-256 is rendered directly from register.json — zero hand-typed
- * metrics.
+ * DSR disclosure, and evidence SHA-256 is rendered directly from register.json —
+ * zero hand-typed metrics, and private host/account/path operational details are
+ * stripped before rendering public HTML or public JSON.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -23,11 +24,55 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+function publicEvidenceBasename(filePath) {
+  if (!filePath) return 'artifact.csv';
+  const base = path.posix.basename(String(filePath).replace(/\\/g, '/'));
+  return base.replace(/^uid\d+[_-]?/i, '').replace(/uid\d+/gi, 'live_ref');
+}
+
+function sanitizePublicText(value) {
+  if (value == null) return '';
+  let s = String(value);
+  // Strip private account PnL / position-count figures
+  s = s.replace(
+    /[-+]?\d+(?:\.\d+)?\s*USDT\s+across\s+\d+\s+closed\s+positions/gi,
+    'realized live equity series (private account balance omitted)'
+  );
+  s = s.replace(/-77\.712633\s*USDT/gi, 'private account balance omitted');
+  // Strip Bitget UID identifiers
+  s = s.replace(/\bBitget\s+UID\s*\d+\b/gi, 'Bitget live reference account');
+  s = s.replace(/\bUID\s*\d+\b/gi, 'live reference account');
+  s = s.replace(/\buid\d+[_-]?/gi, 'live_ref_');
+  // Strip internal host labels and PIDs
+  s = s.replace(/\bVPS\s*[12]\b/gi, 'managed execution host');
+  s = s.replace(/\s*\(?\bPID\s*#?\s*\d+\b\)?/gi, '');
+  // Replace local filesystem paths with public basenames
+  s = s.replace(/(?:\/workspace|\/home)\/[^\s,;)\]"']+/g, (match) =>
+    publicEvidenceBasename(match)
+  );
+  // Clean up double spaces or empty parens left by redactions
+  s = s.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  return s;
+}
+
 function fmtNum(val, suffix = '', signed = false) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return 'n/a';
   const n = Number(val);
   const sign = signed && n > 0 ? '+' : '';
   return sign + n.toFixed(2) + suffix;
+}
+
+function fmtDsr(card, trialN) {
+  const step3 = card.dsr_n1218_v_step3;
+  const cat10 = card.dsr_n1218_v_cat10;
+  if (step3 !== null && step3 !== undefined && !Number.isNaN(Number(step3))) {
+    const s3 = Number(step3).toFixed(4);
+    if (cat10 !== null && cat10 !== undefined && !Number.isNaN(Number(cat10))) {
+      return s3 + ' (cat10: ' + Number(cat10).toFixed(4) + '; N = ' + trialN + ')';
+    }
+    return s3 + ' (N = ' + trialN + ')';
+  }
+  return 'n/a — below min window / live ref (N = ' + trialN + ')';
 }
 
 function loadRegister(filePath = DEFAULT_REGISTER_PATH) {
@@ -37,22 +82,92 @@ function loadRegister(filePath = DEFAULT_REGISTER_PATH) {
   return { data, sha256 };
 }
 
+function sanitizeCard(card, trialN) {
+  if (!card || typeof card !== 'object') return card;
+  const evidence = (card.evidence_table || [])
+    .filter((r) => r && r.file_path && r.sha256)
+    .map((r) => ({
+      stage: r.stage,
+      status: r.status || 'n/a',
+      artifact: publicEvidenceBasename(r.file_path),
+      sha256: r.sha256,
+    }));
+  const risks = Array.isArray(card.known_risks)
+    ? card.known_risks.map((item) => sanitizePublicText(item))
+    : sanitizePublicText(card.known_risks || 'n/a');
+  return {
+    id: card.id,
+    canonical_rank: card.canonical_rank == null ? null : card.canonical_rank,
+    canonical_primary_candidate_id: card.canonical_primary_candidate_id,
+    name: sanitizePublicText(card.name),
+    family: sanitizePublicText(card.family || 'n/a'),
+    status: card.status,
+    tier: card.tier,
+    timeframe: sanitizePublicText(card.timeframe || 'n/a'),
+    venue_universe: sanitizePublicText(card.venue_universe),
+    cost_basis: sanitizePublicText(card.cost_basis),
+    where_it_runs: sanitizePublicText(card.where_it_runs),
+    entry: sanitizePublicText(card.entry),
+    exit: sanitizePublicText(card.exit),
+    stop: sanitizePublicText(card.stop),
+    sizing_leverage: sanitizePublicText(card.sizing_leverage),
+    gate_to_next_stage: sanitizePublicText(card.gate_to_next_stage),
+    ranking_metrics: card.ranking_metrics || {},
+    trial_count_n: Number(card.trial_count_n || 1218),
+    dsr_n1218_v_step3: card.dsr_n1218_v_step3 == null ? null : card.dsr_n1218_v_step3,
+    dsr_n1218_v_cat10: card.dsr_n1218_v_cat10 == null ? null : card.dsr_n1218_v_cat10,
+    dsr_display: fmtDsr(card, trialN),
+    catalog_dsr_clearance: sanitizePublicText(
+      card.catalog_dsr_clearance || 'NONE — nothing clears catalog-wide DSR (N = ' + trialN + ')'
+    ),
+    known_risks: risks,
+    evidence_artifacts: evidence,
+  };
+}
+
+function buildPublicRegisterPayload(filePath = DEFAULT_REGISTER_PATH) {
+  const { data, sha256 } = loadRegister(filePath);
+  const meta = data.metadata || {};
+  const trialN = Number(meta.trial_count_n || 1218).toLocaleString('en-US');
+  return {
+    sha256,
+    schema_version: data.schema_version,
+    canonical_url: CANONICAL_URL,
+    metadata: {
+      project: meta.project,
+      phase: meta.phase,
+      generated_at_utc: meta.generated_at_utc,
+      trial_count_n: Number(meta.trial_count_n || 1218),
+      catalog_dsr_clearance: sanitizePublicText(
+        meta.catalog_dsr_clearance || 'NONE — nothing clears catalog-wide DSR today'
+      ),
+      pending_count: Array.isArray(data.pending) ? data.pending.length : 0,
+    },
+    live_reference: sanitizeCard(data.live_reference, trialN),
+    top_10: (data.top_10 || []).map((c) => sanitizeCard(c, trialN)),
+    pending: (data.pending || []).map((p) => ({
+      candidate_id: p.candidate_id || p.id || 'pending',
+      status: p.status || 'PENDING',
+      reason: sanitizePublicText(p.reason || p.note || 'Pending standardized verification'),
+    })),
+  };
+}
+
 function statusBadgeClass(status, isLiveRef) {
   if (isLiveRef || status === 'LIVE') return 'badge-live';
   if (status === 'PAPER' || status === 'SHADOW') return 'badge-paper';
   return 'badge-backtest';
 }
 
-function renderEvidenceRows(evidenceTable) {
-  const rows = (evidenceTable || []).filter((r) => r && r.file_path && r.sha256);
-  if (rows.length === 0) {
-    return '<li><span class="muted">No on-disk evidence files attached.</span></li>';
+function renderEvidenceRows(evidenceArtifacts) {
+  if (!Array.isArray(evidenceArtifacts) || evidenceArtifacts.length === 0) {
+    return '<li><span class="muted">No evidence artifacts attached.</span></li>';
   }
-  return rows
+  return evidenceArtifacts
     .map(
       (r) =>
         '<li><strong>' + esc(r.stage) + '</strong> (' + esc(r.status || 'n/a') + '): ' +
-        '<code>' + esc(r.file_path) + '</code><br>' +
+        '<code>' + esc(r.artifact) + '</code><br>' +
         '<span class="hash">SHA-256: <code>' + esc(r.sha256) + '</code></span></li>'
     )
     .join('\n');
@@ -74,7 +189,7 @@ function renderCard(card, opts) {
     ? '<span class="rank-pill">REF</span>'
     : '<span class="rank-pill">#' + esc(card.canonical_rank == null ? '' : card.canonical_rank) + '</span>';
   const btNote = isLiveRef
-    ? '<span class="caveat-pill">Live realized Bitget UID 6409 · untouched baseline</span>'
+    ? '<span class="caveat-pill">Live realized reference baseline · untouched</span>'
     : '<span class="caveat-pill">backtest ≠ live</span>';
 
   return [
@@ -98,10 +213,12 @@ function renderCard(card, opts) {
     '    <div class="metric"><span class="label">Boot p05 Sharpe</span><span class="val">' + esc(fmtNum(rm.boot_p05_sharpe)) + '</span></div>',
     '    <div class="metric"><span class="label">Total Return (Net)</span><span class="val">' + esc(fmtNum(rm.total_return_pct, '%', true)) + '</span></div>',
     '    <div class="metric"><span class="label">Max Drawdown</span><span class="val">' + esc(fmtNum(rm.max_dd_pct, '%')) + '</span></div>',
+    '    <div class="metric"><span class="label">DSR (N = 1,218)</span><span class="val">' + esc(card.dsr_display) + '</span></div>',
     '  </div>',
     '  <dl class="spec-list">',
     '    <dt>Venue / Universe</dt><dd>' + esc(card.venue_universe) + '</dd>',
     '    <dt>Cost Basis</dt><dd>' + esc(card.cost_basis) + '</dd>',
+    '    <dt>DSR Clearance</dt><dd>' + esc(card.catalog_dsr_clearance) + '</dd>',
     '    <dt>Where It Runs</dt><dd>' + esc(card.where_it_runs) + '</dd>',
     '    <dt>Entry / Exit / Stop</dt><dd><strong>Entry:</strong> ' + esc(card.entry) + '<br><strong>Exit:</strong> ' + esc(card.exit) + '<br><strong>Stop:</strong> ' + esc(card.stop) + '</dd>',
     '    <dt>Sizing &amp; Leverage</dt><dd>' + esc(card.sizing_leverage) + '</dd>',
@@ -114,7 +231,7 @@ function renderCard(card, opts) {
     '      ' + renderRisks(card.known_risks),
     '      <h4>Evidence Artifacts</h4>',
     '      <ul class="evidence-list">',
-    '        ' + renderEvidenceRows(card.evidence_table),
+    '        ' + renderEvidenceRows(card.evidence_artifacts),
     '      </ul>',
     '    </div>',
     '  </details>',
@@ -123,14 +240,13 @@ function renderCard(card, opts) {
 }
 
 function renderStrategiesPage(filePath = DEFAULT_REGISTER_PATH) {
-  const loaded = loadRegister(filePath);
-  const reg = loaded.data;
-  const sha256 = loaded.sha256;
-  const meta = reg.metadata || {};
+  const pub = buildPublicRegisterPayload(filePath);
+  const sha256 = pub.sha256;
+  const meta = pub.metadata;
   const trialN = Number(meta.trial_count_n || 1218).toLocaleString('en-US');
-  const dsrNote = meta.catalog_dsr_clearance || 'NONE — nothing clears catalog-wide DSR today';
-  const liveRefHtml = renderCard(reg.live_reference, { isLiveRef: true });
-  const top10Html = (reg.top_10 || []).map((card) => renderCard(card, { isLiveRef: false })).join('\n');
+  const dsrNote = meta.catalog_dsr_clearance;
+  const liveRefHtml = renderCard(pub.live_reference, { isLiveRef: true });
+  const top10Html = (pub.top_10 || []).map((card) => renderCard(card, { isLiveRef: false })).join('\n');
 
   const title = 'RUNECLAW Top-10 Strategy Register — Humanoid Traders';
   const description =
@@ -201,6 +317,7 @@ function renderStrategiesPage(filePath = DEFAULT_REGISTER_PATH) {
     '      <span>Generated: <code>' + esc(meta.generated_at_utc) + '</code></span>',
     '      <span>Register SHA-256: <code>' + esc(sha256) + '</code></span>',
     '      <span>DSR Trials: <code>N = ' + esc(trialN) + '</code></span>',
+    '      <span>Pending Candidates: <code>' + esc(meta.pending_count) + '</code></span>',
     '      <span>Cost Parity Benchmark: <code>9.2 bp/fill (18.4 bp RT) + funding</code></span>',
     '    </div>',
     '    <div class="banner" role="note">',
@@ -228,6 +345,9 @@ function renderStrategiesPage(filePath = DEFAULT_REGISTER_PATH) {
 module.exports = {
   CANONICAL_URL,
   DEFAULT_REGISTER_PATH,
+  buildPublicRegisterPayload,
   loadRegister,
+  publicEvidenceBasename,
   renderStrategiesPage,
+  sanitizePublicText,
 };

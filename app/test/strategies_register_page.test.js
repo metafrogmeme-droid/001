@@ -75,3 +75,25 @@ test('GET /strategies renders HTTP 200 with all 11 cards, canonical/OG tags, dis
 test('renderStrategiesPage output is deterministic', () => {
   assert.equal(renderStrategiesPage(), renderStrategiesPage());
 });
+
+test('GET /strategies and /api/strategies-register strip private host/account/path details and show per-card DSR N = 1,218', () => {
+  const { renderStrategiesPage, buildPublicRegisterPayload } = require('../lib/strategies_register');
+  const html = renderStrategiesPage();
+  const payload = buildPublicRegisterPayload();
+  const apiText = JSON.stringify(payload);
+
+  const forbidden = ['6409', 'uid6409', 'VPS 1', 'VPS 2', 'PID ', '/workspace/', '-77.712633', '574 closed', 'mule.page'];
+  for (const token of forbidden) {
+    assert.ok(!html.includes(token), `HTML must not leak private/forbidden token: ${token}`);
+    assert.ok(!apiText.includes(token), `API JSON must not leak private/forbidden token: ${token}`);
+  }
+
+  const allCards = [payload.live_reference, ...payload.top_10];
+  assert.equal(allCards.length, 11);
+  for (const card of allCards) {
+    assert.ok(card.dsr_display.includes('N = 1,218'), `${card.id} must include N = 1,218 in dsr_display`);
+    assert.ok(html.includes(`data-strategy-id="${card.id}"`), `HTML must render ${card.id}`);
+  }
+  const dsrCellMatches = html.match(/DSR \(N = 1,218\)/g) || [];
+  assert.equal(dsrCellMatches.length, 11, 'Every one of the 11 strategy cards must render a DSR (N = 1,218) metric cell');
+});
