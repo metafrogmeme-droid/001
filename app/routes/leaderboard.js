@@ -55,7 +55,7 @@ async function userStats(uid) {
     [uid, 'CLOSED']);
   const c = aggregateStats(agg[0]);
   const [snap] = await pool.execute(
-    'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+    'SELECT equity FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
     [uid]);
   return {
     // null, never 0: a return of 0.00% is a real flat book, and an unpriceable
@@ -73,8 +73,8 @@ async function userStats(uid) {
  *
  * `deriveStartEquity` sums the priced rows, and the aggregate's `net_pnl` IS
  * that sum, so one row carrying it is the same input. Two of its answers are
- * not a basis for a published ratio: the `default` source (no snapshot, so the
- * 10,000 it returns is the constant this function exists to stop dividing by)
+ * not a basis for a published ratio: the `unmeasured` source (no snapshot, or
+ * one at or below zero, so there is no starting equity to divide by)
  * and a basis at its floor of 1 (the snapshot sits at or below the realized
  * net -- a withdrawal, say -- and `max(..., 1)` is a constant too: dividing by
  * it would publish the net P&L x 100).

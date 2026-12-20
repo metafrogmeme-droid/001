@@ -156,7 +156,7 @@ async function loadWeekData(start, end) {
   let equity = { start: null, end: null };
   try {
     const [snaps] = await pool.execute(
-      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at ASC',
+      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at ASC, id ASC',
       [OPERATOR_USER_ID]);
     for (const s of snaps) {
       const t = new Date(s.snapshot_at).getTime();

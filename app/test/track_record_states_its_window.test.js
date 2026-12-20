@@ -3,15 +3,18 @@
  * The public track record states the window it covers.
  *
  * `/api/bot/sync` REPLACES the operator's closed trades with the list the bot
- * sends, and the bot sends its newest closes, not every close it keeps. Each
- * sync that carries an equity reading also REPLACES the equity curve. So the
- * public count, win rate, profit factor, monthly buckets, drawdown and return
- * describe a window, and the payload said nothing about it: a reader took the
- * newest closes for the agent's whole history. The payload carries a
- * `coverage` block now, and so does the MCP tool that publishes the same rows.
+ * sends, and the bot sends its newest closes, not every close it keeps. So
+ * the public count, win rate, profit factor and monthly buckets describe a
+ * window, and the payload said nothing about it: a reader took the newest
+ * closes for the agent's whole history. The payload carries a `coverage`
+ * block now, and so does the MCP tool that publishes the same rows.
+ *
+ * The equity curve is no longer replaced: a sync appends its reading
+ * (a_sync_appends_to_the_equity_curve.test.js), so the curve starts at the
+ * first reading kept, not at the latest sync.
  *
  * Driven through the real sync route and the real track route: an older
- * equity snapshot is planted, a sync replaces it, and the payload has to say
+ * equity snapshot is planted, a sync adds to it, and the payload has to say
  * where its curve starts.
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
@@ -68,7 +71,6 @@ test('the track record says it covers the latest sync, and where its curve start
   await pool.execute(
     'INSERT INTO equity_snapshots (user_id, equity, snapshot_at) VALUES (?, ?, ?)',
     [OPERATOR, 500, old]);
-  const before = Date.now();
   const r = await call('POST', '/api/bot/sync',
     { equity: 812.5, positions: [], closed_trades: [close(1, 2), close(2, -1), close(3, 3)] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -88,11 +90,10 @@ test('the track record says it covers the latest sync, and where its curve start
   assert.equal(c.closes, t.body.stats.trades, 'two counts of one list');
   assert.match(c.note, /not necessarily its whole history/);
   assert.match(c.note, /since equity_since/);
-  // The sync deleted the month-old snapshot: the curve starts at the sync.
-  assert.ok(Date.parse(c.equity_since) >= before - 1000,
-    `equity_since ${c.equity_since} predates the sync that replaced the curve`);
-  assert.ok(Date.parse(c.equity_since) < later.getTime(),
-    'equity_since names the newest reading, not where the curve starts');
+  // The sync kept the month-old snapshot: the curve starts there, not at
+  // the sync and not at the newest reading.
+  assert.equal(Date.parse(c.equity_since), old.getTime(),
+    `equity_since ${c.equity_since} is not the first reading kept`);
   assert.doesNotMatch(JSON.stringify(c), /\$/);
 });
 

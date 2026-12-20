@@ -59,7 +59,7 @@ router.get('/intel', pfLimit, async (req, res) => {
 
 async function operatorPortfolio(userId) {
   const [snaps] = await pool.execute(
-    'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+    'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
     [userId]);
   const [open] = await pool.execute(
     "SELECT * FROM trades WHERE user_id = ? AND status = 'OPEN' ORDER BY opened_at DESC",
@@ -223,7 +223,7 @@ async function writeThrough(userId, pf) {
   // 1. Equity snapshot (only on change or staleness)
   if (pf.equity != null) {
     const [snaps] = await pool.execute(
-      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+      'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
       [userId]);
     const last = snaps[0];
     const changed = !last || Math.abs(parseFloat(last.equity) - pf.equity) > 0.005;
@@ -279,7 +279,7 @@ async function writeThrough(userId, pf) {
 // and the header strip reads both.
 async function dbFallback(userId) {
   const [snaps] = await pool.execute(
-    'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC LIMIT 1',
+    'SELECT equity, snapshot_at FROM equity_snapshots WHERE user_id = ? ORDER BY snapshot_at DESC, id DESC LIMIT 1',
     [userId]);
   const [open] = await pool.execute(
     "SELECT * FROM trades WHERE user_id = ? AND status = 'OPEN' ORDER BY opened_at DESC",

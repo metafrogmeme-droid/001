@@ -15,9 +15,9 @@
  *     then wrong by exactly the amount nobody could read, and so is every
  *     percentage derived from it. Not fixable — the number is genuinely
  *     unknown — which is precisely why it has to be said.
- *   * NO EQUITY SNAPSHOT AT ALL. The basis falls back to a flat default.
- *     A default presented as a measurement is the defect this repo names most
- *     often, one layer up: the ratio is to a figure nobody observed.
+ *   * NO POSITIVE EQUITY SNAPSHOT. The basis is unmeasured, the route sends
+ *     no drawdown percentage, and the card says so. It used to fall back to a
+ *     flat default, and a reading of 0 made the basis the loss itself.
  *
  * The first version of this work put `basis` on three JSON payloads and
  * rendered it nowhere, which is #999 exactly — present, correct, unreachable,
@@ -51,13 +51,12 @@
     if (!coverage || typeof coverage !== 'object') return '';
     const unpriced = int(coverage.unpriced_trades);
     const scored = int(coverage.scored_trades);
-    const defaulted = coverage.basis_source === 'default';
+    const unmeasured = coverage.basis_source === 'unmeasured';
 
     const parts = [];
-    if (defaulted) {
-      parts.push('No equity snapshot has been recorded yet, so these '
-        + 'percentages are ratios to a default starting balance, not to a '
-        + 'measured one.');
+    if (unmeasured) {
+      parts.push('No equity reading above zero has been recorded for this '
+        + 'account, so max drawdown % is not measured.');
     }
     if (unpriced) {
       const total = scored === null ? null : scored + unpriced;
@@ -82,7 +81,7 @@
     if (typeof coverage.basis_is_estimate === 'boolean') {
       return coverage.basis_is_estimate;
     }
-    return coverage.basis_source === 'default' || !!int(coverage.unpriced_trades);
+    return coverage.basis_source === 'unmeasured' || !!int(coverage.unpriced_trades);
   }
 
   return { coverageNote, isEstimate };

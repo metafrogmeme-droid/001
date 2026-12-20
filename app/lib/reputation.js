@@ -128,7 +128,10 @@ function computeReputation(trades, opts = {}) {
   const expectancy_r = rCount > 0 ? sumR / rCount : 0;
   const fee_drag_pct = absPnl > 0 ? round1((fees / absPnl) * 100) : 0;
 
-  const perf = computePerformance(rows, { startEquity: num(opts.startEquity) || 10000 });
+  // null is the caller saying its basis is unmeasured (lib/equity_basis.js):
+  // the drawdown percent is then null too, never a ratio to a default.
+  const startEquity = opts.startEquity === null ? null : (num(opts.startEquity) || 10000);
+  const perf = computePerformance(rows, { startEquity });
   const max_drawdown_pct = perf.drawdown.max_pct;
 
   const months = [...byMonth.values()];

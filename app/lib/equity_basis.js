@@ -106,10 +106,13 @@ function segmentedMaxDrawdownPct(curve, trades) {
  * `scored_trades`/`unpriced_trades` for the same reason; this reports the
  * same pair plus what it means for the basis.
  *
- * The `10000` fallback is declared too. A book with no equity snapshot has no
- * measured basis at all, and a default presented as one is the same defect a
- * layer up — every percentage computed against it is a ratio to a number
- * nobody observed.
+ * AN UNMEASURED BASIS IS NOT A NUMBER. No snapshot used to fall back to
+ * `10000`, and a snapshot of 0 was taken as a reading: `0 - net` made the
+ * starting balance the realized loss itself, so one close of -12.43 beside an
+ * equity of 0 published a 100% drawdown and a -100% return, whatever the
+ * account held. A snapshot that is absent, unreadable, zero or negative is an
+ * account nobody read. `start_equity` is null then and `basis_source` says
+ * `unmeasured`; a caller computes no percentage against it.
  */
 function deriveStartEquity(rows, snapshotEquity) {
   let net = 0, scored = 0, unpriced = 0;
@@ -120,15 +123,15 @@ function deriveStartEquity(rows, snapshotEquity) {
     net += p;
   }
   const snap = num(snapshotEquity);
-  const measured = snap !== null;
+  const measured = snap !== null && snap > 0;
   return {
-    start_equity: measured ? Math.max(snap - net, 1) : 10000,
-    // Whether the basis came from a real snapshot or the neutral default.
-    basis_source: measured ? 'equity_snapshot' : 'default',
+    start_equity: measured ? Math.max(snap - net, 1) : null,
+    // Whether the basis came from a real, positive snapshot or from nothing.
+    basis_source: measured ? 'equity_snapshot' : 'unmeasured',
     scored_trades: scored,
     unpriced_trades: unpriced,
     // An estimate whenever something it needed could not be read: an unpriced
-    // close whose effect on equity is unknown, or no snapshot at all.
+    // close whose effect on equity is unknown, or no positive snapshot.
     basis_is_estimate: !measured || unpriced > 0,
   };
 }

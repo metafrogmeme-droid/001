@@ -6,7 +6,7 @@
     "lib",
     "routes"
   ],
-  "total": 139,
+  "total": 138,
   "counts": {
     "or-zero": {
       "public/js/charts2d.js": 2,
@@ -60,7 +60,6 @@
       "lib/replay.js": 1,
       "lib/reputation.js": 3,
       "lib/sentinel.js": 8,
-      "lib/trade_performance.js": 1,
       "lib/user_strategies.js": 1,
       "routes/frame.js": 3,
       "routes/macro.js": 1,

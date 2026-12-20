@@ -17,7 +17,10 @@ function round1(n) { return Math.round(n * 10) / 10; }
 
 // Max drawdown of the cumulative realised-pnl curve, in absolute $ and as a
 // percent of the running peak equity (startEquity + peak cumulative pnl).
+// The percent is null when the caller has no measured starting equity
+// (lib/equity_basis.js): the amount was still measured, a ratio was not.
 function _drawdown(chronoPnls, startEquity) {
+  const measured = Number.isFinite(startEquity) && startEquity > 0;
   let cum = 0, peak = 0, maxAbs = 0, maxPct = 0;
   for (const p of chronoPnls) {
     cum += p;
@@ -25,11 +28,10 @@ function _drawdown(chronoPnls, startEquity) {
     const dd = peak - cum;
     if (dd > maxAbs) {
       maxAbs = dd;
-      const peakEquity = startEquity + peak;
-      maxPct = peakEquity > 0 ? (dd / peakEquity) * 100 : 0;
+      if (measured) maxPct = (dd / (startEquity + peak)) * 100;
     }
   }
-  return { max_abs: round2(maxAbs), max_pct: round1(maxPct) };
+  return { max_abs: round2(maxAbs), max_pct: measured ? round1(maxPct) : null };
 }
 
 function computePerformance(trades, { startEquity = 10000, top = 20 } = {}) {
