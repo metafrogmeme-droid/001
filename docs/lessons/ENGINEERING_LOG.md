@@ -33892,3 +33892,48 @@ to z, t at n rather than n - 1, the PoC verdict pinned to z, the arb family
 moved to t silently, the JS default back to z, the JS interval ignoring a
 named z, JS t at n, the JS p at n df, a one-sided JS p, the incomplete beta's
 wrong branch, a dropped Lanczos term, and a 20-step bisection.
+
+## THE GUARDRAIL WRAPPER READ A PHRASE TABLE, AND A MODEL THAT HELD THE BOARD SAID IT COULD NOT SEE IT
+
+Wrapper v2 (20 Dec 2026, `bot/nlp/llm_guardrails.py`,
+`docs/RUNECLAW_LLM_GUARDRAILS.md`) replaced v1's handful of request phrases
+with one table of the 31 `runeclaw.rule_draft.v1` fields (`FIELD_SPECS`),
+held critiques to the record value by value, and added a fourth surface: a
+reply on a turn whose system prompt carried the LIVE CONTEXT block. It is
+still behind `LLM_GUARDRAIL_WRAPPER`, off by default, and the LIVE CONTEXT
+checks also need `LLM_CHAT_LIVE_CONTEXT`.
+
+**THE BLOCK IS READ WHERE THE BUILDER PUT IT, AND NOWHERE ELSE.** The hook
+already held `given` (`bot/nlp/grounding.py::given_support`: system prompt
+first). `live_context_in` reads only that first text, only a block appended
+after a blank line, and never when the first text is the question itself, so
+a block a person pastes into a message is not quoted back as the app's.
+`parse_live_context` reads the builder's own grammar and skips any other
+line; a test builds a real block with `live_context_block` and reads it
+back, and another pins the header and the ladder label to the builder's.
+
+**FOUR TESTS COULD NOT FAIL.** The first mutation round (29 mutants) left
+four alive, and each was a fixture that agreed with the code's answer
+whichever way the code went: a ladder question whose ROE gave the rung the
+snapshot already held, a sentence naming two positions that also stated two
+rungs (so nothing was corrected either way), price refusals that named no
+live data (so the exclusion was never reached), and a percent on a bps field
+that v1's own repair already handled. Each was killed once a fixture could
+produce the state (`tests/test_llm_guardrails_v2.py`). A fixture that
+matches the snapshot measures nothing about holding a reply to it.
+
+**A COST THAT ONLY SHOWED AT THE CAP.** Timed with adversarial text at every
+cap, the slowest call took 198 ms (v1's doc records 13 ms for its own
+surfaces, on 18 Dec 2026, not re-driven here): every sentence ran a
+regex per board market, and the reader accepted a 4,000-character block of
+about 160 rows where the builder writes 1,200 characters. The markets a
+sentence names are now found in one pass over its words, and a section is
+read to `MAX_LIVE_ROWS` (64) rows. Re-measured the same way the same day:
+8.3 ms.
+
+**TWO FIXES MET ON ONE REPLY.** Shadow grounding runs before the guard and
+may append "Unverified figure: …" to a schema reply. v2 reads one schema
+object out of prose, so that note no longer goes out with a JSON reply. The
+draft is held to the request and the critique to its record instead; the
+trade-off is written in the doc and a test pins it, rather than left for
+someone to find.
