@@ -9,12 +9,17 @@
  *   hit rate  — `bot.learning.readiness.wilson_lower_bound`, both ends the
  *               way `bot.backtest.parity._wilson` builds them (the upper end
  *               is the lower end of the complement)
- *   mean R    — `bot.core.shadow_book.mean_r_interval`, the normal interval
- *               on a signed R, which is the instrument `poc_retest_record`
- *               already asks for a setup
+ *   mean R    — `bot.core.shadow_book.mean_r_interval`, Student's t at
+ *               n - 1 on a signed R (`bot.core.scan_stats.t_ppf` and
+ *               `t_two_sided_p`), which is the instrument `poc_retest_record`
+ *               and the shadow ledger's gate verdicts ask for too
  *
- * A second formula is not written here. The cross-runtime test feeds both
- * sides the same inputs and requires the same outputs.
+ * A second formula is not written here. The t distribution below is a PORT
+ * of `scan_stats` (the same continued fraction, the same bisection), and the
+ * cross-runtime test feeds both sides the same inputs and requires the same
+ * outputs. It was the normal z = 1.96 until 20 Dec 2026, which at ten rows
+ * is 13% narrower than t at nine degrees of freedom: a thin cell cleared
+ * zero, and drew a small p, that it had not earned.
  *
  * An unreadable input is null. It is not a zero-width interval at 0, and it
  * is not the 0.0 `wilson_lower_bound` returns for an empty sample so that a
@@ -22,7 +27,11 @@
  * scoreboard it would read as a measurement.
  */
 
+/** Wilson's z. The mean-R interval is Student's t (`tPpf`), not this. */
 const Z = 1.96;
+
+/** Two-sided 95%: `shadow_book._COVERAGE`. */
+const COVERAGE = 0.975;
 
 /**
  * Lower end of the Wilson score interval. The arithmetic of
@@ -130,17 +139,124 @@ function pyRound(x, digits) {
   return x < 0 ? -out : out;
 }
 
+// ── Student's t: a port of bot/core/scan_stats.py ──────────────────────
+
+/**
+ * ln Gamma(x) for x > 0. Python's `math.lgamma` has no JS twin, so this is
+ * the Lanczos approximation (g = 7, nine terms), good to about 1e-15
+ * relative: the one place this file is not line for line `scan_stats`, and
+ * the cross-runtime test bounds what it can move (the t tail to 1e-12, the
+ * quantile to 1e-9, each interval end exactly after rounding).
+ */
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+  771.32342877765313, -176.61502916214059, 12.507343278686905,
+  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+];
+
+function lgamma(x) {
+  if (x < 0.5) {
+    return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  }
+  const xx = x - 1;
+  let a = LANCZOS[0];
+  const t = xx + 7.5;
+  for (let i = 1; i < LANCZOS.length; i++) a += LANCZOS[i] / (xx + i);
+  return 0.5 * Math.log(2 * Math.PI) + (xx + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/** `scan_stats._betacf`: the incomplete beta's continued fraction (modified Lentz). */
+function betacf(a, b, x) {
+  const tiny = 1e-300;
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - qab * x / qap;
+  d = 1 / (Math.abs(d) > tiny ? d : tiny);
+  let h = d;
+  for (let m = 1; m < 400; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    d = 1 / (Math.abs(d) > tiny ? d : tiny);
+    c = 1 + aa / c;
+    c = Math.abs(c) > tiny ? c : tiny;
+    h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    d = 1 / (Math.abs(d) > tiny ? d : tiny);
+    c = 1 + aa / c;
+    c = Math.abs(c) > tiny ? c : tiny;
+    const delta = d * c;
+    h *= delta;
+    if (Math.abs(delta - 1) < 1e-15) break;
+  }
+  return h;
+}
+
+/** `scan_stats._betainc`: the regularized incomplete beta I_x(a, b). */
+function betainc(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const front = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b)
+    + a * Math.log(x) + b * Math.log1p(-x));
+  if (x < (a + 1) / (a + b + 2)) return front * betacf(a, b, x) / a;
+  return 1 - front * betacf(b, a, 1 - x) / b;
+}
+
+function validDf(df) {
+  return typeof df === 'number' && Number.isFinite(df) && df > 0 ? df : null;
+}
+
+/** `scan_stats._tail`: P(|T| >= |t|) at d degrees of freedom. */
+function tTail(t, d) {
+  if (!Number.isFinite(t)) return 0;
+  return betainc(d / 2, 0.5, d / (d + t * t));
+}
+
+/** `scan_stats.t_two_sided_p`: P(|T| >= |t|), or null for an unreadable t or df. */
+function tTwoSidedP(t, df) {
+  const d = validDf(df);
+  if (d == null || typeof t !== 'number' || Number.isNaN(t)) return null;
+  return tTail(t, d);
+}
+
+/**
+ * `scan_stats.t_ppf`: the p quantile of Student's t at df, for 0.5 <= p < 1,
+ * else null. The same bisection on the two-sided tail, 200 halvings.
+ */
+function tPpf(p, df) {
+  const d = validDf(df);
+  if (d == null || typeof p !== 'number' || !(p >= 0.5 && p < 1)) return null;
+  if (p === 0.5) return 0;
+  const tail = 2 * (1 - p);
+  let lo = 0;
+  let hi = 1;
+  while (tTail(hi, d) > tail) {
+    hi *= 2;
+    if (hi > 1e12) return null;
+  }
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (tTail(mid, d) > tail) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
 /**
  * The 95% interval on the mean, or null below two samples or an unreadable
- * accumulator. Twin of `shadow_book.mean_r_interval`, including the 4-decimal
+ * accumulator. Twin of `shadow_book.mean_r_interval`: Student's t at n - 1,
+ * a normal interval only when a caller names its `z`, and the 4-decimal
  * rounding of each end.
  */
 function meanRInterval(n, sumR, sumR2, z) {
   const m = meanMoments(n, sumR, sumR2);
   if (!m) return null;
-  const zz = z == null ? Z : z;
-  if (!Number.isFinite(zz)) return null;
-  const margin = zz * m.se;
+  const q = z == null ? tPpf(COVERAGE, n - 1) : z;
+  if (q == null || !Number.isFinite(q)) return null;
+  const margin = q * m.se;
   const lo = pyRound(m.mean - margin, 4);
   const hi = pyRound(m.mean + margin, 4);
   if (lo == null || hi == null) return null;
@@ -148,44 +264,19 @@ function meanRInterval(n, sumR, sumR2, z) {
 }
 
 /**
- * Abramowitz and Stegun 7.1.26. The p-value is the two-sided normal test
- * on the same mean and standard error as `meanRInterval` — the dual of that
- * interval, not a second one. Node on this tree has no `Math.erf`.
- */
-function erf(x) {
-  const sign = x < 0 ? -1 : 1;
-  const ax = Math.abs(x);
-  const a1 = 0.254829592;
-  const a2 = -0.284496736;
-  const a3 = 1.421413741;
-  const a4 = -1.453152027;
-  const a5 = 1.061405429;
-  const p = 0.3275911;
-  const t = 1 / (1 + p * ax);
-  const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-ax * ax);
-  return sign * y;
-}
-
-function normalCdf(z) {
-  if (!Number.isFinite(z)) return null;
-  return 0.5 * (1 + erf(z / Math.sqrt(2)));
-}
-
-/**
  * Two-sided p-value for mean R = 0, or null when the interval cannot be
- * computed. A measured mean of 0 with no spread is p = 1. A non-zero mean
- * with no spread is p = 0, the same false certainty `mean_r_interval` reports
- * as a zero-width interval at that mean — not at 0.
+ * computed: the t test `meanRInterval` inverts (`shadow_book.mean_r_p_value`),
+ * on the same mean and standard error, not a second test. A measured mean of
+ * 0 with no spread is p = 1. A non-zero mean with no spread is p = 0, the
+ * same false certainty `mean_r_interval` reports as a zero-width interval at
+ * that mean — not at 0.
  */
 function meanRPValue(n, sumR, sumR2) {
   const m = meanMoments(n, sumR, sumR2);
   if (!m) return null;
   if (m.se === 0) return m.mean === 0 ? 1 : 0;
-  const z = m.mean / m.se;
-  const cdf = normalCdf(Math.abs(z));
-  if (cdf == null) return null;
-  const p = 2 * (1 - cdf);
-  if (!Number.isFinite(p)) return null;
+  const p = tTwoSidedP(m.mean / m.se, n - 1);
+  if (p == null || !Number.isFinite(p)) return null;
   if (p < 0) return 0;
   if (p > 1) return 1;
   return p;
@@ -232,4 +323,6 @@ module.exports = {
   meanRPValue,
   bhQValues,
   pyRound,
+  tPpf,
+  tTwoSidedP,
 };

@@ -45,9 +45,9 @@ test('other unreachable shapes are refused too', () => {
 });
 
 test('PUBLIC_ORIGIN wins outright and loses a trailing slash', () => {
-  const resolve = makeResolver({ PUBLIC_ORIGIN: 'https://pmvc58g2.mule.page/' });
+  const resolve = makeResolver({ PUBLIC_ORIGIN: 'https://humanoid-traders.com/' });
   const r = resolve(reqWith({ host: 'page-x.vpc.fcapp.run' }));
-  assert.equal(r.origin, 'https://pmvc58g2.mule.page');
+  assert.equal(r.origin, 'https://humanoid-traders.com');
   assert.ok(!r.error, 'an explicitly configured origin must never be second-guessed');
 });
 
@@ -55,17 +55,17 @@ test('the edge proxy’s host beats the internal one', () => {
   const resolve = makeResolver({});
   const r = resolve(reqWith({
     host: 'page-x.vpc.fcapp.run',
-    'x-forwarded-host': 'pmvc58g2.mule.page',
+    'x-forwarded-host': 'humanoid-traders.com',
   }));
-  assert.equal(r.origin, 'https://pmvc58g2.mule.page');
+  assert.equal(r.origin, 'https://humanoid-traders.com');
 });
 
 test('a public host is always https, never the internal http hop', () => {
   // This is the half trust-proxy did not fix: the internal hop really was http,
   // and a QR carrying http:// to a phone is flagged insecure by the browser.
   const resolve = makeResolver({});
-  assert.equal(resolve(reqWith({ host: 'pmvc58g2.mule.page' }, 'http')).origin,
-    'https://pmvc58g2.mule.page');
+  assert.equal(resolve(reqWith({ host: 'humanoid-traders.com' }, 'http')).origin,
+    'https://humanoid-traders.com');
 });
 
 test('localhost still works for development', () => {
@@ -130,7 +130,7 @@ test('a caller with no request still gets an honest answer', () => {
 });
 
 test('reachability is judged on the host, not the scheme', () => {
-  assert.equal(publicOrigin.isPubliclyReachable('pmvc58g2.mule.page'), true);
+  assert.equal(publicOrigin.isPubliclyReachable('humanoid-traders.com'), true);
   assert.equal(publicOrigin.isPubliclyReachable('localhost:3000'), true);
   assert.equal(publicOrigin.isPubliclyReachable('page-x.ap-southeast-1-vpc.fcapp.run'), false);
   assert.equal(publicOrigin.isPubliclyReachable(''), false);

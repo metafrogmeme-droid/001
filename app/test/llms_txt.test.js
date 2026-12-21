@@ -22,7 +22,7 @@ const llms = read('public', 'llms.txt');
 const server = read('server.js') + read('routes', 'tool8257.js');
 
 test('every named API path is really mounted', () => {
-  const claims = [...llms.matchAll(/(?:GET|POST) (?:https:\/\/pmvc58g2\.mule\.page)?(\/[a-z0-9/._-]+)/gi)]
+  const claims = [...llms.matchAll(/(?:GET|POST) (?:https:\/\/humanoid-traders\.com)?(\/[a-z0-9/._-]+)/gi)]
     .map((m) => m[1])
     .filter((p) => p.startsWith('/api/') || p === '/mcp');
   assert.ok(claims.length >= 10, 'the surface list is substantive');
@@ -54,7 +54,7 @@ test('F-15: no secret-shaped token leaks into the agent-facing file', () => {
 });
 
 test('robots.txt allows crawling and points agents at llms.txt', () => {
-  const robots = require('../lib/sitemap').buildRobots('https://pmvc58g2.mule.page');
+  const robots = require('../lib/sitemap').buildRobots('https://humanoid-traders.com');
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Allow: \//);
   assert.match(robots, /llms\.txt/);

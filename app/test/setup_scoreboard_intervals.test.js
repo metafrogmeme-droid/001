@@ -5,10 +5,12 @@
  * that were actually published.
  *
  * The interval functions are twins of `wilson_lower_bound` / `parity._wilson`
- * and `shadow_book.mean_r_interval`. An unreadable input is null, not a
- * zero-width interval at 0. A measured flat book stays 0. A cell left out
- * because a dimension was missing, or because it fell past the cap, is not
- * in the q-value family.
+ * and `shadow_book.mean_r_interval`, whose mean-R interval and p-value are
+ * Student's t at n - 1 (`scan_stats.t_ppf`, `t_two_sided_p`), not the normal
+ * z: at ten rows the normal interval is 13% too narrow. An unreadable input
+ * is null, not a zero-width interval at 0. A measured flat book stays 0. A
+ * cell left out because a dimension was missing, or because it fell past the
+ * cap, is not in the q-value family.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,9 +49,14 @@ function dims(setup) {
   };
 }
 
-/** n rows whose mean and standard error realise a two-sided z. */
-function rowsAtZ(setup, n, mean, z) {
-  const se = Math.abs(mean) / z;
+/**
+ * n rows whose mean and standard error realise the statistic ``t`` = mean/se.
+ * The scoreboard reads that statistic at n - 1 degrees of freedom, so a
+ * fixture that names a p-value builds it from the t quantile (`T_39` below),
+ * not the normal one: a normal z of 2.5758 is p 0.0139 at 39 df, not 0.01.
+ */
+function rowsAtT(setup, n, mean, t) {
+  const se = Math.abs(mean) / t;
   const variance = se * se * n;
   const d = Math.sqrt(variance * (n - 1) / n);
   const rows = [];
@@ -90,7 +97,8 @@ test('the JS interval matches the Python functions on the same inputs', () => {
 import ast, json, math
 from pathlib import Path
 from typing import Optional
-from bot.core.shadow_book import mean_r_interval
+from bot.core.scan_stats import t_ppf, t_two_sided_p
+from bot.core.shadow_book import mean_r_interval, mean_r_p_value
 from bot.learning.readiness import wilson_interval, wilson_lower_bound
 
 tree = ast.parse(Path("bot/backtest/parity.py").read_text(encoding="utf-8"))
@@ -113,16 +121,6 @@ for succ, n in [(21, 34), (27, 34), (0, 11), (1, 2), (20, 40), (0, 4), (3, 3), (
     lo, hi = _wilson(succ, n)
     wilson.append({"succ": succ, "n": n, "lo": lo, "hi": hi,
                    "lower": wilson_lower_bound(succ, n)})
-def two_sided(n, s, s2):
-    if n < 2:
-        return None
-    mean = s / n
-    var = max(0.0, (s2 - n * mean * mean) / (n - 1))
-    se = math.sqrt(var / n)
-    if se == 0:
-        return 1.0 if mean == 0 else 0.0
-    z = abs(mean / se)
-    return 2 * (1 - 0.5 * (1 + math.erf(z / math.sqrt(2))))
 intervals = []
 for n, s, s2 in [
     (2, 1.0, 5.0), (3, 0.0, 0.0), (10, 5.0, 15.0), (4, -4.0, 4.0),
@@ -130,11 +128,21 @@ for n, s, s2 in [
     (1, 0.0, 0.0), (0, 0.0, 0.0),
 ]:
     iv = mean_r_interval(n, s, s2)
+    nz = mean_r_interval(n, s, s2, z=1.96)
     intervals.append({"n": n, "sum": s, "sum2": s2,
                       "lo": None if iv is None else iv[0],
                       "hi": None if iv is None else iv[1],
-                      "p": two_sided(n, s, s2)})
-print(json.dumps({"wilson": wilson, "intervals": intervals}))
+                      "z_lo": None if nz is None else nz[0],
+                      "z_hi": None if nz is None else nz[1],
+                      "p": mean_r_p_value(n, s, s2)})
+quantiles = [{"p": p, "df": df, "q": t_ppf(p, df)}
+             for p in (0.975, 0.995, 0.9, 0.5)
+             for df in (1, 2, 3.5, 9, 39, 200)]
+tails = [{"t": t, "df": df, "p": t_two_sided_p(t, df)}
+         for t in (0.0, 0.7, 2.0, 2.2621571627982036, 4.5, -3.1)
+         for df in (1, 2.5, 9, 39)]
+print(json.dumps({"wilson": wilson, "intervals": intervals,
+                  "quantiles": quantiles, "tails": tails}))
 `;
   // Prefer the interpreter this repo pins. The web-app runner only has
   // `python3` (3.12 on ubuntu-latest). Either can run the script above.
@@ -157,6 +165,17 @@ print(json.dumps({"wilson": wilson, "intervals": intervals}))
     assert.ok(Math.abs(got[0] - c.lower) < 1e-12);
     assert.ok(got[1] > got[0] || c.succ === c.n);
   }
+  // The t distribution itself, before anything is built on it. Not a
+  // tolerance that would let a second formula through: the port is the same
+  // continued fraction and the same bisection, so the two agree to rounding.
+  for (const c of py.quantiles) {
+    const got = inf.tPpf(c.p, c.df);
+    assert.ok(Math.abs(got - c.q) < 1e-9, `t_ppf(${c.p}, ${c.df}): ${got} != ${c.q}`);
+  }
+  for (const c of py.tails) {
+    const got = inf.tTwoSidedP(c.t, c.df);
+    assert.ok(Math.abs(got - c.p) < 1e-12, `tail(${c.t}, ${c.df}): ${got} != ${c.p}`);
+  }
   for (const c of py.intervals) {
     const got = inf.meanRInterval(c.n, c.sum, c.sum2);
     if (c.lo === null) {
@@ -164,10 +183,31 @@ print(json.dumps({"wilson": wilson, "intervals": intervals}))
       assert.equal(inf.meanRPValue(c.n, c.sum, c.sum2), null);
     } else {
       assert.deepEqual(got, [c.lo, c.hi]);
+      // A normal interval is still drawn when a caller names its z, as the
+      // Python one is: both arms, so a twin that ignored z would show.
+      assert.deepEqual(inf.meanRInterval(c.n, c.sum, c.sum2, 1.96), [c.z_lo, c.z_hi]);
       const p = inf.meanRPValue(c.n, c.sum, c.sum2);
-      assert.ok(Math.abs(p - c.p) < 1e-6, `p ${p} != ${c.p}`);
+      assert.ok(Math.abs(p - c.p) < 1e-10, `p ${p} != ${c.p}`);
     }
   }
+});
+
+test('a ten-row cell the normal interval clears is not cleared at its t', () => {
+  // mean/se = 2.1 sits between the normal 1.96 and t's 2.262 at 9 df: the
+  // state that tells the two instruments apart. Both arms, on the same rows.
+  const rows = rowsAtT('tenrow', 10, 1, 2.1);
+  const m = moments(rows);
+  const normal = inf.meanRInterval(m.n, m.sum, m.sum2, 1.96);
+  assert.ok(normal[0] > 0, `the normal interval was ${normal}: the fixture no longer separates them`);
+  const g = computeAnalytics(rows).by_setup[0];
+  assert.equal(g.n, 10);
+  assert.ok(g.mean_r_lo < 0 && g.mean_r_hi > 0, `published ${g.mean_r_lo} to ${g.mean_r_hi}`);
+  assert.deepEqual([g.mean_r_lo, g.mean_r_hi], inf.meanRInterval(m.n, m.sum, m.sum2));
+  // Its p is the t test's, over 0.05, where the normal test's was under it.
+  assert.ok(g.q_value > 0.05, `q ${g.q_value}`);
+  assert.ok(Math.abs(g.q_value - inf.tTwoSidedP(2.1, 9)) < 1e-9);
+  const html = WR.setupScoreboard([g]);
+  assert.match(rowHtml(html, 'tenrow'), /interval -/);
 });
 
 test('an unreadable input is not a zero-width interval at 0', () => {
@@ -239,12 +279,14 @@ test('a measured zero stays zero, and a one-row cell has no interval', () => {
 
 test('q-values are over the published cells only', () => {
   const specs = [
-    ['alpha', 40, 1, 2.575829303548903],
-    ['beta', 40, 1, 2.170090377584561],
-    ['gamma', 40, 1, 2.0537489106318247],
-    ['delta', 40, 1, 1.2815515655446004],
+    // Two-sided p 0.01, 0.03, 0.04 and 0.20 at 39 degrees of freedom: the
+    // t quantiles `scan_stats.t_ppf(1 - p / 2, 39)` returns.
+    ['alpha', 40, 1, 2.70791318351766],
+    ['beta', 40, 1, 2.2524014929769933],
+    ['gamma', 40, 1, 2.1247420712933627],
+    ['delta', 40, 1, 1.3036385886212831],
   ];
-  const groups = Object.fromEntries(specs.map(([name, n, mean, z]) => [name, rowsAtZ(name, n, mean, z)]));
+  const groups = Object.fromEntries(specs.map(([name, n, mean, t]) => [name, rowsAtT(name, n, mean, t)]));
   const shown = specs.flatMap(([name]) => groups[name]);
   // A strong book with no timeframe is not a cell, and an unreadable R is
   // not a row. Neither may move the family.
@@ -255,7 +297,7 @@ test('q-values are over the published cells only', () => {
   ];
   // Smaller n, so the cap drops it. Its p is far smaller than the others;
   // leaving it in the family would move their q.
-  const hidden = rowsAtZ('hidden', 20, 1, 4.5);
+  const hidden = rowsAtT('hidden', 20, 1, 4.5);
 
   const published = computeAnalytics(shown.concat(omitted), { top: 4 });
   assert.equal(published.by_setup.length, 4);
