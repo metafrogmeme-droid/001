@@ -64,7 +64,8 @@
 
   /**
    * The display family rejects at this q. It is the complement of the 95%
-   * interval (`z = 1.96`), not a second bar. Agreement with it used to be
+   * interval (Student's t at n - 1, `app/lib/inference.js`), not a second
+   * bar. Agreement with it used to be
    * the established colour. A setup cell stays muted either way.
    */
   var Q_DISPLAY = 0.05;

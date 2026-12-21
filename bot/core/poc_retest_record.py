@@ -384,7 +384,9 @@ def shadow_verdict(outcomes: Sequence[SetupOutcome], *,
 
     The instrument is `mean_r_interval`, READ from `shadow_book` rather than
     restated: an outcome is a signed R magnitude, not a proportion, so Wilson
-    would answer a question nobody asked. What is shared is the DISCIPLINE --
+    would answer a question nobody asked. It is Student's t at n - 1, not the
+    normal z it was until 20 Dec 2026: at ten setups the normal interval is
+    13% too narrow, so a thin record cleared zero it had not earned. What is shared is the DISCIPLINE --
     the whole interval clear of the null, never its near end -- and the floor,
     which exists because a degenerate sample has a sample sd of zero and
     therefore a lower bound at its own mean.

@@ -33,8 +33,9 @@ import math
 import os
 import time
 import uuid
-from typing import Optional
+from typing import Mapping, Optional, Sequence
 
+from bot.core import scan_stats
 from bot.utils.atomic_write import atomic_write_json
 
 logger = logging.getLogger(__name__)
@@ -179,10 +180,20 @@ def cause_state(trade: dict) -> str:
             else CAUSE_UNKNOWN)
 
 
-#: Lower end of a 95% interval, the same bar `readiness.wilson_lower_bound`
-#: applies to voter agreement — "the whole interval clear of the null, not its
-#: top end". Same z, deliberately, so the two readings mean the same thing.
+#: A 95% interval, the same bar `readiness.wilson_lower_bound` applies to voter
+#: agreement — "the whole interval clear of the null, not its top end".
+#:
+#: The quantile is Student's t at the sample's effective n less one, two-sided
+#: at `_COVERAGE` (`scan_stats.t_ppf`), not the normal `_Z`: at ten rows the
+#: normal interval is 13% too narrow (the 20 Dec 2026 `/fullscan` review, M3).
+#: Every reader of the default gets t: the ledger's gate verdicts,
+#: `poc_retest_record.shadow_verdict`, and the website setup scoreboard through
+#: its cross-runtime twin `app/lib/inference.js`, which moved in the same
+#: commit. `_Z` is drawn only for a caller that names a z.
+#: `arb_tracker.mean_interval` is a separate instrument and stays normal (its
+#: docstring says why).
 _Z = 1.96
+_COVERAGE = 0.975
 
 #: Below this the interval is not trusted whatever it says. An R-multiple is
 #: bounded at -1 and unbounded above, so the normal approximation understates
@@ -193,9 +204,40 @@ _Z = 1.96
 MIN_GATE_TRADES = 10
 
 
+def _mean_and_var(n: int, sum_r: float, sum_r2: float) -> tuple[float, float]:
+    mean = sum_r / n
+    # Sample variance from the raw accumulators. The subtraction can go
+    # very slightly negative on a near-constant sample (catastrophic
+    # cancellation), which is a float artefact and not a negative
+    # variance, so it is clamped rather than propagated into sqrt.
+    return mean, max(0.0, (sum_r2 - n * mean * mean) / (n - 1))
+
+
+def _effective_n(n: int, n_eff: Optional[float]) -> Optional[float]:
+    """``n_eff`` when given and readable, else ``n``; None below two."""
+    if n_eff is None:
+        eff = float(n)
+    elif isinstance(n_eff, bool) or not isinstance(n_eff, (int, float)) \
+            or not math.isfinite(n_eff):
+        return None
+    else:
+        eff = float(n_eff)
+    return eff if eff >= 2.0 else None
+
+
 def mean_r_interval(n: int, sum_r: float, sum_r2: float,
-                    z: float = _Z) -> Optional[tuple[float, float]]:
+                    z: Optional[float] = None, *,
+                    n_eff: Optional[float] = None) -> Optional[tuple[float, float]]:
     """The 95% interval for a gate's MEAN R per blocked trade.
+
+    THE QUANTILE IS STUDENT'S t at ``n_eff - 1`` degrees of freedom
+    (`scan_stats.t_ppf`), and the standard error is the sample sd over
+    ``sqrt(n_eff)``. ``n_eff`` is the sample's effective size
+    (`scan_stats.design_effect`: rows that share a 4h decision bar ride one
+    market move) and defaults to ``n``. A normal interval is drawn only when
+    a caller passes ``z`` by name. Under two effective observations there is
+    no interval: one decision bar is one look at the market, however many
+    rows it wrote.
 
     NOT Wilson, and the difference is the point. Wilson is the interval for a
     PROPORTION; R is a continuous, signed magnitude, and the question here is
@@ -204,7 +246,7 @@ def mean_r_interval(n: int, sum_r: float, sum_r2: float,
     calls that out in as many words: *a null from the wrong instrument is not
     evidence of no effect*. What is shared with `wilson_lower_bound` is the
     DISCIPLINE — the whole interval must clear the null, not its near end —
-    and the z, so the two readings mean the same thing.
+    and the 95% coverage, so the two readings mean the same thing.
 
     BOTH ENDS, because both verdicts are claims. "This gate is eating edge"
     needs the lower end above zero; "this gate is saving money" needs the
@@ -218,23 +260,54 @@ def mean_r_interval(n: int, sum_r: float, sum_r2: float,
     """
     if n < 2:
         return None
+    eff = _effective_n(n, n_eff)
+    if eff is None:
+        return None
     try:
-        mean = sum_r / n
-        # Sample variance from the raw accumulators. The subtraction can go
-        # very slightly negative on a near-constant sample (catastrophic
-        # cancellation), which is a float artefact and not a negative
-        # variance, so it is clamped rather than propagated into sqrt.
-        var = max(0.0, (sum_r2 - n * mean * mean) / (n - 1))
-        margin = z * math.sqrt(var / n)
+        mean, var = _mean_and_var(n, sum_r, sum_r2)
+        q = z if z is not None else scan_stats.t_ppf(_COVERAGE, eff - 1.0)
+        if q is None:
+            return None
+        margin = q * math.sqrt(var / eff)
         return round(mean - margin, 4), round(mean + margin, 4)
     except (TypeError, ValueError, ZeroDivisionError):
         return None
 
 
-def gate_verdict(n: int, sum_r: float,
-                 sum_r2: float) -> tuple[Optional[float], Optional[float],
-                                         Optional[str]]:
+def mean_r_p_value(n: int, sum_r: float, sum_r2: float, *,
+                   n_eff: Optional[float] = None) -> Optional[float]:
+    """Two-sided p for "mean R per trade is zero": the t test
+    `mean_r_interval` inverts, on the same ``n_eff``. None where that
+    interval is None. A
+    sample with no spread and a non-zero mean is p 0, and the trade floor in
+    `gate_verdict` is what keeps three identical rows from being a finding.
+    """
+    if n < 2:
+        return None
+    eff = _effective_n(n, n_eff)
+    if eff is None:
+        return None
+    try:
+        mean, var = _mean_and_var(n, sum_r, sum_r2)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+    if var <= 0.0:
+        return 1.0 if mean == 0.0 else 0.0
+    return scan_stats.t_two_sided_p(mean / math.sqrt(var / eff), eff - 1.0)
+
+
+def gate_verdict(n: int, sum_r: float, sum_r2: float, *,
+                 n_eff: Optional[float] = None,
+                 fdr_pass: bool = True) -> tuple[Optional[float], Optional[float],
+                                                 Optional[str]]:
     """``(lower, upper, verdict)`` for one sample of blocked-trade R.
+
+    The interval is Student's t on ``n_eff``, the sample's effective size
+    (`mean_r_interval`). ``fdr_pass``
+    is False when Benjamini-Hochberg across the caller's family of cells
+    (`scan_stats.bh_reject`, at `scan_stats.FDR_Q`) did not keep this one: an
+    interval that clears zero on its own is then one of many looks, and the
+    verdict is ``undistinguished``.
 
     The branch `gate_report` scores each gate with, written once because the
     guards need to build a row that agrees with it and a hand-written copy in
@@ -248,17 +321,96 @@ def gate_verdict(n: int, sum_r: float,
     rather than by the caller for the same reason the branch is — a floor
     remembered at each call site is a floor.
     """
-    iv = mean_r_interval(n, sum_r, sum_r2)
+    iv = mean_r_interval(n, sum_r, sum_r2, n_eff=n_eff)
     if iv is None:
         return None, None, None
     lo, hi = iv
     if n < MIN_GATE_TRADES:
         return lo, hi, None
+    if not fdr_pass:
+        return lo, hi, "undistinguished"
     if lo > 0:
         return lo, hi, "eating_edge"
     if hi < 0:
         return lo, hi, "saving"
     return lo, hi, "undistinguished"
+
+
+#: A row tag: the card's first target sat past the extreme of the bars its
+#: structure target reads (`ScanLevels.tp1_past_extreme`). Measured apart by
+#: `ShadowBook.tag_report`; it refuses and hides nothing.
+TP1_PAST_EXTREME = "tp1_past_extreme"
+
+
+def _num(v) -> Optional[float]:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    f = float(v)
+    return f if math.isfinite(f) else None
+
+
+def r_after_fees(trade: Mapping) -> Optional[float]:
+    """A closed row's R after the fees its three legs would pay, or None.
+
+    `trade_costs.net_r_multiple` on the row's own entry and stop: maker in
+    for a limit that rested and filled later, taker in for one filled the
+    moment it was recorded (it was marketable), `EXIT_LIQUIDITY` out at the
+    target, `STOP_LIQUIDITY` at the stop, taker at the seven-day mark.
+    Funding is not in it: the ledger reads no funding prints, and every
+    report built on this says ``funding: "unpriced"`` rather than pricing it
+    at zero. None when the R, the levels, the fill time or the time the row
+    was made cannot be read: without both times the entry leg is unknown,
+    and pricing it at the cheaper maker rate would flatter the row.
+    """
+    from bot.core import trade_costs as tc
+    r, entry, sl = _num(trade.get("r")), _num(trade.get("entry")), _num(trade.get("sl"))
+    fill, made = _num(trade.get("fill_ts")), _num(trade.get("created_ts"))
+    if r is None or entry is None or sl is None or entry <= 0 or fill is None \
+            or made is None:
+        return None
+    outcome = trade.get("outcome")
+    exit_leg = (tc.EXIT_LIQUIDITY if outcome == "tp"
+                else tc.STOP_LIQUIDITY if outcome == "sl" else tc.TAKER)
+    return tc.net_r_multiple(r, abs(entry - sl) / entry,
+                             entry_liquidity=tc.TAKER if fill == made else tc.MAKER,
+                             exit_liquidity=exit_leg)
+
+
+def _decision_bar_key(trade: Mapping):
+    """The 4h decision bar a row was refused on. Rows whose time cannot be
+    read share ONE key: an unread time is no evidence of independence."""
+    bar = scan_stats.decision_bar(trade.get("created_ts"))
+    return "unread" if bar is None else bar
+
+
+def _judge(cells: Sequence[dict], n_eff_key: str) -> None:
+    """Score a FAMILY of cells in place, each carrying ``_af``: its sample of
+    ``(after-fees R, decision bar)``.
+
+    Each cell gets its effective n (under ``n_eff_key``), a two-sided
+    ``p_value``, and the verdict `gate_verdict` makes on that n with the
+    Benjamini-Hochberg pass across the family. The family is the cells a
+    verdict can be made for (`MIN_GATE_TRADES` and a p-value); a cell below
+    the floor is not a test, so it is not counted against the others.
+    """
+    stats = []
+    for c in cells:
+        sample = c.pop("_af")
+        vals = [v for v, _ in sample]
+        n = len(vals)
+        s1 = sum(vals)
+        s2 = sum(v * v for v in vals)
+        eff = scan_stats.design_effect(vals, [b for _, b in sample])["n_eff"]
+        pv = mean_r_p_value(n, s1, s2, n_eff=eff)
+        stats.append((n, s1, s2, eff, pv))
+        c[n_eff_key] = round(eff, 2)
+        c["p_value"] = None if pv is None else round(pv, 6)
+        c["fdr_q"] = scan_stats.FDR_Q
+    tested = [pv if n >= MIN_GATE_TRADES else None for n, _, _, _, pv in stats]
+    kept = scan_stats.bh_reject(tested, q=scan_stats.FDR_Q)
+    for c, (n, s1, s2, eff, _), t, k in zip(cells, stats, tested, kept):
+        c["lower_r"], c["upper_r"], c["verdict"] = gate_verdict(
+            n, s1, s2, n_eff=eff, fdr_pass=k or t is None)
 
 
 class ShadowBook:
@@ -298,7 +450,8 @@ class ShadowBook:
                          now_ts: Optional[float] = None,
                          regime: str = "",
                          scope: str = "",
-                         source: str = "") -> Optional[dict]:
+                         source: str = "",
+                         tags: Sequence[str] = ()) -> Optional[dict]:
         """Enter a rejected idea into the ledger. Never raises.
 
         ``gates`` is the risk check's failed-gate list; the FIRST entry is
@@ -317,6 +470,9 @@ class ShadowBook:
         ``source`` names who wrote a row that is NOT a gate's rejection
         (Deep Scan's own ledger writes ``"deepscan"``). A gate-rejected row
         carries no ``source`` key, as it never did.
+
+        ``tags`` mark a row to be measured apart (`tag_report`), such as
+        `TP1_PAST_EXTREME`. An untagged row carries no ``tags`` key.
         """
         try:
             self._load()
@@ -353,6 +509,8 @@ class ShadowBook:
             }
             if source:
                 trade["source"] = str(source)[:24]
+            if tags:
+                trade["tags"] = [str(t)[:32] for t in tags][:4]
             if _scan_cfg().limit_expiry_bar_tied is True:
                 from bot.core.bar_expiry import BAR_TIED, bar_tied_expiry_ts
                 trade["expires_ts"] = bar_tied_expiry_ts(now)
@@ -487,6 +645,18 @@ class ShadowBook:
           gate refused as well, and ``unknown_n`` / ``unknown_net_r`` the ones
           the record cannot classify. The three counts partition ``n``.
 
+        THE VERDICT IS MADE AFTER FEES, on an effective n, under FDR (the
+        20 Dec 2026 `/fullscan` math review, M2 and M3). The sample judged is
+        the sole subset's `r_after_fees` (``sole_net_r_after_fees`` /
+        ``sole_avg_r_after_fees``, ``r_basis: "after_fees"``; funding is
+        ``"unpriced"``): a refused trade that won before fees and lost after
+        them cost the gate nothing. Its interval is t on ``sole_n_eff``, the
+        rows' effective number once rows refused on one 4h decision bar are
+        counted as the correlated looks they are, and a gate is flagged only
+        where Benjamini-Hochberg at ``fdr_q`` keeps its ``p_value`` across
+        every gate with enough rows to be tested. The gross ``sole_*`` and
+        charged figures are unchanged.
+
         THERE IS ONE VERDICT AND IT IS THE SOLE SUBSET'S, under the names
         every reader already uses (``verdict``, ``lower_r``, ``upper_r``), so
         the card, `/shadow` and the dashboard panel inherit the reading at the
@@ -507,7 +677,7 @@ class ShadowBook:
                 continue
             g = out.setdefault(gate_category(tr.get("gate")), {
                 "n": 0, "wins": 0, "losses": 0, "net_r": 0.0, "sum_r2": 0.0,
-                "sole_n": 0, "sole_net_r": 0.0, "_sole_r2": 0.0,
+                "sole_n": 0, "sole_net_r": 0.0, "_af": [],
                 "co_n": 0, "co_net_r": 0.0,
                 "unknown_n": 0, "unknown_net_r": 0.0})
             r = float(tr["r"])
@@ -522,7 +692,9 @@ class ShadowBook:
             if cause == CAUSE_SOLE:
                 g["sole_n"] += 1
                 g["sole_net_r"] = round(g["sole_net_r"] + r, 3)
-                g["_sole_r2"] = round(g["_sole_r2"] + r * r, 6)
+                net = r_after_fees(tr)
+                if net is not None:
+                    g["_af"].append((net, _decision_bar_key(tr)))
             elif cause == CAUSE_CO_BLOCKED:
                 g["co_n"] += 1
                 g["co_net_r"] = round(g["co_net_r"] + r, 3)
@@ -538,14 +710,20 @@ class ShadowBook:
             # samples is not a break-even.
             g["sole_avg_r"] = (round(g["sole_net_r"] / g["sole_n"], 3)
                                if g["sole_n"] else None)
-            # The one thing a reader has to be able to check without doing the
-            # arithmetic: is this gate's verdict established, or is it the top
-            # of a sort? Carried on the row so the nightly card, the /shadow
-            # scoreboard and the LLM's evidence blob cannot answer it
-            # differently. Three values, not two — `None` is "no interval", and
-            # a gate with no interval has not been shown to do either thing.
-            g["lower_r"], g["upper_r"], g["verdict"] = gate_verdict(
-                g["sole_n"], g["sole_net_r"], g.pop("_sole_r2"))
+            af = [v for v, _ in g["_af"]]
+            # Fewer after-fees rows than sole rows is a partial sample, said.
+            g["sole_n_after_fees"] = len(af)
+            g["sole_net_r_after_fees"] = round(sum(af), 4) if af else None
+            g["sole_avg_r_after_fees"] = round(sum(af) / len(af), 4) if af else None
+            g["r_basis"] = "after_fees"
+            g["funding"] = "unpriced"
+        # The one thing a reader has to be able to check without doing the
+        # arithmetic: is this gate's verdict established, or is it the top of
+        # a sort? Carried on the row so the nightly card, the /shadow
+        # scoreboard and the LLM's evidence blob cannot answer it differently.
+        # Three values, not two — `None` is "no interval", and a gate with no
+        # interval has not been shown to do either thing.
+        _judge(list(out.values()), "sole_n_eff")
         # Ranked by the RECOVERABLE total, because "costliest" is a claim
         # about what loosening a gate would buy back. A gate with no
         # sole-cause rows scores 0 there and falls to its charged total, which
@@ -560,7 +738,14 @@ class ShadowBook:
         """Per-(gate, regime) scoreboard over CLOSED shadow trades — the raw
         material for regime-conditional gating. Same sign convention as
         gate_report(): net_r > 0 means the gate blocked winners IN THAT
-        REGIME. Trades recorded before regime tagging land in UNKNOWN."""
+        REGIME. Trades recorded before regime tagging land in UNKNOWN.
+
+        ``n`` / ``net_r`` are the charged figures they always were. Each cell
+        also carries the verdict `gate_report` makes, on the cell's sole
+        subset after fees (``sole_n``, ``sole_n_eff``, ``p_value``,
+        ``lower_r``, ``upper_r``, ``verdict``), with Benjamini-Hochberg at
+        ``fdr_q`` across EVERY gate x regime cell: splitting a gate by regime
+        multiplies the looks, and the flags are held to the family."""
         self._load()
         out: dict[str, dict[str, dict]] = {}
         for tr in self._trades:
@@ -568,9 +753,71 @@ class ShadowBook:
                 continue
             reg = str(tr.get("regime") or "") or "UNKNOWN"
             g = out.setdefault(gate_category(tr["gate"]), {}).setdefault(
-                reg, {"n": 0, "net_r": 0.0})
+                reg, {"n": 0, "net_r": 0.0, "sole_n": 0, "_af": []})
             g["n"] += 1
             g["net_r"] = round(g["net_r"] + float(tr["r"]), 3)
+            if cause_state(tr) == CAUSE_SOLE:
+                g["sole_n"] += 1
+                net = r_after_fees(tr)
+                if net is not None:
+                    g["_af"].append((net, _decision_bar_key(tr)))
+        _judge([c for cells in out.values() for c in cells.values()], "sole_n_eff")
+        return out
+
+    def gate_fill_report(self) -> dict:
+        """How often each gate's refused limits filled, in the live ledger.
+
+        ``{gate: {filled, never_filled, pending, fill_rate, fill_model}}``,
+        counting a row under EVERY gate it names (a fill is the order's, not
+        an attribution's), as the scan replay's ``by_gate`` does. ``filled``
+        is open or closed rows. ``fill_rate`` is filled over decided rows and
+        None while none is decided: a pending limit is not an unfilled one.
+        ``fill_model`` says the ledger fills on a ticker TOUCH; the scan
+        replay is where `limit_shadow.REALISTIC` fills are measured.
+        """
+        self._load()
+        out: dict[str, dict] = {}
+        for tr in self._trades:
+            status = tr.get("status")
+            for g in dict.fromkeys(gate_category(x) for x in (tr.get("gates") or [tr.get("gate")])):
+                cell = out.setdefault(g, {"filled": 0, "never_filled": 0, "pending": 0})
+                if status in ("open", "closed"):
+                    cell["filled"] += 1
+                elif status == "never_filled":
+                    cell["never_filled"] += 1
+                elif status == "pending":
+                    cell["pending"] += 1
+        for cell in out.values():
+            decided = cell["filled"] + cell["never_filled"]
+            cell["fill_rate"] = (cell["filled"] / decided) if decided else None
+            cell["fill_model"] = "touch"
+        return dict(sorted(out.items()))
+
+    def tag_report(self) -> dict:
+        """Closed rows measured by tag: ``{TP1_PAST_EXTREME: {...}, "untagged": {...}}``.
+
+        Each is ``{closed, avg_r, avg_r_after_fees}``; an average over no
+        closed row is None, not 0. A row with several tags is in each.
+        """
+        self._load()
+        groups: dict[str, list[dict]] = {TP1_PAST_EXTREME: [], "untagged": []}
+        for tr in self._trades:
+            if tr.get("status") != "closed" or _num(tr.get("r")) is None:
+                continue
+            for t in (tr.get("tags") or ["untagged"]):
+                groups.setdefault(str(t), []).append(tr)
+        out: dict[str, dict] = {}
+        for tag, rows in groups.items():
+            rs = [float(t["r"]) for t in rows]
+            nets = [v for v in (r_after_fees(t) for t in rows) if v is not None]
+            out[tag] = {
+                "closed": len(rows),
+                "avg_r": round(sum(rs) / len(rs), 4) if rs else None,
+                # Over every closed row, or not printed: a partial mean is not the mean.
+                "avg_r_after_fees": (round(sum(nets) / len(nets), 4)
+                                     if nets and len(nets) == len(rows) else None),
+                "funding": "unpriced",
+            }
         return out
 
     def counts(self) -> dict:
@@ -595,8 +842,11 @@ class ShadowBook:
             return "\n".join(lines)
         lines.append("net R > 0 = the gate is BLOCKING winners. Figures are "
                      "the trades each gate blocked ALONE — the only ones "
-                     "loosening it would have placed "
-                     "(⬜ = not distinguishable from noise):")
+                     "loosening it would have placed. A colour is judged "
+                     "after fees (funding unpriced), counting rows refused "
+                     "on one 4h bar as one look, and held to a "
+                     f"{scan_stats.FDR_Q:.0%} false discovery rate across the "
+                     "gates (⬜ = not distinguishable from noise):")
         by_regime = self.gate_regime_report()
         for gate, g in list(rep.items())[:12]:
             # COLOUR IS A CLAIM, and this one used to be made off a bare total:
@@ -616,9 +866,17 @@ class ShadowBook:
                 row = (f"{icon} <code>{gate[:32]}</code> — blocked alone "
                        f"{sole_n}tr · net {g['sole_net_r']:+.1f}R · "
                        f"avg {g['sole_avg_r']:+.2f}R")
+                # The icon judged this figure: R after fees, on effective n.
+                af = g.get("sole_avg_r_after_fees")
+                if af is not None:
+                    row += f" · after fees {af:+.2f}R"
                 if g.get("verdict") is None:
-                    row += (f" · <i>too few to bound "
-                            f"(&lt;{MIN_GATE_TRADES}tr)</i>")
+                    if sole_n < MIN_GATE_TRADES:
+                        row += (f" · <i>too few to bound "
+                                f"(&lt;{MIN_GATE_TRADES}tr)</i>")
+                    else:
+                        row += (" · <i>too few separate 4h decision bars "
+                                "to bound</i>")
             else:
                 # Not "0R". No trade on record was blocked by this gate
                 # alone, so there is no per-trade figure to print and no
@@ -653,6 +911,20 @@ class ShadowBook:
                         for reg, v in sorted(known.items(),
                                              key=lambda kv: -kv[1]["net_r"]))
                     lines.append(f"   └ by regime: {split}")
+        # How often each listed gate's refused limits filled (M1): the ledger
+        # fills on a ticker touch, and says so. A gate with no decided limit
+        # yet prints no rate rather than 0%.
+        fills = self.gate_fill_report()
+        rates = []
+        for gate in list(rep)[:12]:
+            f = fills.get(gate) or {}
+            decided = (f.get("filled") or 0) + (f.get("never_filled") or 0)
+            if f.get("fill_rate") is not None:
+                rates.append(f"{gate[:16]} {f['fill_rate']:.0%} of {decided}")
+        if rates:
+            lines.append("")
+            lines.append("<i>Filled (ticker touch), of the limits decided: "
+                         + " · ".join(rates) + "</i>")
         return "\n".join(lines)
 
 
