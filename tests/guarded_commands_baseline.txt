@@ -125,6 +125,7 @@ _cmd_squeeze scan
 _cmd_stake stake
 _cmd_status status
 _cmd_stockscan scan
+_cmd_strategies dashboard
 _cmd_sweep scan
 _cmd_swing scan
 _cmd_tier tier

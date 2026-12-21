@@ -7,7 +7,6 @@ promises, no "AI edge" claims, no mule.page references.
 
 from __future__ import annotations
 
-import hashlib
 import html
 import json
 from functools import lru_cache
@@ -25,11 +24,6 @@ def load_register(path: Path = DEFAULT_REGISTER_PATH) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"Expected JSON object in {path}")
     return data
-
-
-def register_sha256(path: Path = DEFAULT_REGISTER_PATH) -> str:
-    """Return the hex SHA-256 digest of register.json."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _fmt_num(val: Any, suffix: str = "", signed: bool = False) -> str:

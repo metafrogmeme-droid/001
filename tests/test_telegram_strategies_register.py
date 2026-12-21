@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -12,7 +13,6 @@ from bot.strategies_register import (
     find_strategy,
     list_valid_ids,
     load_register,
-    register_sha256,
     render_strategies_summary,
     render_strategy_detail,
 )
@@ -21,7 +21,11 @@ CANONICAL_REGISTER_SHA256 = "0a6eb9456405de6cd44b3a73a4db662533e9c9eecf4c0ed3eed
 
 
 def test_register_hash_matches_canonical() -> None:
-    assert register_sha256(DEFAULT_REGISTER_PATH) == CANONICAL_REGISTER_SHA256
+    # The digest is taken here, not by a helper in bot/: nothing in the bot
+    # reads the register's hash, and a public function only a test calls is
+    # what tests/test_no_new_unreachable_functions.py refuses.
+    digest = hashlib.sha256(DEFAULT_REGISTER_PATH.read_bytes()).hexdigest()
+    assert digest == CANONICAL_REGISTER_SHA256
 
 
 def test_valid_ids_include_live_reference_and_top_10() -> None:

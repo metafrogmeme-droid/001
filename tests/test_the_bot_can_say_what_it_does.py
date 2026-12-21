@@ -839,7 +839,11 @@ def test_the_telegram_card_would_be_a_mostly_false_answer_here():
     # on the web none reaches a rule, so all three land on the model; the
     # web's doors are the Trade page's paper book card and the "Open paper
     # trade" buttons.
-    assert (named, nothing, len(hits)) == (118, 109, 9), (named, nothing, hits)
+    # And again for /strategies (21 Dec 2026): a member's /help names the
+    # strategy register card. Typed bare on the web, "strategies" reaches no
+    # rule, so it lands on the model; the web's door to the same register is
+    # the /strategies page.
+    assert (named, nothing, len(hits)) == (119, 110, 9), (named, nothing, hits)
     # The sharpest one: the universe sweep answered by a single-asset read.
     assert hits.get("scan") == "analyze_asset", hits
 
