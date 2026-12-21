@@ -531,3 +531,175 @@ def test_the_web_branch_records_the_same_memory_as_telegram():
     assert "skill_unavailable_memory" in src, (
         "the web branch tells the user honestly and records nothing, which is "
         "the gap skill_failure_memory was written to close on the other side")
+
+
+# ── 7. The whole-market question, which named no coin and reached no rule ──
+#
+# "How is the market" classified as nothing, reached the chat model, and was
+# answered "I can't see the price or read a chart" (live, web AI Analyst,
+# December 2026). The short forms did not get that far: "how's the market",
+# "how are markets" and "market update" are three words or fewer with no word
+# the social gate's vocabulary knows, so they were greeted. One rule claims
+# both, because the gate sweeps the rule table before it decides.
+
+WHOLE_MARKET = [
+    "How is the market", "how's the market today", "how are markets",
+    "market update", "how's crypto doing",
+    # the rest of the family, each driven red on the commit before the rule
+    "how's the market", "hows the market", "how is the market now",
+    "how is the market doing", "how is the market looking",
+    "how are the markets", "how's crypto today", "how is the crypto market",
+    "market today", "market summary", "market sentiment", "market mood",
+    "hey, how's the market today?", "give me a market update",
+    "what's the market sentiment",
+]
+
+# RED HERRING: every one of these carries the same words and is a different
+# question. An object the scan card cannot answer for (a coin, a sector, a
+# window), or a concept the model explains. None routed to the scan before the
+# rule and none may after it: a whole-market card over "how is the market for
+# ETH" is a confident answer to a question nobody asked.
+NOT_THE_WHOLE_MARKET = [
+    "how is the market for ETH", "how is the btc market",
+    "market update on SOL", "how's the nft market",
+    "how is the market cap calculated", "how is the market maker paid",
+    "what is market sentiment", "how does the market work",
+    "how's the market been this week", "how is the stock market",
+    "post-mortem of the market today",
+]
+
+
+@pytest.mark.parametrize("text", WHOLE_MARKET)
+def test_a_whole_market_question_routes_to_the_scan(router, text):
+    skill, conf = _skill(router, text)
+    assert skill == "scan_market", (
+        f"{text!r} routed to {skill!r}. It names no coin and asks how the "
+        "market stands, which is the scan's question; anywhere else it is "
+        "answered by a model that has read no market")
+    assert conf >= 0.8, f"{text!r} matched at {conf}, below the dispatch bar"
+
+
+@pytest.mark.parametrize("text", NOT_THE_WHOLE_MARKET)
+def test_a_market_question_with_an_object_is_not_the_whole_market(router, text):
+    skill, _ = _skill(router, text)
+    assert skill != "scan_market", (
+        f"{text!r} was answered with the whole-market scan. It names an "
+        "object or asks about a concept; the rule is anchored at the end of "
+        "the message so that it cannot claim these")
+
+
+def test_the_whole_market_rule_did_not_reach_into_ordinary_english(router):
+    """The two the rule's nearest neighbours are, held by name. Neither is a
+    chart request, and "how about tomorrow" is not a market question either."""
+    assert _skill(router, "how about tomorrow")[0] not in ("analyze_asset", "scan_market")
+    assert _skill(router, "check the market")[0] != "analyze_asset"
+
+
+def test_a_whole_market_question_is_the_same_intent_as_scan_the_market(router):
+    """Both dispatchers branch on the IntentResult, so the same result is the
+    same path: nothing new to wire on Telegram or in the gateway."""
+    asked = router.classify_rules("How is the market")
+    typed = router.classify_rules("scan the market")
+    assert (asked.skill, asked.kwargs, asked.confidence, asked.matched) == \
+        (typed.skill, typed.kwargs, typed.confidence, typed.matched)
+
+
+def test_the_anonymous_chat_gates_it_instead_of_improvising():
+    """`needs_live_market_data` is built on this table, so the public chat,
+    which has no feed, answers its scan gate rather than a guess. Both arms:
+    the concept question still reaches the model there."""
+    from bot.nlp.intent_router import needs_live_market_data
+    assert needs_live_market_data("How is the market") is True
+    assert needs_live_market_data("how is the market cap calculated") is False
+
+
+def _scan_registry(ran: list):
+    """A registry whose skills record their own name when run."""
+    from types import SimpleNamespace
+
+    def _get(name):
+        async def _execute(engine, **kwargs):
+            ran.append((name, kwargs))
+            return "<b>MARKET SCAN CARD</b>"
+        return SimpleNamespace(execute=_execute)
+    return SimpleNamespace(get=_get)
+
+
+def test_the_web_chat_answers_it_with_the_scan_card_and_no_model(monkeypatch):
+    """The AI Analyst's door, driven: `_chat_turn` runs `scan_market` and
+    relays its card. The model is not asked."""
+    from tests.test_a_routed_answer_is_in_the_transcript import _web, _web_turn
+    ug, handler = _web(monkeypatch)
+    ran: list = []
+    handler.registry = _scan_registry(ran)
+    body = _web_turn(ug, handler, "How is the market")
+    assert [name for name, _ in ran] == ["scan_market"], ran
+    assert body["intent"] == "scan_market"
+    assert body["reply_html"] == "<b>MARKET SCAN CARD</b>"
+    assert handler._llm_chat.calls == [], "the model answered a routed scan"
+
+
+def test_the_web_chat_still_hands_the_concept_question_to_the_model(monkeypatch):
+    """The other arm, on the same harness: a stub registry that would run
+    anything is not what sent the turn above to the scan."""
+    from tests.test_a_routed_answer_is_in_the_transcript import _web, _web_turn
+    ug, handler = _web(monkeypatch)
+    ran: list = []
+    handler.registry = _scan_registry(ran)
+    body = _web_turn(ug, handler, "how is the market cap calculated")
+    assert ran == [] and body["intent"] == "chat"
+    assert len(handler._llm_chat.calls) == 1
+
+
+@pytest.fixture(name="tg_bot")
+def _tg_bot(tmp_path):
+    """The halt suite's handler through its own fixture function, so there is
+    no second copy of the stub to drift."""
+    from tests.test_a_halt_is_the_operators_own_sentence import bot as _halt_bot
+    yield from _halt_bot.__wrapped__(tmp_path)
+
+
+@pytest.mark.asyncio
+async def test_telegram_answers_it_with_the_scan_and_no_model(tg_bot):
+    from tests.test_free_text_obeys_the_role_gate import OPERATOR, _update
+    from tests.test_one_answer_shape_per_turn import _Recorder
+    rec = _Recorder()
+    tg_bot._llm_chat = rec
+    ran: list = []
+    tg_bot.registry = _scan_registry(ran)
+    await tg_bot._handle_message(_update(OPERATOR, "How is the market"), None)
+    assert [name for name, _ in ran] == ["scan_market"], (ran, tg_bot.sent)
+    assert rec.calls == [], "the model answered a routed scan"
+    assert any("MARKET SCAN CARD" in str(s) for s in tg_bot.sent), tg_bot.sent
+
+
+# The prompt backstop, for the phrasings the rule does not claim. A prompt is
+# an instruction and not a guarantee, which is why the rule above is the fix
+# and this is the second line. What can be held is that the instruction is
+# there, says the honest thing, and names a door that opens.
+
+def _whole_market_bullet() -> str:
+    bullets = [b for b in TelegramHandler._CHAT_SYSTEM_PROMPT.split("\n- ")
+               if "market as a whole" in b]
+    assert len(bullets) == 1, f"{len(bullets)} bullets speak for the whole market"
+    return bullets[0]
+
+
+def test_the_chat_prompt_answers_a_whole_market_question_from_its_own_block():
+    rule = _whole_market_bullet()
+    assert "LIVE MARKET block lists prices" in rule
+    assert "BTC and ETH" in rule and "age its row carries" in rule
+    assert "Never answer that you cannot see prices while that block lists them" in rule
+    # Two prices are not a market read, and the rule must not let them be one.
+    assert "not a read of the whole market" in rule
+    # ...and it grants nothing when nothing was read.
+    assert "absent or lists no prices, the rule above applies unchanged" in rule
+    # After the rule it refines, in the same document.
+    prompt = TelegramHandler._CHAT_SYSTEM_PROMPT
+    assert prompt.index("The ONLY prices you know") < prompt.index("market as a whole")
+
+
+def test_the_door_the_backstop_names_is_one_the_router_opens(router):
+    """A sentence that names a door claims it works."""
+    assert "'scan the market'" in _whole_market_bullet()
+    assert _skill(router, "scan the market") == ("scan_market", 1.0)

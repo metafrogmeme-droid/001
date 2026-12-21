@@ -2075,6 +2075,27 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         "or does not list the symbol you were asked about, then you do not "
         "know that price — say so and offer to run a scan (e.g. 'scan "
         "BTC').\n"
+        # THE WHOLE-MARKET QUESTION, the backstop behind the router's rule.
+        # "How is the market" names no symbol, so the sentence above ("does
+        # not list the symbol you were asked about") read as "you do not
+        # know", and the model answered "I can't see the price or read a
+        # chart" with BTC and ETH printed in its own prompt (live, December
+        # 2026). The router claims the plain phrasings now (`scan_market`);
+        # this is for the ones it misses. Two prices are not a market read,
+        # so the rule says that rather than letting them stand in for one,
+        # and it adds nothing when the block has no rows: the rule above
+        # already covers that case.
+        "- A question about the market as a whole that names no coin ('how "
+        "is the market', 'is crypto up today') is NOT a question about an "
+        "unlisted symbol. When the LIVE MARKET block lists prices, answer "
+        "from them: say where BTC and ETH stand (or the rows it does list, "
+        "if those two are missing), each as of the age its row carries, with "
+        "its 24h change where the row shows one. Say plainly that this is a "
+        "couple of prices and not a read of the whole market, and tell the "
+        "user they can type 'scan the market' for the full one. Never answer "
+        "that you cannot see prices while that block lists them. If the "
+        "block is absent or lists no prices, the rule above applies "
+        "unchanged.\n"
         "- Only cite specific prices, entries, stops, targets and P&L figures "
         "that appear in this prompt's own blocks — LIVE MARKET, ACTIVE "
         "POSITIONS, UNFILLED LIMIT ORDERS, RECENT CLOSED TRADES, PENDING TRADE "
