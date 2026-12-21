@@ -1592,6 +1592,37 @@ _rule(r"\b(sca+n+ (the )?market|run (a |the )?(market |quick )?scan|quick scan|f
       r"|what.?s moving|anything moving|top (movers?|gainers|losers)|biggest (gainers|losers|movers)( today| rn)?"
       r"|market (scan|overview)|show me movers)\b",
       "scan_market", explanation="Market scan request")
+# "how is the market" names no coin and asks for a READING of the whole
+# market. No rule claimed it, so it reached the chat model, which answered
+# "I can't see the price or read a chart" on a product whose scan reads both
+# (live, web AI Analyst, December 2026). The short forms did not even get
+# that far: "how's the market", "how are markets" and "market update" are
+# three words or fewer with no word the social gate's vocabulary knows, so
+# they were greeted. The gate sweeps this table before it decides, so
+# claiming them here is the whole fix for both.
+#
+# ANCHORED AT THE END, which is what keeps it coin-free and concept-free
+# without a list of either: "how is the market for ETH", "how is the market
+# cap calculated" and "market update on SOL" carry an object this card
+# cannot answer for and match nothing here, as before. So does "how's the
+# market been this week": the scan is a reading of now, not of a window.
+# The noun-phrase half is anchored at the start too, and its "what is" lead
+# requires the determiner, so "what is market sentiment" (the concept) stays
+# the model's and "what's the market sentiment" (the reading) is the scan's.
+# Registered above the chart's "how is X doing", which asked "which coin?"
+# of "how's crypto doing".
+_MARKET_NOW_TAIL = (r"(?:\s+(?:doing|looking|going|today|tonight|now|right now|rn|atm"
+                    r"|currently|at the moment|this (?:morning|afternoon|evening)|so far))*"
+                    r"(?:[,\s]+(?:please|pls|bro|mate|man))?\s*[?!.]*\s*$")
+_MARKET_ASK_LEAD = (r"(?:(?:(?:please|pls)\s+)?(?:give me|show me|send me|get me|can i (?:get|have)"
+                    r"|i (?:want|need)|any)\s+(?:(?:an?|the|today.?s|a quick|quick)\s+)?"
+                    r"|what(?:.?s|\s+is)\s+(?:the|today.?s)\s+"
+                    r"|(?:(?:the|today.?s|quick)\s+)?)")
+_rule(r"\bhow(?:.?s|\s+(?:is|are))\s+"
+      r"(?:(?:the\s+)?(?:(?:crypto|overall|whole|broader)\s+)?markets?|crypto)" + _MARKET_NOW_TAIL
+      + r"|^\s*" + _MARKET_ASK_LEAD + r"(?:(?:crypto|overall)\s+)?markets?\s+"
+      r"(?:update|summary|sentiment|mood|today)" + _MARKET_NOW_TAIL,
+      "scan_market", explanation="Whole-market status question, no coin named")
 _rule(r"\b(volume spike|big moves?|unusual (volume|activity))\b",
       "scan_market", explanation="Volume/movement alert request")
 # Bare "scan" as last resort → general market scan

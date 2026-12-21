@@ -33937,3 +33937,56 @@ object out of prose, so that note no longer goes out with a JSON reply. The
 draft is held to the request and the critique to its record instead; the
 trade-off is written in the doc and a test pins it, rather than left for
 someone to find.
+
+## "HOW IS THE MARKET" REACHED NO RULE, AND THE MODEL SAID IT COULD NOT SEE A PRICE
+
+21 December 2026, from a live report on the web AI Analyst: "How is the
+market" was answered "I don't have a view on the market. I can't see the
+price or read a chart". `classify_rules` returned no skill at confidence 0.0.
+The `scan_market` rules claimed the imperative ("scan the market", "market
+overview", "top movers") and nothing claimed the question.
+
+**THE SHORT FORMS WERE SMALL TALK BEFORE ANY RULE RAN.** Driven the same
+day over 79 phrasings on `f7b150b`, 31 belong to this family. Eighteen
+reached no rule. Eleven were classed as social: "how's the market", "how
+are markets", "market update", "market today", "market summary", "market
+sentiment" and "market mood" are three words or fewer, and the social gate's
+vocabulary holds "scan" and not "market". Two, "how's crypto doing" and "how
+is crypto doing", matched the chart's "how is X doing" at 0.5 and were asked
+which coin. One rule claims all 31, registered above the chart's. No word
+was added to the gate's vocabulary: the gate sweeps the rule table before it
+decides, so a phrasing a rule claims is acquitted by the rule. The other 48
+phrasings route as they did.
+
+**THE RULE IS ANCHORED AT THE END, AND THAT IS WHAT KEEPS IT COIN-FREE.**
+"how is the market for ETH", "market update on SOL", "how is the market cap
+calculated" and "how's the market been this week" carry an object or a
+window the scan card cannot answer for, and they match nothing here, as
+before. The noun-phrase half is anchored at the start as well, and its "what
+is" lead requires the determiner: "what is market sentiment" asks about the
+concept and stays the model's, "what's the market sentiment" asks for the
+reading. Not changed: "check the market" is still small talk and a
+coin-named market question still reaches the model.
+
+**THE OTHER DOORS READ THE SAME TABLE.** The result is the same
+`IntentResult` "scan the market" produces, so Telegram's handler and the
+gateway's `_chat_turn` needed no branch; both are driven with the question
+and run `scan_market` with the model not asked. The anonymous chat's
+`needs_live_market_data` is built on the table too, so that door now answers
+its scan gate for the question instead of a guess.
+
+**THE PROMPT TOLD THE MODEL AN UNNAMED SYMBOL IS AN UNKNOWN PRICE.** The
+LIVE MARKET rule says a symbol the block does not list is a price the model
+does not know. A question that names no symbol read as that case, with BTC
+and ETH in the block. The prompt now says a whole-market question is
+answered from the rows the block lists, each with its age, that two prices
+are not a read of the whole market, and that the full one is "scan the
+market". It grants nothing when the block has no rows. This is the second
+line for phrasings the rule misses; a prompt is an instruction, and the test
+holds only that the instruction is there and that the door it names routes.
+
+Mutation, 21 December 2026: 6 mutants, all killed on the first round: the
+rule unregistered, the end anchor dropped, the "what is" lead without its
+determiner, the noun-phrase half unanchored at the start, the prompt bullet
+removed, and the bullet without "not a read of the whole market".
+(`tests/test_intent_routing_and_unavailable.py`.)
