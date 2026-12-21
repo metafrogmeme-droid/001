@@ -1001,7 +1001,13 @@ about to change before changing it.
 - L33727: THE "REALISTIC" REPLAY FILLED ON A TOUCH (M1)
 - L33743: R WAS GROSS (M2)
 - L33756: A GATE WAS FLAGGED OFF A NORMAL INTERVAL ON CORRELATED ROWS, ONE LOOK AT A TIME (M3)
-- L33774: THREE FLOORS ON ONE SCORE, A REGIME THAT JUMPED, A GROSS BADGE (M4)
-- L33786: A FALLBACK SCORE WAS SILENT (M5)
-- L33793: A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6)
-- L33801: FIVE LONGS ON ONE CARD (V4) — `tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`, `tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`, `tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`
+- L33775: THREE FLOORS ON ONE SCORE, A REGIME THAT JUMPED, A GROSS BADGE (M4)
+- L33787: A FALLBACK SCORE WAS SILENT (M5)
+- L33794: A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6)
+- L33802: FIVE LONGS ON ONE CARD (V4) — `tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`, `tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`, `tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`
+
+## THE SETUP SCOREBOARD AND THE POC RETEST CLEARED ZERO ON A NORMAL INTERVAL A THIN RECORD HAD NOT EARNED (line 33824)
+
+- L33838: THE DECISION
+- L33849: WHAT DID NOT MOVE, AND WHY — `tests/test_the_setup_intervals_read_student_t.py`
+- L33878: THE FIXTURE HAD BEEN BUILT ON THE OLD INSTRUMENT

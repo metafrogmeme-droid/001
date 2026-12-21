@@ -180,17 +180,18 @@ def cause_state(trade: dict) -> str:
             else CAUSE_UNKNOWN)
 
 
-#: Lower end of a 95% interval, the same bar `readiness.wilson_lower_bound`
-#: applies to voter agreement — "the whole interval clear of the null, not its
-#: top end". Same z, deliberately, so the two readings mean the same thing.
+#: A 95% interval, the same bar `readiness.wilson_lower_bound` applies to voter
+#: agreement — "the whole interval clear of the null, not its top end".
 #:
-#: The ledger's gate verdicts ask for Student's t instead (`student_t=True`,
-#: two-sided at `_COVERAGE`): at ten rows this z is 13% too narrow (the
-#: 20 Dec 2026 `/fullscan` review, M3). The DEFAULT stays this z because two
-#: other surfaces read it: `app/lib/inference.js` is the website setup
-#: scoreboard's cross-runtime twin of `mean_r_interval`, and
-#: `poc_retest_record.shadow_verdict` asks it for a setup's verdict. Moving
-#: those to t is a change to those surfaces, made with their twin, not here.
+#: The quantile is Student's t at the sample's effective n less one, two-sided
+#: at `_COVERAGE` (`scan_stats.t_ppf`), not the normal `_Z`: at ten rows the
+#: normal interval is 13% too narrow (the 20 Dec 2026 `/fullscan` review, M3).
+#: Every reader of the default gets t: the ledger's gate verdicts,
+#: `poc_retest_record.shadow_verdict`, and the website setup scoreboard through
+#: its cross-runtime twin `app/lib/inference.js`, which moved in the same
+#: commit. `_Z` is drawn only for a caller that names a z.
+#: `arb_tracker.mean_interval` is a separate instrument and stays normal (its
+#: docstring says why).
 _Z = 1.96
 _COVERAGE = 0.975
 
@@ -225,19 +226,18 @@ def _effective_n(n: int, n_eff: Optional[float]) -> Optional[float]:
 
 
 def mean_r_interval(n: int, sum_r: float, sum_r2: float,
-                    z: float = _Z, *, n_eff: Optional[float] = None,
-                    student_t: bool = False) -> Optional[tuple[float, float]]:
+                    z: Optional[float] = None, *,
+                    n_eff: Optional[float] = None) -> Optional[tuple[float, float]]:
     """The 95% interval for a gate's MEAN R per blocked trade.
 
-    The quantile is ``z`` unless the caller asks for ``student_t``: then it
-    is Student's t at ``n_eff - 1`` degrees of freedom (`scan_stats.t_ppf`),
-    which is what `gate_verdict` asks for (see `_Z` for why the default
-    stays normal). The standard error is the sample sd over ``sqrt(n_eff)``.
-    ``n_eff`` is the sample's effective size (`scan_stats.design_effect`:
-    rows that share a 4h decision bar ride one market move) and defaults to
-    ``n``, which with the default ``z`` is the interval this always drew.
-    Under two effective observations there is no interval: one decision bar
-    is one look at the market, however many rows it wrote.
+    THE QUANTILE IS STUDENT'S t at ``n_eff - 1`` degrees of freedom
+    (`scan_stats.t_ppf`), and the standard error is the sample sd over
+    ``sqrt(n_eff)``. ``n_eff`` is the sample's effective size
+    (`scan_stats.design_effect`: rows that share a 4h decision bar ride one
+    market move) and defaults to ``n``. A normal interval is drawn only when
+    a caller passes ``z`` by name. Under two effective observations there is
+    no interval: one decision bar is one look at the market, however many
+    rows it wrote.
 
     NOT Wilson, and the difference is the point. Wilson is the interval for a
     PROPORTION; R is a continuous, signed magnitude, and the question here is
@@ -246,7 +246,7 @@ def mean_r_interval(n: int, sum_r: float, sum_r2: float,
     calls that out in as many words: *a null from the wrong instrument is not
     evidence of no effect*. What is shared with `wilson_lower_bound` is the
     DISCIPLINE — the whole interval must clear the null, not its near end —
-    and the z, so the two readings mean the same thing.
+    and the 95% coverage, so the two readings mean the same thing.
 
     BOTH ENDS, because both verdicts are claims. "This gate is eating edge"
     needs the lower end above zero; "this gate is saving money" needs the
@@ -265,7 +265,7 @@ def mean_r_interval(n: int, sum_r: float, sum_r2: float,
         return None
     try:
         mean, var = _mean_and_var(n, sum_r, sum_r2)
-        q = scan_stats.t_ppf(_COVERAGE, eff - 1.0) if student_t else z
+        q = z if z is not None else scan_stats.t_ppf(_COVERAGE, eff - 1.0)
         if q is None:
             return None
         margin = q * math.sqrt(var / eff)
@@ -276,9 +276,9 @@ def mean_r_interval(n: int, sum_r: float, sum_r2: float,
 
 def mean_r_p_value(n: int, sum_r: float, sum_r2: float, *,
                    n_eff: Optional[float] = None) -> Optional[float]:
-    """Two-sided p for "mean R per trade is zero": the t test that
-    ``mean_r_interval(..., student_t=True)`` inverts, on the same ``n_eff``.
-    None where that interval is None. A
+    """Two-sided p for "mean R per trade is zero": the t test
+    `mean_r_interval` inverts, on the same ``n_eff``. None where that
+    interval is None. A
     sample with no spread and a non-zero mean is p 0, and the trade floor in
     `gate_verdict` is what keeps three identical rows from being a finding.
     """
@@ -303,7 +303,7 @@ def gate_verdict(n: int, sum_r: float, sum_r2: float, *,
     """``(lower, upper, verdict)`` for one sample of blocked-trade R.
 
     The interval is Student's t on ``n_eff``, the sample's effective size
-    (`mean_r_interval` with ``student_t``), not the normal default. ``fdr_pass``
+    (`mean_r_interval`). ``fdr_pass``
     is False when Benjamini-Hochberg across the caller's family of cells
     (`scan_stats.bh_reject`, at `scan_stats.FDR_Q`) did not keep this one: an
     interval that clears zero on its own is then one of many looks, and the
@@ -321,7 +321,7 @@ def gate_verdict(n: int, sum_r: float, sum_r2: float, *,
     rather than by the caller for the same reason the branch is — a floor
     remembered at each call site is a floor.
     """
-    iv = mean_r_interval(n, sum_r, sum_r2, n_eff=n_eff, student_t=True)
+    iv = mean_r_interval(n, sum_r, sum_r2, n_eff=n_eff)
     if iv is None:
         return None, None, None
     lo, hi = iv

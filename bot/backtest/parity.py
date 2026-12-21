@@ -408,8 +408,9 @@ def parity_verdict(strategy: list[dict], benchmark: BenchmarkReading, *,
     say "too thin" or "could not compare" rather than round to a side.
 
     ``edge`` — live's OWN edge over every strategy exit: the 95% normal
-    interval on the per-trade net (`mean_interval`, the arb verdict's and the
-    shadow scoreboard's instrument) has to clear zero.
+    interval on the per-trade net (`mean_interval`, the arb verdict's
+    instrument) has to clear zero. It is normal by decision; the shadow
+    scoreboard reads Student's t (`shadow_book.mean_r_interval`).
 
     ``ballpark`` — against the benchmark on record, over the live rows in the
     benchmark's OWN universe: the live hit rate's Wilson interval either
