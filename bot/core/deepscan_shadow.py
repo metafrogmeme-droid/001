@@ -26,7 +26,7 @@ from types import SimpleNamespace
 from typing import Optional, Sequence
 
 from bot.core import shadow_book
-from bot.core.shadow_book import ShadowBook
+from bot.core.shadow_book import TP1_PAST_EXTREME, ShadowBook
 
 DEEPSCAN_SOURCE = "deepscan"
 DEEPSCAN_STATE_FILE = os.path.join(shadow_book._STATE_DIR, "shadow_book_deepscan.json")
@@ -63,10 +63,35 @@ def record_hits(hits: Sequence[dict], *, book: Optional[ShadowBook] = None,
             entry_price=h["entry"], stop_loss=h["stop_loss"], take_profit=h["tp1"],
             strategy_type="swing")
         tf = str(h.get("tf") or "")
+        # A first target past the window's extreme is measured apart
+        # (`ShadowBook.tag_report`); the row is written either way.
+        tags = (TP1_PAST_EXTREME,) if h.get("tp1_past_extreme") is True else ()
         row = book.record_rejection(
             idea, [f"DEEPSCAN:{tf}"], "deep scan hit",
             ref_price=float(price), now_ts=now_ts,
-            scope=DEEPSCAN_SOURCE, source=DEEPSCAN_SOURCE)
+            scope=DEEPSCAN_SOURCE, source=DEEPSCAN_SOURCE, tags=tags)
         if row is not None:
             written += 1
     return written
+
+
+def tag_line(book: Optional[ShadowBook] = None) -> str:
+    """One line for `/shadow`: the Deep Scan ledger's closed rows, the ones
+    whose first target sat past the extreme of the bars it read apart from
+    the rest (`ShadowBook.tag_report`), or ``""`` while none has closed.
+
+    R after fees with funding unpriced, and an average over no row is a dash.
+    """
+    rep = (DEEPSCAN_SHADOW if book is None else book).tag_report()
+    tagged, rest = rep.get(TP1_PAST_EXTREME) or {}, rep.get("untagged") or {}
+    if not (tagged.get("closed") or rest.get("closed")):
+        return ""
+
+    def avg(cell: dict) -> str:
+        v = cell.get("avg_r_after_fees")
+        return "—" if v is None else f"{v:+.2f}R"
+
+    return (f"<b>Deep Scan ledger</b> (R after fees, funding unpriced): first target "
+            f"past the bars it read {tagged.get('closed') or 0} closed, avg {avg(tagged)}; "
+            f"the rest {rest.get('closed') or 0} closed, avg {avg(rest)}.")
+

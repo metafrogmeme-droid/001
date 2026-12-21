@@ -64,7 +64,10 @@ _HOURS_PER_YEAR = 24 * 365
 # sample sd of zero, hence a lower bound at the mean, from three entries.
 MIN_VERDICT_ENTRIES = 10
 MIN_VERDICT_HELD_HOURS = 72.0
-_Z = 1.96          # ~95%, the z the other two readings use
+# ~95%, normal. The shadow ledger, the PoC retest and the website setup
+# scoreboard read Student's t (`shadow_book.mean_r_interval`); this family
+# stays on z by decision (`mean_interval` says why).
+_Z = 1.96
 
 
 def _spread_of(snapshot: dict) -> Optional[float]:
@@ -278,11 +281,18 @@ class ArbVerdict:
 
 def mean_interval(samples: list[float], z: float = _Z) -> Optional[tuple]:
     """The 95% normal interval on the mean of ``samples``; None below two.
-    The shadow scoreboard's instrument (`mean_r_interval`), for the same
-    reason it is not Wilson: a signed magnitude per entry, not a proportion.
-    Public because the parity verdict is the third reader (a live book's
-    per-trade net is the same kind of quantity); a third private copy would be
-    a third answer about what an interval is."""
+    Not Wilson, for the reason `shadow_book.mean_r_interval` gives: a signed
+    magnitude per entry, not a proportion. Public because the parity verdict
+    and the analyze card's setup record read it too; a private copy each
+    would be three answers about what an interval is.
+
+    NORMAL, NOT t, BY DECISION. `mean_r_interval` moved to Student's t (the
+    20 Dec 2026 `/fullscan` review, M3, and the setup scoreboard after it),
+    and this was left on z: its three readers, the arb verdict, the
+    live-vs-backtest parity edge (the live page and the letters) and
+    `setup_record`, publish verdicts that change was not judged on. Moving
+    them is its own change, with
+    `tests/test_the_setup_intervals_read_student_t.py`, which pins this."""
     n = len(samples)
     if n < 2:
         return None

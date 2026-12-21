@@ -33715,3 +33715,180 @@ clause removed and one with it reversed) were killed. None refused
 `app/test/a_sync_appends_to_the_equity_curve.test.js`,
 `app/test/start_equity_basis_coverage.test.js`,
 `app/test/fast_path_reconciles_every_later_column.test.js`).
+
+## THE /FULLSCAN CARD'S MEASUREMENTS DISAGREED WITH THEIR OWN DEFINITIONS, AND A SCAN COULD LIST FIVE LONGS
+
+The 20 Dec 2026 `/fullscan` math review found six measurement defects (M1 to
+M6) and kept one strategy change (V4). Nothing here changes a stop cap
+(`SCAN_SL_CAP_PCT` stays 2.0), a target refusal or a gate: counter-trend
+cards stay blocked exactly as before, and the only behaviour change is that a
+scan shows at most three cards a side.
+
+**THE "REALISTIC" REPLAY FILLED ON A TOUCH (M1).** `bot/core/scan_replay.py`
+replayed a ledger under a `FillSpec` and read only its offset and its expiry,
+so every spec filled when a 15m low printed the limit. A spec carrying the
+resting-fill knobs now asks `decide_resting_fill`
+(`bot/backtest/limit_fill.py`), the function `limit_shadow.simulate` asks: there is one reading of
+`REALISTIC` (5 bp through qualifies a bar, 10 bp fills it whatever the queue,
+the seeded draw decides between, and a bar that opened before the order
+existed cannot fill it). `limit_shadow.realistic_fill` builds such a spec
+from `REALISTIC`'s own knobs, and `scripts/scan_replay.py` reports the three
+bar-tied offsets both ways. A realistic fill is a touch first, so it can fill
+no more. The live ledger still fills on a ticker touch: the 877 closed rows
+the owner reported on 19 Dec 2026 (the replay fixture's recorded baseline,
+not re-derived) are touch fills, and mixing two fill models would split one
+gate figure in two. It says so (`gate_fill_report`, `fill_model: "touch"`), and `/shadow`
+prints each gate's fill rate with no rate, never 0%, while a limit rests.
+
+**R WAS GROSS (M2).** A replayed trade and a ledger row are scored after fees
+now: `trade_costs.net_r_multiple`, ``(R - c_x - f/rho) / (1 + c_l)`` with
+``c_x = (f_in + f_exit) / rho`` and ``c_l = (f_in + f_sl) / rho``. A resting
+fill pays maker in and a fill at the signal close taker. The stop leg was
+already taker; it is `STOP_LIQUIDITY` now, apart from `EXIT_LIQUIDITY`, so
+the day a target rests as maker the stop is not repriced with it. The review
+asked for a maker target; it stays taker, because live targets are market
+triggers (`EXIT_LIQUIDITY`'s own comment) and the paper book's default
+`commission_pct` is the taker rate, and pricing the target as maker would
+flatter every card. Funding is priced only from prints
+that bracket the trade (`limit_shadow.funding_bp`, `price_funding`'s rule for
+one trade); without them a trade is `"unpriced"`, never zero.
+
+**A GATE WAS FLAGGED OFF A NORMAL INTERVAL ON CORRELATED ROWS, ONE LOOK AT A
+TIME (M3).** `bot/core/scan_stats.py` holds the three corrections. The
+quantile is Student's t (the incomplete beta function, since scipy is not in
+the lock). The sample is effective, ``n / (1 + (m_bar - 1) rho_hat)`` over
+4h decision bars, so rows one sweep refused on one bar are one look at the
+market, and a sample from one bar has no interval at all. And a verdict is
+flagged only where Benjamini-Hochberg at q = 0.10 keeps it across its family:
+every gate for `gate_report`, every gate x regime cell for
+`gate_regime_report`. A cell under `MIN_GATE_TRADES` is not a test and does
+not dilute the others. The sample judged is the sole subset after fees; the
+gross and charged figures are unchanged. The verdicts first asked
+`mean_r_interval` for t by name, and its default stayed the normal interval.
+A first cut moved the default, and the web app's suite caught it:
+`app/lib/inference.js` is the website setup scoreboard's cross-runtime twin
+of that default, and `poc_retest_record` reads it too, so moving it changed
+two surfaces this review did not judge. Moving them to t is a change made
+with their twin, and it was made the same day (the next chapter): t is the
+default now and the by-name switch is gone.
+
+**THREE FLOORS ON ONE SCORE, A REGIME THAT JUMPED, A GROSS BADGE (M4).** A
+row at 0.57 was a SETUP card (floor 0.55) beside a red mark on Telegram (75)
+and an ALERT in the symbols table (0.60). `score_status` is the one reading,
+and the PNG card's pill reads the same floor. The BTC regime score was
+`(RSI - 50) / 50` inside 40..60 and `/ 30` outside, so it jumped from 0.20 to
+0.33 at RSI 60; it is ``clip((RSI - 50) / 30, -1, 1)``, labelled at a third.
+The RISK_REWARD badge reads the ratio after fees and stays honest about the
+paper gate, which reads it before them: under the minimum before fees is
+`fail`, over it before and under it after is `soft`. The card's margin read
+5 ("at 20x") beside a configured 10x; it reads the configured leverage, which
+Telegram states once, with targets as +R and the stop as -1.0R.
+
+**A FALLBACK SCORE WAS SILENT (M5).** `_scan_symbol` swallowed an analyzer
+exception and scored the row by the momentum heuristic, indistinguishable
+from an analyzer read. Each row now carries `scored_by` and
+`fallback_reason`, a debug line names the exception class only, the process
+counts both paths (`SCORING_TALLY`), and a scan counts them in
+`entry_cards_read` and in a line under the Telegram card.
+
+**A TARGET PAST THE BARS IT READ WAS NOT MEASURED APART (M6).**
+`ScanLevels.tp1_past_extreme` tags a first target past the extreme of the
+`tp_structure_bars` window (None with no bars). It refuses nothing: the card
+carries it, Telegram prints it, a Deep Scan shadow row carries
+`tags: ["tp1_past_extreme"]`, and `ShadowBook.tag_report` (a `/shadow` line)
+measures the two groups apart. It is kept back from the website's public
+lists until a page draws it.
+
+**FIVE LONGS ON ONE CARD (V4).** At most `SCAN_MAX_SAME_DIRECTION` (3,
+1-8) cards a side a scan, strongest first, counted under the card and in
+`entry_cards_read`. It only removes rows.
+
+Mutation, 20 December 2026: 39 mutants across the fill rule, the placement
+bar, the entry leg, unpriced funding, the per-gate counts, the three cost
+terms, the stop leg, the after-fees basis, the quantile, the standard error,
+the decision bars, BH and its two families, the floor, the leaf, one floor,
+the regime, the badge, the margin, the leverage, R, the scoring path, the
+tag and the cap. 36 were killed the first time they ran. Three survived: a
+loss leg charged at the exit leg (equal by default, so the fixture could not
+tell them apart), an interval that read `n_eff` in its quantile but `n` in
+its standard error, and thin cells counted in the BH family; each was killed
+once a test could produce the state
+(`tests/test_the_scan_shadow_fills_and_nets_as_limit_shadow_does.py`,
+`tests/test_a_gate_verdict_counts_decision_bars_and_controls_fdr.py`,
+`tests/test_the_fullscan_card_reads_one_floor_one_ratio_one_leverage.py`).
+Three more after the full gate, each killed: a row whose creation time is
+unread priced at the maker entry, a verdict reading the normal default, and
+the default moved back to t (which the JS twin's own test also refuses). The
+last two describe the code before the next chapter moved the default.
+
+## THE SETUP SCOREBOARD AND THE POC RETEST CLEARED ZERO ON A NORMAL INTERVAL A THIN RECORD HAD NOT EARNED
+
+`shadow_book.mean_r_interval` drew its 95% interval on a mean R at the
+normal z = 1.96 unless a caller asked for t by name. Two published readers
+took the default: the website's setup scoreboard, through its cross-runtime
+twin `app/lib/inference.js` (`meanRInterval` and `meanRPValue`, read by
+`app/lib/signal_analytics.js` for `app/routes/signals.js`), and
+`poc_retest_record.shadow_verdict`. At ten setups t at 9 df is 2.262, so the
+normal interval is 13% too narrow, and a thin record cleared zero it had not
+earned: eight targets at +2.4R and six stops (n = 14, mean +0.94R) read
+(+0.028, +1.858) on the normal interval, a PoC "survives", and
+(-0.065, +1.951) at t on 13 df, "too_thin". Figures re-driven 20 Dec 2026
+from the code on this branch.
+
+**THE DECISION.** The owner asked for the move on 20 Dec 2026. It changes
+public statistics on the website (the scoreboard's mean-R interval and its
+q-values), so it ships in a draft PR and is not merged without the owner's
+yes. Moved: the default of `mean_r_interval` is Student's t at `n_eff - 1`,
+the `student_t` keyword is gone, the gate verdicts and
+`poc_retest_record.shadow_verdict` read the default, and a z is drawn only
+when a caller passes one by name. The JS twin moved in the same commit:
+`meanRInterval` reads `tPpf(0.975, n - 1)` and `meanRPValue` the two-sided t
+p at `n - 1`, so its q-values are the complement of the interval it prints.
+Wilson keeps 1.96: a proportion's interval is not a mean's.
+
+**WHAT DID NOT MOVE, AND WHY.** `arb_tracker.mean_interval` stays normal by
+decision. Its readers (the arb verdict, the live-vs-backtest parity edge on
+the live page and in letters, the analyze card's `setup_record`) publish
+verdicts this change did not judge, and moving them is its own change with
+its own yes. Its docstring had called it "the shadow scoreboard's
+instrument", and `bot/backtest/parity.py` said the same; both said something
+false once the scoreboard moved, and both now say which instrument is which.
+`tests/test_the_setup_intervals_read_student_t.py` pins both arms: the PoC
+verdict reads t, and the arb family equals the explicit-z interval.
+`limit_shadow.summarize`'s interval is a research report's in basis points,
+not a published setup verdict, and was not judged here. The PoC benchmark
+record is unchanged: `benchmark/poc_retest/result.json`'s interval is
+`scripts/poc_retest_replay.py`'s week-cluster bootstrap (`week_interval`),
+not `shadow_verdict`.
+
+**THE PORT.** `app/lib/inference.js` ports `scan_stats` line for line: the
+modified-Lentz continued fraction, the regularised incomplete beta with its
+symmetry branch, the tail, the two-sided p, and the quantile's bisection (200
+halvings, the upper bracket doubling to 1e12). JS has no `lgamma`, so it is
+Lanczos (g = 7, nine coefficients, a reflection below 0.5), the one part that
+is not line for line; its accuracy is measured rather than assumed. Measured
+20 Dec 2026 against Python's `scan_stats` on this branch: the quantile within
+1.3e-11 over 44 cases (p 0.5 to 0.99995, df 1, 2, 3.5 and 9), the two-sided
+p within 6.9e-15 over 48 (t from -3.1 to 12, df 1, 2.5, 9 and 39). The
+parity test asserts 1e-9 and 1e-12 on its own grid, the four-decimal
+intervals equal exactly, and its Python script now calls `mean_r_p_value`
+where it had written its own normal p, so the test asks both runtimes the
+same question instead of supplying a third answer.
+
+**THE FIXTURE HAD BEEN BUILT ON THE OLD INSTRUMENT.** The q-value test built
+its cells at normal quantiles. Under t the cell built for p 0.01 read p
+0.0139 and q 0.0556, and the flag the test names flipped. The cells are
+rebuilt at t quantiles on 39 df (p 0.01, 0.03, 0.04 and 0.20) with the
+assertions unchanged: a fixture has to produce the state it names under the
+instrument it measures. A new test holds a ten-row cell the normal interval
+clears and t does not.
+
+**THE BUNDLE.** `app/public/js/winrate-bar.js` names the interval in a
+comment, so `dashboard.html` loads it at `?v=8` and
+`app/test/asset_versions.json` records the new hash.
+
+Mutation, 20 December 2026: 12 mutants, all killed: the Python default back
+to z, t at n rather than n - 1, the PoC verdict pinned to z, the arb family
+moved to t silently, the JS default back to z, the JS interval ignoring a
+named z, JS t at n, the JS p at n df, a one-sided JS p, the incomplete beta's
+wrong branch, a dropped Lanczos term, and a 20-step bisection.

@@ -563,13 +563,35 @@ def signal_card_from_idea(idea, rank: int = 1, scan_data: Optional[Dict] = None)
 # SCAN RESULTS CARD — multi-setup overview for /fullscan & /deepscan
 # ═══════════════════════════════════════════════════════════════════
 
+def score_colour(score_pct, setup_floor: Optional[float] = None):
+    """The colour of a scan card's score pill.
+
+    With ``setup_floor`` (the /fullscan card passes `SETUP_SCORE_FLOOR`) green
+    is the floor the card was listed for, the one reading the Telegram mark
+    and the website's SETUP status use: a listed setup at 57 was painted red
+    off a 75 nobody else read. Without one (a strategy's own setups) the card
+    keeps its 75 / 60 scale. ``score_pct`` may be fractional, and should be
+    when a floor is given: the pill's printed integer truncates (0.57 prints
+    56), and a colour judged off it would miss a floor of 0.57.
+    """
+    if setup_floor is not None:
+        # 1e-9: 0.55 x 100 is 55.000000000000007 in floating point.
+        return _GREEN if score_pct >= setup_floor * 100.0 - 1e-9 else \
+            _YELLOW if score_pct >= 40 else _RED
+    return _GREEN if score_pct >= 75 else _YELLOW if score_pct >= 60 else _RED
+
+
 def render_scan_results_card(
     setups: list[Dict[str, Any]],
     btc_gate: Optional[Dict[str, Any]] = None,
     scan_label: str = "LIVE SCAN",
     timestamp: str = "",
+    setup_floor: Optional[float] = None,
 ) -> bytes:
-    """Render a styled PNG card showing scan results overview."""
+    """Render a styled PNG card showing scan results overview.
+
+    ``setup_floor`` keys the score colour to the floor the setups were listed
+    for (`score_colour`)."""
     if not _T.pillow_available():
         log.warning("Pillow not installed, cannot render scan card")
         return b""
@@ -661,7 +683,7 @@ def render_scan_results_card(
         score = s.get("score", 0)
         score_pct = int(score * 100) if score <= 1 else int(score)
         dir_color = _GREEN if direction == "LONG" else _RED
-        score_color = _GREEN if score_pct >= 75 else _YELLOW if score_pct >= 60 else _RED
+        score_color = score_colour(score * 100 if score <= 1 else score, setup_floor)
 
         draw.rounded_rectangle(
             [PAD, row_y + 4, W - PAD, row_y + ROW_H - 4],

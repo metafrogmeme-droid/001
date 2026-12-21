@@ -4,7 +4,7 @@
  * serve.
  *
  * THE FINDING. Express had no catch-all, so anything unmatched fell through to
- * the hosting layer and was answered by `pmvc58g2.mule.page` with a 12,628-byte
+ * the hosting layer and was answered by `humanoid-traders.com` with a 12,628-byte
  * branded page carrying its own promo bar. Two separate problems:
  *
  *   - `GET /api/market/overview` -> `content-type: text/html`. A JSON client

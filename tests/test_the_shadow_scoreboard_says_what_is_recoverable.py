@@ -73,10 +73,15 @@ def _book(tmp_path, name="sb.json"):
 
 
 def _rec(book, gates, r, scope=SCOPE_ALL_CHECKS, sym=None, regime="TREND"):
-    """Record a rejection through the REAL writer and close it at `r`."""
+    """Record a rejection through the REAL writer and close it at `r`.
+
+    Each row on a 4h decision bar of its own, as a ledger written over time
+    is: rows sharing one bar are one look at the market (`scan_stats`), and a
+    fixture that put every row on one bar would measure that instead."""
     tr = book.record_rejection(
         _idea(sym or f"A{len(book._trades)}/USDT"), gates, "; ".join(gates),
-        ref_price=100.0, now_ts=1000.0, regime=regime, scope=scope)
+        ref_price=100.0, now_ts=1000.0 + 14400.0 * len(book._trades),
+        regime=regime, scope=scope)
     assert tr is not None
     tr.update(status="closed", outcome="tp", r=r, exit_ts=2000.0,
               exit_price=110.0)
@@ -226,7 +231,7 @@ class TestThereIsOneVerdictBranch:
         import bot.core.shadow_book as sb
         seen = []
 
-        def fake(n, sum_r, sum_r2):
+        def fake(n, sum_r, sum_r2, **kw):
             seen.append((n, sum_r))
             return -9.0, 9.0, "planted"
 
@@ -237,7 +242,10 @@ class TestThereIsOneVerdictBranch:
         g = b.gate_report()["G"]
         assert g["verdict"] == "planted", "gate_report kept its own copy"
         assert (g["lower_r"], g["upper_r"]) == (-9.0, 9.0)
-        assert seen == [(3, 6.0)], "the leaf was handed the SOLE sample"
+        # The SOLE sample, after fees (a gross +2R pays its legs).
+        after = sum(sb.r_after_fees(t) for t in b._trades)
+        assert after < 6.0
+        assert seen == [(3, pytest.approx(after))], "the leaf was handed the SOLE sample"
 
     def test_the_sample_floor_lives_in_the_leaf(self):
         lo, hi, verdict = gate_verdict(MIN_GATE_TRADES - 1, 20.0, 40.1)

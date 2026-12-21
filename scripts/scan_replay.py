@@ -14,6 +14,11 @@ tell you, is `bot/core/scan_replay.py`'s docstring.
 The offsets are the three in `limit_shadow.BAR_TIED_OFFSETS`. They were
 chosen after their window was read, so this prints a description of that
 window. It is not a forward test and cannot pass one.
+
+``bar_tied_realistic`` is the same three filled as `limit_shadow.REALISTIC`
+fills (`limit_shadow.realistic_fill`): a touch is not a fill there. Each spec
+reports its fill rate per gate (``by_gate``) and its mean R after fees
+(``avg_net_r``); funding is ``unpriced``, as no prints are read here.
 """
 from __future__ import annotations
 
@@ -29,6 +34,7 @@ if str(ROOT) not in sys.path:
 from bot.core.limit_shadow import (  # noqa: E402
     BAR_TIED_OFFSETS,
     bar_tied_spec,
+    realistic_fill,
     wall_clock_spec,
 )
 from bot.core.scan_replay import ledger_counts, replay  # noqa: E402
@@ -61,6 +67,8 @@ def report(rows: list, bars: dict) -> dict:
         "ledger": ledger_counts(rows),
         "recorded_entry_wall_clock": replay(rows, bars, wall_clock_spec(None)),
         "bar_tied": {f"{o:.2f}": replay(rows, bars, bar_tied_spec(o)) for o in BAR_TIED_OFFSETS},
+        "bar_tied_realistic": {f"{o:.2f}": replay(rows, bars, realistic_fill(bar_tied_spec(o)))
+                               for o in BAR_TIED_OFFSETS},
         "wall_clock": {f"{o:.2f}": replay(rows, bars, wall_clock_spec(o)) for o in BAR_TIED_OFFSETS},
     }
 

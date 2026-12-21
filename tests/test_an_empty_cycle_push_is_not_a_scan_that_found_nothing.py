@@ -185,8 +185,25 @@ class TestTheReadingSaysWhyThereAreNoCards:
         assert r["cards"] + r["no_atr"] + r["no_direction"] == r["considered"]
 
     def test_considered_is_bounded_by_what_is_shown(self):
+        """Two bounds, each counted. At its default of three cards a side
+        the side cap (`SCAN_MAX_SAME_DIRECTION`) binds first; at its most,
+        eight, the shown bound is the one that binds."""
+        import dataclasses
+
+        from bot.config import CONFIG
         rows = [_row(f"S{i}/USDT") for i in range(ENTRY_CARDS_SHOWN + 5)]
         p = _build_scan_payload(rows, engine=None)
+        r = p["entry_cards_read"]
+        cap = CONFIG.scan.max_same_direction
+        assert r["above_floor"] == ENTRY_CARDS_SHOWN + 5
+        assert r["considered"] == r["cards"] == cap == len(p["entry_cards"])
+        assert r["direction_capped"] == ENTRY_CARDS_SHOWN + 5 - cap
+        old = CONFIG.scan
+        object.__setattr__(CONFIG, "scan", dataclasses.replace(old, max_same_direction=8))
+        try:
+            p = _build_scan_payload(rows, engine=None)
+        finally:
+            object.__setattr__(CONFIG, "scan", old)
         r = p["entry_cards_read"]
         assert r["above_floor"] == ENTRY_CARDS_SHOWN + 5
         assert r["considered"] == ENTRY_CARDS_SHOWN

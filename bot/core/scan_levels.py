@@ -62,6 +62,12 @@ class ScanLevels:
     stop_pct: float
     #: The pullback the entry rests at, in ATRs.
     offset_atr: float
+    #: True when the first target sits past the extreme of the closed bars the
+    #: structure target reads (`tp_structure_bars`): no high (LONG) or low
+    #: (SHORT) in that window reached it. False when one did, None when the
+    #: window was not read. A TAG for measuring such cards apart: it refuses
+    #: nothing and hides nothing.
+    tp1_past_extreme: Optional[bool] = None
 
 
 def _number(value) -> Optional[float]:
@@ -146,11 +152,15 @@ def scan_levels(direction, price, atr, *, highs: Optional[Sequence] = None,
     tp_basis = TP_R_MULTIPLE
     reward = float(cfg.tp1_r) * risk
     toward = _window(highs if direction == LONG else lows, cfg.tp_structure_bars)
+    past_extreme: Optional[bool] = None
     if toward is not None:
         level = max(toward) if direction == LONG else min(toward)
         structure_reward = sign * (level - entry)
         if structure_reward >= float(cfg.tp_min_r) * risk:
             reward, tp_basis = structure_reward, TP_STRUCTURE
+        # A structure target IS the extreme; an R target is past it when its
+        # reward reaches further than the extreme's.
+        past_extreme = tp_basis == TP_R_MULTIPLE and reward > structure_reward
     tp1 = entry + sign * reward
     rr = reward / risk
     # Always beyond the first: a structure target can sit past tp2_r risks.
@@ -161,7 +171,7 @@ def scan_levels(direction, price, atr, *, highs: Optional[Sequence] = None,
     return ScanLevels(
         entry=_digits(entry), stop=_digits(stop), tp1=_digits(tp1), tp2=_digits(tp2),
         rr=rr, sl_basis=sl_basis, tp_basis=tp_basis,
-        stop_pct=risk / entry * 100.0, offset_atr=offset)
+        stop_pct=risk / entry * 100.0, offset_atr=offset, tp1_past_extreme=past_extreme)
 
 
 def stop_words(levels: ScanLevels, cfg=None) -> str:
