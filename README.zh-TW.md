@@ -471,6 +471,7 @@ python -m bot.main --mode scan
 | `/duel` | 搶在代理之前判斷行情 — 免費、無賭注 |
 | `/leaderboard` | 已驗證排行榜 — 僅比率與次數，可重新驗算 |
 | `/arena` | 模擬競技場 — 賽季排名與即時成交紀錄 |
+| `/strategies` | 官方 Top-10 策略登錄冊 — 來自 register.json 的狀態卡（唯讀） |
 | `/dashboard` | 開啟網頁儀表板 |
 | `/link` | 將此 Telegram 連結到你的網站帳戶 — /link <token> |
 | `/unlink` | 解除此 Telegram 與網站帳戶的連結 |

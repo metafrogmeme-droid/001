@@ -544,6 +544,7 @@ Every registered command, grouped the way `/help` groups them. Generated from `b
 | `/duel` | call the market before the agent does — free, no stake |
 | `/leaderboard` | the verified board — ratios and counts, re-derivable |
 | `/arena` | paper arena — season standings and the live tape |
+| `/strategies` | canonical Top-10 strategy register — status cards from register.json |
 | `/dashboard` | open the web dashboard |
 | `/link` | link this Telegram to your website account — /link <token> |
 | `/unlink` | disconnect this Telegram from your website account |
