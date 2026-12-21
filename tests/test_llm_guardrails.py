@@ -1092,21 +1092,38 @@ class TestThreatModel:
             assert out["changes"] == [] and out["status"] == "refused"
 
     def test_the_module_is_pure(self):
-        """No I/O, no network, no logging: standard library and three leaf
-        modules of this repo."""
+        """No I/O, no network, no logging: standard library and four leaf
+        modules of this repo. v2 added `bot.claw_guard.verdicts`, so the
+        three verdict forms are quoted from the one module that builds them;
+        it and the package `__init__` its import runs are checked to be
+        leaves too, so the allowance cannot carry I/O in with it."""
         import ast
         import inspect
+
+        import bot.claw_guard as claw_guard_package
+        import bot.claw_guard.flag as claw_guard_flag
+        import bot.claw_guard.verdicts as verdicts
+
+        def _imports(module):
+            found = set()
+            for node in ast.walk(ast.parse(inspect.getsource(module))):
+                if isinstance(node, ast.Import):
+                    found.update(a.name.split(".")[0] for a in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    found.add(node.module)
+            return found
+
         tree = ast.parse(inspect.getsource(g))
-        imported = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                imported.update(a.name.split(".")[0] for a in node.names)
-            elif isinstance(node, ast.ImportFrom):
-                imported.add(node.module)
+        imported = _imports(g)
         assert imported <= {
             "__future__", "dataclasses", "decimal", "json", "re", "typing",
             "bot.formatters.price_text", "bot.nlp.sanitize", "bot.utils.secret_shapes",
+            "bot.claw_guard.verdicts",
         }, imported
+        assert _imports(verdicts) == {"__future__"}
+        assert _imports(claw_guard_package) == {"bot.claw_guard.flag",
+                                                "bot.claw_guard.verdicts"}
+        assert _imports(claw_guard_flag) <= {"__future__", "os", "typing"}
         calls = {n.func.id for n in ast.walk(tree)
                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
         assert not calls & {"open", "print", "exec", "eval", "__import__", "input"}
