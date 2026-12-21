@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from types import SimpleNamespace
 
 from bot.strategies_register import (
@@ -124,3 +125,81 @@ def test_cmd_strategy_with_arg_renders_register_card() -> None:
     assert len(sent) == 1
     assert "RC-S01" in sent[0]["text"]
     assert "backtest ≠ live" in sent[0]["text"]
+
+
+def _commands_a_card_names(text: str) -> set[str]:
+    """The slash commands a card prints inside <code>, by name."""
+    return set(re.findall(r"<code>/([a-z0-9_]+)", text))
+
+
+def test_the_summary_names_only_commands_a_member_can_run() -> None:
+    # /strategies is in a member's /help, so every command its card names is
+    # one that member will type. The gate each carries is read from the walk
+    # the command-gate baseline uses, not restated here.
+    from tests.command_gates import command_gates
+
+    named = _commands_a_card_names(render_strategies_summary())
+    assert "strategies" in named, named
+    gates = command_gates()
+    operator_only = sorted(c for c in named if "is_admin" in gates[c])
+    assert not operator_only, (
+        f"the /strategies card tells every member to run {operator_only}, "
+        "which answers the operator and nobody else")
+
+
+def _bare_start_handler(sent: list[str]):
+    from bot.skills.start_commands import StartCommands
+
+    class Handler(StartCommands):
+        async def _guard(self, update, command="", ctx=None):
+            return True
+
+        async def _send(self, update, text, *a, **k):
+            sent.append(str(text))
+
+        async def _send_error(self, update, label, exc):
+            raise exc
+
+    return Handler()
+
+
+def test_the_door_the_summary_names_answers_with_the_full_card() -> None:
+    sent: list[str] = []
+    update = SimpleNamespace(effective_chat=SimpleNamespace(id=123))
+    handler = _bare_start_handler(sent)
+
+    asyncio.run(handler._cmd_strategies(update, SimpleNamespace(args=[])))
+    asyncio.run(handler._cmd_strategies(update, SimpleNamespace(args=["RC-S01"])))
+
+    summary, detail = sent
+    assert "Top-10 Ranked Candidates" in summary
+    # The detail card and only the detail card carries these lines.
+    assert "Gate to next stage:" in detail and "Gate to next stage:" not in summary
+    assert detail.startswith("<b>RC-S01")
+
+
+def test_strategy_with_an_id_answers_the_operator_and_nobody_else() -> None:
+    # Why the summary cannot name /strategy <ID>: for a member it sends nothing.
+    from bot.skills.engine_ops_commands import EngineOpsCommands
+
+    def drive(is_admin: bool) -> list[dict]:
+        sent: list[dict] = []
+
+        class DummyBot:
+            async def send_message(self, **kwargs):
+                sent.append(kwargs)
+
+        class Handler(EngineOpsCommands):
+            def _is_admin(self, update):
+                return is_admin
+
+            async def _send_error(self, update, label, exc):
+                raise exc
+
+        update = SimpleNamespace(effective_chat=SimpleNamespace(id=123))
+        ctx = SimpleNamespace(args=["RC-S01"], bot=DummyBot())
+        asyncio.run(Handler()._cmd_strategy(update, ctx))
+        return sent
+
+    assert drive(is_admin=False) == []
+    assert len(drive(is_admin=True)) == 1

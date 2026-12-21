@@ -135,8 +135,11 @@ def render_strategies_summary(register: dict[str, Any] | None = None) -> str:
     lines.extend([
         "",
         (
-            "Run <code>/strategy &lt;ID&gt;</code> (e.g. <code>/strategy RC-S01</code> "
-            "or <code>/strategy RC-REF-01</code>) for full card details."
+            # /strategies <ID>, not /strategy <ID>: this card is shown to every
+            # member, and /strategy is the operator's command, which answers
+            # nobody else. A card names only a door its reader can open.
+            "Run <code>/strategies &lt;ID&gt;</code> (e.g. <code>/strategies RC-S01</code> "
+            "or <code>/strategies RC-REF-01</code>) for full card details."
         ),
         f"Web register: {CANONICAL_WEB_URL}",
         "<i>Not financial advice. Informational status cards only — backtest ≠ live.</i>",
