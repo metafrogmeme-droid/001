@@ -1,4 +1,8 @@
 'use strict';
+// The route module carries `optionalAuth`, and app/auth.js refuses to load
+// without a signing secret. No database: the route reads one committed file.
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'j'.repeat(64);
+delete process.env.DATABASE_URL;
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,9 +24,10 @@ test('register.json SHA-256 matches canonical Phase 1 digest', () => {
 });
 
 test('GET /strategies renders HTTP 200 with all 11 cards, canonical/OG tags, disclaimers, and exact metrics', async () => {
+  // Mounted as app/server.js mounts it: the JSON is the module's router.
   const app = express();
   app.get('/strategies', strategiesRoute.pageHandler);
-  app.get('/api/strategies-register', strategiesRoute.apiHandler);
+  app.use('/api/strategies-register', strategiesRoute);
 
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -70,6 +75,47 @@ test('GET /strategies renders HTTP 200 with all 11 cards, canonical/OG tags, dis
   } finally {
     server.close();
   }
+});
+
+test('the JSON route is a router that answers a signed-out caller and one with an unreadable session alike', async () => {
+  // A router, not a bare handler: server.js registers nothing under /api/
+  // itself (scripts/guard_lint.py, server-js-serves-pages-not-data).
+  assert.equal(typeof strategiesRoute.use, 'function');
+  assert.equal(typeof strategiesRoute.handle, 'function');
+
+  const app = express();
+  app.use('/api/strategies-register', strategiesRoute);
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/strategies-register';
+
+  try {
+    const anon = await fetch(url);
+    assert.equal(anon.status, 200);
+    const anonBody = await anon.json();
+    assert.equal(anonBody.sha256, CANONICAL_SHA256);
+
+    // `optionalAuth` identifies and never refuses: a token that does not
+    // verify is an anonymous caller, and the public answer is the same one.
+    const stale = await fetch(url, { headers: { Authorization: 'Bearer not-a-session' } });
+    assert.equal(stale.status, 200);
+    assert.deepEqual(await stale.json(), anonBody);
+
+    // Read-only: the router declares GET and nothing else.
+    const post = await fetch(url, { method: 'POST' });
+    assert.equal(post.status, 404);
+  } finally {
+    server.close();
+  }
+});
+
+test('app/server.js mounts the JSON route as a router and registers no /api/strategies-register route itself', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { codeOnly } = require('./helpers/code_only');
+  const src = codeOnly(fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'));
+  assert.match(src, /app\.use\(\s*'\/api\/strategies-register'\s*,/);
+  assert.doesNotMatch(src, /app\.(?:get|post|put|delete|patch)\(\s*'\/api\/strategies-register'/);
 });
 
 test('renderStrategiesPage output is deterministic', () => {
