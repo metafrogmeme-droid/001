@@ -1276,13 +1276,16 @@ def _chat_ret(text: str, cfg, return_meta: bool, tool_events=None,
     # default; `docs/RUNECLAW_LLM_GUARDRAILS.md`). Last, so it reads the reply
     # the fixes above left. ``question`` is the user's own text where the
     # caller hands it over; without it only the checks that read the reply
-    # alone run. The audit line carries the names of the fixes and nothing of
-    # the question or the reply.
+    # alone run. The LIVE CONTEXT block, where the prompt carried one, is read
+    # from ``given`` (its first text is the system prompt), so a reply is held
+    # to the snapshot its model was shown. The audit line carries the names of
+    # the fixes and nothing of the question, the reply or the snapshot.
     try:
         from bot.llm.flags import GUARDRAIL_WRAPPER, flag_on
         if flag_on(GUARDRAIL_WRAPPER):
-            from bot.nlp.llm_guardrails import guard_reply
-            guarded = guard_reply(question, text)
+            from bot.nlp.llm_guardrails import guard_reply, live_context_in
+            guarded = guard_reply(question, text,
+                                  live_context=live_context_in(given, question))
             if guarded.changed:
                 text = guarded.text
             if guarded.actions:
