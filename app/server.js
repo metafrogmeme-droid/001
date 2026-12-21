@@ -913,6 +913,12 @@ app.get('/provable', (req, res) => { res.setHeader('Cache-Control', 'no-cache');
 // DISALLOW), the sitemap does not list it and no page links it
 // (test/atlas_page.test.js). Not an /api route: it serves one static file.
 app.get('/atlas', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'atlas.html')); });
+// Canonical RUNECLAW Top-10 Strategy Register (Phase 2 preview/staging, read-only from app/data/register.json).
+// The JSON is the module's router (server.js registers nothing under /api/
+// itself); the page is one HTML document, served here like every other page.
+const strategiesRegisterRouter = require('./routes/strategies_register');
+app.use('/api/strategies-register', strategiesRegisterRouter);
+app.get('/strategies', strategiesRegisterRouter.pageHandler);
 // /leaderboard — the board unfurls as a live frame card when the public
 // origin is known; injection failure serves the untouched page (and the
 // static og:image is stripped only when the live card really took over).
