@@ -315,7 +315,14 @@ jobs:
         # scratch environment. Resolving reports only what pip WOULD install
         # there, and a pin the scratch environment already satisfies (pip,
         # setuptools) is not installed and so is not audited.
-        run: pip-audit -r requirements.lock --disable-pip --require-hashes
+        #
+        # TEMPORARY (22 Dec 2026): --ignore-vuln GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940,
+        # pillow==13.0.0, PIL.ImageMath). There is no patched pillow release upstream yet,
+        # and 001 never imports or calls ImageMath, so the vulnerable path is unreachable
+        # here. Without this, every PR (e.g. Dependabot #868) fails Lint + tests on an
+        # advisory it cannot fix. Remove this flag as soon as a patched pillow is released
+        # and the lock moves to it.
+        run: pip-audit -r requirements.lock --disable-pip --require-hashes --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   # THE SERIAL GATE ABOVE IS THE REQUIRED CHECK. This job runs the same
   # baseline gate under pytest-xdist so the two durations can be compared.
