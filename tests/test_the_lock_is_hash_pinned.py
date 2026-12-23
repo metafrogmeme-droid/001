@@ -326,6 +326,28 @@ def test_ci_checks_the_lock_with_the_compiler_the_lock_pins():
         assert step.get("continue-on-error") is not True
 
 
+#: Documented, temporary `--ignore-vuln` flags allowed on a specific workflow's
+#: `pip-audit -r <lock>` invocation, each with a reason explaining why no fix is
+#: available yet and why the vulnerable code path is unreachable. Two-way: every
+#: listed ignore must actually be present, so removing the flag from CI requires
+#: deleting the entry here too.
+TEMPORARY_IGNORES: dict[tuple[str, str], dict[str, str]] = {
+    (".github/workflows/ci.yml", "requirements.lock"): {
+        "GHSA-rr9w-vmjp-9cg9": (
+            "pillow==13.0.0 CVE-2026-137940 (PIL.ImageMath) has no patched upstream "
+            "release yet, and 001 never imports or calls ImageMath; remove once a "
+            "patched pillow release ships and the lock moves to it."
+        ),
+    },
+}
+
+
+def _expected_audit_flags(rel: str, name: str) -> str:
+    ignores = TEMPORARY_IGNORES.get((rel, name), {})
+    suffix = "".join(f" --ignore-vuln {vuln_id}" for vuln_id in ignores)
+    return f"--disable-pip --require-hashes{suffix}"
+
+
 def test_the_audit_reads_the_pins_as_written():
     """Left to resolve the lock itself, pip-audit builds a scratch
     environment and reports what pip would install INTO it. A pin that
@@ -341,7 +363,11 @@ def test_the_audit_reads_the_pins_as_written():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     audits = [str(step.get("run")) for job in workflow["jobs"].values() for step in job["steps"]
               if "pip-audit" in str(step.get("run") or "")]
-    assert audits == ["pip-audit -r requirements.lock --disable-pip --require-hashes"], audits
+    expected = (
+        "pip-audit -r requirements.lock "
+        + _expected_audit_flags(".github/workflows/ci.yml", "requirements.lock")
+    )
+    assert audits == [expected], audits
     assert "setuptools" in _lock("requirements.lock"), "the pin that mode exists to reach"
 
 
@@ -368,8 +394,21 @@ def test_every_audit_of_a_lock_reads_it_the_same_way():
         found = _audit_commands(rel)
         assert [name for name, _ in found] == files, f"{rel} audits {found}"
         for name, rest in found:
-            assert rest == "--disable-pip --require-hashes", f"{rel}: pip-audit -r {name} {rest}"
+            expected = _expected_audit_flags(rel, name)
+            assert rest == expected, f"{rel}: pip-audit -r {name} {rest}"
             assert name in pip_installs.HASHED, f"{rel} audits {name}, which is not a generated lock"
+
+
+def test_temporary_audit_ignores_have_reasons():
+    for (rel, name), ignores in TEMPORARY_IGNORES.items():
+        assert name in pip_installs.HASHED, f"{rel}: {name} is not a generated lock"
+        found = dict(_audit_commands(rel))
+        assert name in found, f"{rel} no longer audits {name}: delete its TEMPORARY_IGNORES entry"
+        for vuln_id, why in ignores.items():
+            assert len(why) >= 60, f"{vuln_id}: too short to be a reason"
+            assert f"--ignore-vuln {vuln_id}" in found[name], (
+                f"{rel}: {vuln_id} is no longer ignored: delete its TEMPORARY_IGNORES entry"
+            )
 
 
 def test_the_auditor_is_installed_from_the_lock_that_pins_it():
