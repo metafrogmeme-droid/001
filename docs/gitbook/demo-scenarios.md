@@ -178,7 +178,7 @@ The gate's windows by event:
 | Core PCE, ISM PMI, PPI, GDP, retail sales | — | 15 min before to 10 min after | 30 min |
 | Lower-impact events (jobless claims, Fed speeches) | — | — | — |
 
-The calendar the gate ships with (`config/macro_calendar.seed.json`) lists FOMC, CPI and NFP dates; the other rows apply to a calendar that lists those events. A funding rate of 0.10% per 8 hours or more on a symbol also blocks new entries on that symbol.
+The calendar the gate ships with (`config/macro_calendar.seed.json`) lists FOMC, CPI, NFP and Core PCE dates; the other events apply to a calendar that lists them. A funding rate of 0.10% per 8 hours or more on a symbol also blocks new entries on that symbol.
 
 ### What to look for
 

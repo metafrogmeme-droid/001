@@ -1,5 +1,5 @@
 """
-RUNECLAW Macro Calendar -- hardcoded 2026 schedule + risk state machine.
+RUNECLAW Macro Calendar -- hardcoded 2026-2027 schedule + risk state machine.
 
 Risk states are computed from proximity to scheduled events:
   NORMAL:                 No event within 24h
@@ -11,13 +11,20 @@ Risk states are computed from proximity to scheduled events:
 
 All event times stored as UTC. Display helpers convert to ET / Amsterdam.
 
-NOTE ON STALENESS: the schedule below is hardcoded (currently 2026). Once every
+NOTE ON STALENESS: the schedule below is hardcoded (currently 2026 and 2027;
+its last event is the Core PCE release of 22 December 2027). Once every
 event is in the past, the calendar is EXHAUSTED — there is no future event left
 to gate against. Previously that silently reported NORMAL, so all macro event
 protection vanished without any error. Now an exhausted calendar fails closed
 (BLACKOUT) by default and sets ``snapshot.stale=True`` so the proactive monitor
-can alert. Regenerate the schedule yearly (extend ``build_2026_calendar`` /
-add a new ``build_<year>_calendar`` and pass it in) or wire a live feed.
+can alert. Regenerate the schedule yearly (add a new ``build_<year>_calendar``
+and list it in ``build_calendar``) or wire a live feed.
+
+This is NOT the calendar the risk gate's macro check reads first: that is
+``config/macro_calendar.seed.json`` through ``bot/core/macro_events.py``. The
+two are separate lists of the same releases, so a new year goes in both.
+``build_2026_calendar`` ran out on 23 December 2026 while the seed already
+listed 2027, and the exhaustion alert fired on a gate that was not blind.
 """
 
 from __future__ import annotations
@@ -56,70 +63,137 @@ def _fomc(year: int, month: int, day: int) -> datetime:
     return _et(year, month, day, 14, 0)
 
 
-def build_2026_calendar() -> list[MacroEvent]:
-    """Return all known 2026 high-impact macro events."""
+_MonthDay = tuple[int, int, str]
+
+
+def _year_events(
+    year: int,
+    fomc_dates: list[_MonthDay],
+    cpi_dates: list[_MonthDay],
+    pce_dates: list[_MonthDay],
+    nfp_dates: list[_MonthDay],
+) -> list[MacroEvent]:
+    """One year's events from its four (month, day, month name) tables, sorted."""
     events: list[MacroEvent] = []
 
     # -- FOMC Rate Decisions (announcement day, 2:00 PM ET) --
-    fomc_dates = [
-        (1, 28, "January"),
-        (3, 18, "March"),
-        (5, 7, "May"),
-        (6, 17, "June"),
-        (7, 29, "July"),
-        (9, 16, "September"),
-        (10, 28, "October"),
-        (12, 9, "December"),
-    ]
     for month, day, name in fomc_dates:
         events.append(MacroEvent(
             event_type=MacroEventType.FOMC_DECISION,
-            scheduled_utc=_fomc(2026, month, day),
-            label=f"FOMC Rate Decision - {name} 2026",
+            scheduled_utc=_fomc(year, month, day),
+            label=f"FOMC Rate Decision - {name} {year}",
         ))
 
     # -- CPI Releases (8:30 AM ET) --
-    cpi_dates = [
-        (1, 14, "January"), (2, 11, "February"), (3, 11, "March"),
-        (4, 14, "April"), (5, 12, "May"), (6, 10, "June"),
-        (7, 14, "July"), (8, 12, "August"), (9, 11, "September"),
-        (10, 14, "October"), (11, 10, "November"), (12, 10, "December"),
-    ]
     for month, day, name in cpi_dates:
         events.append(MacroEvent(
             event_type=MacroEventType.CPI,
-            scheduled_utc=_et(2026, month, day),
-            label=f"CPI Release - {name} 2026",
+            scheduled_utc=_et(year, month, day),
+            label=f"CPI Release - {name} {year}",
         ))
 
     # -- Core PCE / Personal Income & Outlays (8:30 AM ET) --
-    pce_dates = [
-        (1, 30, "January"), (2, 27, "February"), (3, 27, "March"),
-        (4, 30, "April"), (5, 29, "May"), (6, 25, "June"),
-        (7, 30, "July"), (8, 26, "August"), (9, 30, "September"),
-        (10, 29, "October"), (11, 25, "November"), (12, 23, "December"),
-    ]
     for month, day, name in pce_dates:
         events.append(MacroEvent(
             event_type=MacroEventType.CORE_PCE,
-            scheduled_utc=_et(2026, month, day),
-            label=f"Core PCE - {name} 2026",
+            scheduled_utc=_et(year, month, day),
+            label=f"Core PCE - {name} {year}",
         ))
 
-    # -- NFP (first Friday, 8:30 AM ET) --
-    nfp_dates = [
-        (1, 9, "January"), (2, 6, "February"), (3, 6, "March"),
-        (4, 3, "April"), (5, 1, "May"), (6, 5, "June"),
-        (7, 3, "July"), (8, 7, "August"), (9, 4, "September"),
-        (10, 2, "October"), (11, 6, "November"), (12, 4, "December"),
-    ]
+    # -- NFP (8:30 AM ET) --
     for month, day, name in nfp_dates:
         events.append(MacroEvent(
             event_type=MacroEventType.NFP,
-            scheduled_utc=_et(2026, month, day),
-            label=f"Nonfarm Payrolls - {name} 2026",
+            scheduled_utc=_et(year, month, day),
+            label=f"Nonfarm Payrolls - {name} {year}",
         ))
 
+    events.sort(key=lambda e: e.scheduled_utc)
+    return events
+
+
+def build_2026_calendar() -> list[MacroEvent]:
+    """Return all known 2026 high-impact macro events (2026 only)."""
+    return _year_events(
+        2026,
+        fomc_dates=[
+            (1, 28, "January"),
+            (3, 18, "March"),
+            (5, 7, "May"),
+            (6, 17, "June"),
+            (7, 29, "July"),
+            (9, 16, "September"),
+            (10, 28, "October"),
+            (12, 9, "December"),
+        ],
+        cpi_dates=[
+            (1, 14, "January"), (2, 11, "February"), (3, 11, "March"),
+            (4, 14, "April"), (5, 12, "May"), (6, 10, "June"),
+            (7, 14, "July"), (8, 12, "August"), (9, 11, "September"),
+            (10, 14, "October"), (11, 10, "November"), (12, 10, "December"),
+        ],
+        pce_dates=[
+            (1, 30, "January"), (2, 27, "February"), (3, 27, "March"),
+            (4, 30, "April"), (5, 29, "May"), (6, 25, "June"),
+            (7, 30, "July"), (8, 26, "August"), (9, 30, "September"),
+            (10, 29, "October"), (11, 25, "November"), (12, 23, "December"),
+        ],
+        nfp_dates=[
+            (1, 9, "January"), (2, 6, "February"), (3, 6, "March"),
+            (4, 3, "April"), (5, 1, "May"), (6, 5, "June"),
+            (7, 3, "July"), (8, 7, "August"), (9, 4, "September"),
+            (10, 2, "October"), (11, 6, "November"), (12, 4, "December"),
+        ],
+    )
+
+
+def build_2027_calendar() -> list[MacroEvent]:
+    """Return all known 2027 high-impact macro events (2027 only).
+
+    Dates as published on 24 December 2026: the Federal Reserve's FOMC
+    calendar (eight meetings, the last on 16-17 November; there is no December
+    2027 meeting, and each date is tentative until the meeting before it), the
+    BLS schedule for CPI and the Employment Situation, and the BEA schedule
+    for Personal Income and Outlays. A month name is the month of the release.
+    """
+    return _year_events(
+        2027,
+        fomc_dates=[
+            (1, 27, "January"),
+            (3, 17, "March"),
+            (4, 28, "April"),
+            (6, 9, "June"),
+            (7, 28, "July"),
+            (9, 15, "September"),
+            (10, 27, "October"),
+            (11, 17, "November"),
+        ],
+        cpi_dates=[
+            (1, 13, "January"), (2, 11, "February"), (3, 10, "March"),
+            (4, 13, "April"), (5, 12, "May"), (6, 10, "June"),
+            (7, 14, "July"), (8, 11, "August"), (9, 14, "September"),
+            (10, 14, "October"), (11, 10, "November"), (12, 10, "December"),
+        ],
+        pce_dates=[
+            (1, 28, "January"), (2, 25, "February"), (3, 31, "March"),
+            (4, 29, "April"), (5, 27, "May"), (6, 25, "June"),
+            (7, 29, "July"), (8, 25, "August"), (9, 30, "September"),
+            (10, 28, "October"), (11, 24, "November"), (12, 22, "December"),
+        ],
+        nfp_dates=[
+            (1, 8, "January"), (2, 5, "February"), (3, 5, "March"),
+            (4, 2, "April"), (5, 7, "May"), (6, 4, "June"),
+            (7, 2, "July"), (8, 6, "August"), (9, 3, "September"),
+            (10, 8, "October"), (11, 5, "November"), (12, 3, "December"),
+        ],
+    )
+
+
+def build_calendar() -> list[MacroEvent]:
+    """Every year this module carries, in time order: what the engine loads and
+    what ``MacroCalendar()`` falls back to. A new year is one more
+    ``build_<year>_calendar`` added here, so no caller has to change."""
+    events = build_2026_calendar() + build_2027_calendar()
     events.sort(key=lambda e: e.scheduled_utc)
     return events
 
@@ -139,7 +213,7 @@ class MacroCalendar:
         fail_closed_when_stale: bool = True,
     ) -> None:
         self._events: list[MacroEvent] = sorted(
-            events or build_2026_calendar(),
+            events or build_calendar(),
             key=lambda e: e.scheduled_utc,
         )
         self._now_fn = now_fn or (lambda: datetime.now(UTC))

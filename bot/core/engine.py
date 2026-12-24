@@ -57,7 +57,7 @@ from bot.core.practice_fill import (
 from bot.core.ws_feed import BitgetWSFeed
 from bot.compliance.compliance_engine import ComplianceEngine, Permission, default_demo_profile
 from bot.learning.orchestrator import LearningOrchestrator
-from bot.macro.calendar import MacroCalendar, build_2026_calendar
+from bot.macro.calendar import MacroCalendar, build_calendar
 from bot.risk.portfolio import PortfolioTracker
 from bot.risk.confidence_floor import clears_confidence_floor, min_confidence_for  # noqa: F401
 from bot.risk.quality_ladder import auto_confirm_refusal, confidence_basis, quality_reading
@@ -820,7 +820,7 @@ class RuneClawEngine:
         self.basis = BasisAnalyzer(exchange_factory=self.scanner._get_exchange)
         self.market_cap = MarketCapProvider()
         self.macro_calendar = MacroCalendar(
-            events=build_2026_calendar(),
+            events=build_calendar(),
             fail_closed_when_stale=CONFIG.risk.macro_calendar_fail_closed_when_stale,
         )
         self.macro_provider = MacroEventProvider(

@@ -8,7 +8,13 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 
-from bot.macro.calendar import MacroCalendar, build_2026_calendar
+from bot.macro.calendar import (
+    ET,
+    MacroCalendar,
+    build_2026_calendar,
+    build_2027_calendar,
+    build_calendar,
+)
 from bot.macro.models import (
     MacroEvent,
     MacroEventType,
@@ -78,6 +84,105 @@ class TestBuild2026Calendar:
         events = build_2026_calendar()
         for e in events:
             assert e.scheduled_utc.tzinfo is not None
+
+
+# ---------------------------------------------------------------------------
+# build_2027_calendar / build_calendar
+# ---------------------------------------------------------------------------
+
+# The official 2027 dates, as published on 24 December 2026 (Federal Reserve
+# FOMC calendar, BLS release schedule, BEA release schedule), written out here
+# so a changed table fails against them. Day of the announcement or release.
+FOMC_2027 = ["01-27", "03-17", "04-28", "06-09", "07-28", "09-15", "10-27", "11-17"]
+CPI_2027 = ["01-13", "02-11", "03-10", "04-13", "05-12", "06-10",
+            "07-14", "08-11", "09-14", "10-14", "11-10", "12-10"]
+NFP_2027 = ["01-08", "02-05", "03-05", "04-02", "05-07", "06-04",
+            "07-02", "08-06", "09-03", "10-08", "11-05", "12-03"]
+CORE_PCE_2027 = ["01-28", "02-25", "03-31", "04-29", "05-27", "06-25",
+                 "07-29", "08-25", "09-30", "10-28", "11-24", "12-22"]
+
+
+def _et_days(events, kind: MacroEventType) -> list[str]:
+    return [e.scheduled_utc.astimezone(ET).strftime("%m-%d")
+            for e in events if e.event_type == kind]
+
+
+def _et_times(events, kind: MacroEventType) -> set[str]:
+    return {e.scheduled_utc.astimezone(ET).strftime("%H:%M")
+            for e in events if e.event_type == kind}
+
+
+class TestBuild2027Calendar:
+    def test_every_event_is_in_2027_eastern_time(self):
+        events = build_2027_calendar()
+        assert len(events) == 8 + 12 + 12 + 12
+        assert {e.scheduled_utc.astimezone(ET).year for e in events} == {2027}
+        assert all("2027" in e.label for e in events)
+
+    def test_fomc_dates_are_the_eight_the_fed_lists(self):
+        events = build_2027_calendar()
+        assert _et_days(events, MacroEventType.FOMC_DECISION) == FOMC_2027
+        assert _et_times(events, MacroEventType.FOMC_DECISION) == {"14:00"}
+
+    def test_there_is_no_december_2027_fomc(self):
+        """The eighth meeting is 16-17 November; the Fed lists none in December."""
+        fomc = [e for e in build_2027_calendar()
+                if e.event_type == MacroEventType.FOMC_DECISION]
+        assert fomc[-1].scheduled_utc == datetime(2027, 11, 17, 19, 0, tzinfo=UTC)
+        assert fomc[-1].label == "FOMC Rate Decision - November 2027"
+        assert not [e for e in fomc if e.scheduled_utc.astimezone(ET).month == 12]
+
+    def test_cpi_dates(self):
+        events = build_2027_calendar()
+        assert _et_days(events, MacroEventType.CPI) == CPI_2027
+        assert _et_times(events, MacroEventType.CPI) == {"08:30"}
+
+    def test_nfp_dates(self):
+        events = build_2027_calendar()
+        assert _et_days(events, MacroEventType.NFP) == NFP_2027
+        assert _et_times(events, MacroEventType.NFP) == {"08:30"}
+
+    def test_core_pce_dates(self):
+        events = build_2027_calendar()
+        assert _et_days(events, MacroEventType.CORE_PCE) == CORE_PCE_2027
+        assert _et_times(events, MacroEventType.CORE_PCE) == {"08:30"}
+
+    def test_utc_instants_follow_daylight_saving(self):
+        """08:30 ET is 13:30 UTC in winter and 12:30 UTC in summer; US daylight
+        saving runs 14 March to 7 November in 2027."""
+        at = {e.label: e.scheduled_utc for e in build_2027_calendar()}
+        assert at["CPI Release - March 2027"] == datetime(2027, 3, 10, 13, 30, tzinfo=UTC)
+        assert at["FOMC Rate Decision - March 2027"] == datetime(2027, 3, 17, 18, 0, tzinfo=UTC)
+        assert at["Nonfarm Payrolls - November 2027"] == datetime(2027, 11, 5, 12, 30, tzinfo=UTC)
+        assert at["CPI Release - November 2027"] == datetime(2027, 11, 10, 13, 30, tzinfo=UTC)
+
+    def test_last_event_is_core_pce_of_22_december_2027(self):
+        last = build_2027_calendar()[-1]
+        assert last.event_type == MacroEventType.CORE_PCE
+        assert last.scheduled_utc == datetime(2027, 12, 22, 13, 30, tzinfo=UTC)
+
+
+class TestBuildCalendar:
+    def test_is_2026_then_2027_and_nothing_else(self):
+        events = build_calendar()
+        assert events == build_2026_calendar() + build_2027_calendar()
+        assert len(events) == 88
+
+    def test_sorted_by_date(self):
+        times = [e.scheduled_utc for e in build_calendar()]
+        assert times == sorted(times)
+
+    def test_2026_builder_is_still_2026_only(self):
+        """`build_2026_calendar` keeps its meaning: other suites use it as a
+        schedule that is exhausted in 2027."""
+        events = build_2026_calendar()
+        assert len(events) == 44
+        assert {e.scheduled_utc.astimezone(ET).year for e in events} == {2026}
+
+    def test_default_calendar_is_the_combined_one(self):
+        """`MacroCalendar()` with no events is what the website's macro block
+        builds (`bot/skills/scan_skill.py`)."""
+        assert MacroCalendar()._events == build_calendar()
 
 
 # ---------------------------------------------------------------------------

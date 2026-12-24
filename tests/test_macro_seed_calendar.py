@@ -111,3 +111,82 @@ def test_the_core_pce_of_25_november_2026_is_in_the_seed_and_loads(seed):
     assert loaded[0]["scheduled_utc"] == known.scheduled_utc
     assert loaded[0]["label"] == known.label
     assert mp._severity_for(loaded[0]) is MacroSeverity.MEDIUM
+
+
+# The eight 2027 FOMC announcements (14:00 ET on the second day), from the
+# Federal Reserve's calendar as published on 24 December 2026. The eighth
+# meeting is 16-17 November; there is no December 2027 meeting.
+FOMC_2027_UTC = [
+    "2027-01-27T19:00:00Z", "2027-03-17T18:00:00Z", "2027-04-28T18:00:00Z",
+    "2027-06-09T18:00:00Z", "2027-07-28T18:00:00Z", "2027-09-15T18:00:00Z",
+    "2027-10-27T18:00:00Z", "2027-11-17T19:00:00Z",
+]
+# The twelve 2027 Personal Income and Outlays releases (08:30 ET), from the
+# BEA release schedule as published on 24 December 2026.
+CORE_PCE_2027_UTC = [
+    "2027-01-28T13:30:00Z", "2027-02-25T13:30:00Z", "2027-03-31T12:30:00Z",
+    "2027-04-29T12:30:00Z", "2027-05-27T12:30:00Z", "2027-06-25T12:30:00Z",
+    "2027-07-29T12:30:00Z", "2027-08-25T12:30:00Z", "2027-09-30T12:30:00Z",
+    "2027-10-28T12:30:00Z", "2027-11-24T13:30:00Z", "2027-12-22T13:30:00Z",
+]
+
+
+def _in_2027(seed, kind):
+    return [e for e in seed["events"]
+            if e["type"] == kind and e["scheduled_utc"].startswith("2027-")]
+
+
+def test_the_2027_fomc_decisions_are_the_eight_the_fed_lists(seed):
+    rows = _in_2027(seed, "FOMC_DECISION")
+    assert [e["scheduled_utc"] for e in rows] == FOMC_2027_UTC
+    assert {e["severity"] for e in rows} == {"CRITICAL"}
+
+
+def test_there_is_no_december_2027_fomc_in_the_seed(seed):
+    """The seed listed an eighth decision on 8 December 2027. The Fed's eighth
+    2027 meeting is 16-17 November, so that row blocked entries on a day with
+    no decision and left the real one ungated."""
+    rows = _in_2027(seed, "FOMC_DECISION")
+    assert not [e for e in rows if e["scheduled_utc"].startswith("2027-12-")]
+    assert rows[-1]["label"].endswith("November 2027")
+
+    from bot.core.macro_events import MacroEventProvider
+    mp = MacroEventProvider(seed_path=SEED)
+    # Both arms, on the loaded calendar: the real announcement blocks, the
+    # date the seed used to name does not.
+    real = mp.get_context("BTC/USDT", now=_dt("2027-11-17T19:00:00Z") - timedelta(minutes=20))
+    assert real.risk_state == "BLOCK_NEW_ENTRIES", real.explanation
+    old = mp.get_context("BTC/USDT", now=_dt("2027-12-08T19:00:00Z") - timedelta(minutes=20))
+    assert old.risk_state == "CLEAR", old.explanation
+
+
+def test_the_2027_core_pce_releases_are_in_the_seed_and_load(seed):
+    from bot.core.macro_events import MacroEventProvider, MacroSeverity
+
+    rows = _in_2027(seed, "CORE_PCE")
+    assert [e["scheduled_utc"] for e in rows] == CORE_PCE_2027_UTC
+    assert {e["severity"] for e in rows} == {"MEDIUM"}
+    assert all(set(e) == set(seed["events"][0]) for e in rows)
+
+    mp = MacroEventProvider(seed_path=SEED)
+    assert mp.event_count == len(seed["events"]), "an event was dropped on load"
+    loaded = [e for e in mp._events
+              if e["event_type"] == "CORE_PCE" and e["scheduled_utc"].year == 2027]
+    assert len(loaded) == 12
+    assert all(mp._severity_for(e) is MacroSeverity.MEDIUM for e in loaded)
+
+
+def test_the_seed_and_the_hardcoded_calendar_list_the_same_2027_events(seed):
+    """The two calendars are separate lists of the same releases. In December
+    2026 the seed listed 2027 and the hardcoded calendar (`bot/macro/calendar.py`)
+    stopped at 2026, so the exhaustion alert fired while the gate was not blind.
+    Kind and instant must agree for every 2027 event, in both directions."""
+    from bot.core.macro_events import _EVENT_TYPE_ALIASES
+    from bot.macro.calendar import build_2027_calendar
+
+    in_seed = {(_EVENT_TYPE_ALIASES.get(e["type"], e["type"]), _dt(e["scheduled_utc"]))
+               for e in seed["events"] if e["scheduled_utc"].startswith("2027-")}
+    hardcoded = {(e.event_type.value, e.scheduled_utc) for e in build_2027_calendar()}
+    assert len(hardcoded) == 44
+    assert in_seed - hardcoded == set(), "in the seed, not in the hardcoded calendar"
+    assert hardcoded - in_seed == set(), "in the hardcoded calendar, not in the seed"
