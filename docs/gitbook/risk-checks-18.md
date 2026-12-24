@@ -301,8 +301,9 @@ The gate reads `MacroEventProvider` (`bot/core/macro_events.py`) with the calend
 | Medium | Core PCE, ISM PMI, PPI, GDP, retail sales | — | 15 min before to 10 min after | 30 min |
 | Low | Jobless claims, Fed speeches | — | — | — |
 
-The shipped calendar schedules FOMC decisions through December 2027, and CPI and NFP releases
-through December 2026. The other kinds have windows but no dates in it.
+The shipped calendar schedules FOMC decisions through November 2027 (the last 2027 meeting), and
+CPI, NFP and Core PCE releases through December 2027. The other kinds have windows but no dates
+in it.
 
 The gate also blocks new entries on a symbol whose funding rate reads 0.10% per 8 h or more.
 It fails closed: with no calendar, or with one that is older than its limit and lists no event

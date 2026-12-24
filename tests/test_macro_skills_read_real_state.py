@@ -278,6 +278,15 @@ def test_the_active_window_is_read_from_the_context_not_the_source():
         assert "No active macro window." in out
 
 
+def _while_2026_events_remain():
+    """A named instant with 2026 events still ahead. These two tests read the
+    2026-only schedule at the wall clock, and from 23 December 2026, when its
+    last event passed, `upcoming()` was empty and both failed on the date
+    alone."""
+    from datetime import datetime, timezone
+    return datetime(2026, 6, 29, 12, 0, tzinfo=timezone.utc)
+
+
 def test_the_calendar_shaped_source_renders_with_its_own_field_names():
     """`source = provider or calendar` — so BOTH shapes must render.
 
@@ -291,7 +300,7 @@ def test_the_calendar_shaped_source_renders_with_its_own_field_names():
     from bot.macro.calendar import build_2026_calendar
 
     eng = _Engine()
-    eng.macro_calendar = MacroCalendar(events=build_2026_calendar())
+    eng.macro_calendar = MacroCalendar(events=build_2026_calendar(), now_fn=_while_2026_events_remain)
     out = _run(MacroBriefSkill(), eng)
 
     assert "No upcoming events loaded" not in out
@@ -306,7 +315,7 @@ def test_a_heading_never_claims_a_horizon_the_source_did_not_apply():
     from bot.macro.calendar import build_2026_calendar
 
     eng = _Engine()
-    eng.macro_calendar = MacroCalendar(events=build_2026_calendar())
+    eng.macro_calendar = MacroCalendar(events=build_2026_calendar(), now_fn=_while_2026_events_remain)
     out = _run(MacroBriefSkill(), eng)
 
     listed = [ln for ln in out.splitlines() if ln.strip().startswith("- ")]

@@ -236,7 +236,7 @@ The gate reads `MacroEventProvider` (`bot/core/macro_events.py`):
 | Low | Jobless claims, Fed speeches | — | — | — |
 
 The shipped calendar (`config/macro_calendar.seed.json`) schedules FOMC decisions through
-December 2027, and CPI and NFP releases through December 2026. The gate fails closed: with no
+November 2027 (the last 2027 meeting), and CPI, NFP and Core PCE releases through December 2027. The gate fails closed: with no
 calendar, or with one that is older than its limit and lists no event beyond the next 72 hours
 when the bot loads it, it blocks new entries unless `MACRO_FAILSAFE=false`, and an error while
 reading it rejects the trade. The limit is the seed's own `max_stale_hours` when that is a number
