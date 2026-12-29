@@ -83,10 +83,12 @@ async def test_flag_off_is_404_and_nothing_is_read(beta, monkeypatch):
 async def test_flag_on_the_reply_is_the_reading(beta):
     status, body = await _post(_body(fakes.jpeg(), timeframe="4h", symbol="eth"))
     assert status == 200
-    assert body == {
-        "state": "read", "label": reader.LABEL, "message": "", "pattern": "Ascending triangle",
-        "confidence_pct": 72, "reason": "Higher lows pressing into a flat resistance.",
-    }
+    assert body == {"state": "read", "lines": [
+        reader.LABEL,
+        "Pattern: Ascending triangle",
+        "Confidence: 72% (model score, uncalibrated)",
+        "Reason: Higher lows pressing into a flat resistance.",
+    ]}
     img, kw = beta[0]
     assert fakes.MARK.encode() not in img.data
     assert kw["timeframe"] == "4h" and kw["symbol"] == "ETH"
@@ -95,7 +97,7 @@ async def test_flag_on_the_reply_is_the_reading(beta):
 async def test_a_web_only_account_is_a_user_of_its_own(beta):
     assert (await _post(_body(fakes.jpeg(), who="web:7")))[0] == 200
     status, body = await _post(_body(fakes.jpeg(), who="web:7"))
-    assert status == 200 and body["state"] == "rate_limited" and body["label"] == reader.LABEL
+    assert status == 200 and body["state"] == "rate_limited" and body["lines"][0] == reader.LABEL
     assert (await _post(_body(fakes.jpeg(), who="web:8")))[1]["state"] == "read"
 
 
@@ -139,8 +141,7 @@ async def test_a_picture_over_one_mebibyte_is_still_read(beta):
 async def test_a_body_over_this_routes_limit_is_refused_as_too_large(beta):
     status, body = await _post(None, raw=b'{"telegram_id": "4242", "image_b64": "' + b"A" * gateway.BODY_MAX + b'"}')
     assert status == 200
-    assert body == {"state": "bad_image", "label": reader.LABEL, "message": "That picture is over the 5 MB limit.",
-                    "pattern": "", "confidence_pct": None, "reason": ""}
+    assert body == {"state": "bad_image", "lines": [reader.LABEL, "That picture is over the 5 MB limit."]}
     assert beta == []
 
 
@@ -150,4 +151,4 @@ async def test_a_refused_picture_and_an_unset_backend_are_answers_not_errors(bet
     monkeypatch.delenv(settings.URL)
     status, body = await _post(_body(fakes.jpeg()))
     assert status == 200 and body["state"] == "offline"
-    assert body["message"] == "Beta backend offline. Nothing was read."
+    assert body["lines"] == [reader.LABEL, "Beta backend offline. Nothing was read."]

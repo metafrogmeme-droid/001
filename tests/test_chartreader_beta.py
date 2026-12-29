@@ -367,10 +367,7 @@ async def test_a_read_is_the_label_the_pattern_the_confidence_and_one_line_of_re
         "Confidence: 72% (model score, uncalibrated)",
         "Reason: Higher lows pressing into a flat resistance.",
     ]
-    assert got.as_dict() == {
-        "state": "read", "label": reader.LABEL, "message": "", "pattern": "Ascending triangle",
-        "confidence_pct": 72, "reason": "Higher lows pressing into a flat resistance.",
-    }
+    assert got.as_dict() == {"state": "read", "lines": got.lines()}
     call = backend.calls[0]
     assert call["fields"]["timeframe"] == b"4h" and call["fields"]["symbol"] == b"BTC/USDT"
     assert call["authorization"] == "Bearer t0p-s3cret"
@@ -412,7 +409,7 @@ def test_every_reply_starts_with_the_experimental_line():
         assert reading.lines()[0] == reader.LABEL, reading.state
         assert reading.text().startswith(reader.LABEL + "\n"), reading.state
         assert reading.html().startswith(reader.LABEL + "\n"), reading.state
-        assert reading.as_dict()["label"] == reader.LABEL, reading.state
+        assert reading.as_dict()["lines"][0] == reader.LABEL, reading.state
 
 
 async def test_flag_off_the_backend_is_never_asked(beta, monkeypatch):
@@ -461,7 +458,8 @@ async def test_the_gap_and_the_daily_limit_are_friendly_refusals(beta, monkeypat
     beta.now += 3600
     got = await reader.read_chart(USER, fakes.jpeg(), predict=predict)
     assert got.state == reader.RATE_LIMITED
-    assert got.lines() == [reader.LABEL, "You have used today's 2 chart reads. Try again in about 23 hours."]
+    assert got.lines() == [reader.LABEL,
+                           "That is 2 chart reads in 24 hours, the beta's limit. Try again in about 23 hours."]
     assert len(predict.calls) == 2
 
     # Somebody else is not held by this user's count.
@@ -516,20 +514,19 @@ async def test_the_log_line_is_a_hash_the_pattern_the_confidence_and_the_latency
         await reader.read_chart("987654321", fakes.jpeg(), symbol="DOGE", timeframe="1d", predict=predict)
     records = [r for r in caplog.records if r.name == "runeclaw.chartreader"]
     assert len(records) == 1
-    line = records[0].getMessage()
-    sent = predict.calls[0][0]
-    assert f"hash={sent.sha256}" in line
-    assert "pattern='Ascending triangle'" in line and "confidence=0.72" in line
-    assert "latency_ms=" in line and "state=read" in line
-    assert "987654321" not in line and "DOGE" not in line and "1d" not in line
+    # The five values, read off the record itself: there is no sixth to hold a user id or a caption.
+    assert records[0].msg == "chartreader outcome=%s hash=%s pattern=%r confidence=%s latency_ms=%s"
+    outcome, sha, pattern, confidence, latency_ms = records[0].args
+    assert (outcome, sha, pattern, confidence) == ("read", predict.calls[0][0].sha256, "Ascending triangle", 0.72)
+    assert isinstance(latency_ms, int) and latency_ms >= 0
 
 
 async def test_a_refusal_is_logged_without_a_pattern_and_without_the_user(beta, monkeypatch, caplog):
     monkeypatch.setenv(settings.URL, "http://127.0.0.1:9")
     with caplog.at_level(logging.INFO, logger="runeclaw.chartreader"):
         await reader.read_chart("987654321", fakes.gif(), predict=Predict())
-    line = "\n".join(r.getMessage() for r in caplog.records if r.name == "runeclaw.chartreader")
-    assert "state=bad_image" in line and "pattern=None" in line and "987654321" not in line
+    records = [r for r in caplog.records if r.name == "runeclaw.chartreader"]
+    assert [r.args for r in records] == [("bad_image/unsupported", None, None, None, None)]
 
 
 async def test_nothing_is_written_to_disk(beta, monkeypatch, tmp_path):

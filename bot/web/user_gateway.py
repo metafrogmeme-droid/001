@@ -41,6 +41,7 @@ from typing import NamedTuple, Optional, cast, TYPE_CHECKING
 
 from aiohttp import web
 
+from bot.chartreader.gateway import handle_predict as handle_chartreader_predict
 from bot.config import CONFIG
 from bot.nlp.sanitize import MAX_CHAT_INPUT_LEN
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -6344,6 +6345,10 @@ def build_gateway(engine, tg_handler) -> web.Application:
     app.router.add_get("/v21trade/status", handle_v21trade_status)
     app.router.add_post("/v21trade/ticket", handle_v21trade_ticket)
     app.router.add_post("/v21trade/kill", handle_v21trade_kill)
+    # ChartReader beta (docs/chartreader-beta.md): a picture in, a reading
+    # out. 404 while CHARTREADER_BETA is off. The handler lives in its own
+    # package and reads the request only, never the engine on this app.
+    app.router.add_post("/chartreader/predict", handle_chartreader_predict)
     app.router.add_post("/chat", handle_chat)
     app.router.add_post("/chat/stream", handle_chat_stream)
     app.router.add_post("/chat/public", handle_public_chat)

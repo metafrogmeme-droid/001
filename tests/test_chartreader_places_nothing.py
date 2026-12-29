@@ -219,8 +219,8 @@ def test_the_call_scan_catches_a_planted_order_and_a_planted_write():
                         "    p.write_bytes(b'x')\n"
                         "    Image.open(buf)\n"
                         "    open('x', 'wb')\n")
-    assert calls(planted, ORDER_CALLS) == ["create_order", "confirm_trade"]
-    assert calls(planted, WRITE_CALLS) == ["write_bytes", "open"]
+    assert sorted(calls(planted, ORDER_CALLS)) == ["confirm_trade", "create_order"]
+    assert sorted(calls(planted, WRITE_CALLS)) == ["open", "write_bytes"]
 
 
 def test_the_telegram_mixin_asks_the_handler_for_four_things_and_nothing_else():
