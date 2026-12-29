@@ -90,14 +90,11 @@ class Reading:
             f"Reason: {self.reason}",
         ]
 
-    def text(self) -> str:
-        return "\n".join(self.lines())
-
     def html(self) -> str:
         """For Telegram's HTML parse mode: the model's words are escaped."""
         return "\n".join(html.escape(line) for line in self.lines())
 
-    def as_dict(self) -> Dict[str, Any]:
+    def for_web(self) -> Dict[str, Any]:
         """For the website: the state, and the same lines Telegram prints."""
         return {"state": self.state, "lines": self.lines()}
 
@@ -205,7 +202,7 @@ async def read_chart(user: str, raw: bytes, *, timeframe: str = "", symbol: str 
         else:
             sha = picture.sha256
             daily, gap = settings.daily_limit(), settings.min_gap_seconds()
-            refusal = LIMITER.take(user, daily, gap)
+            refusal = LIMITER.spend(user, daily, gap)
             if refusal is not None:
                 reading, outcome = _rate_limited(refusal, daily, gap), f"{RATE_LIMITED}/{refusal.kind}"
             else:

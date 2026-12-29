@@ -326,6 +326,9 @@ app.use(require('./lib/api_cors').cors());
 // /api/chat a larger parser — it runs first for that path, so the global 1mb
 // parser below skips the already-parsed body; every other route stays at 1mb.
 app.use('/api/chat', express.json({ limit: '7mb' }));
+// ChartReader beta uploads one picture of at most 5 MB as base64. The same
+// larger parser, for that route only; the route refuses anything longer.
+app.use('/api/chartreader', express.json({ limit: '7mb' }));
 // Panic Button posts one address or a short list of hashes. Its cap has to
 // run before the 1mb parser, or that parser accepts the body and the cap
 // never sees it.
@@ -416,6 +419,11 @@ app.use(require('./lib/qch_flag').pageGate);
 // operator included. Ahead of express.static so public/v21trade.html and
 // js/v21trade.js are not files anyone else can open.
 app.use(require('./lib/v21_trade_flag').pageGate);
+// ChartReader beta stays 404 for everyone while the website's own
+// CHARTREADER_BETA is off. Ahead of express.static so
+// public/chartreader.html and js/chartreader-page.js are not files anyone
+// can open while it is off.
+app.use(require('./lib/chartreader_flag').pageGate);
 // --- XNAV begin ---
 // Exit-adjusted NAV stays 404 for anyone who is not the operator, flag on
 // or off. Ahead of express.static so public/xnav.html is not a public file.
@@ -654,6 +662,9 @@ app.use('/api/qch', require('./routes/qch'));
 // 404 for everyone while ADMIN_V21_TRADE_ENABLED is off. It has no confirm
 // route: the OK is a tap in the admin's Telegram chat.
 app.use('/api/v21trade', require('./routes/v21trade'));
+// ChartReader beta: one picture relayed to the bot, text back. 404 while
+// CHARTREADER_BETA is off; a signed-in member while it is on.
+app.use('/api/chartreader', require('./routes/chartreader'));
 // Cover status. 404 for the public until the matching flag is set. An admin
 // can preview the hold. Even then the body says the product is not offered.
 // Not offered to customers. Licence review pending. Do not enable in production.
@@ -913,6 +924,10 @@ app.get('/provable', (req, res) => { res.setHeader('Cache-Control', 'no-cache');
 // DISALLOW), the sitemap does not list it and no page links it
 // (test/atlas_page.test.js). Not an /api route: it serves one static file.
 app.get('/atlas', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'atlas.html')); });
+// The ChartReader beta page. Unlisted: no page links it, robots.txt
+// disallows it (lib/sitemap.js DISALLOW) and it says noindex, nofollow. 404
+// while CHARTREADER_BETA is off (test/chartreader_beta.test.js).
+app.get('/chartreader', (req, res) => { require('./lib/chartreader_flag').sendPage(req, res); });
 // Canonical RUNECLAW Top-10 Strategy Register (Phase 2 preview/staging, read-only from app/data/register.json).
 // The JSON is the module's router (server.js registers nothing under /api/
 // itself); the page is one HTML document, served here like every other page.

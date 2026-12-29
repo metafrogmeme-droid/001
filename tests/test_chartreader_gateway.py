@@ -78,6 +78,12 @@ async def test_flag_off_is_404_and_nothing_is_read(beta, monkeypatch):
     status, body = await _post(_body(fakes.jpeg()))
     assert (status, body) == (404, {"error": "not_found"})
     assert beta == []
+    # Off is decided before the body is looked at: a body that would be a 400
+    # while on is the same 404, so the answer does not say a route is there.
+    assert await _post(None, raw=b"{not json") == (404, {"error": "not_found"})
+    assert await _post({"telegram_id": "4242"}) == (404, {"error": "not_found"})
+    monkeypatch.setenv(settings.FLAG, "1")
+    assert (await _post(None, raw=b"{not json"))[0] == 400
 
 
 async def test_flag_on_the_reply_is_the_reading(beta):
@@ -106,6 +112,10 @@ async def test_a_caller_outside_the_allowlist_gets_the_closed_flags_404(beta, mo
     assert await _post(_body(fakes.jpeg(), who="4242")) == (404, {"error": "not_found"})
     assert await _post(_body(fakes.jpeg(), who="web:7")) == (404, {"error": "not_found"})
     assert (await _post(_body(fakes.jpeg(), who="7")))[0] == 200
+    # The allowlist is asked before the picture: an outsider who sends none is
+    # told 404 like any other outsider, and a listed user is told what is wrong.
+    assert await _post({"telegram_id": "4242"}) == (404, {"error": "not_found"})
+    assert (await _post({"telegram_id": "7"}))[0] == 400
 
 
 @pytest.mark.parametrize("who", ["", "abc", "7; drop", "web:", "web:x", "-7", " 7"])

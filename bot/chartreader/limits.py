@@ -48,7 +48,7 @@ class Limiter:
             now = self._clock()
             return self._judge(self._window(user, now), now, daily, gap)
 
-    def take(self, user: str, daily: int, gap: float) -> Optional[Refusal]:
+    def spend(self, user: str, daily: int, gap: float) -> Optional[Refusal]:
         """Spend one request, or say why not."""
         with self._lock:
             now = self._clock()

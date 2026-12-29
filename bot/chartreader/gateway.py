@@ -70,7 +70,7 @@ async def handle_predict(request: web.Request) -> web.Response:
         return _not_found()
     raw = await _bounded_body(request)
     if raw is None:
-        return web.json_response(reader.refused_image(image.TOO_LARGE).as_dict())
+        return web.json_response(reader.refused_image(image.TOO_LARGE).for_web())
     try:
         body = json.loads(raw)
     except ValueError:
@@ -93,4 +93,4 @@ async def handle_predict(request: web.Request) -> web.Response:
                                       symbol=_hint(body, "symbol"))
     if reading.state in (reader.OFF, reader.NOT_IN_BETA):
         return _not_found()
-    return web.json_response(reading.as_dict())
+    return web.json_response(reading.for_web())

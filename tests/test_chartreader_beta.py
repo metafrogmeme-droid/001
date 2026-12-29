@@ -134,34 +134,34 @@ def test_the_backend_url_is_unset_by_default_and_must_be_http():
 def test_a_second_request_inside_the_gap_is_refused_and_the_next_one_after_it_is_not():
     clock = Clock()
     lim = limits.Limiter(clock=clock)
-    assert lim.take(USER, 10, 30.0) is None
+    assert lim.spend(USER, 10, 30.0) is None
     clock.now += 29.0
-    refusal = lim.take(USER, 10, 30.0)
+    refusal = lim.spend(USER, 10, 30.0)
     assert refusal is not None and refusal.kind == limits.GAP
     assert refusal.retry_after_s == pytest.approx(1.0)
     clock.now += 1.0
-    assert lim.take(USER, 10, 30.0) is None
+    assert lim.spend(USER, 10, 30.0) is None
 
 
 def test_the_eleventh_request_in_a_day_is_refused_until_the_first_is_a_day_old():
     clock = Clock()
     lim = limits.Limiter(clock=clock)
     for _ in range(10):
-        assert lim.take(USER, 10, 30.0) is None
+        assert lim.spend(USER, 10, 30.0) is None
         clock.now += 60.0
-    refusal = lim.take(USER, 10, 30.0)
+    refusal = lim.spend(USER, 10, 30.0)
     assert refusal is not None and refusal.kind == limits.DAILY
     # The first request was 600 s ago, so it leaves the window in 86400 - 600.
     assert refusal.retry_after_s == pytest.approx(limits.DAY_SECONDS - 600.0)
     clock.now += limits.DAY_SECONDS - 600.0
-    assert lim.take(USER, 10, 30.0) is None
+    assert lim.spend(USER, 10, 30.0) is None
 
 
 def test_one_users_requests_do_not_count_against_another():
     lim = limits.Limiter(clock=Clock())
-    assert lim.take("1", 1, 30.0) is None
-    assert lim.take("1", 1, 30.0) is not None
-    assert lim.take("2", 1, 30.0) is None
+    assert lim.spend("1", 1, 30.0) is None
+    assert lim.spend("1", 1, 30.0) is not None
+    assert lim.spend("2", 1, 30.0) is None
 
 
 def test_a_look_does_not_spend_a_request():
@@ -169,7 +169,7 @@ def test_a_look_does_not_spend_a_request():
     lim = limits.Limiter(clock=clock)
     for _ in range(5):
         assert lim.refusal(USER, 1, 30.0) is None
-    assert lim.take(USER, 1, 30.0) is None
+    assert lim.spend(USER, 1, 30.0) is None
     assert lim.refusal(USER, 1, 30.0) is not None
 
 
@@ -367,7 +367,7 @@ async def test_a_read_is_the_label_the_pattern_the_confidence_and_one_line_of_re
         "Confidence: 72% (model score, uncalibrated)",
         "Reason: Higher lows pressing into a flat resistance.",
     ]
-    assert got.as_dict() == {"state": "read", "lines": got.lines()}
+    assert got.for_web() == {"state": "read", "lines": got.lines()}
     call = backend.calls[0]
     assert call["fields"]["timeframe"] == b"4h" and call["fields"]["symbol"] == b"BTC/USDT"
     assert call["authorization"] == "Bearer t0p-s3cret"
@@ -407,9 +407,9 @@ def test_every_reply_starts_with_the_experimental_line():
     assert reader.LABEL == "🧪 Experimental ChartReader beta, not trading advice"
     for reading in _every_reading():
         assert reading.lines()[0] == reader.LABEL, reading.state
-        assert reading.text().startswith(reader.LABEL + "\n"), reading.state
+        assert "\n".join(reading.lines()).startswith(reader.LABEL + "\n"), reading.state
         assert reading.html().startswith(reader.LABEL + "\n"), reading.state
-        assert reading.as_dict()["lines"][0] == reader.LABEL, reading.state
+        assert reading.for_web()["lines"][0] == reader.LABEL, reading.state
 
 
 async def test_flag_off_the_backend_is_never_asked(beta, monkeypatch):
@@ -495,7 +495,7 @@ async def test_a_backend_failure_is_a_clean_sentence_and_never_the_exceptions_te
     got = await reader.read_chart(USER, fakes.jpeg(), predict=predict)
     assert got.state == reader.BACKEND_ERROR
     assert got.lines() == [reader.LABEL, sentence]
-    assert "10.9.8.7" not in got.text() and "token" not in got.text()
+    assert "10.9.8.7" not in "\n".join(got.lines()) and "token" not in "\n".join(got.lines())
     # The attempt reached the worker, so it counts.
     assert reader.LIMITER.refusal(USER, 10, 30.0) is not None
 
@@ -504,7 +504,7 @@ async def test_an_exception_nobody_expected_is_still_a_clean_sentence(beta, monk
     monkeypatch.setenv(settings.URL, "http://10.9.8.7:8765")
     got = await reader.read_chart(USER, fakes.jpeg(), predict=Predict(error=RuntimeError("secret detail")))
     assert got.state == reader.BACKEND_ERROR
-    assert "secret detail" not in got.text()
+    assert "secret detail" not in "\n".join(got.lines())
 
 
 async def test_the_log_line_is_a_hash_the_pattern_the_confidence_and_the_latency(beta, monkeypatch, caplog):
@@ -547,7 +547,7 @@ def test_a_look_before_the_download_refuses_what_the_read_would(beta, monkeypatc
     monkeypatch.setenv(settings.USERS, "1")
     assert reader.precheck(USER).state == reader.NOT_IN_BETA
     monkeypatch.delenv(settings.USERS)
-    assert reader.LIMITER.take(USER, 10, 30.0) is None
+    assert reader.LIMITER.spend(USER, 10, 30.0) is None
     assert reader.precheck(USER).state == reader.RATE_LIMITED
     monkeypatch.delenv(settings.FLAG)
     assert reader.precheck(USER).state == reader.OFF

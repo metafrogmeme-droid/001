@@ -183,7 +183,7 @@ test('on: the page is served unlisted, with the Experimental label as its top li
     assert.match(script.text, /Experimental ChartReader beta/);
   });
   assert.match(HTML, /<meta name="robots" content="noindex, nofollow">/);
-  assert.match(HTML, /<script src="\/js\/chartreader-page\.js\?v=\d+"><\/script>/);
+  assert.match(HTML, /<script src="\/js\/api-retry\.js\?v=\d+"><\/script>\n<script src="\/js\/chartreader-page\.js\?v=\d+"><\/script>/);
   // The first words inside <main> are the label, ahead of the heading and the form.
   const main = HTML.slice(HTML.indexOf('<main'));
   const firstText = main.replace(/<[^>]+>/g, '\n').split('\n').map((s) => s.trim()).filter(Boolean)[0];
@@ -287,7 +287,9 @@ test('a bot that fails is a 502, never an empty result', async () => {
     () => ({ status: 500, data: { error: 'boom' } }),
     () => ({ status: 200, data: {} }),
     () => ({ status: 200, data: { state: 'read', lines: [] } }),
-    () => ({ status: 200, data: { state: 'read', lines: ['Pattern: no label'] } }),
+    // Two lines, so only the missing label refuses it (one line is refused for its length).
+    () => ({ status: 200, data: { state: 'read', lines: ['Pattern: Flag', 'Confidence: 70%'] } }),
+    () => ({ status: 200, data: { state: 'read', lines: [LABEL] } }),
     () => ({ status: 200, data: { state: 'made_up', lines: [LABEL, 'x'] } }),
     () => ({ status: 200, data: { state: 'read', lines: [LABEL, 7] } }),
     () => ({ status: 200, data: { state: 'read', lines: [LABEL, 'a', 'b', 'c', 'd'] } }),
@@ -366,8 +368,14 @@ test('a read prints the bot\'s lines, and anything else prints a sentence in a m
   assert.deepEqual(page.view(429, null).lines, [LABEL, 'Too many requests. Wait a minute and try again.']);
   assert.deepEqual(page.view(0, null).lines, [LABEL, 'No answer from the server. Nothing was read. Try again later.']);
   assert.deepEqual(page.view(502, null).lines, [LABEL, 'The bot did not answer. Nothing was read. Try again later.']);
+  assert.deepEqual(page.view(503, { error: 'gateway_not_configured' }).lines,
+    [LABEL, 'This website is not connected to the trading bot. Nothing was read.']);
+  assert.deepEqual(page.view(503, { error: 'starting' }).lines,
+    [LABEL, 'The bot did not answer. Nothing was read. Try again later.']);
   // A 200 whose lines do not start with the label is not printed as a reading.
-  assert.deepEqual(page.view(200, { state: 'read', lines: ['Pattern: Flag'] }).lines,
+  assert.deepEqual(page.view(200, { state: 'read', lines: ['Pattern: Flag', 'Confidence: 70%'] }).lines,
+    [LABEL, 'The answer could not be read. Nothing was read.']);
+  assert.deepEqual(page.view(200, { state: 'read', lines: [LABEL] }).lines,
     [LABEL, 'The answer could not be read. Nothing was read.']);
   for (const status of [0, 401, 404, 413, 429, 502]) assert.equal(page.view(status, null).muted, true);
 });
