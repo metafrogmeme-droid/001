@@ -1900,6 +1900,13 @@ class TradingCommands:
             except Exception as exc:
                 system_log.debug("latest_signal: skipped idea %s render: %s",
                                  getattr(idea, "id", "?"), exc)
+            # The card already kept for this signal, when it has one
+            # (WHY_THIS_TRADE, off by default). A list of signals sent before
+            # writes none: `may_write=False` makes no model call.
+            from bot.skills.why_card import offer_why_card
+            offer_why_card(idea, host=self, lang=lambda: self._lang(update),
+                           send=lambda text: self._send(update, text),
+                           may_write=False)
 
             # Rate limit: avoid flooding Telegram
             if i < len(pending):

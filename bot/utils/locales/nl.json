@@ -332,5 +332,11 @@
   "bot_about_description": "RUNECLAW is een assistent voor cryptohandel. Standaard papierhandel.\n\n• De v2.1-signalen van vandaag voor crypto, aandelen en grondstoffen, met hun regels\n• Marktscans en een grondige analyse van één munt\n• Een papieren portefeuille om mee te oefenen\n• Meldingen in deze chat als de markten bewegen\n\n{offer}Tik op Start om te beginnen.",
   "bot_about_short": "Cryptosignalen met hun redenen, papierhandel en meldingen.{offer}",
   "bot_about_offer": "Pro ({pro} Stars) en Elite ({elite} Stars) ontgrendelen meer commando's, betaald in Telegram Stars per {days} dagen. Nieuw? Probeer Pro {trial_days} dagen gratis: /upgrade trial\n\n",
-  "bot_about_short_offer": " Pro & Elite in Telegram Stars, {trial_days} dagen gratis proberen."
+  "bot_about_short_offer": " Pro & Elite in Telegram Stars, {trial_days} dagen gratis proberen.",
+  "why_title": "Waarom deze trade",
+  "why_bull": "Stier",
+  "why_bear": "Beer",
+  "why_risk": "Risicodesk",
+  "why_attrib": "De regels van de strategie maakten dit signaal. Een AI-model legt het alleen uit.",
+  "why_nfa": "Geen financieel advies."
 }

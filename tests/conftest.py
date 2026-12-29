@@ -87,6 +87,12 @@ _STATE_FILES = (
     "data/admin_v21_trade_book.json.bak",
     "data/admin_v21_trade_book.json.tmp",
     "data/admin_v21_trade.KILL",
+    # The "Why this trade" card (bot/why_this_trade): the day's model spend
+    # and the card kept per signal. A spend left behind would put the next
+    # test over its daily cap, and a kept card would answer the next test's
+    # signal without a call. Listed in the commit that adds them.
+    "data/why_this_trade_spend.json",
+    "data/why_this_trade_cards.json",
 )
 _STATE_GLOBS = (
     "data/portfolio_*.json",

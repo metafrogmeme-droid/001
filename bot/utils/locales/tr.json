@@ -332,5 +332,11 @@
   "bot_about_description": "RUNECLAW bir kripto alım satım asistanıdır. Varsayılan: kâğıt üzerinde işlem.\n\n• Kripto, hisse ve emtia için bugünün v2.1 sinyalleri ve kuralları\n• Piyasa taramaları ve tek bir coinin ayrıntılı analizi\n• Sanal parayla pratik yapmak için kâğıt hesap\n• Piyasalar hareketlendiğinde bu sohbette bildirim\n\n{offer}Başlamak için Başlat'a dokun.",
   "bot_about_short": "Gerekçeli kripto sinyalleri, sanal işlem ve bildirimler.{offer}",
   "bot_about_offer": "Pro ({pro} Stars) ve Elite ({elite} Stars) daha fazla komut açar; ödeme her {days} gün için Telegram Stars ile. Yeni misin? Pro'yu {trial_days} gün ücretsiz dene: /upgrade trial\n\n",
-  "bot_about_short_offer": " Telegram Stars ile Pro ve Elite, {trial_days} günlük ücretsiz deneme."
+  "bot_about_short_offer": " Telegram Stars ile Pro ve Elite, {trial_days} günlük ücretsiz deneme.",
+  "why_title": "Bu işlem neden",
+  "why_bull": "Boğa",
+  "why_bear": "Ayı",
+  "why_risk": "Risk masası",
+  "why_attrib": "Bu sinyali stratejinin kuralları üretti. Yapay zekâ modeli yalnızca açıklar.",
+  "why_nfa": "Finansal tavsiye değildir."
 }

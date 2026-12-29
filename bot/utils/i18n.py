@@ -1489,6 +1489,19 @@ _STRINGS: dict[str, dict[str, str]] = {
         "zh": ("🏦 <b>可掃描的交易所</b> — <code>/scan &lt;venue&gt;</code> "
                "會讀取該交易所自己的市場清單，不論你是否在那裡交易："),
     },
+    # ── the "Why this trade" card (bot/why_this_trade/card.py) ──
+    # The card's fixed text. Its three sentences are a model's, in English;
+    # these are the bot's own words around them. `why_attrib` says who
+    # decided: the strategy's rules made the signal and the model explains
+    # it. `why_nfa` is the card's last line.
+    "why_title": {"en": "Why this trade", "zh": "為什麼有這筆交易"},
+    "why_bull": {"en": "Bull", "zh": "看多方"},
+    "why_bear": {"en": "Bear", "zh": "看空方"},
+    "why_risk": {"en": "Risk desk", "zh": "風控台"},
+    "why_attrib": {
+        "en": "The strategy's rules made this signal. An AI model only explains it.",
+        "zh": "此訊號由策略規則產生，AI 模型只負責解說。"},
+    "why_nfa": {"en": "Not financial advice.", "zh": "非財務建議。"},
 }
 
 
