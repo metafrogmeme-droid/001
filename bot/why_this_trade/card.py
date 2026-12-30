@@ -13,11 +13,14 @@ asked for again. The rules:
 * no number that is not in the message the model was sent. A figure may be
   repeated, or rounded to fewer decimals; a new one is refused.
 
-A REPLY THAT IS NOT A SENTENCE IS A MISSING SENTENCE, NOT A BROKEN CARD. An
-empty reply, one over ``LINE_MAX`` characters, or one the output limit cut
-off shows nothing for its role (``tidy_line``); the card renders with the
-others, and the role keeps its row with a dash so a missing Bear is seen to
-be missing. A reply is never trimmed to the part that fits.
+A REPLY THAT IS NOT ONE SENTENCE IS A MISSING SENTENCE, NOT A BROKEN CARD.
+``one_sentence`` keeps a reply only when it is exactly one sentence of at
+most ``prompts.LINE_WORDS`` words and ``LINE_MAX`` characters that ends with
+its full stop. An empty reply, a longer one, two sentences, one that does
+not end, or one the output limit cut off shows nothing for its role; the
+card renders with the others, and the role keeps its row with a dash so a
+missing Bear is seen to be missing. A reply is never trimmed to the part
+that fits.
 
 THE CARD SAYS WHO DECIDED. Its last lines are fixed text: the strategy's
 rules made the signal, an AI model wrote the explanation, and "Not financial
@@ -38,7 +41,7 @@ from typing import Iterable, Optional
 from bot.nlp.llm_guardrails import FORBIDDEN_RE
 from bot.utils.i18n import t
 from bot.why_this_trade.facts import asset_pattern
-from bot.why_this_trade.prompts import AGENTS
+from bot.why_this_trade.prompts import AGENTS, LINE_WORDS
 
 #: The most characters a card may show.
 CARD_MAX = 600
@@ -69,20 +72,44 @@ _NUMBER_RE = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
 _QUOTE_STRIP = "\"'\u201c\u201d\u2018\u2019` \t\r\n"
 
 
-def tidy_line(text: object) -> Optional[str]:
-    """One agent's answer as a single line that fits, or None.
+#: A sentence's end followed by more text: the reply holds a second one. A
+#: decimal point is followed by a digit, not a space, so "1.99%" is not an end.
+_SECOND_SENTENCE_RE = re.compile(r"[.!?][\"'\u201d\u2019)\]]*\s+\S")
+_SENTENCE_END = (".", "!", "?")
 
-    Whitespace is collapsed and wrapping quotes dropped. An empty answer and
-    one longer than ``LINE_MAX`` are both None. A long answer is not cut
-    back to the part that fits: one sentence was asked for, and what is left
-    of several can say something the whole reply did not.
+
+def one_sentence(text: object) -> tuple[Optional[str], str]:
+    """``(line, "")`` when a reply is exactly one sentence that fits, else
+    ``(None, why)``.
+
+    Whitespace is collapsed and wrapping quotes dropped. ``why`` is one of:
+
+    * ``empty``       no text at all
+    * ``length``      more than ``LINE_MAX`` characters
+    * ``unfinished``  does not end with a full stop, ``!`` or ``?``: a reply
+                      that stopped part-way reads like this whatever the
+                      provider said about why it stopped
+    * ``sentences``   more than one sentence
+    * ``words``       more than ``LINE_WORDS`` words
+
+    A reply is never cut back to the part that fits: one sentence was asked
+    for, and what is left of a longer reply can say something the whole
+    reply did not.
     """
     if not isinstance(text, str):
-        return None
+        return None, "empty"
     line = " ".join(text.split()).strip(_QUOTE_STRIP)
-    if not line or len(line) > LINE_MAX:
-        return None
-    return line
+    if not line:
+        return None, "empty"
+    if len(line) > LINE_MAX:
+        return None, "length"
+    if not line.endswith(_SENTENCE_END):
+        return None, "unfinished"
+    if _SECOND_SENTENCE_RE.search(line):
+        return None, "sentences"
+    if len(line.split()) > LINE_WORDS:
+        return None, "words"
+    return line, ""
 
 
 def _numbers(text: str) -> list[Decimal]:

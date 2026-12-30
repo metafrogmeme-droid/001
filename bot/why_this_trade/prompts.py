@@ -21,18 +21,28 @@ from __future__ import annotations
 
 import hashlib
 
-#: The model every agent is asked, by the id its endpoint knows it under.
+#: The model the default provider is asked, by the id its endpoint knows it
+#: under.
 MODEL = "kimi-k3"
 #: The OpenAI-compatible endpoint that model is served from.
 BASE_URL = "https://hackathon.bitgetops.com/v1"
-#: Fixed: the same facts are meant to get the same sentence.
+#: The model the Anthropic provider is asked when the operator names none
+#: (``WHY_THIS_TRADE_ANTHROPIC_MODEL``). It is the model the supervised run
+#: of 30 December 2026 used, and one that can switch thinking off.
+ANTHROPIC_DEFAULT_MODEL = "claude-haiku-5-5"
+#: Fixed: the same facts are meant to get the same sentence. Sent to every
+#: model that takes a temperature (``client.sends_temperature``).
 TEMPERATURE = 0
-#: The most tokens one agent may answer with. One sentence needs about forty;
-#: the rest is room for a model that reasons before it answers. The day's
-#: ledger reserves this many output tokens per call before the call is made.
+#: The most tokens one agent may answer with. One sentence needs about forty.
+#: The day's ledger reserves this many output tokens per call before the
+#: call is made.
 MAX_OUTPUT_TOKENS = 400
-#: The most words a prompt asks one sentence to hold.
+#: The most words a sentence may hold: the validator's limit
+#: (``card.one_sentence``). A reply over it shows no sentence.
 LINE_WORDS = 18
+#: The most words a prompt ASKS for. Lower than the limit on purpose: a
+#: model that runs a word or two over what it was asked still fits.
+ASK_WORDS = 14
 
 #: The agents, in the order the card prints them.
 AGENTS = ("bull", "bear", "risk")
@@ -52,8 +62,11 @@ _RULES = (
     "Give no advice and no instruction: never tell the reader to buy, sell, "
     "hold, enter, exit or size a position. "
     "Do not write 'I' or 'we'. "
-    f"Reply in English with exactly one plain sentence of at most {LINE_WORDS} "
-    "words. No markup, no list, no quotation marks, no emoji."
+    f"Reply in English with exactly one short, plain sentence of at most "
+    f"{ASK_WORDS} words, ending with a full stop. Fewer words are better. "
+    "Write that sentence and nothing else: no preamble, no label, no second "
+    "sentence, no markup, no list, no quotation marks, no emoji. A longer "
+    "reply is thrown away unread."
 )
 
 BULL_PROMPT = (
@@ -74,7 +87,7 @@ RISK_PROMPT = (
     "signals to retail readers. Describe the risk controls in the message: "
     "how far the stop is from the entry, how the position is sized, the "
     "margin mode, the distance to liquidation and the funding. Mention at "
-    "most three of them, the most important first. " + _RULES
+    "most two of them, the most important first. " + _RULES
 )
 
 PROMPTS: dict[str, str] = {
@@ -86,9 +99,9 @@ PROMPTS: dict[str, str] = {
 #: SHA-256 of each prompt's UTF-8 text. Re-record with
 #: ``python3 -m bot.why_this_trade.prompts`` after a deliberate edit.
 PROMPT_HASHES: dict[str, str] = {
-    "bull": "3255ce1e4703face5bd5853a156bebb1cc46682a3bfa9ebf601d0488d074fe8c",
-    "bear": "43b07a68fb78d80a76b0308c423cdc87106566955259e7b63461444e5d2d2bf7",
-    "risk": "8a669eb9e65a10d2b87b93ec193bda1d6cf579a04011effad05d3d98e8f9b6cc",
+    "bull": "af685853d9d8968d9c362bd5fdb7654a7e165a4dd0c92452ff757a532e8fc2b2",
+    "bear": "e26a161e079ff4fb1b0eb4d4137f6a021865b0ee91150deb03295d3c2bbda838",
+    "risk": "ed4ff813db6b6fa360993ce8b78425c40d7163cc6e34392f42dfdf9f6da19e10",
 }
 
 

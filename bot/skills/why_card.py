@@ -114,9 +114,13 @@ def costs_lines(service: Optional[WhyThisTrade] = None) -> list[str]:
         else:
             booked = ("the card's ledger could not be read, so today's card "
                       "spend is unknown. Nothing more is booked until it reads.")
+        provider = ([f"- Provider: {html.escape(str(r['provider']))} "
+                     f"(<code>{html.escape(str(r['model']))}</code>)"]
+                    if r["provider"] and r["model"] else [])
         return [
             head,
             f"- Switch: {switch}",
+            *provider,
             f"- Booked today (UTC): {booked}",
             "<i>Booked before a signal's calls at the most they can cost, then "
             "lowered to the measured cost. Not counted in the dollar figures "
