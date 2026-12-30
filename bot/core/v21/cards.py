@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 
 from bot.formatters.price_text import fmt_price
 
-from . import recipe
+from . import manual, recipe
 from .signal import (
     CLOSE_ONLY_NON_CRYPTO,
     CLOSE_ONLY_STALE_FLIP,
@@ -47,7 +47,10 @@ REFERENCE_LEVELS = (
     "<i>Reference levels from the signal's close. Live prices its stop and "
     "take-profit from its own fill and rounds them to the venue's tick.</i>")
 DOORS = ("\U0001f449 <code>/v21</code> the board \u00b7 <code>/v21 BTC</code> one market "
-         "\u00b7 <code>/v21 recipe</code> the rules")
+         "\u00b7 <code>/v21 recipe</code> the rules \u00b7 <code>/v21 help</code> the manual")
+#: What more than one word after ``/v21`` gets.
+USAGE = ("Use <code>/v21</code>, <code>/v21 BTC</code>, <code>/v21 recipe</code> or "
+         "<code>/v21 help</code>.")
 
 #: A flip alert draws each flip in full up to this many, one line each beyond.
 DETAILED_FLIPS = 6
@@ -292,20 +295,25 @@ def v21_reply(
     snapshot: Mapping | None, arguments: Sequence[str], now_ms: int, *, running: bool = True,
     board_footer: str = PLACES_NOTHING,
 ) -> str:
-    """What ``/v21`` answers: the board, one market, or the recipe.
+    """What ``/v21`` answers: the board, one market, the recipe, or a manual text.
 
     ``snapshot`` is the newest the feed holds, ``None`` when it holds none.
     ``running`` is whether a feed was started where this is answered: with no
     snapshot, "none yet" and "nothing here is reading" are different replies.
-    The recipe needs no reading. A market the recipe does not read is said to
-    be that, with the ones it does read. ``board_footer`` is the board's last
-    line (``render_board``'s ``footer``); no other reply takes it.
+    The recipe needs no reading, and neither do the manual (``help``,
+    ``manual``) and the signals legend (``signals``, ``legend``) of
+    ``manual.py``. A market the recipe does not read is said to be that, with
+    the ones it does read. ``board_footer`` is the board's last line
+    (``render_board``'s ``footer``); no other reply takes it.
     """
     words = _words(arguments)
     if len(words) > 1:
-        return "Use <code>/v21</code>, <code>/v21 BTC</code> or <code>/v21 recipe</code>."
-    if words and words[0].strip().lower() in ("recipe", "rules"):
+        return USAGE
+    word = words[0].strip().lower() if words else ""
+    if word in ("recipe", "rules"):
         return render_recipe()
+    if word in manual.WORDS:
+        return manual.WORDS[word]
     symbol = None
     if words:
         symbol = resolve_symbol(words[0])

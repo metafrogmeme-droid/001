@@ -34151,3 +34151,46 @@ killed), and two because the code guarded the same thing twice (a second
 check of the HTTP status, and a clamp the ledger's own `settle` already
 applies). The duplicate was deleted in both, and the mutants of what
 remained were killed.
+
+## /V21 GAINED A MANUAL AND A LEGEND, AND THE RECIPE'S TAKE-PROFIT LINE MOVED TO LIVE'S 6 ATR WHILE EVERY LEVEL STAYED WHERE IT WAS
+
+**TWO TEXTS, THE OWNER'S COPY, PINNED TO THE BYTE.** 30 December 2026.
+`/v21 help` (or `manual`) answers the manual and `/v21 signals` (or `legend`)
+the signals legend. Both are the owner's copy of that date, held in
+`bot/core/v21/manual.py` and pinned by SHA-256, so a change of copy is made
+with the pin in view. Neither needs a reading: each answers with a snapshot,
+with none yet, and where no feed runs. The four words are answered before a
+market is looked up. The manual describes the live execution bot, whose
+coins, caps and filters this repository does not hold; where it repeats a
+number a recipe here does hold (the 18 pairs, the 30-minute window, the stop,
+the take-profit), a test compares the two. The signal cards keep their word
+list. The manual has a shorter one, because describing how live trades needs
+"leverage" and "margin". (`tests/test_v21_manual.py`.)
+
+**THE CONSTANT THE TASK CALLED DISPLAY ALSO PRICED ORDERS.** The task was to
+correct the recipe's stale "5 ATR" take-profit to live's 6 ATR, text only,
+and it pointed at `TP_ATR_MULT`. In the 4h package that name is read by
+`signal.exit_levels` (every row's take-profit reference, which a receipt
+seals), by `v21_open.levels` and by
+`v21_trade.orders.build_partial_tp_order`. Changing it would have moved
+orders. So the wording moved and the constant did not: `LIVE_TP_ATR_MULT` is
+read by `describe_recipe` alone, for the one line that is about live, and a
+test holds both arms (the levels are still drawn at 5 ATR, and nothing else
+in `bot/` reads the new name). The 90m package's own constant is read by its
+words and its chart's target line only, so there it moved, and the target
+reads `+2.00R`. What is left is the owner's: a market card still prints its
+take-profit reference at "5 ATR", truthfully, beside a recipe that says live
+takes profit at 6. Moving `TP_ATR_MULT` changes orders, and needs the parity
+fixtures rebuilt from the source. (`tests/test_v21_signal_rules.py`,
+`tests/test_v21_90m_signal.py`.)
+
+**"5 ATR" IS INSIDE "0.15 ATR".** The first check that no recipe line still
+stated the old take-profit failed on the chop gate's own figure. The check is
+a pattern that refuses a digit or a point before the 5, and a test holds both
+of its arms.
+
+Mutation, 30 December 2026: 27 mutants. 25 killed on first run. One anchor
+matched zero times and was refused, twice, then re-anchored and killed. One is
+recorded as equivalent: sending the help text unescaped changes nothing while
+the copy holds no `&`, `<` or `>`; the escape itself is tested on a string
+that does.

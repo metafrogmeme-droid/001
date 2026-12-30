@@ -387,9 +387,9 @@
     "lookback": 3
    },
    "stop_atr_mult": "3",
-   "tp_atr_mult": "5",
+   "tp_atr_mult": "6",
    "tp_fraction": "0.5",
-   "tp_r": "1.6667",
+   "tp_r": "2.0000",
    "stale_flip_max_age_minutes": 30,
    "replay_checks": 16,
    "live_since_ms": 1797146820000,
@@ -398,10 +398,10 @@
     "check": "15m",
     "trend_bar": "4h",
     "stop_atr": "3",
-    "tp_atr": "5",
+    "tp_atr": "6",
     "tp_percent": "50",
     "stop_r": "\u22121.0R",
-    "tp1_r": "+1.67R",
+    "tp1_r": "+2.00R",
     "gate": "0.15",
     "with_trend": "1",
     "against_trend": "0.5",
@@ -414,7 +414,7 @@
     "4h trend: EMA20 against EMA50 on the last 120 closed 4h bars. Multiplier 1.0 with the trend, 0.5 against it.",
     "Chop gate: a flip waits while the EMA20 moved less than 0.15 ATR over the last 3 closed 90m bars. It is tried again on the next 15m close.",
     "One flip per 90m bar.",
-    "Stop 3 ATR from the entry (\u22121.0R). Take-profit on 50% of the position at 5 ATR (+1.67R); the rest closes on the next flip.",
+    "Stop 3 ATR from the entry (\u22121.0R). Take-profit: a post-only limit for 50% of the position at 6 ATR (+2.00R), or for the full position if half is below the minimum; the rest closes on the next flip.",
     "A flip is an entry for 30 minutes from the first 15m close of the new side. After that it is close-only.",
     "The 18 crypto pairs only. The live strategy runs this recipe from 13 Dec 2026, 08:27 CET."
    ]

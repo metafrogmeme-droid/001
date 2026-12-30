@@ -34,7 +34,7 @@ import bot.skills.alerts_monitor as alerts_monitor
 from bot.core.agent_feed import FEED
 from bot.core.proactive_monitor import ProactiveMonitor
 from bot.core.signal_sources import CONFLUENCE_LABEL
-from bot.core.v21 import cards, feed, recipe
+from bot.core.v21 import cards, feed, manual, recipe
 from bot.core.v21.snapshot import FRESH_FOR_MS
 from bot.skills.scan_skill import live_scan_title
 from bot.skills.telegram_handler import TelegramHandler
@@ -518,6 +518,28 @@ async def test_v21_recipe_needs_no_reading(handler, snapshot):
     await handler._cmd_v21(update, ctx)
 
     assert replies(update) == cards.render_recipe()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("word, name", [
+    ("help", "HELP_TEXT"), ("HELP", "HELP_TEXT"), ("manual", "HELP_TEXT"),
+    ("signals", "SIGNALS_TEXT"), ("legend", "SIGNALS_TEXT")])
+async def test_v21_help_and_signals_answer_with_no_reading_and_with_one(
+        handler, snapshot, word, name):
+    """One message each, the text alone: no board, no keyboard."""
+    text = getattr(manual, name)
+    update, ctx = _make_update(text=f"/v21 {word}", args=[word])
+
+    await handler._cmd_v21(update, ctx)
+
+    assert replies(update) == text
+    assert update.message.reply_text.call_count == 1
+    assert update.message.reply_text.call_args.kwargs.get("reply_markup") is None
+
+    reading_feed(handler.engine, snapshot)
+    again, ctx = _make_update(text=f"/v21 {word}", args=[word])
+    await handler._cmd_v21(again, ctx)
+    assert replies(again) == text
 
 
 @pytest.mark.asyncio

@@ -14,7 +14,7 @@ PAIR / TF chips            the pair, ``90M``
 direction box              the side the strategy stands on
 chart                      the last closed 90m bars and the one forming, the
                            UT trail, in R around the latest close (no price)
-ENTRY / STOP / TP1-3       ENTRY, STOP ``−1.0R``, TP ``+1.67R · 50%``, REST
+ENTRY / STOP / TP1-3       ENTRY, STOP ``−1.0R``, TP ``+2.00R · 50%``, REST
                            ``next flip``, SIZE ``x1.0``/``x0.5``
 volume tag                 the state chip and the chop gate tag
 measured hit rate          the shadow paper record: two windows, or pending
@@ -123,7 +123,7 @@ def stop_value(data: Mapping) -> str:
 
 
 def tp_value(data: Mapping) -> str:
-    """The take-profit tile's value: ``+1.67R · 50%``."""
+    """The take-profit tile's value: ``+2.00R · 50%``."""
     labels = data["labels"]
     return f"{labels['tp1_r']} \u00b7 {labels['tp_percent']}%"
 

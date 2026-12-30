@@ -628,7 +628,7 @@
     "UT Bot (kv 1.0, ATR 14) on UTC 4h bars for crypto, read on every 15m close: the bar still forming is built from closed 15m candles.",
     "4h trend: EMA20 against EMA50. Multiplier 1.0 with the trend, 0.5 against it or with no readable trend.",
     "Stop on the mark price 3 ATR from the entry.",
-    "Take-profit on 50% of the position, post-only, 5 ATR from the entry.",
+    "Take-profit: a post-only limit for 50% of the position, 6 ATR from the entry (the full position if half is below the minimum).",
     "Entries are maker-first.",
     "A flip is an entry for 30 minutes from the first 15m close of the new side. After that it is close-only.",
     "Non-crypto reads closed 120m bars and is close-only."

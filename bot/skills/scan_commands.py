@@ -1418,11 +1418,12 @@ class ScanCommands:
 
     @guard("scan")
     async def _cmd_v21(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-        """/v21 [SYMBOL|recipe] — the live v2.1 signals: the board, one market, the rules.
+        """/v21 [SYMBOL|recipe|help|signals] — the live v2.1 signals: the board, one market, the rules.
 
         Draws what the signal feed already holds. It fetches nothing and
         places nothing. With no reading it says which of two things is true:
-        none yet, or no feed runs in this process.
+        none yet, or no feed runs in this process. ``help`` is the manual and
+        ``signals`` the legend (``bot/core/v21/manual.py``): text, no reading.
 
         With v2.1 Open on, an admin in a private chat gets Open buttons under
         the board (``_v21_board_extras``); a button draws a card and places
