@@ -52,11 +52,14 @@ from bot.why_this_trade import card as card_mod
 from bot.why_this_trade import facts as facts_mod
 from bot.why_this_trade import ledger, prompts, service
 from bot.why_this_trade.client import (
+    ANTHROPIC_KEYS_ENV,
     KEYS_ENV,
+    AnthropicClient,
     ClientError,
     Completion,
     KimiClient,
     keys_from_env,
+    sends_temperature,
 )
 from bot.why_this_trade.service import WhyThisTrade, settings_from_env
 from tests.fake_secrets import join_secret
@@ -68,15 +71,20 @@ NOW = datetime(2026, 12, 29, 12, 0, tzinfo=UTC)
 # what secret scanning flags, fixture or not (tests/fake_secrets.py).
 KEY_A = join_secret("sk-", "test-", "A" * 24)
 KEY_B = join_secret("sk-", "test-", "B" * 24)
+KEY_C = join_secret("sk-", "ant-", "test-", "C" * 24)
 
 GOOD = {
     "bull": ("The strategy reads a reclaimed average on rising volume, and "
              "the reward is 1.6 times the risk."),
     "bear": ("Daily resistance sits overhead, so the move could stall before "
              "the target and reach the stop instead."),
-    "risk": ("The stop is 3% from entry, inside the roughly 9.95% liquidation "
-             "distance at 10x isolated margin; this side pays 0.01% funding."),
+    "risk": ("The stop is 3% from entry, liquidation is roughly 9.95% away "
+             "at 10x, and funding is 0.01%."),
 }
+#: One sentence, every figure on record, and 21 words: three over the limit.
+#: (The supervised run of 30 December 2026 had one like it accepted.)
+TOO_MANY_WORDS = ("The stop is 3% from entry, inside the roughly 9.95% liquidation "
+                  "distance at 10x isolated margin; this side pays 0.01% funding.")
 
 
 def _idea(**over) -> TradeIdea:
@@ -108,7 +116,10 @@ class FakeLLM:
     call it is handed; makes none of its own."""
 
     def __init__(self, answers=None, *, usage=(900, 40), gate=None, fail=None,
-                 delay=0.0, cut_off=()):
+                 delay=0.0, cut_off=(), status=None):
+        # ``fail``: True, a set of agents, or {agent: HTTP status or None}.
+        # ``delay`` and ``usage`` may be one value or {agent: value}.
+        self.status = status
         self.answers = dict(GOOD if answers is None else answers)
         self.usage, self.gate, self.fail, self.delay = usage, gate, fail, delay
         self.cut_off = set(cut_off)
@@ -122,11 +133,14 @@ class FakeLLM:
         self.calls.append((agent, user))
         if self.gate is not None:
             await self.gate.wait()
-        if self.delay:
-            await asyncio.sleep(self.delay)
+        delay = self.delay.get(agent, 0.0) if isinstance(self.delay, dict) else self.delay
+        if delay:
+            await asyncio.sleep(delay)
         if self.fail is not None and (self.fail is True or agent in self.fail):
-            raise ClientError("APIStatusError")
-        tokens = self.usage or (None, None)
+            raise ClientError("APIStatusError", self.fail[agent]
+                              if isinstance(self.fail, dict) else self.status)
+        usage = self.usage.get(agent) if isinstance(self.usage, dict) else self.usage
+        tokens = usage or (None, None)
         return Completion(self.answers[agent], tokens[0], tokens[1],
                           cut_off=agent in self.cut_off)
 
@@ -142,7 +156,7 @@ def _service(tmp_path, llm=None, *, env=None, now=None):
     svc = WhyThisTrade(
         spend=ledger.SpendLedger(tmp_path / "spend.json"),
         cards=ledger.CardStore(tmp_path / "cards.json"),
-        client_factory=lambda keys: llm,
+        client_factory=lambda settings: llm,
         env=dict(ENV_ON if env is None else env),
         now=now or (lambda: NOW))
     return svc, llm
@@ -185,6 +199,17 @@ class TestThePromptsAreFixedAndHashed:
             assert "nothing you write can change it" in text
             assert "never 'will'" in text and "'safe'" in text
             assert "coin, token or ticker" in text
+
+    def test_every_prompt_asks_for_fewer_words_than_the_validator_allows(self):
+        # The ask is tighter than the limit a reply is held to, so a model
+        # that runs a word or two over what it was asked still fits.
+        assert prompts.ASK_WORDS == 14 and prompts.LINE_WORDS == 18
+        for agent in prompts.AGENTS:
+            text = prompts.PROMPTS[agent]
+            assert f"at most {prompts.ASK_WORDS} words" in text
+            assert "exactly one" in text and "full stop" in text
+            assert "nothing else" in text and "second sentence" in text
+            assert f"{prompts.LINE_WORDS} words" not in text
 
     def test_an_edited_prompt_writes_no_card_and_asks_no_model(self, tmp_path, monkeypatch):
         svc, llm = _service(tmp_path)
@@ -379,11 +404,58 @@ class TestEverySentenceIsHeldToTheCopyRules:
         # to the part that fits: what is left can say something the whole
         # reply did not.
         long = "The trend agrees. " + "x" * 200 + "."
-        assert card_mod.tidy_line(long) is None
-        assert card_mod.tidy_line("y" * (card_mod.LINE_MAX + 1)) is None
-        assert card_mod.tidy_line("y" * card_mod.LINE_MAX) == "y" * card_mod.LINE_MAX
-        assert card_mod.tidy_line('  "The trend\nagrees."  ') == "The trend agrees."
-        assert card_mod.tidy_line("   ") is None and card_mod.tidy_line(None) is None
+        assert card_mod.one_sentence(long) == (None, "length")
+        assert card_mod.one_sentence("y" * (card_mod.LINE_MAX + 1)) == (None, "length")
+        fits = "y" * (card_mod.LINE_MAX - 1) + "."
+        assert card_mod.one_sentence(fits) == (fits, "")
+        assert card_mod.one_sentence('  "The trend\nagrees."  ') == ("The trend agrees.", "")
+        for nothing in ("   ", "", None, 7, '""'):
+            assert card_mod.one_sentence(nothing) == (None, "empty")
+
+    def test_a_sentence_is_at_most_18_words(self):
+        words = ["word"] * 17
+        at_limit = " ".join(words + ["last."])
+        assert len(at_limit.split()) == 18 == prompts.LINE_WORDS
+        assert card_mod.one_sentence(at_limit) == (at_limit, "")
+        over = " ".join(words + ["more", "last."])
+        assert card_mod.one_sentence(over) == (None, "words")
+        assert len(TOO_MANY_WORDS.split()) == 21 and len(TOO_MANY_WORDS) <= card_mod.LINE_MAX
+        assert card_mod.one_sentence(TOO_MANY_WORDS) == (None, "words")
+
+    @pytest.mark.parametrize("reply", [
+        "Resistance sits overhead. The move could stall.",
+        "Resistance sits overhead! The move could stall.",
+        "Does resistance hold? The move could stall.",
+        "The stop is close. so the loss is small.",
+        "The trend agrees.\nThe volume agrees.",
+    ])
+    def test_two_sentences_are_not_one(self, reply):
+        assert card_mod.one_sentence(reply) == (None, "sentences")
+
+    @pytest.mark.parametrize("reply", [
+        "The stop sits 1.99% from ent",          # the supervised run's fragment
+        "The strategy reads a reclaimed average and the",
+        "The stop is 3% from entry,",
+        "The stop is 1.99",
+    ])
+    def test_a_reply_that_does_not_end_is_not_a_sentence(self, reply):
+        # A reply the output limit stopped is refused on its finish reason
+        # (the service does that). This is the second guard, for a provider
+        # that reports no finish reason: a sentence ends with its full stop.
+        assert card_mod.one_sentence(reply) == (None, "unfinished")
+
+    @pytest.mark.parametrize("reply", [
+        "The stop is 1.99% from entry, at 10x.",
+        "The reward is 1.6 times the risk.",
+        "Funding is 0.01% on this side; the stop is 3% away.",
+        "Could resistance overhead stall the move before the target?",
+    ])
+    def test_a_decimal_point_does_not_end_a_sentence(self, reply):
+        assert card_mod.one_sentence(reply) == (reply, "")
+
+    def test_the_fixture_sentences_are_ones_the_validator_keeps(self):
+        for agent in prompts.AGENTS:
+            assert card_mod.one_sentence(GOOD[agent]) == (GOOD[agent], ""), agent
 
 
 # ── the card ────────────────────────────────────────────────────────────────
@@ -528,8 +600,8 @@ class TestTheClient:
         got = _run(KimiClient([KEY_A], sdk_factory=_Empty).complete("S", "U", timeout=1.0))
         assert got == Completion("", 300, 400, cut_off=False)
 
-    @pytest.mark.parametrize("reason, cut", [("length", True), ("stop", False),
-                                             (None, False)])
+    @pytest.mark.parametrize("reason, cut", [("length", True), ("max_tokens", True),
+                                             ("stop", False), (None, False)])
     def test_a_reply_stopped_by_the_token_limit_is_marked_cut_off(self, reason, cut):
         class _Limited(_SDK):
             async def _create(self, **kwargs):
@@ -552,7 +624,7 @@ class TestTheClient:
         real = KimiClient([KEY_A, KEY_B], sdk_factory=_FailingSDK)
         svc = WhyThisTrade(spend=ledger.SpendLedger(tmp_path / "spend.json"),
                            cards=ledger.CardStore(tmp_path / "cards.json"),
-                           client_factory=lambda keys: real, env=dict(ENV_ON),
+                           client_factory=lambda settings: real, env=dict(ENV_ON),
                            now=lambda: NOW)
         with caplog.at_level(logging.DEBUG):
             assert _run(svc.card_for("TI-WHY00001", _facts())) is None
@@ -561,6 +633,313 @@ class TestTheClient:
         logged = caplog.text + json.dumps(_entry(tmp_path))
         assert KEY_A not in logged and KEY_B not in logged
         assert "Bearer" not in logged
+
+
+class _Refused(Exception):
+    """A provider error as both SDKs raise one: a class, a status code, and
+    a message that can quote the request it refused."""
+
+    def __init__(self, status_code):
+        super().__init__(f"refused: Authorization: Bearer {KEY_A} x-api-key: {KEY_C}")
+        self.status_code = status_code
+
+
+def _refusing(base, status_code):
+    class _Refusing(base):
+        async def _create(self, **kwargs):
+            type(self).asked.append(kwargs)
+            raise _Refused(status_code)
+    return _Refusing
+
+
+class TestAFailureCarriesItsHttpStatusAndNothingElse:
+    @pytest.mark.parametrize("raw, want", [
+        (403, 403), (401, 401), (429, 429), (500, 500), (599, 599), (100, 100),
+        ("403", None), (None, None), (True, None), (99, None), (600, None),
+        (403.0, None), (f"403 for {KEY_A}", None),
+    ])
+    def test_the_status_is_an_integer_http_status_or_it_is_not_kept(self, sdk, raw, want):
+        client = KimiClient([KEY_A], sdk_factory=_refusing(sdk, raw))
+        with pytest.raises(ClientError) as caught:
+            _run(client.complete("S", "U", timeout=1.0))
+        assert caught.value.kind == "_Refused"
+        assert caught.value.status == want
+        # The class and the number: never the message, never its chain.
+        assert KEY_A not in str(caught.value) and KEY_A not in repr(caught.value)
+        assert caught.value.__cause__ is None and caught.value.__suppress_context__
+
+    def test_a_failure_with_no_status_has_none(self):
+        with pytest.raises(ClientError) as caught:
+            _run(KimiClient([KEY_A], sdk_factory=_FailingSDK).complete("S", "U", timeout=1.0))
+        assert (caught.value.kind, caught.value.status) == ("RuntimeError", None)
+
+
+class _ClaudeSDK:
+    """What the Anthropic SDK client is asked, recorded."""
+
+    made: list[dict] = []
+    asked: list[dict] = []
+    reply = None
+
+    def __init__(self, **kwargs):
+        type(self).made.append(kwargs)
+        self.messages = NS(create=self._create)
+
+    async def _create(self, **kwargs):
+        type(self).asked.append(kwargs)
+        return type(self).reply or NS(
+            content=[NS(type="thinking", thinking="private reasoning"),
+                     NS(type="text", text="One sentence.")],
+            stop_reason="end_turn", usage=NS(input_tokens=321, output_tokens=12))
+
+    async def close(self):
+        pass
+
+
+@pytest.fixture
+def claude():
+    _ClaudeSDK.made, _ClaudeSDK.asked, _ClaudeSDK.reply = [], [], None
+    return _ClaudeSDK
+
+
+class TestTheAnthropicClient:
+    def test_it_asks_the_messages_api_once_with_thinking_off(self, claude):
+        client = AnthropicClient([KEY_C], "claude-haiku-5-5", sdk_factory=claude)
+        got = _run(client.complete("SYSTEM", "USER", timeout=5.0))
+        assert got == Completion("One sentence.", 321, 12, cut_off=False)
+        # Its own key, no retries, and no base URL: the SDK's own endpoint.
+        assert claude.made == [{"api_key": KEY_C, "max_retries": 0, "timeout": 5.0}]
+        # Thinking is off, so the 400 tokens are the sentence's and not the
+        # model's reasoning. No temperature: this model refuses one.
+        assert claude.asked == [{
+            "model": "claude-haiku-5-5", "max_tokens": prompts.MAX_OUTPUT_TOKENS,
+            "system": "SYSTEM", "messages": [{"role": "user", "content": "USER"}],
+            "thinking": {"type": "disabled"}}]
+
+    @pytest.mark.parametrize("model, sent", [
+        ("claude-haiku-5-5", False), ("claude-sonnet-5", False),
+        ("claude-opus-5", False), ("claude-opus-4-8", False),
+        ("claude-opus-4-7", False), ("claude-fable-5-2", False),
+        ("claude-haiku-4-5", True), ("claude-haiku-4-5-20251001", True),
+        ("claude-sonnet-4-6", True), ("claude-opus-4-6", True),
+        ("claude-opus-4-5", True),
+        # A name this table cannot read is sent none: a model that refuses a
+        # temperature answers 400, one that accepts it runs at its default.
+        ("claude-3-5-haiku-20241022", False), ("some-other-model", False),
+        ("", False),
+    ])
+    def test_temperature_zero_is_sent_only_to_a_model_that_takes_one(
+            self, claude, model, sent):
+        assert sends_temperature(model) is sent
+        if model:
+            _run(AnthropicClient([KEY_C], model, sdk_factory=claude)
+                 .complete("S", "U", timeout=1.0))
+            assert ("temperature" in claude.asked[-1]) is sent
+            if sent:
+                assert claude.asked[-1]["temperature"] == 0 == prompts.TEMPERATURE
+            assert claude.asked[-1]["thinking"] == {"type": "disabled"}
+
+    def test_the_text_is_the_text_blocks_and_never_the_reasoning(self, claude):
+        claude.reply = NS(
+            content=[NS(type="thinking", thinking="private reasoning"),
+                     NS(type="redacted_thinking", text="not for the reader "),
+                     NS(type="text", text="The trend "), NS(type="text", text="agrees.")],
+            stop_reason="end_turn", usage=NS(input_tokens=5, output_tokens=6))
+        got = _run(AnthropicClient([KEY_C], "claude-haiku-5-5", sdk_factory=claude)
+                   .complete("S", "U", timeout=1.0))
+        assert got == Completion("The trend agrees.", 5, 6, cut_off=False)
+
+    @pytest.mark.parametrize("stop, cut", [("max_tokens", True), ("length", True),
+                                           ("end_turn", False), ("stop_sequence", False),
+                                           (None, False)])
+    def test_a_reply_stopped_by_the_token_limit_is_marked_cut_off(self, claude, stop, cut):
+        claude.reply = NS(content=[NS(type="text", text="The stop sits 1.99% from ent")],
+                          stop_reason=stop, usage=NS(input_tokens=300, output_tokens=400))
+        got = _run(AnthropicClient([KEY_C], "claude-haiku-5-5", sdk_factory=claude)
+                   .complete("S", "U", timeout=1.0))
+        assert got.cut_off is cut and got.text == "The stop sits 1.99% from ent"
+        assert (got.tokens_in, got.tokens_out) == (300, 400)
+
+    @pytest.mark.parametrize("content, stop", [
+        ([], "end_turn"),
+        ([NS(type="thinking", thinking="all of the budget")], "max_tokens"),
+        ([NS(type="text", text="   ")], "end_turn"),
+        # A refusal's text is not an explanation of the signal.
+        ([NS(type="text", text="I cannot help with")], "refusal"),
+        (None, "end_turn"),
+    ])
+    def test_a_reply_with_no_text_keeps_its_token_counts(self, claude, content, stop):
+        claude.reply = NS(content=content, stop_reason=stop,
+                          usage=NS(input_tokens=300, output_tokens=400))
+        got = _run(AnthropicClient([KEY_C], "claude-haiku-5-5", sdk_factory=claude)
+                   .complete("S", "U", timeout=1.0))
+        assert (got.text, got.tokens_in, got.tokens_out) == ("", 300, 400)
+
+    def test_an_answer_with_no_usage_is_unmeasured_not_free(self, claude):
+        claude.reply = NS(content=[NS(type="text", text="One sentence.")],
+                          stop_reason="end_turn")
+        got = _run(AnthropicClient([KEY_C], "claude-haiku-5-5", sdk_factory=claude)
+                   .complete("S", "U", timeout=1.0))
+        assert got == Completion("One sentence.", None, None, cut_off=False)
+
+    def test_the_keys_take_turns_and_are_never_shown(self, claude):
+        client = AnthropicClient([KEY_C, KEY_A], "claude-haiku-5-5", sdk_factory=claude)
+        for _ in range(3):
+            _run(client.complete("S", "U", timeout=1.0))
+        assert [m["api_key"] for m in claude.made] == [KEY_C, KEY_A, KEY_C]
+        assert repr(client) == "AnthropicClient(keys=2, model='claude-haiku-5-5')"
+        with pytest.raises(ClientError):
+            AnthropicClient([], "claude-haiku-5-5")
+
+    def test_a_failure_is_its_class_and_status(self, claude):
+        client = AnthropicClient([KEY_C], "claude-haiku-5-5",
+                                 sdk_factory=_refusing(claude, 403))
+        with pytest.raises(ClientError) as caught:
+            _run(client.complete("S", "U", timeout=1.0))
+        assert (caught.value.kind, caught.value.status) == ("_Refused", 403)
+        assert KEY_C not in str(caught.value)
+        assert len(claude.asked) == 1, "one request: no retry and no second key"
+
+    def test_the_real_sdk_takes_the_request_this_client_builds(self):
+        # The pinned SDK's own signature, so a renamed parameter is caught
+        # here and not on the first real call.
+        import inspect
+
+        from anthropic.resources.messages import AsyncMessages
+        params = inspect.signature(AsyncMessages.create).parameters
+        for name in ("model", "max_tokens", "system", "messages", "thinking",
+                     "temperature"):
+            assert name in params, name
+
+
+ENV_CLAUDE = {
+    service.FLAG: "1", service.PROVIDER_ENV: "anthropic", ANTHROPIC_KEYS_ENV: KEY_C,
+    service.PRICE_IN_ENV: "1", service.PRICE_OUT_ENV: "4",
+}
+
+
+class TestTheProviderIsASettingAndIsNeverSwitchedForYou:
+    @pytest.mark.parametrize("value", [None, "", "kimi", " Kimi ", "KIMI"])
+    def test_kimi_is_the_default(self, value):
+        env = dict(ENV_ON, **{ANTHROPIC_KEYS_ENV: KEY_C})
+        if value is not None:
+            env[service.PROVIDER_ENV] = value
+        got = settings_from_env(env)
+        assert (got.provider, got.model, got.keys) == ("kimi", "kimi-k3", (KEY_A, KEY_B))
+        assert got.not_ready() == ""
+
+    def test_anthropic_reads_its_own_key_and_its_own_model(self):
+        got = settings_from_env(dict(ENV_CLAUDE, **{KEYS_ENV: KEY_A}))
+        assert (got.provider, got.model, got.keys) == (
+            "anthropic", "claude-haiku-5-5", (KEY_C,))
+        assert prompts.ANTHROPIC_DEFAULT_MODEL == "claude-haiku-5-5"
+        assert got.not_ready() == ""
+        named = settings_from_env(dict(ENV_CLAUDE, **{
+            service.ANTHROPIC_MODEL_ENV: " claude-haiku-4-5 ",
+            ANTHROPIC_KEYS_ENV: f"{KEY_C}, {KEY_A}"}))
+        assert (named.model, named.keys) == ("claude-haiku-4-5", (KEY_C, KEY_A))
+        assert KEY_C not in repr(got)
+        # The model variable is the Anthropic provider's: Kimi's model is fixed.
+        kimi = settings_from_env(dict(ENV_ON, **{
+            service.ANTHROPIC_MODEL_ENV: "claude-haiku-4-5"}))
+        assert kimi.model == "kimi-k3"
+
+    @pytest.mark.parametrize("env, variable", [
+        (dict(ENV_ON, **{service.PROVIDER_ENV: "openai"}), service.PROVIDER_ENV),
+        (dict(ENV_ON, **{service.PROVIDER_ENV: "kimi,anthropic"}), service.PROVIDER_ENV),
+        (dict(ENV_CLAUDE, **{service.ANTHROPIC_MODEL_ENV: "claude haiku; rm"}),
+         service.ANTHROPIC_MODEL_ENV),
+        (dict(ENV_CLAUDE, **{service.ANTHROPIC_MODEL_ENV: "x" * 81}),
+         service.ANTHROPIC_MODEL_ENV),
+    ])
+    def test_a_setting_that_is_not_understood_writes_no_card(self, tmp_path, env, variable):
+        # Not "the default provider": a provider typed wrong is not Kimi.
+        env = dict(env, **{ANTHROPIC_KEYS_ENV: KEY_C})
+        assert settings_from_env(env).not_ready() == f"{variable} {service.BAD_VALUE}"
+        svc, llm = _service(tmp_path, env=env)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert llm.calls == [] and not (tmp_path / "spend.json").exists()
+
+    def test_a_provider_with_no_key_of_its_own_does_not_borrow_the_other_s(self, tmp_path):
+        claude_no_key = {k: v for k, v in ENV_CLAUDE.items() if k != ANTHROPIC_KEYS_ENV}
+        claude_no_key[KEYS_ENV] = f"{KEY_A},{KEY_B}"
+        got = settings_from_env(claude_no_key)
+        assert got.keys == () and got.not_ready() == f"no key in {ANTHROPIC_KEYS_ENV}"
+        kimi_no_key = {k: v for k, v in ENV_ON.items() if k != KEYS_ENV}
+        kimi_no_key[ANTHROPIC_KEYS_ENV] = KEY_C
+        got = settings_from_env(kimi_no_key)
+        assert got.keys == () and got.not_ready() == f"no key in {KEYS_ENV}"
+        for env in (claude_no_key, kimi_no_key):
+            svc, llm = _service(tmp_path, env=env)
+            assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+            assert llm.calls == []
+
+    def _built(self, monkeypatch):
+        built: list[tuple] = []
+
+        class Recorder(FakeLLM):
+            def __init__(self, name, *args):
+                super().__init__(fail=True, status=403)
+                built.append((name, *args))
+
+        monkeypatch.setattr(service, "KimiClient",
+                            lambda keys: Recorder("kimi", tuple(keys)))
+        monkeypatch.setattr(service, "AnthropicClient",
+                            lambda keys, model: Recorder("anthropic", tuple(keys), model))
+        return built
+
+    @pytest.mark.parametrize("provider, want", [
+        ("kimi", ("kimi", (KEY_A, KEY_B))),
+        ("anthropic", ("anthropic", (KEY_C,), "claude-haiku-5-5")),
+    ])
+    def test_a_failing_provider_is_not_replaced_by_the_other(
+            self, tmp_path, monkeypatch, provider, want):
+        # Both providers have a key and the chosen one refuses every call.
+        # The other is never built, and the signal has no card.
+        built = self._built(monkeypatch)
+        env = dict(ENV_ON, **{service.PROVIDER_ENV: provider, ANTHROPIC_KEYS_ENV: KEY_C})
+        svc = WhyThisTrade(spend=ledger.SpendLedger(tmp_path / "spend.json"),
+                           cards=ledger.CardStore(tmp_path / "cards.json"),
+                           env=env, now=lambda: NOW)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _run(svc.card_for("TI-WHY00002", _facts())) is None
+        assert built == [want], "one client, of the chosen provider, kept between signals"
+        assert _entry(tmp_path)["reason"] == "error:APIStatusError:403"
+
+    @pytest.mark.parametrize("env, provider, model", [
+        (ENV_ON, "kimi", "kimi-k3"),
+        (ENV_CLAUDE, "anthropic", "claude-haiku-5-5"),
+        (dict(ENV_CLAUDE, **{service.ANTHROPIC_MODEL_ENV: "claude-haiku-4-5"}),
+         "anthropic", "claude-haiku-4-5"),
+    ])
+    def test_the_card_says_which_provider_and_model_wrote_it(
+            self, tmp_path, env, provider, model):
+        svc, _ = _service(tmp_path, env=env)
+        card = _run(svc.card_for("TI-WHY00001", _facts()))
+        assert (card["provider"], card["model"]) == (provider, model)
+
+    def test_a_changed_setting_builds_the_other_client_for_the_next_signal(self, tmp_path):
+        # The operator's own change is not a failover: nothing failed.
+        env = dict(ENV_ON, **{ANTHROPIC_KEYS_ENV: KEY_C})
+        seen: list[tuple] = []
+        llm = FakeLLM()
+        svc = WhyThisTrade(
+            spend=ledger.SpendLedger(tmp_path / "spend.json"),
+            cards=ledger.CardStore(tmp_path / "cards.json"),
+            client_factory=lambda s: seen.append((s.provider, s.model)) or llm,
+            env=env, now=lambda: NOW)
+        assert _run(svc.card_for("TI-WHY00001", _facts()))["provider"] == "kimi"
+        env[service.PROVIDER_ENV] = "anthropic"
+        assert _run(svc.card_for("TI-WHY00002", _facts()))["provider"] == "anthropic"
+        assert _run(svc.card_for("TI-WHY00003", _facts()))["provider"] == "anthropic"
+        assert seen == [("kimi", "kimi-k3"), ("anthropic", "claude-haiku-5-5")]
+
+    def test_the_default_factory_builds_the_client_the_setting_names(self):
+        kimi = service.client_for_settings(settings_from_env(ENV_ON))
+        assert isinstance(kimi, KimiClient)
+        claude = service.client_for_settings(settings_from_env(ENV_CLAUDE))
+        assert isinstance(claude, AnthropicClient)
+        assert repr(claude) == "AnthropicClient(keys=1, model='claude-haiku-5-5')"
 
 
 # ── the service: flag, cache, cap, timeout ──────────────────────────────────
@@ -594,7 +973,8 @@ class TestASignalCostsThreeCallsAtMost:
         assert sorted(a for a, _ in llm.calls) == ["bear", "bull", "risk"]
         assert {user for _, user in llm.calls} == {facts_mod.facts_message(facts)}
         assert card == _entry(tmp_path) == {
-            "status": "ready", "created_at": NOW.isoformat(), "model": "kimi-k3",
+            "status": "ready", "created_at": NOW.isoformat(),
+            "provider": "kimi", "model": "kimi-k3",
             "prompt_hashes": prompts.PROMPT_HASHES,
             "facts_sha256": facts_mod.facts_hash(facts),
             "pair": "BTC/USDT", "side": "LONG", "lines": GOOD, "omitted": {}}
@@ -696,6 +1076,12 @@ class TestAnOverLongOrEmptyReplyIsNoSentence:
         ("risk", "y" * (card_mod.LINE_MAX + 1), False, "length"),
         ("bear", "The trend agrees. " + "x" * 200 + ".", False, "length"),
         ("bull", "The strategy reads a reclaimed average and the", True, "cut_off"),
+        # Stopped by the limit: refused on the finish reason even when the
+        # text happens to end like a sentence.
+        ("bear", "Resistance sits overhead.", True, "cut_off"),
+        ("risk", TOO_MANY_WORDS, False, "words"),
+        ("bear", "Resistance sits overhead. The move could stall.", False, "sentences"),
+        ("risk", "The stop sits 1.99% from ent", False, "unfinished"),
     ])
     def test_the_card_renders_without_that_sentence(
             self, tmp_path, agent, reply, cut_off, why):
@@ -956,7 +1342,7 @@ class TestAFileThatWillNotReadIsNotAnEmptyOne:
         from tests import conftest
 
         llm = FakeLLM()
-        svc = WhyThisTrade(client_factory=lambda keys: llm, env=dict(ENV_ON),
+        svc = WhyThisTrade(client_factory=lambda settings: llm, env=dict(ENV_ON),
                            now=lambda: NOW)
         assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
         for name, path in (("data/why_this_trade_spend.json", ledger.spend_path()),
@@ -965,10 +1351,147 @@ class TestAFileThatWillNotReadIsNotAnEmptyOne:
             assert path == REPO_ROOT / conftest._runtime_state_path(name)
             assert path.is_file(), name
         conftest._clean_runtime_state()
-        again = WhyThisTrade(client_factory=lambda keys: llm, env=dict(ENV_ON),
+        again = WhyThisTrade(client_factory=lambda settings: llm, env=dict(ENV_ON),
                              now=lambda: NOW)
         assert _run(again.card_for("TI-WHY00001", _facts())) is not None
         assert len(llm.calls) == 6, "nothing was left to answer from"
+
+
+class TestTheLedgerIsSettledToWhatWasMeasured:
+    """The day's figure is what the calls are known to have cost. Each call
+    is settled by itself: a measured one to its tokens, one the provider
+    refused to nothing, and one whose cost nobody can read stays at the most
+    it could have cost."""
+
+    MEASURED = 900 / 1e6 * 1 + 40 / 1e6 * 4
+
+    def _worst(self, agent, env=ENV_ON) -> float:
+        return service.worst_case_cost(prompts.PROMPTS[agent],
+                                       facts_mod.facts_message(_facts()),
+                                       settings_from_env(env))
+
+    def test_empty_replies_are_booked_at_the_tokens_they_used(self, tmp_path):
+        # The supervised run: a model that spent its whole output limit and
+        # wrote nothing. No card, and the day's figure is what was measured.
+        llm = FakeLLM({a: "" for a in prompts.AGENTS}, usage=(900, 400))
+        svc, _ = _service(tmp_path, llm)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _entry(tmp_path)["reason"] == "copy:no_sentence"
+        used = 3 * (900 / 1e6 * 1 + 400 / 1e6 * 4)
+        assert _spent(tmp_path) == pytest.approx(used)
+        assert used < sum(self._worst(a) for a in prompts.AGENTS)
+
+    def test_a_sentence_that_breaks_a_rule_is_still_booked_at_its_tokens(self, tmp_path):
+        svc, _ = _service(tmp_path, FakeLLM(dict(GOOD, bear="This is a safe trade.")))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _spent(tmp_path) == pytest.approx(3 * self.MEASURED)
+
+    def test_a_failed_call_keeps_its_own_reservation_and_the_others_settle(self, tmp_path):
+        # A 500 says nothing about what was run, so that call stays at the
+        # most it could cost. The two that answered are settled.
+        svc, llm = _service(tmp_path, FakeLLM(fail={"bear": 500}))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert len(llm.calls) == 3
+        assert _entry(tmp_path)["reason"] == "error:APIStatusError:500"
+        assert _spent(tmp_path) == pytest.approx(self._worst("bear") + 2 * self.MEASURED)
+        assert self._worst("bear") > self.MEASURED
+
+    @pytest.mark.parametrize("status", [400, 401, 403, 404, 422, 429])
+    def test_a_call_the_provider_refused_is_booked_at_nothing(self, tmp_path, status):
+        # Refused before it ran: no tokens were used. (30 December 2026:
+        # every Kimi key answered 403. Booked at the reservation, a day of
+        # refused signals would have read as a day's cap spent.)
+        fail = {a: status for a in prompts.AGENTS}
+        svc, _ = _service(tmp_path, FakeLLM(fail=fail))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _entry(tmp_path)["reason"] == f"error:APIStatusError:{status}"
+        booked = json.loads((tmp_path / "spend.json").read_text())
+        assert booked["spent_usdt"] == pytest.approx(0.0, abs=1e-9)
+        assert booked["signals"] == 1, "the attempt is still counted"
+
+    @pytest.mark.parametrize("status", [None, 408, 409, 500, 502, 503, 529])
+    def test_a_failure_that_does_not_say_stays_at_the_reservation(self, tmp_path, status):
+        fail = {a: status for a in prompts.AGENTS}
+        svc, _ = _service(tmp_path, FakeLLM(fail=fail))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _spent(tmp_path) == pytest.approx(
+            sum(self._worst(a) for a in prompts.AGENTS))
+
+    def test_a_slow_call_keeps_its_reservation_and_the_finished_ones_settle(self, tmp_path):
+        svc, llm = _service(tmp_path, FakeLLM(delay={"risk": 5.0}),
+                            env=dict(ENV_ON, **{service.TIMEOUT_ENV: "0.3"}))
+        started = time.monotonic()
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert time.monotonic() - started < 2.0
+        assert _entry(tmp_path)["reason"] == "timeout"
+        assert _spent(tmp_path) == pytest.approx(self._worst("risk") + 2 * self.MEASURED)
+
+    def test_one_unmeasured_call_stays_at_its_own_reservation(self, tmp_path):
+        usage = {"bull": (900, 40), "bear": None, "risk": (900, 40)}
+        svc, _ = _service(tmp_path, FakeLLM(usage=usage))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
+        assert _spent(tmp_path) == pytest.approx(self._worst("bear") + 2 * self.MEASURED)
+
+    def test_a_measured_cost_never_raises_the_days_figure(self, tmp_path):
+        # A provider that reports more than the reservation bounded: the
+        # reservation stands, and nothing is added after the fact.
+        svc, _ = _service(tmp_path, FakeLLM(usage=(10_000_000, 400)))
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
+        assert _spent(tmp_path) == pytest.approx(
+            sum(self._worst(a) for a in prompts.AGENTS))
+
+
+class TestAFailureIsLoggedWithItsHttpStatusAndNoSecret:
+    def _failing(self, tmp_path, client, env=ENV_ON):
+        return WhyThisTrade(spend=ledger.SpendLedger(tmp_path / "spend.json"),
+                            cards=ledger.CardStore(tmp_path / "cards.json"),
+                            client_factory=lambda settings: client, env=dict(env),
+                            now=lambda: NOW)
+
+    def test_a_refused_call_logs_the_provider_the_class_and_the_status(
+            self, tmp_path, caplog, sdk):
+        client = KimiClient([KEY_A, KEY_B], sdk_factory=_refusing(sdk, 403))
+        with caplog.at_level(logging.WARNING, logger="bot.why_this_trade.service"):
+            assert _run(self._failing(tmp_path, client).card_for("TI-WHY00001", _facts())) is None
+        (line,) = [r.getMessage() for r in caplog.records
+                   if r.name == "bot.why_this_trade.service"]
+        assert "kimi" in line and "kimi-k3" in line and "TI-WHY00001" not in line
+        for agent in prompts.AGENTS:
+            assert f"{agent}: _Refused, HTTP 403" in line
+        everything = caplog.text + json.dumps(_entry(tmp_path))
+        for secret in (KEY_A, KEY_B, KEY_C, "Bearer", "x-api-key", "refused:"):
+            assert secret not in everything, secret
+        assert _entry(tmp_path)["reason"] == "error:_Refused:403"
+
+    def test_the_anthropic_provider_logs_the_same_way(self, tmp_path, caplog, claude):
+        client = AnthropicClient([KEY_C], "claude-haiku-5-5",
+                                 sdk_factory=_refusing(claude, 401))
+        with caplog.at_level(logging.WARNING, logger="bot.why_this_trade.service"):
+            svc = self._failing(tmp_path, client, ENV_CLAUDE)
+            assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        (line,) = [r.getMessage() for r in caplog.records
+                   if r.name == "bot.why_this_trade.service"]
+        assert "anthropic" in line and "claude-haiku-5-5" in line
+        assert "bull: _Refused, HTTP 401" in line
+        assert KEY_C not in caplog.text and "x-api-key" not in caplog.text
+
+    def test_a_failure_with_no_status_says_so_and_a_timeout_is_named(
+            self, tmp_path, caplog):
+        llm = FakeLLM(fail={"bull": None}, delay={"risk": 5.0})
+        svc, _ = _service(tmp_path, llm, env=dict(ENV_ON, **{service.TIMEOUT_ENV: "0.3"}))
+        with caplog.at_level(logging.WARNING, logger="bot.why_this_trade.service"):
+            assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        (line,) = [r.getMessage() for r in caplog.records
+                   if r.name == "bot.why_this_trade.service"]
+        assert "bull: APIStatusError, no HTTP status" in line
+        assert "risk: no answer inside 0.3s" in line
+        assert "bear:" not in line, "a call that answered is not a failure"
+
+    def test_a_card_that_was_written_logs_no_failure(self, tmp_path, caplog):
+        svc, _ = _service(tmp_path)
+        with caplog.at_level(logging.WARNING, logger="bot.why_this_trade.service"):
+            assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
+        assert [r for r in caplog.records if r.name == "bot.why_this_trade.service"] == []
 
 
 # ── the Telegram sender: after the signal, never in its way ─────────────────
@@ -1648,3 +2171,17 @@ class TestTheCostsCardShowsTheCardsSpendOnItsOwnLine:
         section = "\n".join(_why_section(card))
         assert "could not be read (RuntimeError)" in section and "unknown" in section
         assert KEY_A not in card and "Operating total" in card
+
+    @pytest.mark.parametrize("env, shown", [
+        (ENV_ON, "Provider: kimi (<code>kimi-k3</code>)"),
+        (ENV_CLAUDE, "Provider: anthropic (<code>claude-haiku-5-5</code>)"),
+    ])
+    def test_the_section_names_the_provider_the_prices_are_for(
+            self, tmp_path, monkeypatch, env, shown):
+        # One pair of prices, two providers: the operator sees which one the
+        # prices have to be.
+        svc, _ = _service(tmp_path, env=env)
+        section = "\n".join(_why_section(_costs_card(svc, monkeypatch)))
+        assert shown in section
+        for key in (KEY_A, KEY_B, KEY_C):
+            assert key not in section
