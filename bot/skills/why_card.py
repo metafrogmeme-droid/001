@@ -26,12 +26,13 @@ standard an order starts from. No fetch is made for a card.
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 from typing import Any, Awaitable, Callable, Optional, Union
 
 from bot.why_this_trade.card import render_card
 from bot.why_this_trade.facts import is_reoffer, signal_facts, signal_key
-from bot.why_this_trade.service import SERVICE, WhyThisTrade
+from bot.why_this_trade.service import CAP_ENV, SERVICE, WhyThisTrade
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,52 @@ def facts_for(idea: Any, engine: Any) -> Optional[dict]:
     return signal_facts(idea, atr=_atr_on_file(engine, idea),
                         funding_rate=_funding_on_file(engine, idea),
                         leverage=leverage, margin_mode=mode)
+
+
+def costs_lines(service: Optional[WhyThisTrade] = None) -> list[str]:
+    """The card's own section of the operator's /costs card. Never raises.
+
+    The card's spend is kept apart from the analysis budget so that it
+    cannot use it up, and it is in USDT where that budget is in dollars. So
+    it is shown apart too, and none of it is in the figures above it. This
+    reads the ledger and writes nothing: looking at yesterday's file does
+    not start a new day.
+
+    Three sentences for three facts. A ledger that reads gives a figure. No
+    ledger on file is nothing booked, said in words. One that will not read
+    is an unknown spend, never a zero.
+    """
+    head = '\n\U0001f4a1 <b>"Why this trade" card</b> \u00b7 its own ledger, in USDT'
+    try:
+        r = (service or SERVICE).spend_today()
+        if not r["enabled"]:
+            switch = "off"
+        elif r["not_ready"]:
+            switch = f"on, but no card is written: {html.escape(str(r['not_ready']))}"
+        else:
+            switch = "on"
+        cap = r["cap_usdt"]
+        cap_text = (f"<code>{cap:,.2f} USDT</code>" if cap is not None
+                    else f"a cap that is not readable ({CAP_ENV})")
+        if r["state"] == "read":
+            booked = (f"<code>{r['spent_usdt']:,.4f} USDT</code> of {cap_text} "
+                      f"\u00b7 {r['signals']} signal(s)")
+        elif r["state"] == "fresh":
+            booked = f"no ledger on file, so nothing has been booked. Cap {cap_text}."
+        else:
+            booked = ("the card's ledger could not be read, so today's card "
+                      "spend is unknown. Nothing more is booked until it reads.")
+        return [
+            head,
+            f"- Switch: {switch}",
+            f"- Booked today (UTC): {booked}",
+            "<i>Booked before a signal's calls at the most they can cost, then "
+            "lowered to the measured cost. Not counted in the dollar figures "
+            "above.</i>",
+        ]
+    except Exception as exc:  # noqa: BLE001 -- the rest of /costs still reads
+        return [head, "- Today's card spend could not be read "
+                      f"({type(exc).__name__}), so it is unknown."]
 
 
 async def _deliver(service: WhyThisTrade, key: str, facts: dict, may_write: bool,

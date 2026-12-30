@@ -34,11 +34,17 @@ KEYS_ENV = "KIMI_K3_API_KEYS"
 
 class Completion(NamedTuple):
     """One answer. The token counts are the provider's own, or None when the
-    response reported no usage: unmeasured, which is not zero."""
+    response reported no usage: unmeasured, which is not zero.
+
+    ``text`` is ``""`` when the model replied with no text: the call was made
+    and billed, so it is an answer with its cost, not an error. ``cut_off``
+    says the reply was stopped by the output limit (``MAX_OUTPUT_TOKENS``),
+    so its text ends wherever the limit fell."""
 
     text: str
     tokens_in: Optional[int]
     tokens_out: Optional[int]
+    cut_off: bool = False
 
 
 class ClientError(RuntimeError):
@@ -116,13 +122,14 @@ class KimiClient:
                 )
             finally:
                 await _close(sdk)
-            text = response.choices[0].message.content
+            choice = response.choices[0]
+            text = choice.message.content
+            cut_off = getattr(choice, "finish_reason", None) == "length"
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 -- the class, never the text
             raise ClientError(type(exc).__name__) from None
-        if not isinstance(text, str) or not text.strip():
-            raise ClientError("empty_answer")
         pair = usage_pair(response)
-        return Completion(text, None if pair is None else pair[0],
-                          None if pair is None else pair[1])
+        return Completion(text if isinstance(text, str) and text.strip() else "",
+                          None if pair is None else pair[0],
+                          None if pair is None else pair[1], cut_off)

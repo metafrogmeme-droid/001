@@ -143,6 +143,23 @@ class SpendLedger:
         # else must be this ledger.
         return "" if not data else _spend_check(data)
 
+    def booked(self, day: str) -> tuple[str, Optional[float], Optional[int]]:
+        """What is booked for ``day``, read and never written:
+        ``(state, spent_usdt, signals)``.
+
+        ``state`` is ``json_store``'s word. With no ledger on file, or one
+        that will not read, both figures are None: neither is a measured
+        zero. A ledger that reads and holds another day's figures answers
+        0.0 and 0, because nothing was booked on ``day``; the file is left
+        as it is, and the next reservation is what starts the new day.
+        """
+        r = read_json_store(self._path, check=self._check_or_fresh)
+        if r.state != READ:
+            return r.state, None, None
+        if r.data.get("day") != day:
+            return READ, 0.0, 0
+        return READ, float(r.data["spent_usdt"]), int(r.data["signals"])
+
     def settle(self, reserved: float, actual: float, day: str) -> None:
         """Lower a reservation to the measured cost. Never raises the day's
         figure, and never moves another day's."""

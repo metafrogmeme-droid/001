@@ -2467,6 +2467,12 @@ class CostBreakdownSkill(BaseSkill):
             f"- Total: <code>{floor}${cost.operating_cost_usd:,.4f}</code>",
         ])
 
+        # The "Why this trade" card books its model calls in a ledger of its
+        # own, in USDT, so that it cannot spend the analysis budget. It is
+        # shown here read-only and apart: none of it is in the figures above.
+        from bot.skills.why_card import costs_lines
+        lines.extend(costs_lines())
+
         # ── Cache hit-rate section ──
         try:
             cache_snap = engine.analyzer._llm_cache.snapshot()

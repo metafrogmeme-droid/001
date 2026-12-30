@@ -108,9 +108,10 @@ class FakeLLM:
     call it is handed; makes none of its own."""
 
     def __init__(self, answers=None, *, usage=(900, 40), gate=None, fail=None,
-                 delay=0.0):
+                 delay=0.0, cut_off=()):
         self.answers = dict(GOOD if answers is None else answers)
         self.usage, self.gate, self.fail, self.delay = usage, gate, fail, delay
+        self.cut_off = set(cut_off)
         self.calls: list[tuple[str, str]] = []
 
     def agent_of(self, system: str) -> str:
@@ -126,7 +127,8 @@ class FakeLLM:
         if self.fail is not None and (self.fail is True or agent in self.fail):
             raise ClientError("APIStatusError")
         tokens = self.usage or (None, None)
-        return Completion(self.answers[agent], tokens[0], tokens[1])
+        return Completion(self.answers[agent], tokens[0], tokens[1],
+                          cut_off=agent in self.cut_off)
 
 
 ENV_ON = {
@@ -372,9 +374,12 @@ class TestEverySentenceIsHeldToTheCopyRules:
             assert "token" in card_mod.line_violations(
                 named, message=self.MESSAGE, asset_words=words), named
 
-    def test_a_long_answer_keeps_whole_sentences_or_is_refused(self):
-        short = "The trend agrees. " + "x" * 200 + "."
-        assert card_mod.tidy_line(short) == "The trend agrees."
+    def test_an_answer_over_the_limit_is_no_sentence_and_is_never_trimmed(self):
+        # One sentence was asked for. A reply over the limit is not cut back
+        # to the part that fits: what is left can say something the whole
+        # reply did not.
+        long = "The trend agrees. " + "x" * 200 + "."
+        assert card_mod.tidy_line(long) is None
         assert card_mod.tidy_line("y" * (card_mod.LINE_MAX + 1)) is None
         assert card_mod.tidy_line("y" * card_mod.LINE_MAX) == "y" * card_mod.LINE_MAX
         assert card_mod.tidy_line('  "The trend\nagrees."  ') == "The trend agrees."
@@ -402,6 +407,19 @@ class TestTheCard:
         assert lines[2] == f"<b>Bear:</b> {GOOD['bear']}"
         assert lines[3] == f"<b>Risk desk:</b> {GOOD['risk']}"
         assert len(lines) == 6
+
+    @pytest.mark.parametrize("missing", [("bear",), ("bull", "risk")])
+    def test_a_role_with_no_sentence_keeps_its_row_and_shows_a_dash(self, missing):
+        # The row stays so that a missing Bear is seen to be missing: a card
+        # that silently dropped it would read as "nothing could go wrong".
+        kept = {a: line for a, line in GOOD.items() if a not in missing}
+        lines = card_mod.render_card(kept, pair="BTC/USDT", side="LONG").split("\n")
+        labels = {"bull": "Bull", "bear": "Bear", "risk": "Risk desk"}
+        for row, agent in zip(lines[1:4], prompts.AGENTS):
+            want = "\u2014" if agent in missing else GOOD[agent]
+            assert row == f"<b>{labels[agent]}:</b> {want}"
+        assert len(lines) == 6 and lines[-1] == "Not financial advice."
+        assert "The strategy's rules made this signal." in lines[4]
 
     @pytest.mark.parametrize("lang", list(SUPPORTED_LANGS))
     def test_it_fits_in_600_characters_in_every_language(self, lang):
@@ -498,14 +516,29 @@ class TestTheClient:
         assert repr(client) == "KimiClient(keys=2)"
         assert KEY_A not in repr(settings_from_env(ENV_ON))
 
-    def test_an_empty_answer_is_a_failure_not_a_sentence(self, sdk):
+    @pytest.mark.parametrize("content", ["  ", "", None])
+    def test_an_empty_answer_is_an_answer_with_no_text_and_its_cost(self, content):
+        # Not an error: the call was made and billed, so its tokens are kept
+        # and the service decides what a reply with no text means.
         class _Empty(_SDK):
             async def _create(self, **kwargs):
-                return NS(choices=[NS(message=NS(content="  "))], usage=None)
+                return NS(choices=[NS(message=NS(content=content), finish_reason="stop")],
+                          usage=NS(prompt_tokens=300, completion_tokens=400))
 
-        with pytest.raises(ClientError) as caught:
-            _run(KimiClient([KEY_A], sdk_factory=_Empty).complete("S", "U", timeout=1.0))
-        assert caught.value.kind == "empty_answer"
+        got = _run(KimiClient([KEY_A], sdk_factory=_Empty).complete("S", "U", timeout=1.0))
+        assert got == Completion("", 300, 400, cut_off=False)
+
+    @pytest.mark.parametrize("reason, cut", [("length", True), ("stop", False),
+                                             (None, False)])
+    def test_a_reply_stopped_by_the_token_limit_is_marked_cut_off(self, reason, cut):
+        class _Limited(_SDK):
+            async def _create(self, **kwargs):
+                return NS(choices=[NS(message=NS(content="The trend agrees and the"),
+                                      finish_reason=reason)],
+                          usage=NS(prompt_tokens=300, completion_tokens=400))
+
+        got = _run(KimiClient([KEY_A], sdk_factory=_Limited).complete("S", "U", timeout=1.0))
+        assert got.cut_off is cut and got.text == "The trend agrees and the"
 
     def test_an_answer_with_no_usage_is_unmeasured_not_free(self):
         class _NoUsage(_SDK):
@@ -564,7 +597,7 @@ class TestASignalCostsThreeCallsAtMost:
             "status": "ready", "created_at": NOW.isoformat(), "model": "kimi-k3",
             "prompt_hashes": prompts.PROMPT_HASHES,
             "facts_sha256": facts_mod.facts_hash(facts),
-            "pair": "BTC/USDT", "side": "LONG", "lines": GOOD}
+            "pair": "BTC/USDT", "side": "LONG", "lines": GOOD, "omitted": {}}
 
     def test_a_second_request_reads_the_first_one_s_card(self, tmp_path):
         svc, llm = _service(tmp_path)
@@ -627,7 +660,6 @@ class TestAnAnswerThatBreaksTheCopyRulesIsNotACard:
         ("bear", "BTC could lose its average again.", "copy:bear:token"),
         ("risk", "This is a safe distance from liquidation.", "copy:risk:safe"),
         ("risk", "The stop is 12% from the entry.", "copy:risk:number"),
-        ("bull", "y" * 200, "copy:bull:length"),
     ])
     def test_one_bad_sentence_costs_the_whole_card(self, tmp_path, agent, line, reason):
         svc, llm = _service(tmp_path, FakeLLM(dict(GOOD, **{agent: line})))
@@ -640,6 +672,8 @@ class TestAnAnswerThatBreaksTheCopyRulesIsNotACard:
 
 
     def test_an_answer_that_is_not_a_completion_is_not_a_card(self, tmp_path):
+        # (a reply of the wrong TYPE is an error; one with no usable text is
+        # a missing sentence: `TestAnOverLongOrEmptyReplyIsNoSentence` below.)
         class Odd(FakeLLM):
             async def complete(self, system, user, *, timeout):
                 await super().complete(system, user, timeout=timeout)
@@ -649,6 +683,76 @@ class TestAnAnswerThatBreaksTheCopyRulesIsNotACard:
         assert _run(svc.card_for("TI-WHY00001", _facts())) is None
         assert _entry(tmp_path)["reason"] == "error:answer_shape"
         assert len(llm.calls) == 3
+
+
+class TestAnOverLongOrEmptyReplyIsNoSentence:
+    """The 18-word ask and the 400-token limit stay. A reply that is empty,
+    over the line limit or stopped by the token limit shows no sentence for
+    its role, and the card still renders with the others."""
+
+    @pytest.mark.parametrize("agent, reply, cut_off, why", [
+        ("bear", "", False, "empty"),
+        ("bull", "   \n ", False, "empty"),
+        ("risk", "y" * (card_mod.LINE_MAX + 1), False, "length"),
+        ("bear", "The trend agrees. " + "x" * 200 + ".", False, "length"),
+        ("bull", "The strategy reads a reclaimed average and the", True, "cut_off"),
+    ])
+    def test_the_card_renders_without_that_sentence(
+            self, tmp_path, agent, reply, cut_off, why):
+        llm = FakeLLM(dict(GOOD, **{agent: reply}),
+                      cut_off=(agent,) if cut_off else ())
+        svc, _ = _service(tmp_path, llm)
+        card = _run(svc.card_for("TI-WHY00001", _facts()))
+        kept = {a: line for a, line in GOOD.items() if a != agent}
+        assert card is not None and card["lines"] == kept
+        assert card["omitted"] == {agent: why}
+        assert _entry(tmp_path) == card and card["status"] == "ready"
+        text = card_mod.render_card(card["lines"], pair=card["pair"], side=card["side"])
+        rows = text.split("\n")
+        assert rows[1 + prompts.AGENTS.index(agent)].endswith(":</b> \u2014")
+        if reply.strip():
+            assert reply.strip()[:20] not in text
+        assert text.endswith("\nNot financial advice.")
+        assert "An AI model only explains it." in text
+        # The call was made and measured, and the signal is not asked again.
+        assert _spent(tmp_path) == pytest.approx(0.00318)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) == card
+        assert len(llm.calls) == 3
+
+    def test_a_full_card_omits_nothing(self, tmp_path):
+        svc, _ = _service(tmp_path)
+        card = _run(svc.card_for("TI-WHY00001", _facts()))
+        assert card["lines"] == GOOD and card["omitted"] == {}
+
+    def test_with_no_sentence_at_all_there_is_no_card(self, tmp_path):
+        # Nothing to show: a card that was only its heading and "an AI model
+        # explains it" would explain nothing.
+        llm = FakeLLM({"bull": "", "bear": "y" * 200, "risk": "The stop is"},
+                      cut_off=("risk",))
+        svc, _ = _service(tmp_path, llm)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _entry(tmp_path) == {"status": "failed", "reason": "copy:no_sentence",
+                                    "created_at": NOW.isoformat()}
+        assert len(llm.calls) == 3
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert len(llm.calls) == 3
+
+    def test_a_missing_sentence_does_not_excuse_a_broken_one(self, tmp_path):
+        llm = FakeLLM(dict(GOOD, bull="", bear="This is a safe trade."))
+        svc, _ = _service(tmp_path, llm)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is None
+        assert _entry(tmp_path)["reason"] == "copy:bear:safe"
+
+    def test_the_sender_sends_the_card_with_the_dash(self, tmp_path):
+        async def drive():
+            svc, _ = _service(tmp_path, FakeLLM(dict(GOOD, bear="y" * 200)))
+            task, sent = _offer(svc)
+            await task
+            return sent
+
+        (text,) = _run(drive())
+        assert "<b>Bear:</b> \u2014" in text and f"<b>Bull:</b> {GOOD['bull']}" in text
+        assert _shown_length(text) <= card_mod.CARD_MAX
 
 
 class TestTheTimeout:
@@ -1422,3 +1526,125 @@ class TestTheProactiveSignalGoesOutFirst:
         assert [m for m in off.sent if "text" in m] == [] and off.llm.calls == []
         assert len([m for m in on.sent if "text" in m]) == 1
         assert on.idea == off.idea and off.alerts == []
+
+
+# ── /costs: the card's spend on its own line ────────────────────────────────
+
+OPERATOR, VIEWER = "7400001", "7400002"
+
+
+def _costs_card(svc, monkeypatch, who=OPERATOR) -> str:
+    """The real /costs card, for a ledger with one priced call on it."""
+    from bot.core.cost import CostTracker
+    from bot.skills import skill_registry
+
+    monkeypatch.setattr(why_card, "SERVICE", svc)
+    cost = CostTracker()
+    cost.record_llm("gpt-4o-mini", 50_000, 20_000, category="scan")
+    engine = NS(cost=cost, _is_operator_user=lambda uid: uid == OPERATOR)
+    return asyncio.run(skill_registry.CostBreakdownSkill().execute(engine, user_id=who))
+
+
+def _why_section(card: str) -> list[str]:
+    """The card's own section of /costs: its heading to the next blank line."""
+    lines = card.split("\n")
+    (start,) = [i for i, line in enumerate(lines) if "Why this trade" in line]
+    end = next((i for i in range(start + 1, len(lines)) if not lines[i].strip()),
+               len(lines))
+    return lines[start:end]
+
+
+def _without_why_section(card: str) -> list[str]:
+    section = _why_section(card)
+    return [line for line in card.split("\n") if line not in section]
+
+
+class TestTheCostsCardShowsTheCardsSpendOnItsOwnLine:
+    def test_the_operator_sees_what_was_booked_against_the_cap(
+            self, tmp_path, monkeypatch):
+        svc, _ = _service(tmp_path)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
+        section = "\n".join(_why_section(_costs_card(svc, monkeypatch)))
+        # 3 calls of 900 tokens in and 40 out, at 1 and 4 USDT per million.
+        assert _spent(tmp_path) == pytest.approx(0.00318)
+        assert "<code>0.0032 USDT</code> of <code>2.00 USDT</code>" in section
+        assert "1 signal" in section and "Switch: on" in section
+        assert "own ledger" in section and "not counted" in section.lower()
+
+    def test_the_dollar_figures_are_the_same_with_and_without_a_card_spend(
+            self, tmp_path, monkeypatch):
+        (tmp_path / "spent").mkdir()
+        (tmp_path / "none").mkdir()
+        spent, _ = _service(tmp_path / "spent")
+        assert _run(spent.card_for("TI-WHY00001", _facts())) is not None
+        none, _ = _service(tmp_path / "none")
+        with_spend = _costs_card(spent, monkeypatch)
+        without = _costs_card(none, monkeypatch)
+        assert _without_why_section(with_spend) == _without_why_section(without)
+        assert "Operating total" in "\n".join(_without_why_section(with_spend))
+        # USDT is the card ledger's unit and appears nowhere else on /costs.
+        assert not [line for line in _without_why_section(with_spend) if "USDT" in line]
+
+    @pytest.mark.parametrize("body, words", [
+        (None, "nothing has been booked"),
+        (json.dumps({"day": "2026-12-28", "spent_usdt": 1.5, "signals": 9}),
+         "<code>0.0000 USDT</code> of <code>2.00 USDT</code>"),
+        ("{not json", "could not be read"),
+        (json.dumps({"day": "2026-12-29", "spent_usdt": "a lot", "signals": 1}),
+         "could not be read"),
+    ], ids=["no-file", "another-day", "not-json", "not-this-ledger"])
+    def test_absent_another_day_and_unreadable_are_three_sentences_and_nothing_is_written(
+            self, tmp_path, monkeypatch, body, words):
+        path = tmp_path / "spend.json"
+        if body is not None:
+            path.write_text(body)
+        svc, llm = _service(tmp_path)
+        section = "\n".join(_why_section(_costs_card(svc, monkeypatch)))
+        assert words in section
+        # Read only: no file is made, and yesterday's figures are not reset
+        # by being looked at.
+        assert path.exists() is (body is not None)
+        assert body is None or path.read_text() == body
+        assert not (tmp_path / "cards.json").exists() and llm.calls == []
+        if "could not be read" in words:
+            assert "unknown" in section and "0.0000" not in section
+        if body is None:
+            assert "0.0000" not in section, "no ledger is not a measured zero"
+
+    @pytest.mark.parametrize("env, words", [
+        ({k: v for k, v in ENV_ON.items() if k != service.FLAG}, "Switch: off"),
+        ({k: v for k, v in ENV_ON.items() if k != service.PRICE_OUT_ENV},
+         service.PRICE_OUT_ENV),
+        ({k: v for k, v in ENV_ON.items() if k != KEYS_ENV}, KEYS_ENV),
+        (dict(ENV_ON, **{service.CAP_ENV: "plenty"}), service.CAP_ENV),
+    ], ids=["off", "no-price", "no-key", "bad-cap"])
+    def test_the_switch_and_what_it_is_missing_are_named_and_no_key_is_shown(
+            self, tmp_path, monkeypatch, env, words):
+        svc, _ = _service(tmp_path, env=env)
+        card = _costs_card(svc, monkeypatch)
+        section = "\n".join(_why_section(card))
+        assert words in section
+        assert KEY_A not in card and KEY_B not in card
+        if service.FLAG in env:
+            assert "no card is written" in section
+        if words == service.CAP_ENV:
+            assert "2.00 USDT" not in section, "an unusable cap is not the default"
+
+    def test_anyone_else_is_shown_no_figure_and_no_section(self, tmp_path, monkeypatch):
+        svc, _ = _service(tmp_path)
+        assert _run(svc.card_for("TI-WHY00001", _facts())) is not None
+        card = _costs_card(svc, monkeypatch, who=VIEWER)
+        assert "USDT" not in card and "Why this trade" not in card
+
+    def test_a_reader_that_fails_costs_its_own_line_and_not_the_card(
+            self, tmp_path, monkeypatch):
+        svc, _ = _service(tmp_path)
+
+        def broken():
+            raise RuntimeError(f"disk said no about {KEY_A}")
+
+        monkeypatch.setattr(svc, "spend_today", broken)
+        card = _costs_card(svc, monkeypatch)
+        section = "\n".join(_why_section(card))
+        assert "could not be read (RuntimeError)" in section and "unknown" in section
+        assert KEY_A not in card and "Operating total" in card

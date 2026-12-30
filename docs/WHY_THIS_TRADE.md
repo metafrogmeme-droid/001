@@ -37,15 +37,25 @@ or changes the signal.
 
 | what | result |
 |---|---|
-| `WHY_THIS_TRADE` unset or off | nothing runs, no file is opened |
+| `WHY_THIS_TRADE` unset or off | nothing runs for a signal and no file is written |
 | no key in `KIMI_K3_API_KEYS` | no card |
 | either price variable unset | no card (see below) |
 | the day's cap would be passed | no call, no card |
 | the three calls take longer than the timeout | no card |
-| the model errors, or answers nothing | no card |
+| the model errors | no card |
 | a sentence breaks a copy rule | no card |
+| every reply is empty, too long or cut off | no card |
 | a state file will not read or will not write | no call, no card |
 | a prompt was edited without its hash | no call, no card |
+
+**A reply that is not a sentence costs only that sentence.** The prompt asks
+for one sentence of at most 18 words, and a reply is held to 130 characters
+and 400 output tokens. A reply that is empty, longer than that, or stopped
+by the token limit shows nothing for its role. The card still goes out with
+the other sentences, and the role keeps its row with a dash, so a missing
+Bear is seen to be missing. A long reply is never trimmed to the part that
+fits. A reply that breaks a copy rule is different: that still costs the
+whole card.
 
 One signal is asked about once. A card that failed is not tried again, so a
 signal costs three calls at most across re-offers, restarts and
@@ -66,9 +76,12 @@ The model is `kimi-k3` at `https://hackathon.bitgetops.com/v1`, temperature
 0. The prompts and their SHA-256 hashes are in
 `bot/why_this_trade/prompts.py`.
 
-**The two prices have no default.** A cap in USDT can only be kept against a
-stated price, and this repository does not know what the endpoint charges.
-Until both are set, no card is written. `0` is a stated price.
+**The two prices have no default, on purpose.** A cap in USDT can only be
+kept against a stated price, and this repository does not know what the
+endpoint charges. Until both `WHY_THIS_TRADE_PRICE_IN_PER_1M_USDT` and
+`WHY_THIS_TRADE_PRICE_OUT_PER_1M_USDT` are set, no card is written, with the
+flag on or off. `0` is a stated price. `/costs` names the variable that is
+missing.
 
 The cap is reserved before the calls at the most they can cost (a token is
 at least one byte of prompt, plus the output limit) and lowered to the
@@ -76,6 +89,12 @@ measured cost when every call reports its tokens. The spend is in
 `data/why_this_trade_spend.json`, apart from the analysis budget
 (`LLM_DAILY_BUDGET_USD`), so a card cannot use up the budget signals are
 made with.
+
+The operator's `/costs` card shows it in a section of its own: the switch,
+what was booked today against the cap, and how many signals. It is read
+only (looking at it writes nothing and does not start a new day) and none
+of it is counted in the dollar figures above it. No ledger on file is said
+in words, and a ledger that will not read is an unknown spend, never a zero.
 
 ## What the model is told
 
@@ -107,10 +126,31 @@ The proactive signal alert, the idea card with its confirm door, `/analyze`,
 and `/latest_signal` (which shows a card already kept and writes none). A
 hand-typed ticket gets no card: no rule made it.
 
+## Before the first real call
+
+The model has not been called while this was built: every test uses a fake
+client. Whether `kimi-k3` keeps to one short sentence, and whether 400
+output tokens are enough for it, is not known. A first run against the real
+endpoint is a supervised step that needs the owner's yes and a stated price.
+
+## Not in this change
+
+Recorded as possible follow-ups, none of them started:
+
+- **The web signal view**, as a separate draft pull request (see below).
+- **Surfaces that get no card today:** v2.1 side flips, the scan card,
+  hand-typed tickets, chat-drafted tickets and re-analysed offers.
+- **The three sentences in the reader's language.** They are English;
+  translating them would add paid calls per language.
+
 ## The web view
 
 The website does not share this code path. It keeps signals in its own
 database, fed by the bot's sync. The card is kept per signal in
 `data/why_this_trade_cards.json`, under the same key the website knows the
-signal by, with the model name, the prompt hashes and a hash of the facts.
-Showing it on the website is not part of this change.
+signal by, with the model name, the prompt hashes, a hash of the facts and
+which roles have no sentence. Showing it on the website is not part of this
+change. It is planned as a separate draft pull request, to keep this one
+small: the website would need the card carried by the sync, a place in its
+database, and an entry in its public allowlist, with no dollar figure on
+the public payload.

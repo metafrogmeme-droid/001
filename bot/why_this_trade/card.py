@@ -13,6 +13,12 @@ asked for again. The rules:
 * no number that is not in the message the model was sent. A figure may be
   repeated, or rounded to fewer decimals; a new one is refused.
 
+A REPLY THAT IS NOT A SENTENCE IS A MISSING SENTENCE, NOT A BROKEN CARD. An
+empty reply, one over ``LINE_MAX`` characters, or one the output limit cut
+off shows nothing for its role (``tidy_line``); the card renders with the
+others, and the role keeps its row with a dash so a missing Bear is seen to
+be missing. A reply is never trimmed to the part that fits.
+
 THE CARD SAYS WHO DECIDED. Its last lines are fixed text: the strategy's
 rules made the signal, an AI model wrote the explanation, and "Not financial
 advice." They are the bot's own words in the reader's language
@@ -39,6 +45,9 @@ CARD_MAX = 600
 #: The most characters one agent's sentence may hold.
 LINE_MAX = 130
 
+#: What a role's row shows when it has no sentence.
+NO_SENTENCE = "\u2014"
+
 #: The card's last line in English, exactly.
 NOT_ADVICE = "Not financial advice."
 
@@ -57,32 +66,23 @@ _ADVICE_RE = re.compile(
 _FIRST_PERSON_RE = re.compile(r"\bI\b|(?i:\b(?:we|our|my|me|us)\b)|\bI['\u2019]")
 _MARKUP_RE = re.compile(r"[<>*_`#\[\]{}|\\]|https?:|www\.")
 _NUMBER_RE = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
-_SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 _QUOTE_STRIP = "\"'\u201c\u201d\u2018\u2019` \t\r\n"
 
 
 def tidy_line(text: object) -> Optional[str]:
     """One agent's answer as a single line that fits, or None.
 
-    Whitespace is collapsed and wrapping quotes dropped. An answer longer
-    than ``LINE_MAX`` is cut back to its last whole sentence that fits; one
-    with no sentence that fits is refused, because a sentence cut in the
-    middle can say the opposite of what was written.
+    Whitespace is collapsed and wrapping quotes dropped. An empty answer and
+    one longer than ``LINE_MAX`` are both None. A long answer is not cut
+    back to the part that fits: one sentence was asked for, and what is left
+    of several can say something the whole reply did not.
     """
     if not isinstance(text, str):
         return None
     line = " ".join(text.split()).strip(_QUOTE_STRIP)
-    if not line:
+    if not line or len(line) > LINE_MAX:
         return None
-    if len(line) <= LINE_MAX:
-        return line
-    kept = ""
-    for sentence in _SENTENCE_END_RE.split(line):
-        candidate = f"{kept} {sentence}".strip()
-        if len(candidate) > LINE_MAX:
-            break
-        kept = candidate
-    return kept or None
+    return line
 
 
 def _numbers(text: str) -> list[Decimal]:
@@ -136,14 +136,17 @@ def _esc(text: object) -> str:
 
 
 def render_card(lines: dict, *, pair: str, side: str, lang: str = "en") -> str:
-    """The card as Telegram HTML. ``lines`` holds one checked sentence per
-    agent; the rest is the bot's own fixed text in ``lang``."""
+    """The card as Telegram HTML. ``lines`` holds a checked sentence for
+    each agent that wrote one; an agent without one keeps its row and shows
+    ``NO_SENTENCE``. The rest is the bot's own fixed text in ``lang``."""
     labels = {"bull": t("why_bull", lang), "bear": t("why_bear", lang),
               "risk": t("why_risk", lang)}
     out = [f"\U0001f4a1 <b>{_esc(t('why_title', lang))}</b> \u00b7 "
            f"{_esc(pair)} {_esc(side)}"]
     for agent in AGENTS:
-        out.append(f"<b>{_esc(labels[agent])}:</b> {_esc(lines[agent])}")
+        line = lines.get(agent)
+        out.append(f"<b>{_esc(labels[agent])}:</b> "
+                   f"{_esc(line) if line else NO_SENTENCE}")
     out.append(f"<i>{_esc(t('why_attrib', lang))}</i>")
     out.append(_esc(t("why_nfa", lang)))
     return "\n".join(out)

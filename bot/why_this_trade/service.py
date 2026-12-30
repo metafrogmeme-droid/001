@@ -17,7 +17,9 @@ WHAT IT TAKES TO WRITE A CARD, each read from the environment when asked:
 * room under the day's cap (``WHY_THIS_TRADE_DAILY_CAP_USDT``, 2 by
   default), for the most the three calls can cost.
 * three answers inside ``WHY_THIS_TRADE_TIMEOUT_SEC`` (8 by default), each
-  passing the copy rules.
+  passing the copy rules. A reply that is empty, over the line limit or cut
+  off by the output limit is a missing sentence: the card is written with
+  the others, and with none at all there is no card.
 
 A value that is set and does not parse turns the card off and is named in
 the log: a cap typed wrong is not the default cap.
@@ -201,6 +203,25 @@ class WhyThisTrade:
     def enabled(self) -> bool:
         return flag_on(FLAG, self._env)
 
+    def spend_today(self) -> dict:
+        """Today's card spend against its cap, for the operator's /costs
+        card. Reads the ledger and the settings; writes nothing and calls
+        nothing. ``spent_usdt`` and ``signals`` are None unless ``state`` is
+        ``read``, and ``cap_usdt`` is None when the variable is set and
+        unusable."""
+        settings = settings_from_env(self._env)
+        day = self._now().date().isoformat()
+        state, spent, signals = self._spend_ledger().booked(day)
+        return {
+            "enabled": settings.enabled,
+            "not_ready": settings.not_ready(),
+            "cap_usdt": settings.cap_usdt,
+            "day": day,
+            "state": state,
+            "spent_usdt": spent,
+            "signals": signals,
+        }
+
     async def card_for(self, key: str, facts: dict, *,
                        may_write: bool = True) -> Optional[dict]:
         """The ``ready`` card kept for ``key``, written first when the
@@ -306,11 +327,19 @@ class WhyThisTrade:
             self._spend_ledger().settle(reserved, sum(costs), day)
 
         lines: dict[str, str] = {}
+        omitted: dict[str, str] = {}
         for agent, answer in zip(AGENTS, done):
+            # No usable sentence: the role shows none and the card goes on.
+            if not answer.text.strip():
+                omitted[agent] = "empty"
+                continue
+            if answer.cut_off:
+                omitted[agent] = "cut_off"
+                continue
             line = tidy_line(answer.text)
             if line is None:
-                cards.finish(key, self._failed(now, f"copy:{agent}:length"))
-                return None
+                omitted[agent] = "length"
+                continue
             broken = line_violations(line, message=message,
                                      asset_words=list(facts.get("asset_words") or ()))
             if broken:
@@ -318,6 +347,9 @@ class WhyThisTrade:
                     now, f"copy:{agent}:{'+'.join(broken)}"))
                 return None
             lines[agent] = line
+        if not lines:
+            cards.finish(key, self._failed(now, "copy:no_sentence"))
+            return None
 
         card = {
             "status": _ledger.READY,
@@ -328,6 +360,7 @@ class WhyThisTrade:
             "pair": str(facts.get("pair") or ""),
             "side": str(facts.get("side") or ""),
             "lines": lines,
+            "omitted": omitted,
         }
         if not cards.finish(key, card):
             # Not kept, so not shown: a card nobody can read back for the
@@ -342,5 +375,5 @@ class WhyThisTrade:
 
 
 #: The bot process's own service. Built here, used only by the Telegram
-#: sender; it opens no file until a card is asked for.
+#: sender and the /costs card; it opens no file until one of them asks.
 SERVICE = WhyThisTrade()

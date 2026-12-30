@@ -34072,7 +34072,32 @@ product. Each was fixed at the site and no baseline was touched. Three other
 failures were the checkout: a shallow clone does not hold the commits two
 suites pin, and they pass with full history.
 
-Mutation, 29 December 2026: 40 mutants over three rounds. 37 killed on
+**A REPLY THAT IS NOT A SENTENCE COSTS THAT SENTENCE, NOT THE CARD.** 30
+December 2026, on the owner's answer. The 18-word ask and the 400-token
+output limit stay. A reply that is empty, over the line limit, or stopped by
+the token limit shows nothing for its role, and the card is written with the
+others; with no sentence at all there is no card. The role keeps its row
+with a dash: a card that silently dropped the Bear would read as "nothing
+could go wrong". A long reply is no longer trimmed to its first sentence.
+An empty reply used to be raised as an error by the client, which threw
+away its token counts with it; it is an answer with no text now, so the
+call it cost is still measured. A sentence that breaks a copy rule is
+unchanged: that still costs the whole card, and a missing sentence beside
+it does not excuse it.
+
+**THE CARD'S SPEND IS ON /COSTS, APART, AND LOOKING AT IT WRITES NOTHING.**
+The operator's card has a section for the card's own ledger: the switch
+(and the variable that is missing when no card can be written), what was
+booked today against the cap, and how many signals. It is in USDT and is
+not in the dollar figures above it; a test compares every other line of
+/costs with and without a card spend. The reader is `SpendLedger.booked`,
+which reads and never resets: yesterday's file is "0.0000 booked today" and
+is left as it was. No ledger on file is said in words, and one that will
+not read is an unknown spend. The model's price still has no default, by
+the owner's decision: no card is written until both price variables are
+set, and README and the card's doc say so.
+
+Mutation, 30 December 2026: 54 mutants over four rounds. 51 killed on
 first run. One anchor matched twice and was refused, then re-anchored and
 killed. One survived for a real gap (a claim that could not be written was
 not checked by any test); a test was added and it was killed. One is
