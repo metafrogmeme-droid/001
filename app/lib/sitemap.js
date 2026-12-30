@@ -57,7 +57,9 @@ const STATIC_PATHS = [
 // Private / account / API surfaces crawlers should never index. '/atlas' is
 // the ATLAS integration preview: disallowed, and absent from STATIC_PATHS,
 // until the owner approves the page (test/atlas_page.test.js).
-const DISALLOW = ['/api/', '/dashboard', '/admin', '/reset', '/verify', '/email-preferences', '/wallet-link', '/t2c', '/rxb', '/tools', '/atlas', '/strategies'];
+// '/chartreader' is the hidden ChartReader beta: disallowed, and absent from
+// STATIC_PATHS (test/chartreader_beta.test.js).
+const DISALLOW = ['/api/', '/dashboard', '/admin', '/reset', '/verify', '/email-preferences', '/wallet-link', '/t2c', '/rxb', '/tools', '/atlas', '/strategies', '/chartreader'];
 
 function xmlEscape(s) {
   return String(s == null ? '' : s)

@@ -103,8 +103,8 @@ const NOT_LINKED = {
     'isConfigured() is false before an admin change or a policy edit is sent to the bot'],
   bot_not_configured: [['app/routes/billing.js'],
     'gateway.isConfigured() is false before a checkout or a Stripe event is put to the bot'],
-  gateway_not_configured: [['app/routes/v21trade.js'],
-    'gateway.isConfigured() is false before a v2.1 trade read or ticket is relayed'],
+  gateway_not_configured: [['app/routes/chartreader.js', 'app/routes/v21trade.js'],
+    'gateway.isConfigured() is false before a v2.1 trade read or ticket, or a ChartReader picture, is relayed'],
 };
 
 // The bot's own unlinked answer, which the website does not send itself: a
