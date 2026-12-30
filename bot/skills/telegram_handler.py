@@ -81,6 +81,7 @@ from bot.skills.account_commands import AccountCommands
 from bot.skills.agent_commands import AgentCommands
 from bot.skills.alerts_monitor import AlertsMonitor
 from bot.skills.callback_handler import CallbackHandler
+from bot.skills.chartreader_commands import ChartReaderCommands
 from bot.skills.claw_heuristics_commands import ClawHeuristicsCommands
 from bot.skills.v21_trade_commands import V21TradeCommands
 from bot.skills.v21_open_commands import V21OpenCommands
@@ -1163,7 +1164,7 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
                       PortfolioCommands, ScanCommands,
                       TradingCommands, StartCommands, AlertsMonitor, ClawHeuristicsCommands,
                       CallbackHandler, SigDecoderCommands, UpgradeCommands, V21TradeCommands,
-                      V21OpenCommands, PatternCommands):
+                      V21OpenCommands, PatternCommands, ChartReaderCommands):
     #: The signal-card sender start_monitor installs on the instance once the
     #: bot is running; None until then, and /latest_signal checks before it
     #: calls. A class default so the trading mixin's contract can name it.
@@ -1461,6 +1462,12 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
         app.add_handler(PreCheckoutQueryHandler(self._on_pre_checkout))
         app.add_handler(MessageHandler(filters.SUCCESSFUL_PAYMENT,
                                        self._on_successful_payment))
+        # ChartReader beta (docs/chartreader-beta.md). Nothing is registered
+        # while CHARTREADER_BETA is off. While it is on, this handler is ahead
+        # of the vision chat below and claims only what its filter says is a
+        # chart for the beta; every other photo falls through as before.
+        for chart_handler in self._chartreader_handlers():
+            app.add_handler(chart_handler)
         # AI-5: photo messages → operator vision chat. The agent reads a pasted
         # chart / positions / PnL screenshot and describes what it sees. Admin-
         # only (it spends the operator's Claude key); non-admins get a note.

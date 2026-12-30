@@ -404,6 +404,18 @@ RULES: list[Rule] = [
             # shared secret never reaches it. Exempt from USER authorisation,
             # not from authorisation.
             "handle_health",
+            # ChartReader beta (bot/chartreader/gateway.py, 404 while
+            # CHARTREADER_BETA is off): a picture in, a pattern name, a
+            # confidence and a sentence out. It reads no account and no
+            # dollar figure, and it never touches `request.app`, where the
+            # engine and the user store are
+            # (tests/test_chartreader_places_nothing.py). `_guard_user` would
+            # WRITE here: it registers a web caller in the user store, and
+            # this route changes no bot state. Its `telegram_id` is checked
+            # for shape and used only as the allowlist entry and the rate
+            # limit's key (CHARTREADER_BETA_USERS, bot/chartreader/limits.py).
+            # Like every route here it sits behind `secret_middleware`.
+            "handle_chartreader_predict",
         ],
         why=("An HTTP route that reaches no authorisation decision. This surface holds "
              "the signer, the Authority Envelope, intent-policy binding and trade "
@@ -922,6 +934,26 @@ RULES: list[Rule] = [
         why=("bot/daily_duel_bot.py serves its liveness probe and nothing else. A second "
              "aiohttp route in this process has no authentication at all: serve it "
              "from the website (app/routes) instead, or exempt it here with a reason."),
+    ),
+    Rule(
+        name="chartreader-reference-server-one-route",
+        files=["tools/chartreader_server/app.py"],
+        language="python",
+        selector="aiohttp-route",
+        mode="forbid",
+        # The ChartReader beta's reference server (docs/chartreader-beta.md): a
+        # stub to build the private worker from. No entry point starts it, it
+        # holds no model, no account and no engine, and it listens on
+        # 127.0.0.1 unless told otherwise. It serves the contract's one route,
+        # behind a bearer token when one is set. Every other route is forbidden.
+        trigger=r".",
+        guard="",
+        min_sites=0,                  # the one route is on the exempt list
+        exclude_functions=["handle"],  # POST /v1/chartreader/predict, the contract itself
+        why=("tools/chartreader_server/app.py serves the ChartReader contract's one "
+             "route and nothing else. A second route on the inference worker's "
+             "reference is a surface the contract does not describe: add it to "
+             "docs/chartreader-beta.md and exempt it here with a reason, or leave it out."),
     ),
     Rule(
         name="dashboard-route-placement",
