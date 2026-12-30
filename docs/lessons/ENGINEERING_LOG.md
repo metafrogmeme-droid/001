@@ -34097,6 +34097,45 @@ not read is an unknown spend. The model's price still has no default, by
 the owner's decision: no card is written until both price variables are
 set, and README and the card's doc say so.
 
+**THE FIRST SUPERVISED RUN FOUND WHAT THE FAKE CLIENT COULD NOT.** 30
+December 2026, 07:23 CET. Every Kimi key answered 403, so the prompts and
+the validator were run against Claude Haiku 5.5: twelve calls, four cards,
+no card complete. Seven replies were empty and two were cut off at the
+400-token limit, because the model reasoned first and spent the limit on
+it. Two ran over 18 words. The validator kept both cut-off fragments ("The
+stop sits 1.99% from ent") and a 21-word sentence. Each of those was a rule
+the prompt stated and no code held:
+
+- "18 words" was a sentence in the prompt and nothing else. The validator
+  measured characters. It now counts words, counts sentences, and requires
+  the full stop (`card.one_sentence`), and the prompt asks for 14 so that a
+  model a little over what it was asked still fits.
+- "Cut off" was read from one provider's word for it. `length` is the
+  OpenAI-compatible word and `max_tokens` is Anthropic's; both are read
+  from both. The full-stop rule is the second guard, for a provider that
+  reports no finish reason at all.
+- The test fixture's own Risk desk sentence was 21 words. A fixture that
+  breaks the rule it is supposed to pass cannot show the rule is missing.
+
+**EACH CALL IS BOOKED BY ITSELF.** The ledger used to be settled only when
+all three calls reported their tokens, so one failure left three calls
+booked at the most they could cost. Now a measured call is booked at its
+tokens (an empty reply included), a call the provider refused before running
+it (HTTP 400, 401, 403, 404, 422, 429) at nothing, and a call nobody can
+price (no usage, a timeout, a 5xx) at the most it could cost. With every
+key answering 403, the old rule would have booked a day of refused signals
+as a day's cap spent.
+
+**A SECOND PROVIDER IS A SETTING, NOT A FALLBACK.** `WHY_THIS_TRADE_PROVIDER`
+is `kimi` (default) or `anthropic`. The Anthropic provider has its own key
+variable and never reads the analysis's key; thinking is switched off; a
+temperature is sent only to a model that takes one. Nothing switches
+provider when a call fails, and a key being present does not choose a
+provider. A value that is not one of the two writes no card: a provider
+typed wrong is not the default provider. A failed call is logged once per
+signal with its exception class and HTTP status, and nothing else from the
+error.
+
 Mutation, 30 December 2026: 54 mutants over four rounds. 51 killed on
 first run. One anchor matched twice and was refused, then re-anchored and
 killed. One survived for a real gap (a claim that could not be written was
@@ -34104,6 +34143,14 @@ not checked by any test); a test was added and it was killed. One is
 recorded as equivalent: "a failed card is retried" is refused twice, by the
 service's read and by the store's claim, and removing either leaves the
 other; removing both is killed. (`tests/test_why_this_trade.py`.)
+
+Mutation, 30 December 2026, second change: 36 mutants. 33 killed on first
+run. Three survived, and none was left standing: one for a missing test (a
+block that is not text but carries text; a test was added and it was
+killed), and two because the code guarded the same thing twice (a second
+check of the HTTP status, and a clamp the ledger's own `settle` already
+applies). The duplicate was deleted in both, and the mutants of what
+remained were killed.
 
 ## /V21 GAINED A MANUAL AND A LEGEND, AND THE RECIPE'S TAKE-PROFIT LINE MOVED TO LIVE'S 6 ATR WHILE EVERY LEVEL STAYED WHERE IT WAS
 
