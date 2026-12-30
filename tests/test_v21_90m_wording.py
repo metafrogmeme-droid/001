@@ -290,7 +290,7 @@ def test_the_scan_catches_what_it_forbids():
         assert FORBIDDEN.search(planted) or STAT_TEXT.search(planted) or PRICE.search(planted), planted
     for planted in ("Allowed", "Approved by the gate", "Blocked by the bot"):
         assert CHECK_SHAPED.search(planted) and not any(f.search(planted) for f in CHECK_FORMS) or planted == "Allowed"
-    for fine in ("Shadow paper results · not financial advice", "−1.0R · 3 ATR", "+1.67R · 50%",
+    for fine in ("Shadow paper results · not financial advice", "−1.0R · 3 ATR", "+2.00R · 50%",
                  "Chop gate passed · slope 0.2087 ≥ 0.15", "Allowed: within your limits",
                  "Needs your OK: the size", "Blocked by your rule: the pair"):
         assert not FORBIDDEN.search(fine) and not STAT_TEXT.search(fine) and not PRICE.search(fine), fine

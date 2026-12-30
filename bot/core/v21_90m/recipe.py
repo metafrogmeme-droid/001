@@ -21,9 +21,11 @@ Source of truth for the signal: the live checker ``rcbot_check.py`` in mode
 
 Not in the checker; from the live routine notes (the run log of 2 Dec 2026
 and the cut-over hand-over): a mark-price stop 3 ATR from the entry, a
-post-only take-profit on 50% of the position 5 ATR from the entry, the rest
-closing on the next flip. The ATR is the 90m ATR. A flip is an entry for 30
-minutes from the first 15m close of the new side, close-only after.
+post-only take-profit on 50% of the position, the rest closing on the next
+flip. The ATR is the 90m ATR. A flip is an entry for 30 minutes from the
+first 15m close of the new side, close-only after. The take-profit was 5 ATR
+from the entry in those notes; the live rule export of 30 Dec 2026 has it at
+6 ATR, for the full position only when half is below the venue's minimum.
 
 Everything else in the package reads these names, and the text on a card or
 a page comes from :func:`describe_recipe`. A number is written here and
@@ -76,7 +78,10 @@ SLOPE_EMA_LEN = 20
 SLOPE_LOOKBACK = 3
 
 STOP_ATR_MULT = Decimal("3")
-TP_ATR_MULT = Decimal("5")
+#: Read by this package's words and its chart's target line only: no level of
+#: a row and no order is computed from it (the 4h package's is another matter,
+#: see ``bot.core.v21.recipe.TP_ATR_MULT``).
+TP_ATR_MULT = Decimal("6")
 #: The share of the position the take-profit closes.
 TP_FRACTION = Decimal("0.5")
 
@@ -141,8 +146,9 @@ def describe_recipe() -> dict:
         f"Chop gate: a flip waits while the EMA{SLOPE_EMA_LEN} moved less than {SLOPE_GATE} ATR over "
         f"the last {SLOPE_LOOKBACK} closed {bar} bars. It is tried again on the next {check} close.",
         f"One flip per {bar} bar.",
-        f"Stop {_plain(STOP_ATR_MULT)} ATR from the entry ({stop_r}). Take-profit on {percent}% of the "
-        f"position at {_plain(TP_ATR_MULT)} ATR ({tp1_r}); the rest closes on the next flip.",
+        f"Stop {_plain(STOP_ATR_MULT)} ATR from the entry ({stop_r}). Take-profit: a post-only limit "
+        f"for {percent}% of the position at {_plain(TP_ATR_MULT)} ATR ({tp1_r}), or for the full "
+        f"position if half is below the minimum; the rest closes on the next flip.",
         f"A flip is an entry for {STALE_FLIP_MAX_AGE_MINUTES} minutes from the first {check} close "
         f"of the new side. After that it is close-only.",
         f"The {len(SYMBOLS)} crypto pairs only. The live strategy runs this recipe from {since}.",

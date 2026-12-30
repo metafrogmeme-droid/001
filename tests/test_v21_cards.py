@@ -49,6 +49,12 @@ def visible(text: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", text))
 
 
+def uses_word(lowered: str, word: str) -> bool:
+    """Whether ``lowered`` (lower-case, visible text) says ``word`` as a word:
+    "unsafe" does not say "safe"."""
+    return re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", lowered) is not None
+
+
 def clock(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, UTC).strftime("%H:%M UTC")
 
@@ -305,6 +311,7 @@ def test_the_numbers_a_card_prints_about_the_recipe_are_read_when_it_is_drawn(
     changed. These are changed after import and before the snapshot is made."""
     monkeypatch.setattr(recipe, "STOP_ATR_MULT", Decimal("2.0"))
     monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.0"))
+    monkeypatch.setattr(recipe, "LIVE_TP_ATR_MULT", Decimal("9.0"))
     monkeypatch.setattr(recipe, "TP_FRACTION", Decimal("0.25"))
     monkeypatch.setattr(recipe, "STALE_FLIP_MAX_AGE_MINUTES", 45)
     monkeypatch.setattr(recipe, "ATR_PERIOD", 14)
@@ -317,7 +324,11 @@ def test_the_numbers_a_card_prints_about_the_recipe_are_read_when_it_is_drawn(
     for stale in ("(3 ATR", "(5 ATR", "50%", "30 minutes"):
         assert stale not in card, stale
     recipe_text = cards.render_recipe()
-    assert "7 ATR" in recipe_text and "45 minutes" in recipe_text and "5 ATR" not in recipe_text
+    assert "2 ATR" in recipe_text and "45 minutes" in recipe_text
+    # The recipe card states live's own take-profit, read when it is drawn too.
+    assert "25% of the position, 9 ATR" in recipe_text
+    for stale in ("3 ATR", "5 ATR", "6 ATR", "50%", "30 minutes"):
+        assert stale not in recipe_text, stale
 
 
 def test_the_trend_line_says_with_against_or_unread(snapshot):
@@ -460,7 +471,8 @@ def test_a_market_the_recipe_does_not_read_is_said_to_be_that(snapshot):
 
 def test_two_words_get_the_usage_line(snapshot):
     assert cards.v21_reply(snapshot, ["btc", "eth"], NOW) == (
-        "Use <code>/v21</code>, <code>/v21 BTC</code> or <code>/v21 recipe</code>.")
+        "Use <code>/v21</code>, <code>/v21 BTC</code>, <code>/v21 recipe</code> or "
+        "<code>/v21 help</code>.")
 
 
 # --- the flip alert ---------------------------------------------------------------
@@ -640,7 +652,7 @@ def test_no_card_uses_a_word_it_has_no_business_using(snapshot):
     for name, text in every_card(snapshot).items():
         words = visible(text).lower()
         for word in FORBIDDEN_WORDS:
-            assert not re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", words), (name, word)
+            assert not uses_word(words, word), (name, word)
 
 
 def test_every_command_a_card_names_is_one_v21_answers(snapshot):
@@ -648,7 +660,9 @@ def test_every_command_a_card_names_is_one_v21_answers(snapshot):
     named = set()
     for text in every_card(snapshot).values():
         named.update(re.findall(r"<code>(/[^<]+)</code>", text))
-    assert named == {"/v21", "/v21 BTC", "/v21 recipe"}
+    assert named == {"/v21", "/v21 BTC", "/v21 recipe", "/v21 help"}
+    assert re.findall(r"<code>(/[^<]+)</code>", cards.DOORS) == [
+        "/v21", "/v21 BTC", "/v21 recipe", "/v21 help"]
     for door in named:
         arguments = door.split()[1:]
         answer = cards.v21_reply(snapshot, arguments, NOW)

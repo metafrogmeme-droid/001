@@ -13,11 +13,14 @@ the code under test reported.
 """
 from __future__ import annotations
 
+import ast
+import re
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
-from bot.core.v21 import recipe
+from bot.core.v21 import cards, recipe
 from bot.core.v21.bars import candles_from_rows
 from bot.core.v21.signal import (
     CLOSE_ONLY_NON_CRYPTO,
@@ -34,6 +37,9 @@ from tests import v21_reference as ref
 
 D = Decimal
 MIN = recipe.MINUTE_MS
+REPO = Path(__file__).resolve().parent.parent
+#: The take-profit the recipes stated until 30 Dec 2026, in any spelling.
+STALE_TP = re.compile(r"(?<![\d.])5(?:\.0)?\s?[x\u00d7]?\s?ATR")
 CHECK_MS = recipe.CHECK_MS
 
 #: The 18 pairs the live bot trades (2 Dec 2026).
@@ -107,7 +113,9 @@ def test_the_recipe_is_the_one_that_runs_live():
     assert recipe.TREND_MULT_WITH == D("1.0")
     assert recipe.TREND_MULT_AGAINST == D("0.5")
     assert recipe.STOP_ATR_MULT == D("3.0")
-    assert recipe.TP_ATR_MULT == D("5.0"), "5 ATR runs live; 4 is the older locked profile"
+    assert recipe.TP_ATR_MULT == D("5.0"), (
+        "the source's multiple at the commit the parity fixtures record: the reference levels "
+        "and the order paths are priced from it. Live's own is LIVE_TP_ATR_MULT")
     assert recipe.TP_FRACTION == D("0.5")
     assert recipe.STALE_FLIP_MAX_AGE_MINUTES == 30
 
@@ -151,9 +159,9 @@ def test_the_recipe_describes_itself_from_its_own_numbers(monkeypatch):
     facts = recipe.describe_recipe()
     text = " ".join(facts["lines"])
     for needle in ("UT Bot", "kv 1.0", "ATR 14", "4h", "15m", "EMA20", "EMA50",
-                   "1.0", "0.5", "3 ATR", "5 ATR", "50%", "30 minutes", "120m"):
+                   "1.0", "0.5", "3 ATR", "6 ATR", "50%", "30 minutes", "120m"):
         assert needle in text, needle
-    assert "4 ATR" not in text
+    assert "4 ATR" not in text and "5 ATR" not in text
     assert facts["stop_atr_mult"] == "3.0"
     assert facts["tp_atr_mult"] == "5.0"
     assert facts["crypto"]["symbols"] == [s.removesuffix("USDT") for s in recipe.CRYPTO_SYMBOLS]
@@ -161,12 +169,82 @@ def test_the_recipe_describes_itself_from_its_own_numbers(monkeypatch):
     assert facts["non_crypto"]["close_only"] is True
 
     monkeypatch.setattr(recipe, "TP_ATR_MULT", D("4.0"))
+    monkeypatch.setattr(recipe, "LIVE_TP_ATR_MULT", D("7.0"))
     monkeypatch.setattr(recipe, "STALE_FLIP_MAX_AGE_MINUTES", 45)
     changed = recipe.describe_recipe()
     changed_text = " ".join(changed["lines"])
-    assert "4 ATR" in changed_text and "5 ATR" not in changed_text
+    assert "7 ATR" in changed_text and "6 ATR" not in changed_text
     assert "45 minutes" in changed_text and "30 minutes" not in changed_text
-    assert changed["tp_atr_mult"] == "4.0"
+    # The levels' own multiple is a fact and a label; the lines speak for live.
+    assert changed["tp_atr_mult"] == "4.0" and changed["labels"]["tp_atr"] == "4"
+    assert "4 ATR" not in changed_text
+
+
+def test_the_recipe_says_the_take_profit_live_places():
+    """Live's rule export of 30 Dec 2026: a post-only limit take-profit for
+    50% of the position at 6 ATR, for the full position only when half is
+    below the minimum. The recipe said 5 ATR until then."""
+    facts = recipe.describe_recipe()
+    said = [line for line in facts["lines"] if "ake-profit" in line]
+    assert said == [
+        "Take-profit: a post-only limit for 50% of the position, 6 ATR from the entry "
+        "(the full position if half is below the minimum)."]
+    assert recipe.LIVE_TP_ATR_MULT == D("6.0")
+    for text in ("\n".join(facts["lines"]), cards.render_recipe()):
+        assert "6 ATR" in text
+        assert STALE_TP.search(text) is None, STALE_TP.search(text)
+
+
+def test_the_stale_take_profit_is_found_however_it_is_written():
+    """Both arms of the check above: a bare "5 ATR" also sits inside "0.15 ATR"."""
+    for stale in ("5 ATR", "5x ATR", "5\u00d7 ATR", "5.0 ATR", "5 x ATR", "at 5 ATR from"):
+        assert STALE_TP.search(stale), stale
+    for fine in ("0.15 ATR", "15 ATR", "2.5 ATR", "6 ATR", "ATR 14", "5 positions"):
+        assert STALE_TP.search(fine) is None, fine
+
+
+def test_the_take_profit_wording_moved_and_no_level_did():
+    """Text only. ``TP_ATR_MULT`` prices the reference levels of every row
+    and the take-profit of the two order paths that read this recipe
+    (``bot/core/v21_open.py``, ``bot/core/v21_trade/``); it did not move, and
+    nothing but :func:`describe_recipe` reads the multiple the lines state."""
+    facts = recipe.describe_recipe()
+    assert (facts["tp_atr_mult"], facts["labels"]["tp_atr"]) == ("5.0", "5")
+    assert exit_levels("long", D("100"), D("2")).take_profit == D("110")
+    assert exit_levels("short", D("100"), D("2")).take_profit == D("90")
+
+    assert readers_of("LIVE_TP_ATR_MULT") == {"bot/core/v21/recipe.py": ["describe_recipe"]}
+    # The scan sees a reader where there is one: these are why the levels' own
+    # multiple stays where it is.
+    priced = readers_of("TP_ATR_MULT")
+    assert priced["bot/core/v21/signal.py"] == ["exit_levels"]
+    assert priced["bot/core/v21_open.py"] == ["levels", "card_text"]
+    assert priced["bot/core/v21_trade/orders.py"] == ["build_partial_tp_order"]
+
+
+def readers_of(name: str) -> dict[str, list[str]]:
+    """Where ``bot/`` reads ``name``: each file, with the functions it is read
+    in (``<module>`` outside any), by name, attribute or quoted name."""
+    found: dict[str, list[str]] = {}
+    for path in sorted((REPO / "bot").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        parent = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        for node in ast.walk(tree):
+            read = ((isinstance(node, ast.Name) and node.id == name
+                     and isinstance(node.ctx, ast.Load))
+                    or (isinstance(node, ast.Attribute) and node.attr == name)
+                    or (isinstance(node, ast.Constant) and node.value == name))
+            if not read:
+                continue
+            owner: ast.AST | None = node
+            while owner is not None and not isinstance(
+                    owner, ast.FunctionDef | ast.AsyncFunctionDef):
+                owner = parent.get(owner)
+            where = owner.name if owner is not None else "<module>"
+            seen = found.setdefault(path.relative_to(REPO).as_posix(), [])
+            if where not in seen:
+                seen.append(where)
+    return found
 
 
 # --- one symbol, one tick ---------------------------------------------------

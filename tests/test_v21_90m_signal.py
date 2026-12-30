@@ -48,6 +48,7 @@ from bot.core.v21_90m.signal import (
     trend_multiplier,
     walk_checks,
 )
+from tests.test_v21_signal_rules import STALE_TP
 from tests.v21_90m_candles import (
     BAR,
     H4,
@@ -430,15 +431,34 @@ def test_the_live_date_is_13_december_0727_utc():
 def test_the_r_multiples_come_from_the_atr_multiples():
     labels = recipe.describe_recipe()["labels"]
     assert labels["stop_r"] == "−1.0R"
-    assert labels["tp1_r"] == "+1.67R"
+    assert labels["tp1_r"] == "+2.00R"
     assert labels["tp_percent"] == "50"
+
+
+def test_the_recipe_says_the_take_profit_live_places():
+    """Live's rule export of 30 Dec 2026: a post-only limit take-profit for
+    50% of the position at 6 ATR, for the full position only when half is
+    below the minimum. The recipe said 5 ATR (+1.67R) until then."""
+    facts = recipe.describe_recipe()
+    assert recipe.TP_ATR_MULT == D("6") and recipe.TP_FRACTION == D("0.5")
+    assert (facts["tp_atr_mult"], facts["tp_r"]) == ("6", "2.0000")
+    assert facts["labels"]["tp_atr"] == "6"
+    said = [line for line in facts["lines"] if "ake-profit" in line]
+    assert said == [
+        "Stop 3 ATR from the entry (−1.0R). Take-profit: a post-only limit for 50% of the "
+        "position at 6 ATR (+2.00R), or for the full position if half is below the minimum; "
+        "the rest closes on the next flip."]
+    text = "\n".join(facts["lines"])
+    assert STALE_TP.search(text) is None, STALE_TP.search(text)
+    assert "0.15 ATR" in text, "the gate's own figure ends in 5 and is not the take-profit"
+    assert "1.67" not in text
 
 
 def test_the_recipe_text_is_built_from_the_constants(monkeypatch):
     before = recipe.describe_recipe()
     text = "\n".join(before["lines"])
     for needle in ("kv 1.0", "ATR 14", "400 closed 15m", "EMA20 against EMA50", "120",
-                   "0.15", "One flip per 90m bar", "3 ATR", "5 ATR", "50%", "30 minutes", "18"):
+                   "0.15", "One flip per 90m bar", "3 ATR", "6 ATR", "50%", "30 minutes", "18"):
         assert needle in text, needle
     monkeypatch.setattr(recipe, "SLOPE_GATE", D("0.2"))
     monkeypatch.setattr(recipe, "STALE_FLIP_MAX_AGE_MINUTES", 45)
