@@ -87,6 +87,10 @@
     "v": 9,
     "sha": "8841a415f4e24e6d"
   },
+  "js/chartreader-page.js": {
+    "v": 1,
+    "sha": "f40095db18700745"
+  },
   "js/charts2d.js": {
     "v": 1,
     "sha": "80eb4148dded43a9"
