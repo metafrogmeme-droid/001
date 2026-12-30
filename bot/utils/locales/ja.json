@@ -332,5 +332,11 @@
   "bot_about_description": "RUNECLAW は暗号資産トレードのアシスタントです。初期設定はペーパートレードです。\n\n• 暗号資産・株式・コモディティ市場の今日の v2.1 シグナルと、その根拠となるルール\n• 市場スキャンと1銘柄の詳細分析\n• 仮想資金で練習できるペーパー口座\n• 市場が動いたときにこのチャットへ通知\n\n{offer}開始をタップして始めましょう。",
   "bot_about_short": "根拠つきの暗号資産シグナル、ペーパートレード、通知。{offer}",
   "bot_about_offer": "Pro（{pro} Stars）と Elite（{elite} Stars）でさらに多くのコマンドが使えます。お支払いは Telegram Stars で {days} 日ごと。はじめての方は Pro を {trial_days} 日間無料でお試しください：/upgrade trial\n\n",
-  "bot_about_short_offer": "Pro と Elite は Telegram Stars で。{trial_days} 日間の無料トライアルあり。"
+  "bot_about_short_offer": "Pro と Elite は Telegram Stars で。{trial_days} 日間の無料トライアルあり。",
+  "why_title": "この取引の理由",
+  "why_bull": "強気派",
+  "why_bear": "弱気派",
+  "why_risk": "リスクデスク",
+  "why_attrib": "このシグナルは戦略のルールが出したものです。AIモデルは説明するだけです。",
+  "why_nfa": "投資助言ではありません。"
 }

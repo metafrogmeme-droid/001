@@ -332,5 +332,11 @@
   "bot_about_description": "RUNECLAW는 암호화폐 트레이딩 도우미입니다. 기본은 모의 거래입니다.\n\n• 암호화폐·주식·원자재 시장의 오늘의 v2.1 신호와 그 근거가 되는 규칙\n• 시장 스캔과 한 코인 심층 분석\n• 가상 자금으로 연습하는 모의 계좌\n• 시장이 움직이면 이 채팅으로 알림\n\n{offer}시작을 눌러 시작하세요.",
   "bot_about_short": "근거가 있는 암호화폐 신호, 모의 거래, 알림.{offer}",
   "bot_about_offer": "Pro({pro} Stars)와 Elite({elite} Stars)는 더 많은 명령어를 열어 주며, {days}일마다 Telegram Stars로 결제합니다. 처음이신가요? Pro를 {trial_days}일 무료로 체험해 보세요: /upgrade trial\n\n",
-  "bot_about_short_offer": " Pro와 Elite는 Telegram Stars로, {trial_days}일 무료 체험."
+  "bot_about_short_offer": " Pro와 Elite는 Telegram Stars로, {trial_days}일 무료 체험.",
+  "why_title": "이 거래의 이유",
+  "why_bull": "강세 측",
+  "why_bear": "약세 측",
+  "why_risk": "리스크 데스크",
+  "why_attrib": "이 신호는 전략의 규칙이 만든 것입니다. AI 모델은 설명만 합니다.",
+  "why_nfa": "금융 조언이 아닙니다."
 }

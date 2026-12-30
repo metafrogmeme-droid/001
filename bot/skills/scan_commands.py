@@ -1008,6 +1008,11 @@ class ScanCommands:
                     system_log.debug("Analyze signal card failed: %s", exc)
             if not card_sent:
                 await self._send(update, result, reply_markup=kb)
+            # After the analysis and its door have gone (WHY_THIS_TRADE, off
+            # by default): a task is started and this returns.
+            from bot.skills.why_card import offer_why_card
+            offer_why_card(new_idea, host=self, lang=lambda: self._lang(update),
+                           send=lambda text: self._send(update, text))
         else:
             await self._send(update, result)
 

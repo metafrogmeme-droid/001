@@ -4333,6 +4333,11 @@ class TelegramHandler(GuardianCommands, LLMCommands, AccessCommands, YieldComman
             await self._send(update, result)
         else:
             await self._send(update, result, reply_markup=kb)
+        # After the card and its door have gone (WHY_THIS_TRADE, off by
+        # default): a task is started and this returns.
+        from bot.skills.why_card import offer_why_card
+        offer_why_card(new_idea, host=self, lang=lambda: self._lang(update),
+                       send=lambda text: self._send(update, text))
 
     async def _handle_message(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle free-text messages — intent routing + AI chat fallback.

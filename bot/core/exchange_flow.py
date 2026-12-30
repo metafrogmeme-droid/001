@@ -373,6 +373,31 @@ class ExchangeFlowProvider:
         rate = entry.get("funding_rate")
         return float(rate) if rate is not None else 0.0
 
+    def funding_on_record(self, symbol: str, max_age_s: float = 3600.0) -> Optional[float]:
+        """The last cached funding rate, or None when there is none to give.
+
+        ``funding_rate_provider`` above answers 0.0 for a market nobody read,
+        which its one caller wants. A card that SAYS the funding cannot use
+        it: an unread rate would print as a measured zero. None here is
+        "nothing cached, or cached more than ``max_age_s`` ago"; a cached 0.0
+        is a rate and is returned as one. Reads the cache only, never the
+        venue.
+        """
+        swap = _to_swap_symbol(symbol)
+        with self._lock:
+            entry = self._cache.get(swap)
+            if entry is None:
+                return None
+            rate = entry.get("funding_rate")
+            updated = entry.get("updated_at")
+        if isinstance(rate, bool) or not isinstance(rate, (int, float)):
+            return None
+        if isinstance(updated, bool) or not isinstance(updated, (int, float)):
+            return None
+        if time.time() - float(updated) > max_age_s:
+            return None
+        return float(rate)
+
     # ------------------------------------------------------------------
     # Telegram formatting
     # ------------------------------------------------------------------

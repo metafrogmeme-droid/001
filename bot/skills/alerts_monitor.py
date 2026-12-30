@@ -25,6 +25,7 @@ on the mixin, not on the host.
 from __future__ import annotations
 
 import asyncio
+import functools
 import html
 import os
 import re
@@ -38,6 +39,8 @@ from bot.core.order_state import close_did_not_happen, unfilled_order_heading
 from bot.core.signal_confidence import displayed_confidence
 from bot.formatters.money import signed_usd
 from bot.marketing.public_text import close_outcome, public_close_line
+from bot.skills.why_card import ALERT_KIND as WHY_CARD_KIND
+from bot.skills.why_card import offer_why_card
 from bot.utils.i18n import get_user_lang, t
 from bot.utils.logger import _redact_string, audit, system_log
 
@@ -345,6 +348,13 @@ class AlertsMonitor:
 
         self._signal_card_fn = _signal_card_fn
 
+        async def _why_card_send(chat_id: str, text: str) -> None:
+            # A message of its own, through the outbound scrub and the one
+            # walk, which records it in the chat's transcript once it has
+            # landed, like every other card this loop sends unprompted.
+            from bot.utils.outbound import reply_safe
+            await _notify_chats([chat_id], WHY_CARD_KIND, reply_safe(text))
+
         # Hook: forward new signals to marketing channels + send signal card
         _forwarder = self.forwarder
         _original_dispatch = self.monitor._dispatch
@@ -362,6 +372,14 @@ class AlertsMonitor:
                         await _signal_card_fn(cid, alert.idea, rank=1)
                     except Exception:
                         pass
+                    # The "Why this trade" card (WHY_THIS_TRADE, off by
+                    # default), AFTER this chat's signal text and image have
+                    # gone: `offer_why_card` starts a task and returns, so
+                    # the next chat's signal does not wait for a model.
+                    offer_why_card(
+                        alert.idea, host=self,
+                        lang=functools.partial(get_user_lang, self.users, cid),
+                        send=functools.partial(_why_card_send, str(cid)))
                 # Forward to marketing channels
                 try:
                     await _forwarder.post_signal(alert.idea)

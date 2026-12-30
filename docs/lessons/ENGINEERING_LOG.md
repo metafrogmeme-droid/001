@@ -33990,3 +33990,117 @@ rule unregistered, the end anchor dropped, the "what is" lead without its
 determiner, the noun-phrase half unanchored at the start, the prompt bullet
 removed, and the bullet without "not a read of the whole market".
 (`tests/test_intent_routing_and_unavailable.py`.)
+
+## THE "WHY THIS TRADE" CARD EXPLAINS A SIGNAL, AND ITS OWN TEST FIXTURES TRIED TO HIDE TWO WAYS IT COULD HAVE LIED
+
+29 December 2026. A card sent after a signal: three fixed prompts (Bull,
+Bear, Risk desk) each write one sentence about a signal a strategy already
+made (`bot/why_this_trade/`, `bot/skills/why_card.py`,
+`docs/WHY_THIS_TRADE.md`). Off by default (`WHY_THIS_TRADE`). The
+three-role layout is an idea from the TradingAgents paper (arXiv:2412.20138,
+Apache-2.0); no code and no prompt text of that project is used. There the
+agents decide a trade. Here they decide nothing.
+
+**DISPLAY ONLY IS HELD BY WHAT THE TASK CAN REACH, NOT BY A PROMISE.** The
+package imports nothing from the engine, the executor or the risk gate, and
+a test walks its imports. The sender reads the signal and the engine once,
+copies out a dict of text and numbers, and starts a task that is handed that
+dict, a language and a send function. One signal is shown and confirmed on
+the real engine with the card on and with it off, and the signal, its public
+row and the order the engine opened are compared byte for byte.
+
+**THE ON/OFF COMPARISON FIRST COMPARED ONE ORDER WITH ITSELF.** The practice
+book is a file under `data/`. The second arm found the first arm's position,
+skipped its own order as a duplicate, and handed back the first arm's order.
+"The same bytes on and off" passed on a single order. The reply text gave it
+away ("duplicate suppressed"). Each arm now starts from an empty book
+(`conftest._clean_runtime_state`) and asserts the book is empty before its
+confirm. A fixture must be able to produce the state it names; two arms that
+share a file are one arm.
+
+**"SENDS NOTHING" PASSED FOR THE WRONG REASON.** The sender's tests passed no
+engine, so no funding rate was on record, and the sample Risk sentence quotes
+one. The copy check refused it as a number the model was not given, which is
+the check working. Every "an error sends nothing" test then passed because
+nothing was ever sent, and the positive tests were the only ones that failed.
+The sender's fixture now holds the same figures the service tests pass by
+hand, and one test asserts the two produce equal facts. The refusal itself
+is kept as a test.
+
+**THE CAP IS IN USDT, SO THE PRICE IS REQUIRED.** There is no built-in price
+for the model. Until both price variables are set no card is written: a cap
+kept against a guessed price is not a cap. The spend is reserved before the
+calls at the most they can cost and lowered to the measured cost only when
+every call reports its tokens. It is its own ledger, not the analysis
+budget, so a card cannot spend what signals are made with.
+
+**ONE SIGNAL IS ASKED ABOUT ONCE.** The signal's key is claimed on disk
+before a call and a failed attempt stays on record, so three calls is the
+most a signal costs across re-offers, a restart and concurrent readers. A
+claim or a reservation that cannot be written means no call. A state file
+that will not read is not an empty one.
+
+**THE MODEL IS NOT TOLD THE PAIR OR A PRICE LEVEL.** It is sent distances as
+percentages and the strategy's reasons with the asset's name replaced, and a
+sentence is refused if it names a token, says "safe" in any form, promises
+an outcome, gives advice or states a number that was not in the message. A
+code-style label (`momentum_confluence`) is sent as words, because a
+sentence repeating the underscore would be refused as markup and cost the
+card.
+
+**AN ARGUMENT IS EVALUATED IN THE CALLER, OUTSIDE THE CALLEE'S GUARD.** The
+first hook was `offer_why_card(idea, engine=self.engine,
+lang=self._lang(update), ...)`. The function swallowed every exception, and
+its arguments were read before it was entered: a stand-in handler with no
+`engine` raised `AttributeError` in the code that had just sent the signal.
+Only the full gate saw it, in another suite's stand-in. The host is now
+handed over whole and the language as a function, both read inside the
+guard and after the flag, and a test holds each call site to that shape. A
+test for "not read with the flag off" first raised from the readers, which
+the same guard swallowed; it records the reads instead.
+
+**THE FULL GATE FOUND TEN MORE, EACH A RULE THIS REPOSITORY ALREADY HAD.**
+The card's suite was green and the three ratchets were clean. The gate then
+failed on: a send in the alert loop outside the one recorded walk
+(`_notify_chats`); two state file names not wrapped in `state_path`; a facts
+key named `max_leverage`, which a census of that name's readers counted; two
+provider-shaped test keys written as literals; a public helper only tests
+called; a method name (`reading`) that made the unreachable-methods
+ambiguity count 54; a class whose only body was a docstring, which
+`code_only` leaves unparseable; and a copy-rule word list that named another
+product. Each was fixed at the site and no baseline was touched. Three other
+failures were the checkout: a shallow clone does not hold the commits two
+suites pin, and they pass with full history.
+
+**A REPLY THAT IS NOT A SENTENCE COSTS THAT SENTENCE, NOT THE CARD.** 30
+December 2026, on the owner's answer. The 18-word ask and the 400-token
+output limit stay. A reply that is empty, over the line limit, or stopped by
+the token limit shows nothing for its role, and the card is written with the
+others; with no sentence at all there is no card. The role keeps its row
+with a dash: a card that silently dropped the Bear would read as "nothing
+could go wrong". A long reply is no longer trimmed to its first sentence.
+An empty reply used to be raised as an error by the client, which threw
+away its token counts with it; it is an answer with no text now, so the
+call it cost is still measured. A sentence that breaks a copy rule is
+unchanged: that still costs the whole card, and a missing sentence beside
+it does not excuse it.
+
+**THE CARD'S SPEND IS ON /COSTS, APART, AND LOOKING AT IT WRITES NOTHING.**
+The operator's card has a section for the card's own ledger: the switch
+(and the variable that is missing when no card can be written), what was
+booked today against the cap, and how many signals. It is in USDT and is
+not in the dollar figures above it; a test compares every other line of
+/costs with and without a card spend. The reader is `SpendLedger.booked`,
+which reads and never resets: yesterday's file is "0.0000 booked today" and
+is left as it was. No ledger on file is said in words, and one that will
+not read is an unknown spend. The model's price still has no default, by
+the owner's decision: no card is written until both price variables are
+set, and README and the card's doc say so.
+
+Mutation, 30 December 2026: 54 mutants over four rounds. 51 killed on
+first run. One anchor matched twice and was refused, then re-anchored and
+killed. One survived for a real gap (a claim that could not be written was
+not checked by any test); a test was added and it was killed. One is
+recorded as equivalent: "a failed card is retried" is refused twice, by the
+service's read and by the store's claim, and removing either leaves the
+other; removing both is killed. (`tests/test_why_this_trade.py`.)
