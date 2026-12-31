@@ -16,6 +16,7 @@ import pytest
 
 from bot.core.v21 import recipe
 from bot.core.v21_trade import orders
+from tests import build_v21_trade_golden as build
 
 FIXTURE = pathlib.Path(__file__).resolve().parent / "fixtures" / "v21_trade_orders_golden.json"
 GOLDEN = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -44,6 +45,23 @@ def test_the_fixture_was_recorded_under_the_recipe_this_repo_pins():
     assert Decimal(note["tp_atr_mult"]) == recipe.TP_ATR_MULT
     assert Decimal(note["tp_fraction"]) == recipe.TP_FRACTION
     assert len(CASES) == 120
+
+
+def test_the_builder_reads_its_multiples_from_the_recipe(monkeypatch):
+    """The builder types no multiple: the live code is asked at the numbers
+    this repo's recipe holds when the fixture is built, and the note says
+    where they came from. A recipe that moves without a rebuild fails the
+    test above."""
+    note = GOLDEN["_note"]
+    assert {name: note[name] for name in build.multiples()} == build.multiples()
+    assert note["multiples_from"] == build.MULTIPLES_FROM
+    assert (build.REPO / build.MULTIPLES_FROM).resolve() == pathlib.Path(
+        recipe.__file__).resolve()
+    monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.5"))
+    monkeypatch.setattr(recipe, "STOP_ATR_MULT", Decimal("2.5"))
+    monkeypatch.setattr(recipe, "TP_FRACTION", Decimal("0.25"))
+    assert build.multiples() == {
+        "stop_atr_mult": "2.5", "tp_atr_mult": "7.5", "tp_fraction": "0.25"}
 
 
 def test_the_fixture_reaches_every_outcome_it_is_read_for():

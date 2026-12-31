@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from bot.core.v21 import cards, recipe
+from bot.core.v21 import cards, manual, recipe
 from bot.core.v21.bars import candles_from_rows
 from bot.core.v21.signal import (
     CLOSE_ONLY_NON_CRYPTO,
@@ -36,6 +36,13 @@ from bot.core.v21.signal import (
 from tests import v21_reference as ref
 
 D = Decimal
+
+
+def plain(value: Decimal) -> str:
+    """``6.0`` as a card writes it: ``6``."""
+    return format(value.normalize(), "f")
+
+
 MIN = recipe.MINUTE_MS
 REPO = Path(__file__).resolve().parent.parent
 #: The take-profit the recipes stated until 30 Dec 2026, in any spelling.
@@ -113,9 +120,10 @@ def test_the_recipe_is_the_one_that_runs_live():
     assert recipe.TREND_MULT_WITH == D("1.0")
     assert recipe.TREND_MULT_AGAINST == D("0.5")
     assert recipe.STOP_ATR_MULT == D("3.0")
-    assert recipe.TP_ATR_MULT == D("5.0"), (
-        "the source's multiple at the commit the parity fixtures record: the reference levels "
-        "and the order paths are priced from it. Live's own is LIVE_TP_ATR_MULT")
+    # The take-profit multiple is written once, in the recipe. Two things hold
+    # it there without repeating the figure: /v21 help states it (its text is
+    # pinned by hash), and the parity fixtures were recorded at it.
+    assert f"at {plain(recipe.TP_ATR_MULT)}\u00d7 ATR" in manual.HELP_TEXT
     assert recipe.TP_FRACTION == D("0.5")
     assert recipe.STALE_FLIP_MAX_AGE_MINUTES == 30
 
@@ -159,39 +167,40 @@ def test_the_recipe_describes_itself_from_its_own_numbers(monkeypatch):
     facts = recipe.describe_recipe()
     text = " ".join(facts["lines"])
     for needle in ("UT Bot", "kv 1.0", "ATR 14", "4h", "15m", "EMA20", "EMA50",
-                   "1.0", "0.5", "3 ATR", "6 ATR", "50%", "30 minutes", "120m"):
+                   "1.0", "0.5", "3 ATR", f"{plain(recipe.TP_ATR_MULT)} ATR", "50%",
+                   "30 minutes", "120m"):
         assert needle in text, needle
-    assert "4 ATR" not in text and "5 ATR" not in text
+    assert "4 ATR" not in text and STALE_TP.search(text) is None
     assert facts["stop_atr_mult"] == "3.0"
-    assert facts["tp_atr_mult"] == "5.0"
+    assert facts["tp_atr_mult"] == str(recipe.TP_ATR_MULT)
+    was = f"{plain(recipe.TP_ATR_MULT)} ATR"
     assert facts["crypto"]["symbols"] == [s.removesuffix("USDT") for s in recipe.CRYPTO_SYMBOLS]
     assert facts["crypto"]["bar_minutes"] == 240
     assert facts["non_crypto"]["close_only"] is True
 
     monkeypatch.setattr(recipe, "TP_ATR_MULT", D("4.0"))
-    monkeypatch.setattr(recipe, "LIVE_TP_ATR_MULT", D("7.0"))
     monkeypatch.setattr(recipe, "STALE_FLIP_MAX_AGE_MINUTES", 45)
     changed = recipe.describe_recipe()
     changed_text = " ".join(changed["lines"])
-    assert "7 ATR" in changed_text and "6 ATR" not in changed_text
+    assert "4 ATR" in changed_text and was not in changed_text
     assert "45 minutes" in changed_text and "30 minutes" not in changed_text
-    # The levels' own multiple is a fact and a label; the lines speak for live.
+    # The line, the fact and the label are one reading of one constant.
     assert changed["tp_atr_mult"] == "4.0" and changed["labels"]["tp_atr"] == "4"
-    assert "4 ATR" not in changed_text
 
 
 def test_the_recipe_says_the_take_profit_live_places():
     """Live's rule export of 30 Dec 2026: a post-only limit take-profit for
-    50% of the position at 6 ATR, for the full position only when half is
-    below the minimum. The recipe said 5 ATR until then."""
+    50% of the position, for the full position only when half is below the
+    minimum, at the multiple /v21 help states. The recipe said 5 ATR until
+    then, and from 31 Dec 2026 the levels are drawn at the same multiple."""
     facts = recipe.describe_recipe()
+    multiple = plain(recipe.TP_ATR_MULT)
     said = [line for line in facts["lines"] if "ake-profit" in line]
     assert said == [
-        "Take-profit: a post-only limit for 50% of the position, 6 ATR from the entry "
-        "(the full position if half is below the minimum)."]
-    assert recipe.LIVE_TP_ATR_MULT == D("6.0")
+        f"Take-profit: a post-only limit for 50% of the position, {multiple} ATR from the "
+        "entry (the full position if half is below the minimum)."]
     for text in ("\n".join(facts["lines"]), cards.render_recipe()):
-        assert "6 ATR" in text
+        assert f"{multiple} ATR" in text
         assert STALE_TP.search(text) is None, STALE_TP.search(text)
 
 
@@ -203,23 +212,40 @@ def test_the_stale_take_profit_is_found_however_it_is_written():
         assert STALE_TP.search(fine) is None, fine
 
 
-def test_the_take_profit_wording_moved_and_no_level_did():
-    """Text only. ``TP_ATR_MULT`` prices the reference levels of every row
-    and the take-profit of the two order paths that read this recipe
-    (``bot/core/v21_open.py``, ``bot/core/v21_trade/``); it did not move, and
-    nothing but :func:`describe_recipe` reads the multiple the lines state."""
+def test_the_words_and_the_levels_state_one_take_profit_multiple():
+    """One constant. From 30 to 31 Dec 2026 the recipe's line stated live's
+    6 ATR from a constant of its own while every level stayed at 5 ATR, so
+    ``/v21 recipe`` and ``/v21 BTC`` disagreed. The line, the fact, the label,
+    the reference levels and the order paths now read ``TP_ATR_MULT``, and no
+    second multiple exists to drift from it."""
+    multiple = recipe.TP_ATR_MULT
     facts = recipe.describe_recipe()
-    assert (facts["tp_atr_mult"], facts["labels"]["tp_atr"]) == ("5.0", "5")
-    assert exit_levels("long", D("100"), D("2")).take_profit == D("110")
-    assert exit_levels("short", D("100"), D("2")).take_profit == D("90")
+    assert D(facts["tp_atr_mult"]) == multiple
+    assert facts["labels"]["tp_atr"] == plain(multiple)
+    said = [line for line in facts["lines"] if "ake-profit" in line]
+    assert len(said) == 1 and f", {plain(multiple)} ATR from the entry" in said[0]
 
-    assert readers_of("LIVE_TP_ATR_MULT") == {"bot/core/v21/recipe.py": ["describe_recipe"]}
-    # The scan sees a reader where there is one: these are why the levels' own
-    # multiple stays where it is.
-    priced = readers_of("TP_ATR_MULT")
-    assert priced["bot/core/v21/signal.py"] == ["exit_levels"]
-    assert priced["bot/core/v21_open.py"] == ["levels", "card_text"]
-    assert priced["bot/core/v21_trade/orders.py"] == ["build_partial_tp_order"]
+    close, atr = D("100"), D("2")
+    assert exit_levels("long", close, atr).take_profit == close + multiple * atr
+    assert exit_levels("short", close, atr).take_profit == close - multiple * atr
+    assert (exit_levels("long", close, atr).take_profit - close) / atr == D(
+        facts["labels"]["tp_atr"]), "the level a card draws is the multiple its label states"
+
+    assert not hasattr(recipe, "LIVE_TP_ATR_MULT")
+    assert readers_of("LIVE_TP_ATR_MULT") == {}
+    # Every reader of the one multiple. A new one is a new thing it prices or
+    # says, and belongs in this list on purpose.
+    assert readers_of("TP_ATR_MULT") == {
+        "bot/core/v21/recipe.py": ["describe_recipe"],
+        "bot/core/v21/signal.py": ["exit_levels"],
+        # The 90m package's own constant of the same name: its words and its
+        # chart's target line, no level of a row and no order.
+        "bot/core/v21_90m/recipe.py": ["tp_r_multiple", "describe_recipe"],
+        "bot/core/v21_open.py": ["levels", "card_text"],
+        "bot/core/v21_trade/cards.py": ["_ticket_lines"],
+        "bot/core/v21_trade/desk.py": ["_draw_entry"],
+        "bot/core/v21_trade/orders.py": ["build_partial_tp_order"],
+    }
 
 
 def readers_of(name: str) -> dict[str, list[str]]:
@@ -348,35 +374,42 @@ def test_the_factor_reads_the_recipe_when_it_is_asked(monkeypatch):
 # --- the stop and the take-profit -------------------------------------------
 
 
-def test_the_stop_is_3_atr_and_the_take_profit_5_atr_from_the_entry():
+def test_the_stop_is_3_atr_and_the_take_profit_the_recipes_multiple_from_the_entry():
+    reach = recipe.TP_ATR_MULT * D("2")
     long_levels = exit_levels(recipe.LONG, D("100"), D("2"))
     assert long_levels.stop == D("94")            # 100 - 3 x 2
-    assert long_levels.take_profit == D("110")    # 100 + 5 x 2
+    assert long_levels.take_profit == D("100") + reach
     short_levels = exit_levels(recipe.SHORT, D("100"), D("2"))
     assert short_levels.stop == D("106")          # 100 + 3 x 2
-    assert short_levels.take_profit == D("90")    # 100 - 5 x 2
-    # 4 ATR, the older locked profile, would put the take-profit at 108 and 92.
-    assert long_levels.take_profit != D("108")
-    assert short_levels.take_profit != D("92")
+    assert short_levels.take_profit == D("100") - reach
+    # The take-profit is the far level: beyond the stop's distance, the other way.
+    assert reach > recipe.STOP_ATR_MULT * D("2")
+    # 4 ATR, the older locked profile, would put the take-profit at 108 and 92,
+    # and 5 ATR, the recipe until 30 Dec 2026, at 110 and 90.
+    assert long_levels.take_profit not in (D("108"), D("110"))
+    assert short_levels.take_profit not in (D("92"), D("90"))
 
 
 def test_the_levels_use_the_decimals_they_are_given():
     levels = exit_levels(recipe.SHORT, D("0.4521"), D("0.0123"))
     assert levels.stop == D("0.4890")
-    assert levels.take_profit == D("0.3906")
+    assert levels.take_profit == D("0.4521") - recipe.TP_ATR_MULT * D("0.0123")
 
 
 def test_a_level_that_would_not_be_a_price_is_absent_not_zero_or_negative():
-    """A short's take-profit 5 ATR below a close worth less than 5 ATR is not
-    a price. Live refuses to build that order; the card shows no level."""
-    short = exit_levels(recipe.SHORT, D("10"), D("2"))       # 10 - 5 x 2 = 0
+    """A short's take-profit below a close worth no more than the take-profit
+    distance is not a price. Live refuses to build that order; the card shows
+    no level."""
+    atr = D("2")
+    close = recipe.TP_ATR_MULT * atr                         # the distance exactly: 0
+    short = exit_levels(recipe.SHORT, close, atr)
     assert short.take_profit is None
-    assert short.stop == D("16")
+    assert short.stop == close + recipe.STOP_ATR_MULT * atr
     long_ = exit_levels(recipe.LONG, D("10"), D("4"))        # 10 - 3 x 4 = -2
     assert long_.stop is None
-    assert long_.take_profit == D("30")
+    assert long_.take_profit == D("10") + recipe.TP_ATR_MULT * D("4")
     # And the arm beside it: one tick more and both are prices again.
-    assert exit_levels(recipe.SHORT, D("10.01"), D("2")).take_profit == D("0.01")
+    assert exit_levels(recipe.SHORT, close + D("0.01"), atr).take_profit == D("0.01")
 
 
 def test_levels_need_a_side_and_a_positive_atr():
@@ -393,6 +426,9 @@ def test_the_levels_read_the_recipe_when_they_are_asked(monkeypatch):
     monkeypatch.setattr(recipe, "STOP_ATR_MULT", D("2.0"))
     levels = exit_levels(recipe.LONG, D("100"), D("2"))
     assert (levels.stop, levels.take_profit) == (D("96"), D("108"))
+    # Both arms: a short's levels are computed on their own lines.
+    short = exit_levels(recipe.SHORT, D("100"), D("2"))
+    assert (short.stop, short.take_profit) == (D("104"), D("92"))
 
 
 # --- a flip is an entry for 30 minutes --------------------------------------

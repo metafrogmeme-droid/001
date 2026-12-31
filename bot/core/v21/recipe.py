@@ -8,8 +8,8 @@ As of 2 Dec 2026, 17:49 CET (confirmed against live on 5 Dec):
 * 4h trend: EMA20 against EMA50 on closed 4h bars. The multiplier is 1.0
   with the trend and 0.5 against it (or with no readable trend).
 * Mark-price stop 3 ATR from the entry.
-* Take-profit on 50% of the position, post-only, 5 ATR from the entry. Live
-  has since moved its own to 6 ATR: see ``LIVE_TP_ATR_MULT`` below.
+* Take-profit on 50% of the position, post-only, 6 ATR from the entry (5 ATR
+  until the live rule export of 30 Dec 2026; see ``TP_ATR_MULT`` below).
 * Entries are maker-first.
 * A flip is an entry for 30 minutes, counted from the first 15m close on which
   the new side appeared. After that it closes the old side and opens nothing.
@@ -88,21 +88,19 @@ TREND_MULT_WITH = Decimal("1.0")
 TREND_MULT_AGAINST = Decimal("0.5")
 
 STOP_ATR_MULT = Decimal("3.0")
-#: The take-profit multiple of the source at the commit the parity fixtures
-#: record (2 Dec 2026). Every row's reference level is computed from it
-#: (``signal.exit_levels``), and so is the take-profit of the two order paths
-#: that read this recipe (``bot/core/v21_open.py``, ``bot/core/v21_trade/``).
-#: Moving it moves those orders, which is the owner's decision, and needs the
-#: parity fixtures rebuilt from the source.
-TP_ATR_MULT = Decimal("5.0")
+#: The take-profit multiple, written here and nowhere else. It was 5.0, the
+#: recipe of 2 Dec 2026, until the owner's decision of 31 Dec 2026 moved it to
+#: the 6 ATR of the live rule export of 30 Dec 2026. One reading: the recipe's
+#: line, the ``tp_atr`` label, every row's reference level
+#: (``signal.exit_levels``) and the take-profit of the two order paths that
+#: read this recipe (``bot/core/v21_open.py``, ``bot/core/v21_trade/``).
+#: Moving it moves those orders, which is the owner's decision. The parity
+#: fixtures are then rebuilt: their builders hand the live source's code this
+#: constant (that repository's example config still states 5.0), so a value
+#: changed here without a rebuild fails parity.
+TP_ATR_MULT = Decimal("6.0")
 #: The share of the position the take-profit closes.
 TP_FRACTION = Decimal("0.5")
-#: Live's own take-profit multiple, from the live rule export of 30 Dec 2026:
-#: a post-only limit for ``TP_FRACTION`` of the position this many ATR from
-#: the entry, for the full position only when that share is below the venue's
-#: minimum. Words only: :func:`describe_recipe` states it in the recipe's
-#: lines, and no level and no order is computed from it.
-LIVE_TP_ATR_MULT = Decimal("6.0")
 
 #: A flip older than this, from the first 15m close of the new side, opens
 #: nothing.
@@ -169,10 +167,9 @@ def describe_recipe() -> dict:
     """The recipe as facts and as the lines a card or a page prints.
 
     Built from the constants on every call, so the text cannot disagree with
-    the numbers the signal is computed from. One line is about live and not
-    about a level drawn here: the take-profit line states ``LIVE_TP_ATR_MULT``,
-    while ``tp_atr_mult`` and the ``tp_atr`` label stay the multiple the
-    reference levels are drawn at, which a card prints beside each level.
+    the numbers the signal is computed from: the take-profit line, the
+    ``tp_atr_mult`` fact and the ``tp_atr`` label a card prints beside each
+    level all state ``TP_ATR_MULT``, the multiple the levels are drawn at.
     """
     percent = _plain(TP_FRACTION * 100)
     crypto_bar = _hours_or_minutes(CRYPTO_BAR_MINUTES)
@@ -186,7 +183,7 @@ def describe_recipe() -> dict:
         f"trend.",
         f"Stop on the mark price {_plain(STOP_ATR_MULT)} ATR from the entry.",
         f"Take-profit: a post-only limit for {percent}% of the position, "
-        f"{_plain(LIVE_TP_ATR_MULT)} ATR from the entry (the full position if half is below the "
+        f"{_plain(TP_ATR_MULT)} ATR from the entry (the full position if half is below the "
         f"minimum).",
         "Entries are maker-first.",
         f"A flip is an entry for {STALE_FLIP_MAX_AGE_MINUTES} minutes from the first {check}m "

@@ -28,7 +28,7 @@ import pytest
 from bot.core.v21 import cards, recipe
 from bot.core.v21.snapshot import FRESH_FOR_MS, build_snapshot, unread_row
 from bot.formatters.price_text import fmt_price
-from tests.test_v21_signal_rules import CRASH, T_CRASH, UPTREND
+from tests.test_v21_signal_rules import CRASH, T_CRASH, UPTREND, plain
 from tests.test_v21_snapshot_and_flips import row_at
 
 MIN = recipe.MINUTE_MS
@@ -298,7 +298,10 @@ def test_one_market_card_prints_the_row(snapshot):
         f"- Stop ref: <code>{fmt_price(btc['stop_ref'])}</code> (3 ATR, on the mark price)")
     assert field(card, "Take-profit ref") == (
         f"- Take-profit ref: <code>{fmt_price(btc['take_profit_ref'])}</code> "
-        "(5 ATR, 50% of the position, post-only)")
+        f"({plain(recipe.TP_ATR_MULT)} ATR, 50% of the position, post-only)")
+    # The level beside the words is that many ATR from the signal's close.
+    reach = abs(Decimal(btc["take_profit_ref"]) - Decimal(btc["close"]))
+    assert abs(reach - recipe.TP_ATR_MULT * Decimal(btc["atr"])) < Decimal("1e-8")
     assert field(card, "Entry") == (
         f"- Entry: open until {clock(T_CRASH + 30 * MIN)} "
         "(30 minutes from the first 15m close of this side).")
@@ -310,8 +313,8 @@ def test_the_numbers_a_card_prints_about_the_recipe_are_read_when_it_is_drawn(
     """A card that wrote "5 ATR" itself would go on saying it after the recipe
     changed. These are changed after import and before the snapshot is made."""
     monkeypatch.setattr(recipe, "STOP_ATR_MULT", Decimal("2.0"))
+    was = plain(recipe.TP_ATR_MULT)
     monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.0"))
-    monkeypatch.setattr(recipe, "LIVE_TP_ATR_MULT", Decimal("9.0"))
     monkeypatch.setattr(recipe, "TP_FRACTION", Decimal("0.25"))
     monkeypatch.setattr(recipe, "STALE_FLIP_MAX_AGE_MINUTES", 45)
     monkeypatch.setattr(recipe, "ATR_PERIOD", 14)
@@ -321,13 +324,13 @@ def test_the_numbers_a_card_prints_about_the_recipe_are_read_when_it_is_drawn(
     assert "(7 ATR, 25% of the position, post-only)" in field(card, "Take-profit ref")
     assert "45 minutes from the first 15m close" in field(card, "Entry")
     assert f"open until {clock(T_CRASH + 45 * MIN)}" in field(card, "Entry")
-    for stale in ("(3 ATR", "(5 ATR", "50%", "30 minutes"):
+    for stale in ("(3 ATR", f"({was} ATR", "50%", "30 minutes"):
         assert stale not in card, stale
     recipe_text = cards.render_recipe()
     assert "2 ATR" in recipe_text and "45 minutes" in recipe_text
-    # The recipe card states live's own take-profit, read when it is drawn too.
-    assert "25% of the position, 9 ATR" in recipe_text
-    for stale in ("3 ATR", "5 ATR", "6 ATR", "50%", "30 minutes"):
+    # The recipe card states the same multiple the symbol card draws.
+    assert "25% of the position, 7 ATR" in recipe_text
+    for stale in ("3 ATR", f"{was} ATR", "50%", "30 minutes"):
         assert stale not in recipe_text, stale
 
 

@@ -20,8 +20,9 @@ records, for every 15m tick of the frozen window, what its functions return:
 
 * ``strategy.evaluate_symbol`` and ``strategy.trend_multiplier`` under the
   live recipe (that repository's ``examples/config.shadow.v21-live-wif.json``,
-  with the crypto bar moved to the 240 minutes that run live and the warm-up
-  to 249 bars, parsed by its own ``parse_config``);
+  with the crypto bar moved to the 240 minutes that run live, the warm-up to
+  249 bars and the take-profit multiple to this repo's ``recipe.TP_ATR_MULT``,
+  parsed by its own ``parse_config``);
 * ``orders.stop_price`` and ``orders.take_profit_price`` for an entry at the
   signal's close, with the config's own multipliers;
 * ``stale_flip.first_flip_close_ms``, and the verdict of the engine's own
@@ -61,6 +62,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from bot.core.v21 import recipe  # noqa: E402
 from tests import v21_reference as ref  # noqa: E402
 
 FIXTURES = REPO / "tests" / "fixtures"
@@ -87,6 +89,19 @@ PROBE_EVERY = 16
 
 SOURCE_CONFIG = "examples/config.shadow.v21-live-wif.json"
 SOURCE_OVERRIDES = {"universe.crypto.bar_minutes": 240, "signal.warmup_bars": 249}
+
+
+def source_overrides() -> dict:
+    """What is changed in the source's config before its own parser reads it.
+
+    The take-profit multiple is not typed here. That config file states the
+    multiple of 29 Nov 2026; the source's code is asked at the one this repo's
+    recipe holds, read when the fixtures are built, and the fixture records
+    the override beside the config's name.
+    """
+    return {**SOURCE_OVERRIDES, "execution.tp_atr_mult": str(recipe.TP_ATR_MULT)}
+
+
 SOURCE_RULE_FILES = (
     "src/runeclaw_bitget/indicators.py",
     "src/runeclaw_bitget/strategy.py",
@@ -267,7 +282,8 @@ class Source:
         self.orders, self.stale_flip, self.strategy = orders, stale_flip, strategy
         self.Engine, self.Candle, self.ContractSpec, self.Side = Engine, Candle, ContractSpec, Side
         doc = json.loads((root / SOURCE_CONFIG).read_text(encoding="utf-8"))
-        for dotted, value in SOURCE_OVERRIDES.items():
+        self.overrides = source_overrides()
+        for dotted, value in self.overrides.items():
             node = doc
             *parents, leaf = dotted.split(".")
             for key in parents:
@@ -293,7 +309,7 @@ class Source:
                 for name in SOURCE_RULE_FILES
             },
             "config": SOURCE_CONFIG,
-            "config_overrides": SOURCE_OVERRIDES,
+            "config_overrides": self.overrides,
             "recipe_as_parsed": {
                 "kv": str(cfg.signal.kv),
                 "atr_period": cfg.signal.atr_period,
@@ -471,8 +487,11 @@ def cmd_expect(args: argparse.Namespace) -> None:
     for symbol, entry in public["symbols"].items():
         tick = price_tick(entry["candles"]["15m"])
         views = Views(source, entry["candles"], entry["limits"])
-        entry.pop("tick_columns", None)
         recorded = record(source, symbol, views, ticks, tick)
+        # Dropped first, so a second ``expect`` writes the keys where the
+        # first one did and the diff of a rebuild is the answers that moved.
+        for key in recorded:
+            entry.pop(key, None)
         entry["price_tick"] = str(tick)
         entry.update(recorded)
         # Candles last: the answers are what a reviewer reads first.

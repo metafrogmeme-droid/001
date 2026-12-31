@@ -231,9 +231,11 @@ def test_the_figures_the_manual_repeats_are_the_recipes():
     assert f"every {facts['check_minutes']} minutes" in text
     assert f"a {recipe_90m.BAR_MINUTES}-minute trend signal" in text
 
-    # The take-profit: what both recipe cards say live does.
-    live_tp = format(recipe.LIVE_TP_ATR_MULT.normalize(), "f")
-    assert live_tp == labels_90m["tp_atr"] == "6"
+    # The take-profit: the manual's text is pinned by hash, so this is what
+    # holds the one multiple of each recipe to the figure the manual states.
+    live_tp = format(recipe.TP_ATR_MULT.normalize(), "f")
+    assert live_tp == facts["labels"]["tp_atr"] == labels_90m["tp_atr"]
+    assert recipe.TP_ATR_MULT == recipe_90m.TP_ATR_MULT
     percent = facts["labels"]["tp_percent"]
     assert percent == labels_90m["tp_percent"] == "50"
     assert f"a limit take-profit for {percent}% of the position at {live_tp}\u00d7 ATR" in text

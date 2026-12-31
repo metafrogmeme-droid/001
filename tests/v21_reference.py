@@ -2,7 +2,10 @@
 
 This module shares no code with ``bot/core/v21``. It is written from the
 recipe in plain floats, the way a quick checking script would be, so that the
-tests compare two separately written implementations. Adapted from
+tests compare two separately written implementations. One number is not
+written here: the take-profit multiple is read from ``recipe.TP_ATR_MULT``
+(the owner's direction of 31 Dec 2026: one place holds it, and no test types
+it again). The arithmetic around it is still this module's own. Adapted from
 runeclaw-bitget-bot ``tests/reference_v21.py`` at ``93d6c5dd`` and moved onto
 the recipe that runs live: crypto on 4h bars with the forming bar, where that
 file still reads 90m. It carries no sizing: the port publishes signals only.
@@ -14,7 +17,8 @@ Rules implemented (per symbol, at one evaluation time ``now``):
 * UT Bot with ``kv = 1.0`` on Wilder's ATR(14);
 * trend: EMA20 against EMA50 on closed 4h bars; with the trend the factor is
   1.0, against it (or without a usable trend) 0.5;
-* stop reference 3 ATR from the signal close, take-profit reference 5 ATR;
+* stop reference 3 ATR from the signal close, take-profit reference the
+  recipe's multiple of ATR;
 * a flip is an entry only while its first 15m close is at most 30 minutes
   old; non-crypto never opens.
 
@@ -25,6 +29,8 @@ from __future__ import annotations
 
 import random
 from typing import Any, Optional
+
+from bot.core.v21 import recipe
 
 M15 = 15 * 60_000
 HOUR = 60 * 60_000
@@ -47,7 +53,8 @@ EMA_FAST, EMA_SLOW = 20, 50
 MIN_TREND_BARS = 100
 MIN_SIGNAL_BARS = 70
 WITH_TREND, COUNTER_TREND = 1.0, 0.5
-STOP_ATR, TP_ATR = 3.0, 5.0
+STOP_ATR = 3.0
+TP_ATR = float(recipe.TP_ATR_MULT)
 STALE_FLIP_MS = 30 * 60_000
 
 #: What the live engine asks the venue for on every tick.

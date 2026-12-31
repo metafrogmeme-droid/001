@@ -86,16 +86,28 @@ def test_the_entry_and_the_take_profit_are_post_only_and_the_stop_is_a_mark_stop
     assert close.closing is True and by_kind[orders.KIND_ENTRY].closing is False
 
 
-def test_the_stop_is_three_atr_and_the_take_profit_five_on_half():
+def test_the_stop_is_three_atr_and_the_take_profit_the_recipes_multiple_on_half():
     entry, atr, size = Decimal("97000.0"), Decimal("800"), Decimal("0.0020")
     by_kind = {r.kind: r for r in _all_payloads(orders.LONG)}
     assert by_kind[orders.KIND_STOP].trigger_price == entry - 3 * atr
-    assert by_kind[orders.KIND_TAKE_PROFIT].price == entry + 5 * atr
+    assert by_kind[orders.KIND_TAKE_PROFIT].price == entry + recipe.TP_ATR_MULT * atr
     assert by_kind[orders.KIND_TAKE_PROFIT].qty == size / 2
     assert by_kind[orders.KIND_STOP].qty == size
     short = {r.kind: r for r in _all_payloads(orders.SHORT)}
     assert short[orders.KIND_STOP].trigger_price == entry + 3 * atr
-    assert short[orders.KIND_TAKE_PROFIT].price == entry - 5 * atr
+    assert short[orders.KIND_TAKE_PROFIT].price == entry - recipe.TP_ATR_MULT * atr
+
+
+def test_the_take_profit_reads_the_recipe_when_the_order_is_built(monkeypatch):
+    """The admin path's take-profit is priced from the recipe's one multiple."""
+    monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.5"))
+    entry, atr = Decimal("97000.0"), Decimal("800")
+    long_ = {r.kind: r for r in _all_payloads(orders.LONG)}
+    short = {r.kind: r for r in _all_payloads(orders.SHORT)}
+    assert long_[orders.KIND_TAKE_PROFIT].price == entry + Decimal("7.5") * atr
+    assert short[orders.KIND_TAKE_PROFIT].price == entry - Decimal("7.5") * atr
+    # The stop did not follow it.
+    assert long_[orders.KIND_STOP].trigger_price == entry - 3 * atr
 
 
 def _valid():

@@ -22,7 +22,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "58.0702670140",
-    "take_profit_ref": "64.2295549766",
+    "take_profit_ref": "64.9994659719",
     "flip_first_close_ms": 1703808000000,
     "flip_age_floor": false,
     "entry_rule": "window",
@@ -44,7 +44,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "47.7808560611",
-    "take_profit_ref": "48.9439065649",
+    "take_profit_ref": "49.0892878779",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -74,7 +74,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "0.0632897855492",
-    "take_profit_ref": "0.0648103574180",
+    "take_profit_ref": "0.0650004289016",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -96,7 +96,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "1.24721523934",
-    "take_profit_ref": "1.31864126777",
+    "take_profit_ref": "1.32756952133",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -118,7 +118,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "84.1175708149",
-    "take_profit_ref": "86.4307153085",
+    "take_profit_ref": "86.7198583703",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -148,7 +148,7 @@
     "trend": "short",
     "trend_multiplier": "0.5",
     "stop_ref": "58.3853840041",
-    "take_profit_ref": "60.0803599931",
+    "take_profit_ref": "60.2922319917",
     "flip_first_close_ms": 1703816100000,
     "flip_age_floor": false,
     "entry_rule": "window",
@@ -170,7 +170,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "857.589635589",
-    "take_profit_ref": "781.963940685",
+    "take_profit_ref": "772.510728822",
     "flip_first_close_ms": 1703816100000,
     "flip_age_floor": false,
     "entry_rule": "window",
@@ -192,7 +192,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "0.0110748750483",
-    "take_profit_ref": "0.00937920825281",
+    "take_profit_ref": "0.00916724990338",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -214,7 +214,7 @@
     "trend": "short",
     "trend_multiplier": "1.0",
     "stop_ref": "0.529168194892",
-    "take_profit_ref": "0.506293008513",
+    "take_profit_ref": "0.503433610216",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -236,7 +236,7 @@
     "trend": "short",
     "trend_multiplier": "0.5",
     "stop_ref": "5.92821923383",
-    "take_profit_ref": "6.92816794362",
+    "take_profit_ref": "7.05316153235",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -258,7 +258,7 @@
     "trend": "short",
     "trend_multiplier": "0.5",
     "stop_ref": "0.00400312075347",
-    "take_profit_ref": "0.00435213207755",
+    "take_profit_ref": "0.00439575849305",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -280,7 +280,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "5.99252660450",
-    "take_profit_ref": "5.87112232583",
+    "take_profit_ref": "5.85594679099",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -302,7 +302,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "0.127836323471",
-    "take_profit_ref": "0.124272794215",
+    "take_profit_ref": "0.123827353058",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -324,7 +324,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "2.16862137426",
-    "take_profit_ref": "2.24883104290",
+    "take_profit_ref": "2.25885725148",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -346,7 +346,7 @@
     "trend": "short",
     "trend_multiplier": "1.0",
     "stop_ref": "821.463440445",
-    "take_profit_ref": "809.454265924",
+    "take_profit_ref": "807.953119109",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -368,7 +368,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "0.0598319136422",
-    "take_profit_ref": "0.0537174772631",
+    "take_profit_ref": "0.0529531727157",
     "flip_first_close_ms": 1703799900000,
     "flip_age_floor": true,
     "entry_rule": "window",
@@ -390,7 +390,7 @@
     "trend": "short",
     "trend_multiplier": "1.0",
     "stop_ref": "0.0553665186492",
-    "take_profit_ref": "0.0528158022514",
+    "take_profit_ref": "0.0524969627017",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -412,7 +412,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "0.00522529186662",
-    "take_profit_ref": "0.00537651355563",
+    "take_profit_ref": "0.00539541626675",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -434,7 +434,7 @@
     "trend": "short",
     "trend_multiplier": "1.0",
     "stop_ref": "489.762856105",
-    "take_profit_ref": "449.701906491",
+    "take_profit_ref": "444.694287790",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -456,7 +456,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "85.4462981060",
-    "take_profit_ref": "88.4721698233",
+    "take_profit_ref": "88.8504037879",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -478,7 +478,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "0.851446871897",
-    "take_profit_ref": "0.836655213505",
+    "take_profit_ref": "0.834806256206",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -500,7 +500,7 @@
     "trend": "long",
     "trend_multiplier": "0.5",
     "stop_ref": "0.257298488629",
-    "take_profit_ref": "0.241969185619",
+    "take_profit_ref": "0.240053022743",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -522,7 +522,7 @@
     "trend": "long",
     "trend_multiplier": "1.0",
     "stop_ref": "0.0331461419973",
-    "take_profit_ref": "0.0335617633379",
+    "take_profit_ref": "0.0336137160054",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -544,7 +544,7 @@
     "trend": "short",
     "trend_multiplier": "1.0",
     "stop_ref": "212.934983295",
-    "take_profit_ref": "207.295027842",
+    "take_profit_ref": "206.590033410",
     "flip_first_close_ms": null,
     "flip_age_floor": false,
     "entry_rule": "non_crypto_close_only",
@@ -612,7 +612,7 @@
     "against_trend": "0.5"
    },
    "stop_atr_mult": "3.0",
-   "tp_atr_mult": "5.0",
+   "tp_atr_mult": "6.0",
    "tp_fraction": "0.5",
    "stale_flip_max_age_minutes": 30,
    "labels": {
@@ -621,7 +621,7 @@
     "trend_bar": "4h",
     "check": "15m",
     "stop_atr": "3",
-    "tp_atr": "5",
+    "tp_atr": "6",
     "tp_percent": "50"
    },
    "lines": [
@@ -1114,8 +1114,8 @@
      "text": "$58.0703"
     },
     {
-     "value": "64.2295549766",
-     "text": "$64.2296"
+     "value": "64.9994659719",
+     "text": "$64.9995"
     },
     {
      "value": "48.217",
@@ -1134,8 +1134,8 @@
      "text": "$47.7809"
     },
     {
-     "value": "48.9439065649",
-     "text": "$48.9439"
+     "value": "49.0892878779",
+     "text": "$49.0893"
     },
     {
      "value": "0.06386",
@@ -1154,8 +1154,8 @@
      "text": "$0.06329"
     },
     {
-     "value": "0.0648103574180",
-     "text": "$0.06481"
+     "value": "0.0650004289016",
+     "text": "$0.06500"
     },
     {
      "value": "1.274",
@@ -1174,8 +1174,8 @@
      "text": "$1.2472"
     },
     {
-     "value": "1.31864126777",
-     "text": "$1.3186"
+     "value": "1.32756952133",
+     "text": "$1.3276"
     },
     {
      "value": "84.985",
@@ -1194,8 +1194,8 @@
      "text": "$84.1176"
     },
     {
-     "value": "86.4307153085",
-     "text": "$86.4307"
+     "value": "86.7198583703",
+     "text": "$86.7199"
     },
     {
      "value": "59.021",
@@ -1214,8 +1214,8 @@
      "text": "$58.3854"
     },
     {
-     "value": "60.0803599931",
-     "text": "$60.0804"
+     "value": "60.2922319917",
+     "text": "$60.2922"
     },
     {
      "value": "829.23",
@@ -1234,8 +1234,8 @@
      "text": "$857.59"
     },
     {
-     "value": "781.963940685",
-     "text": "$781.96"
+     "value": "772.510728822",
+     "text": "$772.51"
     },
     {
      "value": "0.010439",
@@ -1254,8 +1254,8 @@
      "text": "$0.01107"
     },
     {
-     "value": "0.00937920825281",
-     "text": "$0.009379"
+     "value": "0.00916724990338",
+     "text": "$0.009167"
     },
     {
      "value": "0.52059",
@@ -1274,8 +1274,8 @@
      "text": "$0.52917"
     },
     {
-     "value": "0.506293008513",
-     "text": "$0.50629"
+     "value": "0.503433610216",
+     "text": "$0.50343"
     },
     {
      "value": "6.3032",
@@ -1294,8 +1294,8 @@
      "text": "$5.9282"
     },
     {
-     "value": "6.92816794362",
-     "text": "$6.9282"
+     "value": "7.05316153235",
+     "text": "$7.0532"
     },
     {
      "value": "0.004134",
@@ -1314,8 +1314,8 @@
      "text": "$0.004003"
     },
     {
-     "value": "0.00435213207755",
-     "text": "$0.004352"
+     "value": "0.00439575849305",
+     "text": "$0.004396"
     },
     {
      "value": "5.947",
@@ -1334,8 +1334,8 @@
      "text": "$5.9925"
     },
     {
-     "value": "5.87112232583",
-     "text": "$5.8711"
+     "value": "5.85594679099",
+     "text": "$5.8559"
     },
     {
      "value": "0.1265",
@@ -1354,8 +1354,8 @@
      "text": "$0.12784"
     },
     {
-     "value": "0.124272794215",
-     "text": "$0.12427"
+     "value": "0.123827353058",
+     "text": "$0.12383"
     },
     {
      "value": "2.1987",
@@ -1374,8 +1374,8 @@
      "text": "$2.1686"
     },
     {
-     "value": "2.24883104290",
-     "text": "$2.2488"
+     "value": "2.25885725148",
+     "text": "$2.2589"
     },
     {
      "value": "816.96",
@@ -1394,8 +1394,8 @@
      "text": "$821.46"
     },
     {
-     "value": "809.454265924",
-     "text": "$809.45"
+     "value": "807.953119109",
+     "text": "$807.95"
     },
     {
      "value": "0.057539",
@@ -1414,8 +1414,8 @@
      "text": "$0.05983"
     },
     {
-     "value": "0.0537174772631",
-     "text": "$0.05372"
+     "value": "0.0529531727157",
+     "text": "$0.05295"
     },
     {
      "value": "0.05441",
@@ -1434,8 +1434,8 @@
      "text": "$0.05537"
     },
     {
-     "value": "0.0528158022514",
-     "text": "$0.05282"
+     "value": "0.0524969627017",
+     "text": "$0.05250"
     },
     {
      "value": "0.005282",
@@ -1454,8 +1454,8 @@
      "text": "$0.005225"
     },
     {
-     "value": "0.00537651355563",
-     "text": "$0.005377"
+     "value": "0.00539541626675",
+     "text": "$0.005395"
     },
     {
      "value": "474.74",
@@ -1474,8 +1474,8 @@
      "text": "$489.76"
     },
     {
-     "value": "449.701906491",
-     "text": "$449.70"
+     "value": "444.694287790",
+     "text": "$444.69"
     },
     {
      "value": "86.581",
@@ -1494,8 +1494,8 @@
      "text": "$85.4463"
     },
     {
-     "value": "88.4721698233",
-     "text": "$88.4722"
+     "value": "88.8504037879",
+     "text": "$88.8504"
     },
     {
      "value": "0.8459",
@@ -1514,8 +1514,8 @@
      "text": "$0.85145"
     },
     {
-     "value": "0.836655213505",
-     "text": "$0.83666"
+     "value": "0.834806256206",
+     "text": "$0.83481"
     },
     {
      "value": "0.25155",
@@ -1534,8 +1534,8 @@
      "text": "$0.25730"
     },
     {
-     "value": "0.241969185619",
-     "text": "$0.24197"
+     "value": "0.240053022743",
+     "text": "$0.24005"
     },
     {
      "value": "0.033302",
@@ -1554,8 +1554,8 @@
      "text": "$0.03315"
     },
     {
-     "value": "0.0335617633379",
-     "text": "$0.03356"
+     "value": "0.0336137160054",
+     "text": "$0.03361"
     },
     {
      "value": "210.82",
@@ -1574,8 +1574,8 @@
      "text": "$212.93"
     },
     {
-     "value": "207.295027842",
-     "text": "$207.30"
+     "value": "206.590033410",
+     "text": "$206.59"
     },
     {
      "value": "100",

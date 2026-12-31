@@ -79,8 +79,9 @@ SLOPE_LOOKBACK = 3
 
 STOP_ATR_MULT = Decimal("3")
 #: Read by this package's words and its chart's target line only: no level of
-#: a row and no order is computed from it (the 4h package's is another matter,
-#: see ``bot.core.v21.recipe.TP_ATR_MULT``).
+#: a row and no order is computed from it. The 4h package's own
+#: (``bot.core.v21.recipe.TP_ATR_MULT``) prices levels and orders;
+#: ``tests/test_v21_manual.py`` holds the two to the one figure /v21 help states.
 TP_ATR_MULT = Decimal("6")
 #: The share of the position the take-profit closes.
 TP_FRACTION = Decimal("0.5")
