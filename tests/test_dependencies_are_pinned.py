@@ -14,6 +14,7 @@ away.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -108,6 +109,60 @@ def test_every_package_json_has_a_committed_lockfile():
         if not (pkg.parent / "package-lock.json").exists():
             missing.append(str(pkg.relative_to(ROOT)))
     assert missing == [], missing
+
+
+# The first release of each `ws` line that carries none of GHSA-25qv-j4h4-x525,
+# GHSA-8862-65x6-997w, GHSA-w7p6-25gg-jppr and GHSA-rx28-c24h-x234. The advisory
+# ratchet reads the registry; this floor is read offline, so a re-lock or a merge
+# that brings an older `ws` back fails here even where the registry is unreachable.
+_WS_PATCHED = {7: (7, 5, 16), 8: (8, 23, 4)}
+
+
+def _node_trees():
+    for pkg in sorted(ROOT.rglob("package.json")):
+        if "node_modules" in pkg.parts or not (pkg.parent / "package-lock.json").exists():
+            continue
+        yield (pkg.parent,
+               json.loads(pkg.read_text(encoding="utf-8")),
+               json.loads((pkg.parent / "package-lock.json").read_text(encoding="utf-8")))
+
+
+def _version(text: str):
+    return tuple(int(part) for part in text.split("."))
+
+
+def test_no_lockfile_resolves_a_ws_older_than_its_patched_release():
+    seen, old = 0, []
+    for tree, _pkg, lock in _node_trees():
+        for path, entry in lock["packages"].items():
+            if path != "node_modules/ws" and not path.endswith("/node_modules/ws"):
+                continue
+            seen += 1
+            version = _version(entry["version"])
+            floor = _WS_PATCHED.get(version[0])
+            assert floor is not None, f"{tree.relative_to(ROOT)}/{path}: no floor for ws {entry['version']}"
+            if version < floor:
+                old.append(f"{tree.relative_to(ROOT)}/{path} {entry['version']}")
+    assert seen >= 12, f"only {seen} resolved ws entries found: the walk is broken, not the tree"
+    assert old == [], old
+
+
+def test_the_trees_that_pin_the_ws_under_ethers_pin_one_version_and_lock_it():
+    pins, unlocked = {}, []
+    for tree, pkg, lock in _node_trees():
+        under_ethers = (pkg.get("overrides") or {}).get("ethers")
+        if not isinstance(under_ethers, dict) or "ws" not in under_ethers:
+            continue
+        name = str(tree.relative_to(ROOT))
+        pins[name] = under_ethers["ws"]
+        packages = lock["packages"]
+        resolved = packages.get("node_modules/ethers/node_modules/ws") or packages["node_modules/ws"]
+        if resolved["version"] != under_ethers["ws"]:
+            unlocked.append(f"{name}: pinned {under_ethers['ws']}, locked {resolved['version']}")
+    assert len(pins) >= 11, sorted(pins)
+    assert len(set(pins.values())) == 1, pins
+    assert _version(next(iter(pins.values()))) >= _WS_PATCHED[8], pins
+    assert unlocked == [], unlocked
 
 
 def test_workflows_install_node_from_the_lockfile():
