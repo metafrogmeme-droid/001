@@ -111,11 +111,22 @@ def test_every_package_json_has_a_committed_lockfile():
     assert missing == [], missing
 
 
-# The first release of each `ws` line that carries none of GHSA-25qv-j4h4-x525,
-# GHSA-8862-65x6-997w, GHSA-w7p6-25gg-jppr and GHSA-rx28-c24h-x234. The advisory
-# ratchet reads the registry; this floor is read offline, so a re-lock or a merge
-# that brings an older `ws` back fails here even where the registry is unreachable.
-_WS_PATCHED = {7: (7, 5, 16), 8: (8, 23, 4)}
+# For each package the npm advisory ratchet has gone red on, the first release of
+# each line that carries none of the advisories on record (1 Jan 2027):
+#   ws       GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, GHSA-w7p6-25gg-jppr,
+#            GHSA-rx28-c24h-x234
+#   js-yaml  GHSA-2xrw-5p2q-h55j
+#   glob     GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq,
+#            GHSA-w4g8-mp59-hhc3
+# A line that is not listed has no patched release: no glob 14 is clear of the
+# last two. The ratchet reads the registry; these floors are read offline, so a
+# re-lock or a merge that brings an older release back fails here even where the
+# registry is unreachable.
+_PATCHED = {
+    "ws": {7: (7, 5, 16), 8: (8, 23, 4)},
+    "js-yaml": {4: (4, 3, 3)},
+    "glob": {15: (15, 0, 14)},
+}
 
 
 def _node_trees():
@@ -131,20 +142,45 @@ def _version(text: str):
     return tuple(int(part) for part in text.split("."))
 
 
-def test_no_lockfile_resolves_a_ws_older_than_its_patched_release():
-    seen, old = 0, []
+def _resolved(lock: dict):
+    """Every installed copy a lockfile names: (path, package name, version)."""
+    for path, entry in lock["packages"].items():
+        if "node_modules/" in path:
+            yield path, path.rsplit("node_modules/", 1)[1], entry["version"]
+
+
+def test_no_lockfile_resolves_a_release_older_than_the_patched_one_of_its_line():
+    seen, old = dict.fromkeys(_PATCHED, 0), []
     for tree, _pkg, lock in _node_trees():
-        for path, entry in lock["packages"].items():
-            if path != "node_modules/ws" and not path.endswith("/node_modules/ws"):
+        for path, name, text in _resolved(lock):
+            if name not in _PATCHED:
                 continue
-            seen += 1
-            version = _version(entry["version"])
-            floor = _WS_PATCHED.get(version[0])
-            assert floor is not None, f"{tree.relative_to(ROOT)}/{path}: no floor for ws {entry['version']}"
-            if version < floor:
-                old.append(f"{tree.relative_to(ROOT)}/{path} {entry['version']}")
-    assert seen >= 12, f"only {seen} resolved ws entries found: the walk is broken, not the tree"
+            seen[name] += 1
+            floor = _PATCHED[name].get(_version(text)[0])
+            if floor is None or _version(text) < floor:
+                old.append(f"{tree.relative_to(ROOT)}/{path} {text}")
+    assert seen["ws"] >= 12 and min(seen.values()) >= 1, f"{seen}: the walk is broken, not the tree"
     assert old == [], old
+
+
+def test_a_lockfile_holds_every_version_its_tree_overrides():
+    """An override the lockfile does not hold is a pin nobody installs."""
+    checked, adrift = 0, []
+    for tree, pkg, lock in _node_trees():
+        for name, want in (pkg.get("overrides") or {}).items():
+            if not isinstance(want, str):
+                continue
+            caret, floor = want.startswith("^"), _version(want.lstrip("^"))
+            for path, resolved_name, text in _resolved(lock):
+                if resolved_name != name:
+                    continue
+                checked += 1
+                got = _version(text)
+                held = (got[0] == floor[0] and got >= floor) if caret else got == floor
+                if not held:
+                    adrift.append(f"{tree.relative_to(ROOT)}/{path}: override {want}, locked {text}")
+    assert checked >= 20, f"only {checked} overridden copies found: the walk is broken, not the tree"
+    assert adrift == [], adrift
 
 
 def test_the_trees_that_pin_the_ws_under_ethers_pin_one_version_and_lock_it():
@@ -161,7 +197,7 @@ def test_the_trees_that_pin_the_ws_under_ethers_pin_one_version_and_lock_it():
             unlocked.append(f"{name}: pinned {under_ethers['ws']}, locked {resolved['version']}")
     assert len(pins) >= 11, sorted(pins)
     assert len(set(pins.values())) == 1, pins
-    assert _version(next(iter(pins.values()))) >= _WS_PATCHED[8], pins
+    assert _version(next(iter(pins.values()))) >= _PATCHED["ws"][8], pins
     assert unlocked == [], unlocked
 
 
