@@ -72,7 +72,8 @@ def row(symbol: str = "BTCUSDT", side: str = "long", **over) -> dict:
         "prev_side": "short" if side == "long" else "long",
         "bar_ts": NOW - recipe.FOUR_HOUR_MS, "close": "97000", "atr": ATRS.get(symbol, "1"),
         "atr_pct": "0.8", "ut_trail": "96000", "trend": "up", "trend_multiplier": "1.0",
-        "stop_ref": "94600", "take_profit_ref": "101000",
+        "stop_ref": "94600",
+        "take_profit_ref": str(Decimal("97000") + recipe.TP_ATR_MULT * Decimal("800")),
         "flip_first_close_ms": NOW - 10 * recipe.MINUTE_MS, "flip_age_floor": False,
         "entry_rule": snapshot.ENTRY_RULE_WINDOW,
         "entry_open_until_ms": NOW + 20 * recipe.MINUTE_MS, "acted_side": None,
@@ -360,6 +361,14 @@ async def test_switches_that_disagree_block_and_never_fall_to_the_nearest_mode(
 # --- paper ------------------------------------------------------------------------------------
 
 
+async def test_a_ticket_s_take_profit_reads_the_recipe_when_it_is_drawn(paper, monkeypatch):
+    monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.5"))
+    drawn = await desk.propose_entry(paper.desk, ALICE, "btc")
+    assert Decimal(drawn["ticket"]["take_profit"]) == (
+        Decimal("97000.0") + Decimal("7.5") * Decimal(ATRS["BTCUSDT"]))
+    assert drawn["ticket"]["stop"] == "94600.0", "the stop did not follow it"
+
+
 async def test_paper_draws_a_ticket_and_its_ok_sends_nothing_signed(paper):
     drawn = await desk.propose_entry(paper.desk, ALICE, "btc")
     assert drawn["state"] == desk.STATE_NEEDS_OK
@@ -371,7 +380,9 @@ async def test_paper_draws_a_ticket_and_its_ok_sends_nothing_signed(paper):
     assert ticket["expires_ms"] == NOW + 60_000
     # 12 USDT at 5x is 60 USDT of BTC at 97000: 0.0006 contracts, stop 3 ATR below.
     assert (ticket["entry"], ticket["size"]) == ("97000.0", "0.0006")
-    assert (ticket["stop"], ticket["take_profit"]) == ("94600.0", "101000.0")
+    assert ticket["stop"] == "94600.0"
+    assert Decimal(ticket["take_profit"]) == (
+        Decimal("97000.0") + recipe.TP_ATR_MULT * Decimal(ATRS["BTCUSDT"]))
     assert paper.records() == {}, "a ticket is not an order"
 
     done = await desk.confirm(paper.desk, ALICE, ticket["id"])

@@ -20,6 +20,7 @@ import re
 import pytest
 
 from bot.claw_guard.verdicts import ALLOW_TEXT, BLOCK_PREFIX, CONFIRM_PREFIX
+from bot.core.v21 import recipe
 from bot.core.v21_trade import book, cards, desk, flags, flow, kill
 from tests.test_v21_trade_desk import (
     ALICE,
@@ -87,7 +88,8 @@ async def test_a_ticket_states_the_verdict_and_carries_its_own_two_buttons(demo)
                        ("Cancel", f"v21t:no:{ticket['id']}")]
     assert f"Entry: post-only limit near {ticket['entry']}, one attempt" in said
     assert f"Stop: {ticket['stop']} on mark price (3 ATR)" in said
-    assert f"Take-profit: half at {ticket['take_profit']} (5 ATR)" in said
+    assert (f"Take-profit: half at {ticket['take_profit']} "
+            f"({recipe.TP_ATR_MULT.normalize()} ATR)") in said
     assert any(line.startswith(f"Size: {ticket['size']} BTC") for line in said)
     assert "This ticket lasts 60 seconds and can be used once." in said
 
@@ -95,8 +97,6 @@ async def test_a_ticket_states_the_verdict_and_carries_its_own_two_buttons(demo)
 async def test_what_a_ticket_says_about_the_recipe_is_read_when_it_is_drawn(demo, monkeypatch):
     """The stop and take-profit multiples are the recipe's, not a number typed here."""
     from decimal import Decimal
-
-    from bot.core.v21 import recipe
 
     drawn = await desk.propose_entry(demo.desk, ALICE, "BTC")
     monkeypatch.setattr(recipe, "STOP_ATR_MULT", Decimal("7"))

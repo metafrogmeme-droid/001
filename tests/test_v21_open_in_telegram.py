@@ -82,16 +82,27 @@ class TestTheFlag:
 class TestTheLevels:
     def test_three_atr_when_that_is_inside_eight_percent(self):
         lv = v21_open.levels("long", Decimal("100"), Decimal("2"))
-        assert (lv.stop, lv.stop_basis, lv.take_profit) == (Decimal("94"), "3 ATR", Decimal("110"))
+        assert (lv.stop, lv.stop_basis) == (Decimal("94"), "3 ATR")
+        assert lv.take_profit == Decimal("100") + recipe.TP_ATR_MULT * Decimal("2")
 
     def test_eight_percent_when_three_atr_is_wider(self):
         lv = v21_open.levels("long", Decimal("100"), Decimal("4"))
         assert (lv.stop, lv.stop_basis) == (Decimal("92"), "8%")
-        assert lv.take_profit == Decimal("120"), "the take-profit stays 5 ATR"
+        assert lv.take_profit == Decimal("100") + recipe.TP_ATR_MULT * Decimal("4"), (
+            "the cap is on the stop; the take-profit stays the recipe's multiple")
+
+    def test_the_take_profit_reads_the_recipe_when_it_is_asked(self, monkeypatch):
+        """The order this path places is priced from the recipe's one multiple,
+        not from a number typed here."""
+        monkeypatch.setattr(recipe, "TP_ATR_MULT", Decimal("7.5"))
+        assert v21_open.levels("long", Decimal("100"), Decimal("2")).take_profit == Decimal("115")
+        assert v21_open.levels("short", Decimal("100"), Decimal("2")).take_profit == Decimal("85")
+        assert "(7.5 ATR)" in _plain(v21_open.card_text(_card()))
 
     def test_a_short_stop_is_above_the_entry_and_its_target_below(self):
         assert v21_open.levels("short", Decimal("100"), Decimal("2")).stop == Decimal("106")
-        assert v21_open.levels("short", Decimal("100"), Decimal("2")).take_profit == Decimal("90")
+        assert v21_open.levels("short", Decimal("100"), Decimal("2")).take_profit == (
+            Decimal("100") - recipe.TP_ATR_MULT * Decimal("2"))
         capped = v21_open.levels("short", Decimal("100"), Decimal("4"))
         assert (capped.stop, capped.stop_basis) == (Decimal("108"), "8%")
 
@@ -173,7 +184,9 @@ class TestWhatV21WouldEnter:
 def _card(owner=ADMIN, **over) -> v21_open.Card:
     base = dict(id="abcd2345", owner=owner, symbol="BTCUSDT", base="BTC", side="long",
                 bar_ts=NOW - recipe.FOUR_HOUR_MS, ref_price=Decimal("97000"), atr=Decimal("800"),
-                stop=Decimal("94600"), take_profit=Decimal("101000"), stop_basis="3 ATR",
+                stop=Decimal("94600"),
+                take_profit=Decimal("97000") + recipe.TP_ATR_MULT * Decimal("800"),
+                stop_basis="3 ATR",
                 multiplier=Decimal("1.0"), trend="up", mode="LIVE", sized=5, venue=10,
                 margin_mode="isolated", created_s=1000.0)
     base.update(over)
@@ -275,7 +288,9 @@ class TestTheWords:
         text = _plain(v21_open.card_text(_card(mode="PAPER", multiplier=Decimal("0.5"),
                                                trend="down")))
         assert "Needs your OK: open LONG BTC" in text
-        for part in ("97,000", "94,600", "101,000", "3 ATR", "×0.5", "PAPER", "5x",
+        target = f"{int(_card().take_profit):,}"
+        for part in ("97,000", "94,600", target, "3 ATR",
+                     f"({recipe.TP_ATR_MULT.normalize()} ATR)", "×0.5", "PAPER", "5x",
                      "isolated", "60 seconds"):
             assert part in text, (part, text)
 
@@ -730,7 +745,7 @@ class TestConfirm:
         assert (idea.asset, idea.direction.value, idea.order_type) == \
             ("ETH/USDT:USDT", "SHORT", "market")
         assert idea.stop_loss == pytest.approx(3500 + 3 * 40)
-        assert idea.take_profit == pytest.approx(3500 - 5 * 40)
+        assert idea.take_profit == pytest.approx(3500 - float(recipe.TP_ATR_MULT) * 40)
         assert idea.origin == v21_open.ORIGIN and idea.source == "manual"
         assert seen["factor"] == 0.5, "against the trend the engine's size is halved"
         assert seen["atr"] == 40.0, "the re-check's volatility guard reads the card's ATR"

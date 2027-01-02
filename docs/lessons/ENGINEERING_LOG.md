@@ -34194,3 +34194,59 @@ matched zero times and was refused, twice, then re-anchored and killed. One is
 recorded as equivalent: sending the help text unescaped changes nothing while
 the copy holds no `&`, `<` or `>`; the escape itself is tested on a string
 that does.
+
+## THE V2.1 TAKE-PROFIT MOVED TO 6 ATR IN ONE PLACE, AND THE GOLDENS NOW ASK THE LIVE SOURCE AT THE RECIPE'S OWN NUMBER
+
+**ONE CONSTANT AGAIN.** 31 December 2026, the owner's decision of 08:48 CET.
+For a day the recipe's line stated 6 ATR from `LIVE_TP_ATR_MULT` while every
+level was drawn at 5 from `TP_ATR_MULT`, so `/v21 recipe` and `/v21 BTC`
+disagreed. `TP_ATR_MULT` is now 6.0 and the second constant is gone. That one
+name is read by the recipe's line, the `tp_atr_mult` fact and the `tp_atr`
+label, by `signal.exit_levels` (every row's take-profit reference, on cards,
+flip alerts, the website board and a new receipt), and by the two order paths:
+`v21_open.levels` and the admin `v21_trade` ticket and order. A test lists
+every function in `bot/` that reads it, so a new reader is added on purpose.
+A receipt already sealed keeps the level it sealed; a take-profit already
+resting is not moved. (`tests/test_v21_signal_rules.py`.)
+
+**THE LIVE REPOSITORY DOES NOT STATE 6 ATR FOR ITS LIVE PROFILE.** Read on 31
+Dec 2026 at `ba045b77`: live mode there accepts two locked profiles, and
+`v2.1-live-recipe` pins `tp_atr_mult` at 5.0; 6.0 appears in the R8-WT and
+P3_BN33 presets, which its documents call offline and shadow only; and the
+example config the golden builder reads still says 5.0. The 6 ATR here rests
+on the owner's live rule export of 30 Dec 2026, which this repository does
+not hold. So the goldens cannot take the number from that config. The
+builders hand the source's own code this repo's `recipe.TP_ATR_MULT`, read
+when they run, and the fixtures record that as an override beside the
+config's name (`config_overrides`, `multiples_from`). The source commit is
+still `93d6c5dd`: what was rebuilt is the same code asked at another
+multiple.
+
+**NO TEST TYPES THE NUMBER, SO SOMETHING ELSE HAS TO HOLD IT.** The owner
+asked for one source of truth and no 6.0 in tests. A test that derives its
+expected price from the constant passes for any value of the constant, and
+passes for a path that typed the same value itself. Three things carry what
+the literals carried: the goldens (a recipe moved without a rebuild fails
+parity, 238 tests at the time of the change); `/v21 help`, whose text is
+pinned by hash and states the multiple, which both recipes are compared with;
+and, for each reader, a test that changes the constant and looks at what the
+reader then returns. The first mutation round found the gap that last one
+leaves when it covers one arm: a short's level with the multiple typed in
+survived, because the test changed the constant and looked at a long.
+`tests/v21_reference.py` reads the constant too; an AST check holds that its
+assignment carries no number. (`tests/test_v21_parity.py`,
+`tests/test_v21_trade_orders_parity.py`, `tests/test_v21_manual.py`.)
+
+**A REBUILD THAT MOVES KEYS HIDES WHAT MOVED.** A second `expect` over an
+existing public fixture wrote `tick_columns` after the probes instead of
+before the ticks, so an unchanged rebuild still produced a diff. The builder
+now drops every key it is about to write before writing them, and an
+unchanged rebuild is byte-identical. With that, the diff of this change is
+its answers: 576 and 130 `tp_price` values in the two signal fixtures, 120
+`take_profit` and 110 take-profit order prices in the order fixture, each one
+ATR further within a tick, the same six take-profits skipped for size, and
+no stop, size, side, trend or entry verdict changed.
+
+Mutation, 31 December 2026: 25 mutants, all killed. 22 on the first run; one
+survived (above) and was killed after the short arm was added to its test,
+along with two more written beside it.

@@ -27,6 +27,7 @@ code that shares nothing with either side.
 """
 from __future__ import annotations
 
+import ast
 import functools
 import json
 from bisect import bisect_right
@@ -48,6 +49,7 @@ from bot.core.v21.signal import (
     trend_multiplier,
 )
 from bot.core.v21.snapshot import decimal_text, entry_state_at, read_row
+from tests import build_v21_golden as build_golden
 from tests import v21_reference as ref
 from tests.build_v21_golden import coverage
 
@@ -242,11 +244,46 @@ def test_the_golden_was_recorded_from_the_recipe_that_runs_live():
             recipe.TREND_EMA_FAST, recipe.TREND_EMA_SLOW) == (20, 50)
         assert D(parsed["counter_trend_mult"]) == recipe.TREND_MULT_AGAINST == D("0.5")
         assert D(parsed["sl_atr_mult"]) == recipe.STOP_ATR_MULT == D("3.0")
-        assert D(parsed["tp_atr_mult"]) == recipe.TP_ATR_MULT == D("5.0")
+        # The source's config file states the multiple of 29 Nov 2026. Its
+        # code was asked at this repo's own, which the builder reads from the
+        # recipe and records beside the config's name.
+        assert D(parsed["tp_atr_mult"]) == recipe.TP_ATR_MULT
+        assert source["config_overrides"] == build_golden.source_overrides()
+        assert source["config_overrides"]["execution.tp_atr_mult"] == str(recipe.TP_ATR_MULT)
         assert D(parsed["tp_fraction"]) == recipe.TP_FRACTION == D("0.5")
         assert parsed["stale_flip_max_age_minutes"] == recipe.STALE_FLIP_MAX_AGE_MINUTES == 30
         assert parsed["non_crypto_close_only"] is True
         assert parsed["initial_entry"] == "on_flip"
+
+
+def test_the_builder_asks_the_source_at_the_recipes_own_multiple(monkeypatch):
+    """The builder types no take-profit multiple. It hands the source's config
+    the recipe's constant when it is run, so a recipe that moves without a
+    rebuild disagrees with what the fixtures recorded, and the test above
+    fails."""
+    recorded = fixture(PUBLIC)["source"]["config_overrides"]
+    assert build_golden.source_overrides() == recorded
+    monkeypatch.setattr(recipe, "TP_ATR_MULT", D("7.5"))
+    moved = build_golden.source_overrides()
+    assert moved["execution.tp_atr_mult"] == "7.5"
+    assert {k: v for k, v in moved.items() if k != "execution.tp_atr_mult"} == (
+        build_golden.SOURCE_OVERRIDES)
+    assert moved != recorded
+
+
+def test_the_reference_takes_its_take_profit_multiple_from_the_recipe():
+    """A source shape no run can see: a ``6.0`` typed into the reference would
+    equal the recipe today and stay behind it tomorrow. The one assignment of
+    ``TP_ATR`` reads ``recipe.TP_ATR_MULT`` and holds no number."""
+    tree = ast.parse(Path(ref.__file__).read_text(encoding="utf-8"))
+    assigned = [node for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "TP_ATR" for t in node.targets)]
+    assert len(assigned) == 1
+    value = assigned[0].value
+    assert [ast.unparse(n) for n in ast.walk(value) if isinstance(n, ast.Attribute)] == [
+        "recipe.TP_ATR_MULT"]
+    assert not [n for n in ast.walk(value) if isinstance(n, ast.Constant)]
+    assert ref.TP_ATR == float(recipe.TP_ATR_MULT)
 
 
 def test_the_public_candles_are_closed_whole_and_on_the_grid():
@@ -311,7 +348,8 @@ def test_the_port_matches_the_live_signal_on_the_seeded_market():
 
 
 def test_the_stop_and_take_profit_are_the_live_order_prices():
-    """3 ATR and 5 ATR from the signal's close, snapped to the tick the way
+    """3 ATR and the recipe's take-profit multiple from the signal's close,
+    snapped to the tick the way
     the live order builder snaps them, equal ``orders.stop_price`` and
     ``orders.take_profit_price`` for an entry at that close."""
     assert level_mismatches() == []
@@ -377,7 +415,7 @@ def test_an_independent_float_reference_agrees_with_the_golden():
         for name, theirs in (("atr", want["atr"]), ("stop", want["stop"]),
                              ("close", want["close"]), ("atr_pct", want["atr_pct"])):
             assert got[name] == pytest.approx(float(theirs), rel=tolerance), (symbol, name)
-        # 3 ATR and 5 ATR, before the live builder snaps them to the tick.
+        # The stop and the take-profit, before the live builder snaps them to the tick.
         tick = float(fixture(SYNTHETIC)["symbols"][symbol]["price_tick"])
         assert abs(got["stop_ref"] - float(want["stop_price"])) <= tick, (symbol, "stop")
         assert abs(got["take_profit_ref"] - float(want["tp_price"])) <= tick, (symbol, "tp")
@@ -485,7 +523,8 @@ def test_a_shorter_flip_window_fails_the_pin(monkeypatch):
 
 
 def test_a_take_profit_at_4_atr_fails_parity(monkeypatch):
-    """4 ATR is the other repository's older locked profile. Live runs 5."""
+    """4 ATR is the other repository's older locked profile, and any multiple
+    but the one the fixtures were recorded at fails the same way."""
     monkeypatch.setattr(recipe, "TP_ATR_MULT", D("4.0"))
     broken = level_mismatches()
     assert broken and all("take-profit" in line for line in broken)

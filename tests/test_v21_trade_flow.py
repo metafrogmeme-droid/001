@@ -14,6 +14,7 @@ from decimal import Decimal
 
 import pytest
 
+from bot.core.v21 import recipe
 from bot.core.v21_trade import book, flags, flow, orders, paper, venue
 from tests.v21_trade_fakes import FakeBitget, NetworkDown, bitget
 
@@ -21,6 +22,11 @@ CAPS = flags.read_caps({})
 ADMIN = "1001"
 DAY = "2026-12-06"
 ATR = "800"
+
+
+def target(entry: str, sign: int = 1) -> Decimal:
+    """The take-profit of an entry on the tick: the recipe's multiple of ATR away."""
+    return Decimal(entry) + sign * recipe.TP_ATR_MULT * Decimal(ATR)
 
 
 class FakeClock:
@@ -92,8 +98,8 @@ def test_a_long_fills_and_gets_its_stop_then_its_take_profit(path, clock):
         "buy", "long", "97000.0", "0.0006")
     assert (entry["orderType"], entry["timeInForce"]) == ("limit", "post_only")
     assert (stop["qty"], stop["stopLoss"], stop["slTriggerBy"]) == ("0.0006", "94600.0", "mark")
-    assert (tp["side"], tp["qty"], tp["price"], tp["timeInForce"]) == (
-        "sell", "0.0003", "101000.0", "post_only")
+    assert (tp["side"], tp["qty"], tp["timeInForce"]) == ("sell", "0.0003", "post_only")
+    assert Decimal(tp["price"]) == target("97000.0")
     assert all(p["marginMode"] == "isolated" for p in (entry, stop, tp))
     assert record["state"] == book.STATE_OPEN and record["stop_resting"] is True
     assert (record["filled"], record["size"], record["avg_price"]) == (
@@ -112,7 +118,7 @@ def test_a_short_is_the_mirror_image(path, clock):
     # A sell joins the ask of 97000.1.
     assert (entry["side"], entry["posSide"], entry["price"]) == ("sell", "short", "97000.1")
     assert stop["stopLoss"] == "99400.1" and stop["posSide"] == "short"
-    assert (tp["side"], tp["price"]) == ("buy", "93000.1")
+    assert tp["side"] == "buy" and Decimal(tp["price"]) == target("97000.1", -1)
     assert fake.position("BTCUSDT", "short") == Decimal("0.0006")
 
 
@@ -642,7 +648,8 @@ def test_paper_runs_the_same_flow_and_sends_no_signed_request(path, clock):
     after = book.records(ADMIN, path=path)[record["ticket"]]
     assert (after["state"], after["size"], after["avg_price"]) == (
         book.STATE_OPEN, "0.0006", "97000.0")
-    assert after["stop_trigger"] == "94600.0" and after["tp_price"] == "101000.0"
+    assert after["stop_trigger"] == "94600.0"
+    assert Decimal(after["tp_price"]) == target("97000.0")
     assert _usage(path, flags.PAPER) == (Decimal("11.64"), 1) and _usage(path) == (Decimal(0), 0)
     # A later call rebuilds the paper venue from the book and can close it.
     again = paper.PaperVenue(book.records(ADMIN, path=path).values(), transport=fake,

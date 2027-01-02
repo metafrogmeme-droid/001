@@ -42,7 +42,10 @@ test('the board: a member is shown every row', async () => {
     assert.equal(arb.stop_ref, FIXTURE.snapshot.rows.find((x) => x.symbol === 'ARBUSDT').stop_ref);
     assert.equal(rowOf(board, 'SOLUSDT').reason, 'read_failed');
     assert.equal('calls_locked' in board, false);
-    assert.equal(board.recipe.labels.tp_atr, '5');
+    // The label is the bot's own multiple, written as a card writes it.
+    const pushed = FIXTURE.snapshot.recipe;
+    assert.equal(board.recipe.labels.tp_atr, pushed.labels.tp_atr);
+    assert.equal(Number(board.recipe.labels.tp_atr), Number(pushed.tp_atr_mult));
   });
 });
 
@@ -332,7 +335,9 @@ test('the recipe is for signed-in members and is the one the bot pushed', async 
     assert.equal(r.data.as_of_ms, block.as_of_ms);
     // Every number on it is the bot's: nothing is restated here.
     assert.deepEqual(r.data.recipe, block.recipe);
-    assert.equal(r.data.recipe.tp_atr_mult, '5.0');
+    assert.equal(Number(r.data.recipe.tp_atr_mult), Number(r.data.recipe.labels.tp_atr),
+      'the multiple and the label a card prints are one number');
+    assert.ok(Number(r.data.recipe.tp_atr_mult) > Number(r.data.recipe.stop_atr_mult));
     assert.equal(r.data.recipe.stop_atr_mult, '3.0');
     assert.equal(r.data.recipe.stale_flip_max_age_minutes, 30);
   });

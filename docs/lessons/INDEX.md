@@ -1047,3 +1047,10 @@ about to change before changing it.
 - L34157: TWO TEXTS, THE OWNER'S COPY, PINNED TO THE BYTE — `tests/test_v21_manual.py`
 - L34170: THE CONSTANT THE TASK CALLED DISPLAY ALSO PRICED ORDERS — `tests/test_v21_90m_signal.py`, `tests/test_v21_signal_rules.py`
 - L34187: "5 ATR" IS INSIDE "0.15 ATR"
+
+## THE V2.1 TAKE-PROFIT MOVED TO 6 ATR IN ONE PLACE, AND THE GOLDENS NOW ASK THE LIVE SOURCE AT THE RECIPE'S OWN NUMBER (line 34198)
+
+- L34200: ONE CONSTANT AGAIN — `tests/test_v21_signal_rules.py`
+- L34212: THE LIVE REPOSITORY DOES NOT STATE 6 ATR FOR ITS LIVE PROFILE
+- L34225: NO TEST TYPES THE NUMBER, SO SOMETHING ELSE HAS TO HOLD IT — `tests/test_v21_manual.py`, `tests/test_v21_parity.py`, `tests/test_v21_trade_orders_parity.py`, `tests/v21_reference.py`
+- L34240: A REBUILD THAT MOVES KEYS HIDES WHAT MOVED

@@ -119,7 +119,8 @@ def test_a_long_row_with_the_trend_carries_the_full_factor_and_levels_the_other_
     assert D(row["stop_ref"]) < D(row["close"]) < D(row["take_profit_ref"])
     atr, close = D(row["atr"]), D(row["close"])
     assert D(row["stop_ref"]) == pytest.approx(close - 3 * atr, rel=D("1e-9"))
-    assert D(row["take_profit_ref"]) == pytest.approx(close + 5 * atr, rel=D("1e-9"))
+    assert D(row["take_profit_ref"]) == pytest.approx(
+        close + recipe.TP_ATR_MULT * atr, rel=D("1e-9"))
     # The side has held for the whole lookback: the first close is a floor.
     assert row["flip_age_floor"] is True
     assert row["entry_open_until_ms"] == row["flip_first_close_ms"] + 30 * MIN

@@ -712,7 +712,11 @@ test('one market, read: every line the Telegram card has', () => {
   assert.equal(line(html, 'trend'), '4h trend down · multiplier 0.5 (against the trend)');
   assert.equal(line(html, 'stop'), `Stop ref ${priceOf(row.stop_ref)} (3 ATR, on the mark price)`);
   assert.equal(line(html, 'take_profit'),
-    `Take-profit ref ${priceOf(row.take_profit_ref)} (5 ATR, 50% of the position, post-only)`);
+    `Take-profit ref ${priceOf(row.take_profit_ref)} ` +
+    `(${SNAP.recipe.labels.tp_atr} ATR, 50% of the position, post-only)`);
+  // The level beside those words is that many ATR from the signal's close.
+  const reach = (Number(row.take_profit_ref) - Number(row.close)) / Number(row.atr);
+  assert.ok(Math.abs(reach - Number(SNAP.recipe.tp_atr_mult)) < 1e-6, `${reach} ATR`);
   assert.equal(line(html, 'entry'),
     'Entry Open until 02:45 UTC (30 minutes from the first 15m close of this side).');
   assert.equal(hasLine(html, 'acted'), false, 'nothing is held');

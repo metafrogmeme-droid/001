@@ -23,7 +23,8 @@ What a card binds, and what the OK is for:
   says so; they get no button. Bitget must also list the USDT-M perpetual
   (``LiveExecutor.futures_market_listed``, the execute gate's own reading).
 * **The levels.** The stop is the nearer of 3 ATR and 8% of the entry; the
-  take-profit is 5 ATR (v2.1's recipe). The ATR is the row's 4h ATR.
+  take-profit is the recipe's multiple of ATR (``recipe.TP_ATR_MULT``). The
+  ATR is the row's 4h ATR.
 * **The size.** The engine sizes the order at the confirm, as it sizes every
   confirm, and v2.1's trend multiplier (x0.5 against the 4h trend) multiplies
   that size (``register_manual_idea``'s ``size_factor``). No figure on the card
@@ -184,7 +185,8 @@ def _plain(value: Decimal) -> str:
 
 
 def levels(side: str, entry: Decimal, atr: Decimal) -> Levels:
-    """Stop at the nearer of 3 ATR and 8% of ``entry``; take-profit at 5 ATR.
+    """Stop at the nearer of 3 ATR and 8% of ``entry``; take-profit at the
+    recipe's multiple of ATR.
 
     Raises ValueError for a side that is not one, or a price or ATR that is
     not a positive finite number: no level is drawn from a number nobody read.

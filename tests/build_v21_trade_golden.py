@@ -19,6 +19,11 @@ Every payload it records passed that repository's own ``assert_v3_payload_safe``
 No code of that repository is copied into this file; it is imported from the
 path given, and the commit and the hashes of the files that hold the rules are
 written into the fixture. It reads no key, no account and no network.
+
+The stop multiple, the take-profit multiple and the take-profit fraction are
+not typed here: they are this repo's ``bot/core/v21/recipe.py``, read when the
+fixture is built, so the live code is asked at the numbers this repo places
+orders at and the fixture's note records them.
 """
 from __future__ import annotations
 
@@ -32,6 +37,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parent.parent
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from bot.core.v21 import recipe  # noqa: E402
+
 FIXTURE = REPO / "tests" / "fixtures" / "v21_trade_orders_golden.json"
 SOURCE_FILES = ("src/runeclaw_bitget/orders.py", "src/runeclaw_bitget/safety.py")
 
@@ -54,13 +64,23 @@ MARKETS = {
 MARGINS = ("6", "18")
 LEVERAGES = (5, 10)
 SIDES = ("long", "short")
-TP_FRACTION = "0.5"
-STOP_MULT = "3.0"
-TP_MULT = "5.0"
+MULTIPLES_FROM = "bot/core/v21/recipe.py"
+
+
+def multiples() -> dict[str, str]:
+    """The recipe's own numbers, as the fixture's note records them."""
+    return {"stop_atr_mult": str(recipe.STOP_ATR_MULT),
+            "tp_atr_mult": str(recipe.TP_ATR_MULT),
+            "tp_fraction": str(recipe.TP_FRACTION)}
+
+
 CLIENT_OID = "rca1-{symbol}-{kind}-abcd2345-0"
 
 
 def _case(orders, models, ex, spec_row, side_name, price, atr, margin, leverage):
+    used = multiples()
+    stop_mult, tp_mult = Decimal(used["stop_atr_mult"]), Decimal(used["tp_atr_mult"])
+    tp_fraction = Decimal(used["tp_fraction"])
     symbol = spec_row[0]
     spec = models.ContractSpec(
         symbol=symbol, price_place=spec_row[1], tick=Decimal(spec_row[2]),
@@ -83,9 +103,9 @@ def _case(orders, models, ex, spec_row, side_name, price, atr, margin, leverage)
         return {"size": str(s.size), "notional": str(s.notional), "skip": s.skip_reason}
 
     record("sizing", sizing)
-    record("stop", lambda: str(orders.stop_price(side, price_d, atr_d, Decimal(STOP_MULT), spec)))
+    record("stop", lambda: str(orders.stop_price(side, price_d, atr_d, stop_mult, spec)))
     record("take_profit", lambda: str(
-        orders.take_profit_price(side, price_d, atr_d, Decimal(TP_MULT), spec)))
+        orders.take_profit_price(side, price_d, atr_d, tp_mult, spec)))
     is_buy = side_name == "long"
     bid, ask = price_d - spec.tick, price_d + 2 * spec.tick
     out["book"] = {"bid": str(bid), "ask": str(ask)}
@@ -106,13 +126,13 @@ def _case(orders, models, ex, spec_row, side_name, price, atr, margin, leverage)
         client_oid=oid("en")).payload)
     record("stop_payload", lambda: orders.build_stop_order(
         ex=ex, spec=spec, side=side, size=size_d,
-        trigger=orders.stop_price(side, entry_d, atr_d, Decimal(STOP_MULT), spec),
+        trigger=orders.stop_price(side, entry_d, atr_d, stop_mult, spec),
         reference_price=entry_d, client_oid=oid("sl")).payload)
 
     def tp():
         built = orders.build_partial_tp_order(
             ex=ex, spec=spec, side=side, position_size=size_d, entry_price=entry_d,
-            atr=atr_d, fraction=Decimal(TP_FRACTION), atr_mult=Decimal(TP_MULT),
+            atr=atr_d, fraction=tp_fraction, atr_mult=tp_mult,
             client_oid=oid("tp"))
         return {"skip": built.reason} if isinstance(built, orders.Skip) else built.payload
 
@@ -149,7 +169,7 @@ def main() -> int:
         "source_sha256": {
             name: hashlib.sha256((source / name).read_bytes()).hexdigest()
             for name in SOURCE_FILES},
-        "stop_atr_mult": STOP_MULT, "tp_atr_mult": TP_MULT, "tp_fraction": TP_FRACTION,
+        **multiples(), "multiples_from": MULTIPLES_FROM,
     }
     doc = {"_note": note, "specs": [list(row) for row in SPECS], "cases": cases}
     FIXTURE.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
